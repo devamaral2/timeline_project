@@ -4,8 +4,9 @@ on:
   pull_request:
   workflow_call:
 
-permissions:
-  contents: read
+# Cada job pede o que usa. O deploy-production.yml chama este arquivo: nenhum job aqui pode pedir mais do que ele
+# concede (`contents: read` e `pull-requests: read`).
+permissions: {}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -25,10 +26,12 @@ jobs:
       mobile: ${{ steps.filter.outputs.mobile }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Detect mobile changes
         id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
           filters: |
             mobile:
@@ -36,6 +39,7 @@ jobs:
               - 'packages/contracts/**'
               - 'packages/timeline/**'
               - 'packages/theme/**'
+              - 'packages/generative-ui/**'
               - 'scripts/mobile/**'
               - 'scripts/theme/**'
               # O gerador de fixtures (scripts/mobile) importa funções do web como elas são; o fecho dos imports dele
@@ -45,7 +49,9 @@ jobs:
               - 'apps/web/src/lib/**'
               - 'apps/web/src/components/agenda/**'
               - 'apps/web/src/components/detail/**'
+              - 'apps/web/src/components/generative-ui/**'
               - 'apps/web/src/components/hub/**'
+              - 'apps/web/src/components/marks/**'
               - 'apps/web/src/components/notes/**'
               - 'apps/web/src/components/shell/**'
               - 'apps/web/src/components/task-detail/**'
@@ -58,32 +64,36 @@ jobs:
     if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Lint (ktlint and Android lint)
         run: pnpm --filter @repo/mobile run lint
       - name: Assemble debug APK
         run: pnpm --filter @repo/mobile run build
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: braid-mobile-debug
           path: apps/mobile/app/build/outputs/apk/debug/app-debug.apk
@@ -92,20 +102,24 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Cache Turbo and Next.js
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             .turbo/cache
@@ -124,18 +138,89 @@ jobs:
       - name: Build
         run: pnpm exec turbo run build --filter=!@repo/mobile
 
+  # Checagens de seguranca (#553), so no pull request: o deploy manual chama este arquivo e nao deve parar porque saiu um
+  # aviso novo depois do merge. Ver docs/runbook/checagens-de-seguranca.md.
+  secrets:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan the commits of the pull request and the tree
+        run: bash scripts/ci/gitleaks.sh pr
+
+  migrations:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Published migrations are unchanged
+        run: node scripts/ci/migrations.mjs origin/main
+
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+      - name: Audit (high and critical; dated exceptions in pnpm-workspace.yaml)
+        run: pnpm audit --audit-level high
+      - name: Licenses
+        run: pnpm licenses list --json | node scripts/ci/licenses.mjs
+
   validate:
     # Mantém o nome de check `CI / validate` exigido pela proteção da branch `main`.
-    needs: [checks]
+    needs: [checks, secrets, migrations, dependencies]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Verify validation jobs
         env:
+          GATILHO: ${{ github.event_name }}
           CHECKS_RESULT: ${{ needs.checks.result }}
+          SECRETS_RESULT: ${{ needs.secrets.result }}
+          MIGRATIONS_RESULT: ${{ needs.migrations.result }}
+          DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
+        # Fora do pull request as checagens de seguranca ficam `skipped`; no pull request, tudo precisa de `success`.
         run: |
-          echo "checks: $CHECKS_RESULT"
-          if [ "$CHECKS_RESULT" != "success" ]; then
-            exit 1
+          failed=0
+          require() {
+            echo "$1: $2"
+            if [ "$2" != "success" ]; then failed=1; fi
+          }
+          require checks "$CHECKS_RESULT"
+          if [ "$GATILHO" = "pull_request" ]; then
+            require secrets "$SECRETS_RESULT"
+            require migrations "$MIGRATIONS_RESULT"
+            require dependencies "$DEPENDENCIES_RESULT"
           fi
+          exit "$failed"

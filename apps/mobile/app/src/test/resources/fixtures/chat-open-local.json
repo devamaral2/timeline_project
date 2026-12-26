@@ -19,6 +19,9 @@
   "entities": [],
   "message": "Pronto: foi para sexta.",
   "turnId": "t2",
+  "local": {
+    "program": "claude"
+  },
   "turns": [
     {
       "id": "t1",

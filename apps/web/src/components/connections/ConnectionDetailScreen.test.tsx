@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   deleteConnection: vi.fn(),
 }));
 vi.mock("@/lib/api/connections", () => api);
+const vault = vi.hoisted(() => ({ listVaultKeys: vi.fn() }));
+vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<typeof import("@/lib/api/vault")>()), ...vault }));
 
 const { ConnectionDetailScreen } = await import("./ConnectionDetailScreen");
 
@@ -136,7 +138,19 @@ test("renders not-found message when API returns 404", async () => {
 
   render(<ConnectionDetailScreen userId="user-1" slug="missing" />);
 
-  expect(await screen.findByText(/Serviço não encontrado ou Composio não configurado/)).toBeInTheDocument();
+  expect(await screen.findByText("Serviço não encontrado no seu projeto do Composio.")).toBeInTheDocument();
+});
+
+test("without the person's Composio key the detail asks for it right there", async () => {
+  api.getConnectionToolkitDetail.mockRejectedValue(new ApiRequestError("conflict", 409, "GET", "/api/ai/connections/toolkits/gmail"));
+
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [{ name: "composio", current: null, candidate: null }] });
+
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
+  expect(await screen.findByLabelText("Chave do Composio")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
 });
 
 test("read-only visitor sees details and doc links without action buttons", async () => {
@@ -616,6 +630,16 @@ test("com o limite da semana atingido, o botão de atualizar dá lugar à data e
 
   expect(await screen.findByText("Limite de 3 atualizações por semana · libera em 23/12")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Atualizar guia" })).toBeNull();
+});
+
+test("o 429 de pedidos demais em andamento não é o limite semanal do guia: mostra o texto do servidor", async () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
+  api.refreshConnectionToolkitGuide.mockRejectedValue(new ApiError(429, "POST -> 429", "open_run_limit", text));
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Atualizar guia" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
 });
 
 test("a recusa do limite mostra o aviso e relê o detalhe com a data", async () => {

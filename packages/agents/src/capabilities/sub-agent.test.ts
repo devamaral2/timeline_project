@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleAgent } from "../assemble-agent";
 import type { AgentCapability } from "../capability";
+import { frameContent } from "@repo/runtime/content-frame";
 import type { AnyAgentTool } from "../pi";
 import { createFauxModel, systemSeenBy } from "../testing/faux";
 import { createSubAgentCapability, type SubAgentOptions } from "./sub-agent";
@@ -25,8 +26,7 @@ const secrets = capability("secrets", "Secrets instruction.", tool("read_secret"
 async function setup(options: Partial<SubAgentOptions> = {}) {
   const faux = await createFauxModel();
   const sub = createSubAgentCapability({
-    model: faux.model,
-    streamFn: faux.streamFn,
+    resolve: () => ({ model: faux.model, streamFn: faux.streamFn }),
     capabilities: [agenda, web, secrets],
     allow: ["agenda", "web-access"],
     ...options,
@@ -61,7 +61,7 @@ describe("sub-agent", () => {
     expect(childSaw[0]?.tools).toEqual(["list_agenda", "web_read"]);
     expect(childSaw[0]?.text).not.toContain("Secrets");
     const final = agent.state.messages.at(-1) as { content: { text: string }[] };
-    expect(final.content[0]?.text).toBe("O sub-agente disse: Reuniao as 10h.");
+    expect(final.content[0]?.text).toBe(`O sub-agente disse: ${frameContent("ferramenta run_sub_agent", "Reuniao as 10h.")}`);
   });
 
   it("o pai pode pedir um subconjunto menor, mas nao mais do que o permitido", async () => {
@@ -86,14 +86,40 @@ describe("sub-agent", () => {
     await agent.prompt("delegue");
 
     expect(childSaw).toEqual([["list_agenda"]]);
-    expect(parentSaw[0]).toBe("true:Capabilities not allowed for the sub-agent: secrets");
+    expect(parentSaw[0]).toBe(`true:${frameContent("ferramenta run_sub_agent", "Capabilities not allowed for the sub-agent: secrets")}`);
+  });
+
+  it("o modelo e as instrucoes sao perguntados a cada delegacao", async () => {
+    const child = await createFauxModel();
+    let asked = 0;
+    const { faux, model, streamFn, ai, sub } = await setup({
+      resolve: () => ({ model: child.model, streamFn: child.streamFn, instructions: `Delegacao ${++asked}.` }),
+    });
+    const seen: string[] = [];
+    child.faux.setResponses([
+      (context) => {
+        seen.push(systemSeenBy(context).text);
+        return child.ai.fauxAssistantMessage("um");
+      },
+      (context) => {
+        seen.push(systemSeenBy(context).text);
+        return child.ai.fauxAssistantMessage("dois");
+      },
+    ]);
+    faux.setResponses([delegateCall(ai, { task: "x" }, "call-1"), delegateCall(ai, { task: "y" }, "call-2"), ai.fauxAssistantMessage("fim")]);
+    const { agent } = await assembleAgent({ model, streamFn, capabilities: [sub] });
+    expect(asked).toBe(0);
+
+    await agent.prompt("delegue");
+
+    expect(seen).toEqual([expect.stringContaining("Delegacao 1."), expect.stringContaining("Delegacao 2.")]);
   });
 
   it("recusa de saida um nome permitido que nao existe no pool", async () => {
     const faux = await createFauxModel();
 
     expect(() =>
-      createSubAgentCapability({ model: faux.model, streamFn: faux.streamFn, capabilities: [agenda], allow: ["agenda", "fantasma"] }),
+      createSubAgentCapability({ resolve: () => ({ model: faux.model, streamFn: faux.streamFn }), capabilities: [agenda], allow: ["agenda", "fantasma"] }),
     ).toThrow(/unknown capability "fantasma"/);
   });
 
@@ -186,7 +212,7 @@ describe("sub-agent", () => {
 
     await agent.prompt("delegue");
 
-    expect(seenByParent).toBe("true:The sub-agent timed out after 30 ms");
+    expect(seenByParent).toBe(`true:${frameContent("ferramenta run_sub_agent", "The sub-agent timed out after 30 ms")}`);
   });
 
   it("o teto de turnos para o sub-agente e avisa o pai e o app", async () => {

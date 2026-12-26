@@ -10,6 +10,7 @@ afterEach(cleanup);
 afterEach(async () => {
   (await import("@/lib/agent-chat/model-selection-store")).resetModelSelectionStore();
   (await import("@/lib/agent-chat/claude-commands")).resetClaudeCommandsForTests();
+  (await import("@/lib/model-picker/person-agents-store")).resetPersonAgentsStore();
 });
 // Cada teste comeca com o catalogo da marca ja carregado, como num app aberto antes: as telas desenham as marcas sem
 // uma chamada a mais na rede. Os testes do proprio catalogo o esvaziam.

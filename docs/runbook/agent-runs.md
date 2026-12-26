@@ -37,9 +37,10 @@ caller's default (`defaultProject(userId)`, injected into the store: the `Geral`
 | Operation | Notes |
 | --- | --- |
 | `GET /api/threads?situation=&projectId=&limit=&cursor=` | The caller's threads, latest activity first (`situation` is one of the four; `none` is gone and answers 400). `ThreadDto` carries `situation` (never null), `schedule` (`null` for an ordinary thread, else `{ mode: "once" \| "repeat" \| "cron", nextRunAt }`: `repeat`/`cron` is a routine, `once` a scheduled thread that has not fired yet), the `status`/`phase`/`lastRun` of the last run and `runCount`. |
-| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. For a scheduled thread `schedule` is the detail `{ mode, nextRunAt, rule, description, agentName }` (Agenda, Próximo disparo, Agente). |
+| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. For a scheduled thread `schedule` is the detail `{ mode, nextRunAt, awaitingActivation, rule, description, agentName }` (Agenda, Próximo disparo, Agente). |
 | `PUT /api/threads/:threadId/situation` | Body `{ situation: "awaiting_review" \| "reserved" \| "finished" }`. `null` and `routines` are 400. A thread whose schedule is still standing (`schedule !== null`) answers 409: the way out is cancelling the routine. Last write wins; answers the thread detail. |
 | `DELETE /api/requests/scheduled/:taskId` | Cancels the scheduled task (ADR 0045): it stops firing, the thread goes to `finished` and its runs stay (the agent is removed with `runs: "keep"`). |
+| `POST /api/requests/scheduled/:taskId/activation` | The person activates a scheduled task that an agent created or edited (ADR 0081): session only, 204; checks the limit of 20 active (409 `scheduled_limit`) and counts the next run from now (a one-time task whose time has passed is refused with 400). Until then the task has status `awaiting_activation`, no `nextRunAt`, `schedule.awaitingActivation: true` in the thread, and "Executar agora" (`/runs`, session only) runs it once without activating it. |
 
 Every thread is born in `awaiting_review` (a NULL row reads as such; there is no data migration). A recurring scheduled task's
 thread lives in `routines`, a `mode: "once"` one in `reserved` until it fires and finishes (`promoteFinishedOnce`, the same
@@ -154,17 +155,117 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
 - `clientMessageId` is the turn identity (`dedupe_key`); a new conversation is also keyed by it (`agent_conversations.external_key`),
   so a retried first message returns the same conversation, not a second empty one. One turn at a time per conversation
   (`concurrency_key` = conversation id): a message sent while a turn is open is accepted (202) and waits its turn.
-- The model of the first turn is kept in the conversation `meta.model` and wins on the later turns. On the steps route a
+- The model chosen in a turn is kept in the conversation `meta.model` and applies to the later ones; a message with another `model` switches the conversation from then on (the person's default model does not change, spec #434). On the steps route a
   `claude_code` choice is dropped (it only converses, ADR 0037). A `sessionId` that is a standalone run (voice, edit) opens a
   new conversation linked to it (`meta.sessionId`); a legacy request id is 404 (no production data to carry over).
-- `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
-  list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
-  owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
+- `/model` and `/api/requests` check a chosen model against the published provider catalog only (400, `code: model_retired`):
+  a provider without the person's key is accepted and the run fails with `model_key_missing`. 403 on `/model` only for
+  `claude_code` from whoever is not the machine owner, checked before the `claude` probe. `GET /api/requests/model/options`
+  lists, by company, the models of the providers the person connected (404 when none), plus `claude_code` for that owner;
+  `providerDefault` marks the connection `/claude`, `/openai` and `/openrouter` pick.
+- The person's default model: `GET`/`PUT /api/ai/default-model` (session only). The worker decides each call's model with
+  `decideModel` (`@repo/agents/catalog`): the conversation's choice, then the person's default. A run without a usable model
+  fails, without retry, with `model_key_missing`, `model_key_refused`, `model_no_credit` (the provider takes the key, but it has no
+  credit or reached its spending limit) or `model_retired` at the start of its error. A reply asks for at most
+  `MAX_REPLY_TOKENS`: OpenRouter checks the balance against what was asked, not against what is used.
 - The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
+
+## Open run cap and queue turn (#546)
+
+A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run-limit.ts`) jobs `queued` or `running`. It is
+checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
+`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
+retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
+Runs without a job (reported runs) and runs `awaiting_user` hold no slot.
+
+`transcription` runs wait for the home computer, which may be off, so they are counted apart:
+`MAX_PENDING_TRANSCRIPTIONS_PER_USER` (10), same `429` and `code`, with a text about videos waiting for transcription. Pending
+videos never block a chat, and open runs never block asking for a video.
+
+The queue picks one job at a time: the person with the fewest jobs running (of the kinds being claimed), then the one served
+longest ago, then the oldest job. The order inside a conversation (`concurrency_key`) is unchanged.
+
+## Request limits (#546)
+
+- Body: `MCP_BODY_LIMIT_BYTES` (256 KiB) unless the operation declares `bodyLimit`; the request must arrive within 60 s
+  (`apps/api/src/config/body-limits.ts`).
+- Fields: every string has at most 20 000 characters and every list at most 1 000 items, checked by the route registrar
+  (`apps/api/src/http/input-limits.ts`); `name`, `title` and `tags` are narrower, and an operation that needs more declares
+  `inputLimits`. A new long field must be declared there, or it is refused with `400`.
+- An error nobody mapped answers `500` with a generic text; the detail is only in the log.
+- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process. A
+  script waiting for the person to give the screen back hands its turn over and does not take it again, so then more than 2
+  may be alive (still bounded by the runs the worker runs at once).
+
+## Free use: refused at creation, stopped by the step ceiling, given back on our failures
+
+See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
+
+- At the limit, the routes that create a run (`/api/requests*`, `/api/agent-runs`) answer **403** with
+  `{error, code: "free_limit_reached", used, limit}`. No run and no conversation are created.
+- `run.error` starts with `free_step_limit:` (30 model calls of the agent) or `free_unavailable:` (no `FREE_MODEL_API_KEY` in
+  the worker). Neither is retried.
+- A free run that ends by a failure of the app gives the slot back, in the transaction that ends the run; the record stays,
+  with `agent_usage.refunded_at`. Which ending spends it and which returns it is the table of ADR 0068
+  (`packages/agents/src/free-slot.ts`). A reason nobody classified returns it and writes
+  `Vaga gratis devolvida por um motivo sem classificacao: execucao=<runId> tipo=<kind> motivo=<code>` in the terminal of the
+  process that ended the run (worker or API).
+
+## A run stopped by prompt injection (`prompt_injection`)
+
+The cheap model answered that some content from outside (web, external MCP, browser, Gmail, the computer's terminal and
+files, an image or screenshot, or something the app stored that the agent reads) tries to give orders to the agent. The run ends as `failed` and is never retried, and a scheduled task is not armed
+again for it. The content reaches neither the agent nor the transcript.
+
+- `run.error` is `prompt_injection: <sentence for the person>`. The sentence says where the content came from, with the tool
+  and the masked address; on `/api/requests*` the same sentence is the `message` of the request and `errorCode` is
+  `prompt_injection`. The screens show it as plain text.
+- **Where the owner reads the record** (there is no screen for it):
+  - the run's log (`GET /api/agent-runs/{runId}/updates`): `content.blocked` `{source, tool, address?}`;
+  - the worker's log, logger `ContentCheck`:
+    `Conteudo barrado por prompt injection: execucao=<runId> origem=<source> ferramenta=<tool> endereco=<address>`.
+- When the check gives **no answer** the run goes on without the content: the log gets `content.withheld`
+  `{source, tool, address?, reason}` and the worker writes `Conteudo retido sem conferencia: ... motivo=<reason> ...`.
+  Reasons: `no_key` (no `FREE_MODEL_API_KEY`), `no_provider` (none meets the privacy conditions), `key_refused` (the app's key
+  was refused), `unavailable`, `timeout` and `out_of_list` (see the worker runbook).
+- The jobs that cannot go on without the text (transcription formatting, entity edit, Composio guide) do not run the model when the check gave
+  no answer: the run ends as `failed` with `content_unverified: <why>` (retried only for `unavailable` and `timeout`).
+
+`source` is `web`, `mcp`, `browser`, `gmail`, `terminal` or `app` (content the app stored: the app's MCP, the domain capabilities, the lists and rows the agent reads, the target of an edit). Neither record carries the content; `address` is the URL, path or
+message id the tool was asked for, masked by `@repo/sanitizer`.
+
+## Secrets in the records, and how long outside content stays (#540)
+
+**What is masked.** `@repo/sanitizer` (`maskSecrets`, `sanitizeEntry`) runs before anything is written to the update log, to
+`agent_runs.result`/`error` and `agent_jobs.error`, before the compaction request and on its summary, and on every `Logger` line
+(`maskLogPatterns`, registered by the API and the worker). It takes out only secrets with a known format: private keys, provider
+keys and tokens, `Bearer`, a password inside a URL and `name=value` whose name says secret (`DB_PASSWORD=...`). Cards, CPF, phone
+numbers, paths and phrases ("a senha é ...") stay: the app shows them. The exact-value mask of the loaded keys runs first.
+
+- The log only accepts `Sanitized` entries: appending a raw payload does not compile (the payload type is `Sanitized`).
+- Live text is masked across chunks (`createSecretStream`): the last word, and an open private key block, wait for the next
+  chunk, at most `STREAM_HOLD_MAX_CHARS`; the end of the text releases everything.
+- The model of the running attempt still sees the raw tool result. A resumed run reads the masked transcript. An unanswered
+  tool call whose recorded arguments were masked is **not** run again: the model gets the "outcome unknown" notice.
+- A provider binds each thinking block to what came before it, so a resumed run drops the thinking blocks after the first
+  masked place (`withoutStaleThinking`). The `responses` APIs of OpenAI keep them: the reasoning item is the pair of the tool
+  call, and only its readable summary is masked.
+- Rows written before this existed are not rewritten.
+
+**Retention.** The worker's reported-runs sweep also takes, 50 runs at a time, the agent runs finished more than 30 days ago
+(`OUTSIDE_CONTENT_RETENTION_MS`, `apps/worker/src/agents/reported-runs/remove-outside-content.ts`) and replaces the result of
+every tool that is not in `APP_OWN_TOOLS` (e-mail, web, external MCP, the box, codemode, sub-agent, map, and any new tool) with
+`[conteúdo removido pelo prazo de 30 dias]`, dropping its `details` and the compaction summary of that run. Rows, tool calls,
+conversation messages and usage stay. Open runs, including `awaiting_user`, are never touched. A new tool that returns only the
+app's own data goes into `APP_OWN_TOOLS`. Migration `0015` adds `agent_runs.outside_content_removed_at` and narrows the
+append-only trigger to allow exactly this rewrite.
+
+Not covered: the records are not encrypted, and the deploy logs (`agent_run_logs`) keep their own 30-day rule and are not masked
+here.
 
 ## The SSE stream
 
@@ -186,13 +287,22 @@ A queued run is cancelled on the spot (`outcome: "cancelled"`, `maxLatencyMs: 0`
 another process: the API writes `cancel_requested` and the worker sees it on its cancel poll, every
 `WORKER_AGENTS_CANCEL_POLL_MS` (2 s by default), independent of the lease. The response is `outcome: "requested"` with
 `maxLatencyMs` equal to that value, so the client can say how long it may take. The API and the worker must run with the
-same value for that number to be true (they do inside the one container).
+same value for that number to be true (in production neither container sets it, so both use the default).
 
 `POST /api/agent-runs/:id/cancel` follows the rule of each kind, the same as `POST /api/requests/:id/cancel`: `food-generation`
 and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a local turn), `transcription-format` answers 409
 (cancel the transcription request) and `transcription` first settles the document and the daily reading, then leaves the queue.
 Every other kind goes to the runtime. A job with a retry pending when the cancel was requested ends `cancelled`, not `queued`
 (`jobs.fail` honours `cancel_requested` before scheduling the next attempt).
+
+### The run token stops with the run (ADR 0087)
+
+The auth refuses (401, on `/api/*` and `/mcp`) the per-run token of a run that is no longer running. It learns it two ways: the
+two cancel routes name the cancelled run in the `x-braid-run-cancelled` response header, which the auth reads and strips before
+answering; and the worker posts `/internal/run-tokens/revoke` after every stop (end, `awaiting_user`, retry, deferral,
+shutdown, recovered lease). A run that goes back to the queue gets a working token again when it resumes. If the notice does
+not arrive, the worker log says so (`Não consegui avisar o auth`) and the token expires by itself within 10 minutes. The box
+checks tokens offline and keeps that window.
 
 ## The store beyond job runs (`@repo/agents/store`, migration 0001)
 
@@ -247,15 +357,14 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 ### Production prerequisites (ops)
 
-1. `AGENT_FILES_DIR` mounted in the API container and in the worker (the same pod, `ops/production/apps.template.yaml` has no
-   volume or env for it yet) and `ops/production/backup.sh` taking that folder into the backup. Until then
-   `POST /api/ai/config/edit-request` and the skill/agent edits of `/api/requests/edit` answer 404 / fail (see above).
-   `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
-2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
-   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `JEV_API_KEY` (routing; without it every
-   turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
-   the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `api-runtime` scope of 1Password
-   before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
+1. `AGENT_FILES_DIR` in the `api` and `worker` pods: both get `/data/agent-files`, on the volume they share
+   (`ops/production/apps.template.yaml`, ADR 0071). `ops/production/backup.sh` takes that folder into the encrypted package as
+   `agent-files.tar`, and `restore-data.sh` puts it back on a new cluster (`docs/runbook/restaurar-backup.md`). Whoever edits
+   skills and agents needs the `admin` role (#461).
+2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
+   see "The model" below). The worker still needs `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
+   turn goes to the general agent) and, for the `claude_code` provider, the `MCP_*`/`BRAID_CLAUDE_*` variables listed in
+   `docs/runbook/worker.md`. Check them in the `worker-runtime` scope of 1Password before the first deploy.
 3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`
    in `GET /api/requests/:id` (the e2e does this against the mocks, production providers were never exercised by the suites).
 
@@ -283,10 +392,15 @@ tool call, hits the same key, and gets the row that already exists. The tests th
 
 ## The model
 
-`AGENT_LLM_PROVIDER` and `AGENT_LLM_MODEL` (a pi provider id and model id; the credential is the provider's usual
-environment variable, e.g. `OPENROUTER_API_KEY`) choose the model of the general agent. With either one missing, the
-worker still starts, logs a warning, and fails each run with a clear, non-retryable error naming the two variables.
-Nothing is read from code; tests use pi's scripted provider.
+Every run that calls a model in someone's name (chat turn, standalone run, scheduled task, voice phrase, AI edit of an item
+and of an agent file, food calculation, transcription formatting, connection guide) uses the model the person chose, with
+their own provider key from the vault (spec #434). Outside a conversation it is their default model; an edit request may
+carry its own choice. The worker resolves it in one place, `apps/worker/src/agents/model-choice/person-run.ts`. Without a
+usable key the run fails once, with `model_key_missing`, `model_key_refused`, `model_no_credit` or `model_retired` at the start of
+`run.error`; a scheduled task records the reason and does not try again. No variable of the environment
+chooses a provider, a model or a key for these runs: `test/arquitetura/chaves-de-provedor.test.ts` keeps those names out of the code,
+and `test/agent-runs/default-model.test.ts` runs a chat with them all set to a sentinel that never reaches the provider. `test/arquitetura/modelo-fixo.test.ts` keeps model names out
+of the code.
 
 ## The `transcription` run (the request) and the `save-content` run
 
@@ -326,8 +440,8 @@ daily reading. The delivery of the transcription (S25) enqueues it. What that de
 - the provisional document in `app.db`, linked to the day's "Leitura diária" (the handler updates it in place; if the
   person deleted it or the reading, the handler creates them again).
 
-The model is fixed (anthropic `claude-haiku-5-5`, effort `medium`), so the worker environment needs `ANTHROPIC_API_KEY`;
-without it every format run fails and leaves the failure notice in the document. A model failure writes the notice
+The model is the requester's default, with their key (see "The model"); without a usable one the run fails with the
+`model_*` error and leaves the failure notice in the document. A model failure writes the notice
 ("Transcrição indisponível: a formatação do resultado falhou."), sets the reading back to `todo` and fails the run with
 the fixed message `A formatação da transcrição falhou` (never the provider text: `run.error` reaches clients). A comments
 summary that fails only drops its section (`result.commentsSummaryFailed`). A cancelled run, a shutdown or a lost lease
@@ -344,9 +458,9 @@ with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_
 file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
 compromise the flow of the requests.
 
-- The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
-  already declared in `turbo.json`, `.env.example` and the 1Password `api-runtime` scope, which the worker shares). Without
-  the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
+- The worker reads `AGENT_FILES_DIR` at each run (the same variable the API reads; declared in `turbo.json` and `.env.example`;
+  in production the folder comes from the manifest). Without the folder, or when the run's user does not have the `admin` role
+  (the worker asks the auth, `createAdminCheck`), the run fails without retries and nothing is written.
 - Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files (`hermes/` is the historical name of the folder inside `AGENT_FILES_DIR`, kept because artifacts store those paths) the folder tracks can be read or
   written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
   only the run's `path`, never creates a file and refuses a text that loses the `---` header.
@@ -376,8 +490,8 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
 - Runs of these kinds have no conversation and no `concurrency_key`: two open ones run in parallel (the legacy routes had no
   "one open request" rule either). `GET /api/requests/:id` and the list show them (`agent-file-edit` joined `voice`,
   `entity-edit` and `food-generation` in `REQUEST_RUN_KINDS`: kind `request`, route `steps`; the final text is the model's answer).
-- What the legacy routes checked on entry stays on entry: the body `userId` is the caller (403), the owner for the skill and agent
-  targets and for `edit-request` (`AGENT_CONFIG_OWNER_USER_ID`, 403 before any read), `model` against the provider keys and the
+- What the legacy routes checked on entry stays on entry: the body `userId` is the caller (403), the `admin` role for the skill and agent
+  targets and for `edit-request` (403 before any read), `model` against the provider keys and the
   list (400), `edit-request` path not in the folder (404) or refused by the service (400). What the legacy worker decided later
   stays with the worker: an entity that does not exist, is another user's or is a pending food still answers 202 and the request
   ends `failed` with `invalid_input` / `conflict`. A `skill_artifact` / `agent_artifact` whose artifact is not the caller's, has
@@ -387,10 +501,9 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   was off (the variable is gone; web maps a 404 to `AgentFileNotFoundError`, "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
-- PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
-  mounted in the API and in the worker, and `backup.sh` covers it, every `agent-file-edit` run fails without retries
-  ("AGENT_FILES_DIR is not set..."), and the API cannot read the file, so `edit-request` answers 404. See "Production
-  prerequisites" in "Cutover (S22b)".
+- PRODUCTION: the `api` and `worker` pods get `AGENT_FILES_DIR=/data/agent-files`, on the volume they share
+  ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)). The folder starts empty (the owner puts the skill and agent files
+  there) and `backup.sh` takes it into the encrypted package (`agent-files.tar`). See "Production prerequisites" in "Cutover (S22b)".
 
 ### Food generation trigger
 
@@ -416,7 +529,7 @@ The legacy build request and `app.db` job are no longer created.
   food whose run is already `failed` or `cancelled` gets that run back (same `dedupeKey`) and the sweep closes the food as `failed`
   (`finishFoodGeneration` with `failedFoodData`), because a `pending` food cannot be edited and the dedupe key would never open a
   second run. This is the design for a failed generation: the run ends terminal, the food ends `failed`, and the person edits the
-  food to try again. A run that ends `failed` with the food still `pending` (the lease expired on the last attempt, or the write
+  food to try again. A run that ends `failed` with the food still `pending` (the job went past its interruption limit, or the write
   of the end failed) is repaired by this sweep within one `reportedRunsSweepMs`.
 - D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
   when the artifact is not committed yet.
@@ -548,7 +661,7 @@ What changes on a machine, once:
    (and `secret/hermes-env`, `pvc/hermes-data` only when the data is not wanted any more: irreversible);
    remove `/opt/braid/bin/hermes-update.sh`, `/etc/systemd/system/hermes-update.{service,timer}`, `/opt/braid/k8s/hermes.yaml` and
    the user units `hermes-api-forward.service` / `hermes-dashboard-forward.service`.
-4. **NetworkPolicy of the MCP**: it is now `mcp-from-api-only` (only the API pod reaches the MCP). `deploy-release.sh` runs
+4. **NetworkPolicy of the MCP**: in that release it was `mcp-from-api-only` (today it is `rede-mcp`, in the [network map](../rede-do-cluster.md)). `deploy-release.sh` runs
    `kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found` right after `kubectl apply`, so the old object
    (which also admitted the `hermes` pod) does not stay in the cluster. The rename is on purpose: keeping the old name would
    have left a policy named after a pod that no longer exists.
@@ -566,13 +679,12 @@ repeated here.
 
 **Before the first deploy**
 
-1. `AGENT_FILES_DIR` mounted in the API and the worker, `AGENT_CONFIG_OWNER_USER_ID` set, and `ops/production/backup.sh` taking the
-   folder into the backup. Until then `agent-file-edit` runs fail without retries and `POST /api/ai/config/edit-request` answers 404.
-   See "Production prerequisites (ops)" under "Cutover (S22b)".
-2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
-   `AGENT_LLM_MODEL`), `JEV_API_KEY`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
-   variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
-   `api-runtime` scope of 1Password, which the worker shares with the API.
+1. The owner's account with the `admin` role, the skill and agent files in `/data/agent-files` (the folder both pods get as
+   `AGENT_FILES_DIR`); `ops/production/backup.sh` takes the folder into the backup by itself. See "Production
+   prerequisites (ops)" under "Cutover (S22b)".
+2. The worker needs `VAULT_PRIVATE_KEY` (each person's model key), `FREE_MODEL_API_KEY` (and `FREE_MODEL`) and, for the
+   `claude_code` provider, the `MCP_*` and `BRAID_CLAUDE_*` variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
+   `worker-runtime` scope of 1Password.
 3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the
    old `mcp-from-hermes-only` right after `kubectl apply` (the policy is now `mcp-from-api-only`). Without it the old policy
    stays in the cluster and the rollout goes on. See "Hermes removal (S27)", item 4.

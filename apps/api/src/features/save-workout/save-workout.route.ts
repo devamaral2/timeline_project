@@ -29,7 +29,7 @@ export function saveWorkoutRoute(saveWorkout: Pick<SaveWorkoutUseCase, "execute"
       const parsed = workoutSessionInputSchema.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const writer = artifactModelOf(headers[MODEL_PROVIDER_HEADER], headers[MODEL_HEADER]);
-      return saveWorkout.execute(parsed.data, actor, writer);
+      return saveWorkout.execute(parsed.data, actor, writer, actor.runId);
     },
   };
 }

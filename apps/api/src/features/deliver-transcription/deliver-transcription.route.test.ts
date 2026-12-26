@@ -2,15 +2,12 @@ import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { TranscriptionLeaseLostError } from "../../api-core/transcription/transcription-runs";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { deliverTranscriptionRoute } from "./deliver-transcription.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const device = {
-  "x-auth-gateway-key": KEY,
-  "x-auth-user-id": "owner-1",
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as("owner-1", { credential: "device-key", permission: "transcription:work" }),
 };
 
 const result = {
@@ -24,7 +21,6 @@ const result = {
 function setup(deliver: () => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [deliverTranscriptionRoute({ deliver } as unknown as TranscriptionWorkerUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -50,7 +46,7 @@ test("POST /api/transcription-worker/deliver entrega o resultado e a identidade 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ requestId: "p1", status: "running" });
-  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", permissions: ["transcription:work"] });
+  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -63,7 +59,7 @@ test("a falha com código fechado também é 200 com o estado do pedido", async 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ requestId: "p1", status: "failed", code: "private" });
-  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", permissions: ["transcription:work"] });
+  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -104,7 +100,7 @@ test("a entrega só abre para a chave de dispositivo com a permissão de transcr
   const session = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/deliver",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1", "content-type": "application/json" },
+    headers: { ...as("owner-1"), "content-type": "application/json" },
     payload,
   });
   expect(session.statusCode).toBe(403);
@@ -112,7 +108,7 @@ test("a entrega só abre para a chave de dispositivo com a permissão de transcr
   const withoutPermission = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/deliver",
-    headers: { ...device, "x-auth-permissions": "task:manage", "content-type": "application/json" },
+    headers: { ...as("owner-1", { credential: "device-key", permission: "task:manage" }), "content-type": "application/json" },
     payload,
   });
   expect(withoutPermission.statusCode).toBe(403);

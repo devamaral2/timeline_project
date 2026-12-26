@@ -2,12 +2,12 @@ import { expect, test } from "vitest";
 import type { PlaceSuggestionDto } from "@repo/contracts";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import type { FoundPlace, PlaceSearchGateway } from "../../infrastructure/places/photon-place-search.gateway";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { SearchPlacesUseCase } from "./search-places.usecase";
 import { searchPlacesRoute } from "./search-places.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 class StubPlaceSearch implements PlaceSearchGateway {
   calls: Array<{ query: string; limit: number }> = [];
@@ -21,7 +21,6 @@ class StubPlaceSearch implements PlaceSearchGateway {
 function appWith(gateway: PlaceSearchGateway) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [searchPlacesRoute(new SearchPlacesUseCase(gateway))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
@@ -72,7 +71,7 @@ test("requires the gateway identity and refuses the device key", async () => {
   const device = await app.inject({
     method: "GET",
     url: "/api/places?query=ibirapuera",
-    headers: { ...session, "x-auth-permissions": "transcription:work" },
+    headers: as("auth-user-1", { credential: "device-key", permission: "transcription:work" }),
   });
   expect(device.statusCode).toBe(403);
   await app.close();

@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Send,
   Settings,
   Square,
   Terminal,
@@ -18,6 +19,7 @@ import {
 import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
+import { CHAT_TEXT_MAX_LENGTH, isSuccessRequestStatus, SENSITIVE_DATA_SEND_ANYWAY } from "@repo/contracts";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
 import { HermesComposer } from "@/components/ui/hermes-composer";
@@ -25,24 +27,32 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
+import { modelName } from "@/lib/agent-chat/model-selection";
+import { choosingAgent, REPLY_TEXTS, replierOf, replyFooter, replyText } from "@/lib/agent-chat/chat-replies";
 import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
+import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { chatOffText } from "@/lib/providers/free-usage";
+import { CHAT_TEXT_CUT_NOTICE } from "@/lib/agent-chat/chat-texts";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
-import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
+import type { ClaudeCommandDto, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
-import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
+import { LOCAL_CHAT_NOTE } from "@/lib/machines/local-turn";
+import { LOCAL_READ_ONLY_TEXT, localName } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
+import { ChoosingAgent, ReplyHeader } from "./chat-reply";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
-import { CHANGE_LABELS, EntityRows } from "./entity-rows";
+import { EntityRows, entityChangeLabel } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
+import { ScheduledTaskCards } from "./scheduled-task-cards";
 import {
   HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, isWholeClaudeCommand, parseClaudeCommand, parseCommand,
 } from "./hub-commands";
@@ -50,7 +60,7 @@ import styles from "@/components/shell/shell.module.css";
 
 /** Quem responde na conversa: o assistente da agenda ou o modelo (pelo nome, numa conversa que fixou um). */
 function responderName(chat: ReturnType<typeof useAgentChat>): string {
-  if (chat.readOnly) return LOCAL_ROUTE_NAME;
+  if (chat.readOnly) return localName(chat.localResponder);
   if (!chat.agentMode) return "Assistente";
   if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
   return "Modelo";
@@ -66,7 +76,7 @@ const SILENCE_SEND_MS = 1800;
 const AGENDA_CONTEXT: RequestScreenContext = { screen: "agenda" };
 
 export function entityChipText(entity: AgentChatEntityRef): string {
-  const change = CHANGE_LABELS[entity.kind][entity.change];
+  const change = entityChangeLabel(entity);
   return entity.label ? `${change} · ${entity.label}` : change;
 }
 
@@ -190,6 +200,8 @@ export function AgentChatPanel({
   listenOnOpen = false,
 }: AgentChatPanelProps) {
   const [prompt, setPrompt] = useState("");
+  // O campo esvazia ao enviar: o que foi digitado fica guardado para voltar quando a API recusa por dado sensivel.
+  const sentRef = useRef<{ sent: string; typed: string } | null>(null);
   const [activeCommand, setActiveCommand] = useState(0);
   // A vista da conversa: so ela, ou com o processo da IA (em paralelo quando ha largura; no lugar dela quando nao).
   const [pane, setPane] = useState<"chat" | "process">("chat");
@@ -202,12 +214,29 @@ export function AgentChatPanel({
   useEffect(() => {
     void chat.recover();
   }, [chat.recover]);
+  // A recusa por dado sensivel devolve a mensagem ao campo, para a pessoa corrigir; o que ela ja escreveu depois fica.
+  useEffect(() => {
+    const refused = chat.refused;
+    if (!refused) return;
+    const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
+    setPrompt((current) => (current.trim() ? `${typed}\n${current}` : typed));
+  }, [chat.refused]);
+  /** Reenviada como estava, a mensagem recusada sai do campo, se a pessoa nao mexeu nela. */
+  const retry = (errorId: string) => {
+    const { refused } = chat;
+    const error = chat.messages.find((message) => message.id === errorId);
+    if (refused && error?.role === "error" && error.messageId === refused.id) {
+      const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
+      setPrompt((current) => (current === typed ? "" : current));
+    }
+    chat.retry(errorId);
+  };
   const commandsId = useId();
   // Aberto pela pessoa, o chat ja monta ouvindo (se da para falar com a IA agora).
   const listensOnOpen = listenOnOpen && chat.ready && !chat.pending;
   const { supported: voiceSupported, listening, heard, error: voiceError, start, stop, cancel } = useSpeechRecognition({
     // Parar a onda com um toque transcreve para o campo; quem envia e a pessoa.
-    onFinalTranscript: (transcript) => setPrompt((current) => (current ? `${current} ${transcript}` : transcript).slice(0, 4000)),
+    onFinalTranscript: (transcript) => setPrompt((current) => (current ? `${current} ${transcript}` : transcript)),
     // Se a voz parar sozinha, o que foi dito segue para a IA.
     silenceMs: SILENCE_SEND_MS,
     onSilenceTranscript: (transcript) => sendSpokenRef.current(transcript),
@@ -282,7 +311,12 @@ export function AgentChatPanel({
     picked: picker.choice?.selection,
   });
   const claudeCommands = useClaudeCommands(chat.userId, claudeActive, prompt.trimStart().startsWith("/"));
-  const command = onCommand && !listening ? parseCommand(prompt) : null;
+  // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido. O corte no limite e
+  // feito aqui, e nao por `maxLength` nem ao guardar, para a tela saber que cortou e dizer.
+  const written = listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt;
+  const draft = written.slice(0, CHAT_TEXT_MAX_LENGTH);
+  const cut = written.length > CHAT_TEXT_MAX_LENGTH;
+  const command = onCommand && !listening ? parseCommand(draft) : null;
   const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);
   const highlighted = commandMatches[Math.min(activeCommand, commandMatches.length - 1)];
   const highlightedKey = highlighted?.key;
@@ -290,9 +324,32 @@ export function AgentChatPanel({
   useEffect(() => {
     if (highlightedKey) document.getElementById(`${commandsId}-${highlightedKey}`)?.scrollIntoView?.({ block: "nearest" });
   }, [commandsId, highlightedKey]);
-  // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido.
-  const draft = (listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000);
   const hasText = Boolean(draft.trim());
+  const pendingId = chat.pending?.id;
+  const choosing = !listening && pendingId !== undefined && choosingAgent(chat.messages, pendingId);
+  /**
+   * Na pergunta do Roteador da posição `index`: com o que ela foi respondida e, se ainda espera e nada está em andamento,
+   * como tocar numa opção dela.
+   */
+  function questionAt(index: number) {
+    const message = chat.messages[index];
+    if (message?.role !== "process" || !message.request?.options) return undefined;
+    const { id: conversation, status, runId } = message.request;
+    const reply = replyText(chat.messages, index, pendingId);
+    // Relida a conversa, a pergunta que um turno sem resposta fechou chega como concluída e segue aceitando resposta.
+    const open = status === "waiting" || isSuccessRequestStatus(status);
+    const waiting = reply === undefined && open && conversation === chat.taskId && !chat.readOnly && !chat.agentMode;
+    const onAnswer = waiting && chat.ready && !chat.pending && runId
+      ? (option: TurnOptionDto) => {
+        if (listening) cancel();
+        chat.answer(option.text, { runId, optionId: option.id });
+      }
+      : undefined;
+    return { reply, waiting, onAnswer };
+  }
+  const questions = chat.messages.map((_, index) => questionAt(index));
+  // Com uma pergunta do Roteador em aberto, o campo convida a responder escrevendo.
+  const asking = questions.some((question) => question?.waiting);
   const lastRole = chat.messages.at(-1)?.role;
   // Os icones de situacao so existem numa conversa que ja e tarefa `chat`, embaixo da ultima resposta e com o turno fechado.
   const showReview = !chat.pending && (lastRole === "assistant" || lastRole === "process");
@@ -312,8 +369,8 @@ export function AgentChatPanel({
   // aba "Processo" ela volta para cima do campo.
   const statusInLog = view === "conversation" && commandMatches.length === 0 && shownPane === "chat";
   const statusLine = (
-    <p className={`${field.status} ${styles.chatStatus}`} data-state={state} role="status" aria-live="polite">
-      {statusText ? (
+    <p className={`${field.status} ${styles.chatStatus}`} data-state={state} data-choosing={choosing || undefined} role="status" aria-live="polite">
+      {choosing ? <ChoosingAgent /> : statusText ? (
         <>
           <HermesMark state={state} plain />
           <span className={chat.pending && !listening ? styles.chatStep : undefined}>{statusText}</span>
@@ -322,7 +379,17 @@ export function AgentChatPanel({
     </p>
   );
 
+  /** Envia o que foi digitado ou dito, com a janela livre quando ha uma, e guarda o original. */
+  function sendDraft(typed: string): boolean {
+    const sent = freeWindow ? requestWithWindow(freeWindow, typed) : typed;
+    if (!chat.send(sent)) return false;
+    sentRef.current = { sent: sent.trim(), typed };
+    return true;
+  }
+
   function updatePrompt(value: string) {
+    // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
+    if (value && picker.waiting) picker.close();
     setPrompt(value);
     setActiveCommand(0);
   }
@@ -352,21 +419,15 @@ export function AgentChatPanel({
   function submit() {
     if (highlighted && chooseCommand(highlighted)) return;
     if (!hasText) return;
-    // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
-    if (chat.conversationModel && isModelCommand(draft)) {
-      if (listening) cancel();
-      updatePrompt("");
-      chat.showConversationModel();
-      return;
-    }
-    // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem.
-    if (picker.choice && isModelCommand(draft)) {
+    // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem. Sem provedor
+    // ligado, o campo já explica e leva a Configurações.
+    if (isModelCommand(draft)) {
       if (listening) cancel();
       updatePrompt("");
       picker.show();
       return;
     }
-    if (chat.send(freeWindow ? requestWithWindow(freeWindow, draft) : draft)) {
+    if (sendDraft(draft)) {
       // Enviar o que foi dito fecha o microfone: o pedido ja foi.
       if (listening) cancel();
       updatePrompt("");
@@ -379,8 +440,9 @@ export function AgentChatPanel({
   sendSpokenRef.current = (transcript) => {
     // "para", "chega": a fala que manda parar nao vira pedido.
     if (isStopSpeech(transcript)) return;
-    const text = (prompt ? `${prompt} ${transcript}` : transcript).slice(0, 4000);
-    if (!parseCommand(text) && chat.send(freeWindow ? requestWithWindow(freeWindow, text) : text)) {
+    const text = prompt ? `${prompt} ${transcript}` : transcript;
+    // Cortado, o que foi dito nao vai sozinho: cai no campo, com o aviso.
+    if (text.length <= CHAT_TEXT_MAX_LENGTH && !parseCommand(text) && sendDraft(text)) {
       updatePrompt("");
       onClearFreeWindow?.();
       return;
@@ -393,7 +455,7 @@ export function AgentChatPanel({
     // texto, para a tecla chegar ao campo em vez de se perder com a fala.
     userTypedRef.current = true;
     if (listening) {
-      updatePrompt((heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000));
+      updatePrompt(heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt);
       cancel();
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -546,16 +608,20 @@ export function AgentChatPanel({
         ) : (
           <>
             <ol ref={logRef} className={styles.chatLog} role="log" aria-live="polite" aria-label="Conversa com a IA">
-              {chat.messages.map((message) => (
+              {chat.messages.map((message, index) => (
                 <ChatBubble
                   key={message.id}
+                  reply={questions[index]?.reply}
+                  awaiting={questions[index]?.waiting}
+                  onAnswer={questions[index]?.onAnswer}
                   message={message}
                   flashed={message.id === flashedTurn}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.readOnly && !chat.pending ? chat.send : undefined}
-                  onRetry={chat.pending ? undefined : chat.retry}
+                  onRetry={chat.pending ? undefined : retry}
                   entityHref={entityHref}
                   onOpenEntity={onClose}
-                  modelOptions={chat.model.options}
+                  companies={chat.model.options?.companies ?? []}
+                  userId={chat.userId ?? undefined}
                 />
               ))}
               {showReview && chat.review ? <ReviewMarks choice={chat.review} onToggle={(tapped) => void chat.toggleReview(tapped)} /> : null}
@@ -574,7 +640,15 @@ export function AgentChatPanel({
 
       <div className={styles.chatField}>
         {voiceError && !quietVoice && <p className={styles.hubComposerHint}>{voiceError}</p>}
+        {cut ? <p className={styles.hubComposerHint} role="alert">{CHAT_TEXT_CUT_NOTICE}</p> : null}
         {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
+        {chat.conversation?.machine ? <p className={styles.hubComposerHint}>{LOCAL_CHAT_NOTE}</p> : null}
+        {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
+          <p className={styles.hubComposerHint} data-model-off>
+            {chatOffText(chat.model.free)}{" "}
+            <Link href={modelSettingsHref(chat.userId)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+          </p>
+        ) : null}
         {statusInLog ? null : statusLine}
         <HermesComposer
           model={picker}
@@ -608,11 +682,10 @@ export function AgentChatPanel({
               // e o que ja estava escrito (ouvido ou nao) fica como texto.
               userTypedRef.current = true;
               if (listening) cancel();
-              updatePrompt(event.target.value.slice(0, 4000));
+              updatePrompt(event.target.value);
             }}
             onKeyDown={onKeyDown}
-            placeholder={chat.readOnly ? "Conversa só para leitura" : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
-            maxLength={4000}
+            placeholder={chat.readOnly ? "Conversa só para leitura" : asking ? REPLY_TEXTS.writeYourOwn : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
             autoComplete="off"
             enterKeyHint="send"
             disabled={!chat.ready || chat.readOnly}
@@ -670,10 +743,16 @@ interface ChatBubbleProps {
   onChoose?: (choice: string) => void;
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
   onOpenEntity?: () => void;
-  /** O que o servidor oferece ao modo modelo: dá o nome do modelo no rodapé da resposta. */
-  modelOptions?: ModelOptionsDto | null;
+  /** Os modelos por empresa: dão os nomes no rodapé da resposta. */
+  companies: readonly ModelCompanyDto[];
+  /** Na pergunta do Roteador: o texto com que foi respondida, se ainda espera aqui e o toque numa opção. */
+  reply?: string;
+  awaiting?: boolean;
+  onAnswer?: (option: TurnOptionDto) => void;
   /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
   flashed?: boolean;
+  /** Para o cartão da tarefa agendada levar à thread dela. */
+  userId?: string;
 }
 
 /**
@@ -681,7 +760,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null, flashed = false }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, flashed = false, userId }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -692,17 +771,33 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   }
 
   if (message.role === "assistant") {
+    const footer = message.model ? replyFooter(companies, message.model, message.local) : undefined;
     return (
       <li className={styles.chatBubble} data-role="assistant">
+        {/* A resposta de um modelo nao tem agente: quem respondeu e a Conversa. Os avisos do app nao dizem quem. */}
+        {message.model ? <ReplyHeader {...replierOf({})} project={message.project} /> : null}
         <ChatAnswer text={message.text} onChoose={onChoose} />
         <EntityRows entities={message.entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
-        {message.model ? <ModelFooter text={modelFooter(modelOptions, message.model)} /> : null}
+        <ScheduledTaskCards tasks={message.scheduledTasks ?? []} userId={userId} onOpen={onOpenEntity} />
+        {footer ? <ModelFooter text={footer} /> : null}
       </li>
     );
   }
 
   if (message.role === "process") {
-    return <ProcessAnswer request={message.request} entityHref={entityHref} onOpenEntity={onOpenEntity} onChoose={onChoose} />;
+    return (
+      <ProcessAnswer
+        request={message.request}
+        entityHref={entityHref}
+        onOpenEntity={onOpenEntity}
+        onChoose={onChoose}
+        companies={companies}
+        reply={reply}
+        awaiting={awaiting}
+        onAnswer={onAnswer}
+        userId={userId}
+      />
+    );
   }
 
   if (message.role === "agent-steps") return null;
@@ -710,10 +805,13 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   return (
     <li className={styles.chatBubble} data-role="error">
       <p>{message.text}</p>
+      {isModelSettingsFailure(message.failureCode) && userId ? (
+        <Link href={modelSettingsHref(userId, message.failureCode)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+      ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>
-          <RotateCcw aria-hidden />
-          Tentar de novo
+          {message.failureCode === "sensitive_data" ? <Send aria-hidden /> : <RotateCcw aria-hidden />}
+          {message.failureCode === "sensitive_data" ? SENSITIVE_DATA_SEND_ANYWAY : "Tentar de novo"}
         </button>
       )}
     </li>

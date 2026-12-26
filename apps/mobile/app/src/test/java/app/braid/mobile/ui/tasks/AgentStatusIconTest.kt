@@ -7,10 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** Os oito ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
+/** Os nove ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
 class AgentStatusIconTest {
     private val agentStatuses =
         listOf(
+            TaskStatus.AwaitingActivation,
             TaskStatus.Preparing,
             TaskStatus.Queued,
             TaskStatus.Running,
@@ -30,6 +31,7 @@ class AgentStatusIconTest {
                 TaskStatus.Cancelled to AgentIconTone.Muted,
                 TaskStatus.Running to AgentIconTone.Accent,
                 TaskStatus.Waiting to AgentIconTone.Warning,
+                TaskStatus.AwaitingActivation to AgentIconTone.Warning,
                 TaskStatus.Interrupted to AgentIconTone.Warning,
                 TaskStatus.Completed to AgentIconTone.Success,
                 TaskStatus.Failed to AgentIconTone.Destructive,
@@ -56,8 +58,8 @@ class AgentStatusIconTest {
     }
 
     @Test
-    fun `the eight drawings are all different`() {
-        assertEquals(8, agentStatuses.map { agentStatusIcon(it) }.toSet().size)
+    fun `the nine drawings are all different`() {
+        assertEquals(9, agentStatuses.map { agentStatusIcon(it) }.toSet().size)
     }
 
     @Test
@@ -100,6 +102,7 @@ class AgentStatusIconTest {
     fun `the status names are the web's`() {
         val names =
             listOf(
+                "Aguardando sua ativação",
                 "Preparando",
                 "Na fila",
                 "Trabalhando",
@@ -116,6 +119,9 @@ class AgentStatusIconTest {
 
     @Test
     fun `the provider names are the web's`() {
-        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (assinatura)"), ModelProvider.entries.map { it.label })
+        val known = listOf(ModelProvider.Anthropic, ModelProvider.OpenAi, ModelProvider.OpenRouter, ModelProvider.ClaudeCode)
+        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (local)"), known.map { it.label })
+        // O catálogo é do servidor: um provedor que o app não nomeia mostra o próprio id.
+        assertEquals("groq", ModelProvider("groq").label)
     }
 }

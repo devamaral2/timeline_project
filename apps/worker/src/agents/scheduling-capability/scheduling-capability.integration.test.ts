@@ -6,7 +6,8 @@ import { CREATE_SCHEDULED_TASK_TOOL, createSchedulingCapability } from "./schedu
 
 /**
  * A ferramenta `create_scheduled_task` do chat sobre o `agents.db` de verdade (S26): cria o agente com o agendamento, e e
- * idempotente por execucao e chamada, respeita o teto de 20 ativas e o intervalo de 15 minutos, devolve o que falta como
+ * idempotente por execucao e chamada; a tarefa que ela cria espera a ativacao da pessoa (ADR 0081), com o teto de 20 nesse
+ * estado; respeita o intervalo de 15 minutos, devolve o que falta como
  * texto para o modelo perguntar, e nao grava depois do cancelamento nem sem a posse do job.
  */
 let temp: TempAgentsDatabase;
@@ -46,39 +47,58 @@ async function capabilityOf(userId = "u1", projectExists = async () => true) {
 const everyMorning = { name: "Resumo dos e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily", time: "07:00" };
 
 describe("create_scheduled_task", () => {
-  it("cria o agente com o agendamento no fuso do app, na instrucao e no projeto do turno, e diz a regra e a proxima execucao", async () => {
-    const { call } = await capabilityOf();
+  it("cria o agente com o agendamento no fuso do app, na instrucao e no projeto do turno, aguardando a ativacao, e nao promete proxima execucao", async () => {
+    const { call, run } = await capabilityOf();
 
     const answer = await call("c1", everyMorning);
 
     const [schedule] = await store.schedules.list("u1");
-    expect(schedule).toMatchObject({ enabled: true, projectId: "diario", schedule: { mode: "repeat", frequency: "daily", time: "07:00", timeZone: "America/Sao_Paulo" } });
-    expect(schedule?.nextRunAt?.toISOString()).toBe("2099-03-02T10:00:00.000Z");
+    expect(schedule).toMatchObject({ enabled: false, projectId: "diario", schedule: { mode: "repeat", frequency: "daily", time: "07:00", timeZone: "America/Sao_Paulo" } });
+    expect(schedule?.nextRunAt).toBeNull();
+    // O cartao do chat acha a tarefa pelo turno que a criou.
+    expect(schedule?.meta).toMatchObject({ createdByRunId: run.id });
+    expect(answer).toContain("Rule:");
     expect(await store.agents.get(schedule?.agentId ?? "", "u1")).toMatchObject({ name: "Resumo dos e-mails", config: { instruction: "Resuma meus e-mails." } });
     expect(answer).toContain('Scheduled task "Resumo dos e-mails" created.');
-    expect(answer).toContain("Rule:");
-    expect(answer).toContain("Next run:");
+    expect(answer).toContain("waiting for the user to activate it");
+    expect(answer).not.toContain("Next run");
+  });
+
+  it("recusa a tarefa cujo nome ou instrucao leva um dado sensivel, sem gravar e sem repetir o valor", async () => {
+    const { call } = await capabilityOf();
+    const password = ["Tigre", "#2024"].join("");
+
+    for (const params of [
+      { ...everyMorning, instruction: `Confira o extrato com a senha ${password}.` },
+      { ...everyMorning, name: `Extrato, a senha é ${password}` },
+    ]) {
+      const answer = await call("c1", params);
+      expect(answer).toContain("Nothing was created");
+      expect(answer).toContain("password");
+      expect(answer).not.toContain(password);
+    }
+    expect(await store.schedules.list("u1")).toHaveLength(0);
   });
 
   it("a mesma chamada repetida devolve a tarefa que ja criou, mesmo com o teto cheio; outra chamada cria outra", async () => {
     const { call } = await capabilityOf();
     await call("c1", everyMorning);
     for (let index = 0; index < 19; index += 1) await call(`fill-${index}`, { ...everyMorning, name: `T${index}` });
-    expect(await store.schedules.activeCount("u1")).toBe(20);
+    expect(await store.schedules.activeCount("u1")).toBe(0);
 
     const again = await call("c1", everyMorning);
 
     expect(again).toContain("created");
     expect(await store.schedules.list("u1")).toHaveLength(20);
-    expect(await call("c2", everyMorning)).toContain("the maximum");
+    expect(await call("c2", everyMorning)).toContain("waiting for activation, the maximum");
   });
 
-  it("a 21a tarefa ativa e recusada com o motivo, a de uma vez que terminou nao conta e as de outra pessoa nao entram na conta", async () => {
+  it("a 21a a aguardar ativacao e recusada com o motivo, e as de outra pessoa nao entram na conta", async () => {
     const { call } = await capabilityOf();
     for (let index = 0; index < 20; index += 1) await call(`a${index}`, { ...everyMorning, name: `T${index}` });
 
     expect(await call("extra", everyMorning)).toBe(
-      "Nothing was created: the user already has 20 active scheduled tasks, the maximum. Tell them to delete one first.",
+      "Nothing was created: the user already has 20 scheduled tasks waiting for activation, the maximum. Tell them to activate or delete one first.",
     );
     expect(await store.schedules.list("u1")).toHaveLength(20);
     const other = await capabilityOf("u2");

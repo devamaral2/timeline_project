@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 // The Tasks mode of the left bar: the chats that ask for you at the
 // top, then the For later and Finished drawers. No filter pills, no times. The
@@ -23,10 +22,10 @@ Item {
         ScrollBar.vertical: ScrollBar {
         }
 
-        ColumnLayout {
+        // A positioner, not a layout: see ListDrawer.qml.
+        Column {
             id: column
             width: flick.width
-            spacing: 0
 
             Repeater {
                 model: tasks.nowRows
@@ -34,7 +33,7 @@ Item {
                 TaskRow {
                     required property var modelData
                     required property int index
-                    Layout.fillWidth: true
+                    width: column.width
                     row: modelData
                     divider: index < tasks.nowRows.length - 1
                 }
@@ -42,8 +41,10 @@ Item {
             Text {
                 objectName: "tasksNothingNow"
                 visible: tasks.nowRows.length === 0 && !tasks.searching
-                Layout.fillWidth: true
-                Layout.margins: 12
+                x: 12
+                width: column.width - 24
+                topPadding: 12
+                bottomPadding: 12
                 text: qsTr("Nothing active right now")
                 color: theme.muted
                 font.pixelSize: theme.textLabel
@@ -51,7 +52,7 @@ Item {
             }
             ListDrawer {
                 objectName: "drawerLater"
-                Layout.fillWidth: true
+                width: column.width
                 title: qsTr("For later")
                 rows: tasks.laterRows
                 open: tasks.laterOpen
@@ -59,7 +60,7 @@ Item {
             }
             ListDrawer {
                 objectName: "drawerDone"
-                Layout.fillWidth: true
+                width: column.width
                 title: qsTr("Finished")
                 rows: tasks.doneRows
                 open: tasks.doneOpen
@@ -68,8 +69,10 @@ Item {
             Text {
                 objectName: "tasksRefreshFailed"
                 visible: tasks.failed
-                Layout.fillWidth: true
-                Layout.margins: 12
+                x: 12
+                width: column.width - 24
+                topPadding: 12
+                bottomPadding: 12
                 text: qsTr("Could not refresh the tasks")
                 color: theme.muted
                 font.pixelSize: theme.textBody

@@ -10,16 +10,16 @@ function setup(owner: string | null = "owner", specs = routerArtifacts) {
     async update(artifact: Artifact) { stored.splice(stored.findIndex((item) => item.id === artifact.id), 1, artifact); },
     async listByUserId(userId: string) { return stored.filter((artifact) => artifact.userId === userId); },
   };
-  return { stored, reconciler: new RouterArtifactsReconciler(artifacts, () => owner ?? undefined, specs) };
+  return { stored, reconciler: new RouterArtifactsReconciler(artifacts, () => (owner ? [owner] : []), specs) };
 }
 
 describe("routerArtifacts", () => {
-  it("writes the one JEV artifact with its parameters and the three questions", () => {
+  it("writes the one router artifact with its labels and system text", () => {
     const specs = routerArtifacts();
-    expect(specs.map((spec) => spec.name)).toEqual(["JEV · Despacho"]);
-    expect(specs[0]?.body).toContain("Certeza mínima: 0.7");
-    for (const question of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`### \`${question}\``);
-    expect(specs[0]?.body).toContain("- **yes**:");
+    expect(specs.map((spec) => spec.name)).toEqual(["Roteador · Despacho"]);
+    expect(specs[0]?.body).toContain("sensitive_data");
+    for (const destination of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`destino \`${destination}\``);
+    expect(specs[0]?.body).toContain("- **agente_1**");
   });
 });
 
@@ -29,7 +29,7 @@ describe("RouterArtifactsReconciler", () => {
     await reconciler.sync();
     await reconciler.sync();
     expect(stored.map((artifact) => [artifact.type, artifact.userId])).toEqual([["router", "owner"]]);
-    expect(stored[0]?.tags).toEqual(["router", "jev", "despacho"]);
+    expect(stored[0]?.tags).toEqual(["router", "roteador", "despacho"]);
   });
 
   it("rewrites the text when the config changed", async () => {
@@ -43,7 +43,25 @@ describe("RouterArtifactsReconciler", () => {
     expect(stored[0]?.data).toEqual({ body: "dois" });
   });
 
-  it("does nothing without an owner", async () => {
+  it("rewrites the artifact the owner already has under the earlier name, without deleting or duplicating it", async () => {
+    const earlier = Artifact.create({ userId: "owner", type: "router", name: "Bonsai · Despacho", data: { body: "o Bonsai" }, tags: ["router", "bonsai", "despacho"] });
+    const jev = Artifact.create({ userId: "owner", type: "router", name: "JEV · Despacho", data: { body: "o JEV" }, tags: ["router", "jev"] });
+    const { reconciler, stored } = setup();
+    stored.push(earlier, jev);
+
+    await reconciler.sync();
+    await reconciler.sync();
+
+    expect(stored.map((artifact) => [artifact.id, artifact.name])).toEqual([
+      [earlier.id, "Roteador · Despacho"],
+      [jev.id, "JEV · Despacho"],
+    ]);
+    expect(stored[0]?.data).toEqual({ body: routerArtifacts()[0]?.body });
+    expect(stored[0]?.tags).toEqual(["router", "roteador", "despacho"]);
+    expect(stored[1]?.data).toEqual({ body: "o JEV" });
+  });
+
+  it("does nothing while no admin is known", async () => {
     const { reconciler, stored } = setup(null);
     await reconciler.sync();
     expect(stored).toHaveLength(0);

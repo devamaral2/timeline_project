@@ -54,8 +54,6 @@ data class TaskCardDto(
     val createdAt: String,
     val updatedAt: String,
     val model: ModelSelectionDto? = null,
-    /** `local: true` do contrato: só a conversa com o Claude Code da máquina de origem (tarefa `chat`, ADR 0032) o traz. */
-    val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
 )
@@ -128,7 +126,6 @@ fun TaskCardDto.toDomain(): TaskCard =
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         model = model?.toDomain(),
-        local = local,
         schedule = schedule?.toDomain(),
         updatedAt = parseInstantOrNull(updatedAt),
         description = description,

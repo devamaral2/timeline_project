@@ -1,7 +1,8 @@
 package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.chat.parseCommand
-import app.braid.mobile.domain.request.appendTranscript
+import app.braid.mobile.domain.request.CHAT_TEXT_MAX_LENGTH
+import app.braid.mobile.domain.request.joinTranscript
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechDictation
 import app.braid.mobile.domain.speech.SpeechError
@@ -54,7 +55,7 @@ internal class ChatVoiceController(
             recognizer = speech,
             scope = scope,
             silenceMs = SILENCE_SEND_MS,
-            onFinalTranscript = { transcript -> fillPrompt(appendTranscript(draft, transcript)) },
+            onFinalTranscript = { transcript -> fillPrompt(joinTranscript(draft, transcript)) },
             onSilenceTranscript = ::sendSpoken,
         )
 
@@ -171,12 +172,13 @@ internal class ChatVoiceController(
      */
     fun sendSpoken(transcript: String) {
         if (isStopSpeech(transcript)) return
-        val text = appendTranscript(draft, transcript)
-        if (parseCommand(text) == null && sendText(text)) {
+        val text = joinTranscript(draft, transcript)
+        // Cortado, o que foi dito não vai sozinho: cai no campo, com o aviso.
+        if (text.length <= CHAT_TEXT_MAX_LENGTH && parseCommand(text) == null && sendText(text)) {
             fillPrompt("")
             return
         }
-        // Um comando "/" ou a IA ocupada: o que foi dito cai no campo para a pessoa decidir.
+        // Um comando "/", um texto que não cabe ou a IA ocupada: o que foi dito cai no campo para a pessoa decidir.
         fillPrompt(text)
     }
 

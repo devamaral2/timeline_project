@@ -14,7 +14,7 @@ import {
   runningStepLabel,
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "../../../apps/web/src/lib/tasks/local-chat";
+import { LOCAL_READ_ONLY_TEXT, localName } from "../../../apps/web/src/lib/tasks/local-chat";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
 type RequestInput = Record<string, unknown> & { id: string };
@@ -111,11 +111,12 @@ const conversationRunning = request({ ...conversation, status: "running", progre
 
 /** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
 function openTurn(index: number, text: string, message: string, route = "steps") {
-  const minute = String(48 + index * 5).padStart(2, "0");
+  // Pelo Date: do terceiro turno em diante os minutos passam da hora.
+  const at = (second: number) => new Date(Date.UTC(2026, 8, 14, 14, 48 + index * 5, second)).toISOString();
   return {
-    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
+    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: at(0), finishedAt: at(40),
     steps: [], entities: [], message,
-    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: `2026-09-14T14:${minute}:05.000Z` }] },
+    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: at(5) }] },
   };
 }
 
@@ -133,6 +134,16 @@ const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três t
 const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 
+/** A tarefa agendada que o primeiro turno criou e que aguarda a ativação (ADR 0081): o cartão do chat. */
+const scheduledCard = { id: "routine-diaria", name: "Resumo dos e-mails", awaitingActivation: true };
+const scheduledModelTurns = openSteps.map((turn, index) => ({ ...turn, route: "model", ...(index === 0 ? { scheduledTasks: [scheduledCard] } : {}) }));
+/** Por passos: o primeiro turno responde e traz o cartão; o segundo só a resposta; o terceiro só o cartão, sem texto. */
+const scheduledStepsTurns = [
+  { ...openSteps[0], scheduledTasks: [scheduledCard] },
+  openSteps[1],
+  { ...openTurn(3, "e um aviso todo dia", ""), scheduledTasks: [{ id: "agendada-voos", name: "Aviso diário", awaitingActivation: true }] },
+];
+
 const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
   [],
@@ -145,6 +156,12 @@ const FAILURE_CODES = [
   "invalid_input",
   "forbidden",
   "limit_reached",
+  "prompt_injection",
+  "free_limit_reached",
+  "free_step_limit",
+  "free_unavailable",
+  "admin_only_model",
+  "open_run_limit",
   "conflict",
   "unavailable",
   "cancelled",
@@ -181,22 +198,38 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "chat-open-steps": openConversation({ turns: openSteps }),
     /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
     "chat-open-local": openConversation({
-      route: "local",
+      route: "local", local: { program: "claude" },
       turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
     }),
     /** O chat local com o turno rodando na máquina de origem: o chat o acompanha, mas não o cancela. */
     "chat-open-local-running": openConversation({
-      route: "local", status: "running", message: undefined,
+      route: "local", local: { program: "claude" }, status: "running", message: undefined,
       turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [] }],
     }),
-    /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
-    "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
+    /** O chat local de outro programa, com o turno andando: o nome vai no título, no passo em curso e no processo. */
+    "chat-open-local-codex": openConversation({
+      route: "local", local: { program: "codex" }, status: "running", message: undefined,
+      turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [], trace: { route: "local", local: { program: "codex" }, status: "running", fields: [], entries: [] } }],
+    }),
+    /** O mesmo turno terminado: quem respondeu vem relatado, e a resposta o diz no rodapé. */
+    "chat-open-local-codex-done": openConversation({
+      route: "local", local: { program: "codex" },
+      turns: [{ ...openTurn(1, "monte meus treinos da semana", "Criei os três treinos.", "local"), answeredBy: { provider: "openai", model: "gpt-x" } }],
+    }),
+    /** Os textos do chat local, pelo web (`lib/tasks/local-chat.ts`): o nome de cada programa que responde e a explicação. */
+    "local-chat-text": {
+      names: ([{ program: "claude" }, { program: "opencode", model: "openai/gpt-x" }, { program: "codex" }, { program: "local-model", model: "qwen3-8b" }, { program: "local-model" }, undefined] as const)
+        .map((local) => ({ ...(local ? { local } : {}), name: localName(local) })),
+      readOnlyText: LOCAL_READ_ONLY_TEXT,
+    },
     /**
      * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor de antes a devolvia com esse codigo, que o app nao conhece e o contrato de hoje recusa (nao passa pelo schema). Ela
      * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
      */
     "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
+    "chat-open-scheduled-model": openConversation({ model: openModel, turns: scheduledModelTurns }),
+    "chat-open-scheduled-steps": openConversation({ turns: scheduledStepsTurns }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,
       turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],
@@ -223,7 +256,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** A conversa local (S24): so conversa, na rota `local`; o app so a le. */
     "request-conversation-local": openConversation({
-      id: CONVERSATION_ONLY_ID, route: "local", situation: "reviewed",
+      id: CONVERSATION_ONLY_ID, route: "local", local: { program: "claude" }, situation: "reviewed",
       turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
     }),
     "chat-open-bookmarked": openConversation({ turns: openSteps, skipReview: false, bookmarked: true, situation: "bookmarked" }),

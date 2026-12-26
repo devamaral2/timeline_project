@@ -1,0 +1,147 @@
+{
+  "plain": {
+    "rowUnlimited": "sem limite",
+    "chatOff": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+  },
+  "rowRemaining": [
+    {
+      "args": [
+        1
+      ],
+      "result": "resta 1"
+    },
+    {
+      "args": [
+        7
+      ],
+      "result": "restam 7"
+    },
+    {
+      "args": [
+        10
+      ],
+      "result": "restam 10"
+    }
+  ],
+  "chatOffSpent": [
+    {
+      "args": [
+        10
+      ],
+      "result": "Você já usou os seus 10 pedidos grátis e nenhum provedor está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    }
+  ],
+  "rowNote": [
+    {
+      "name": "free-only",
+      "provider": "free",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": "restam 7"
+    },
+    {
+      "name": "with-key",
+      "provider": "free",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": "restam 7"
+    },
+    {
+      "name": "last",
+      "provider": "free",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": "resta 1"
+    },
+    {
+      "name": "admin",
+      "provider": "free",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": "sem limite"
+    },
+    {
+      "name": "admin-other-model",
+      "provider": "free",
+      "model": "google/gemini-4-neon",
+      "result": null
+    },
+    {
+      "name": "other-provider",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "result": null
+    },
+    {
+      "name": "same-model-other-provider",
+      "provider": "openrouter",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": null
+    },
+    {
+      "name": "spent",
+      "provider": "free",
+      "model": "~deepseek/deepseek-flash-latest",
+      "result": "restam 0"
+    }
+  ],
+  "chatOff": [
+    {
+      "free": null,
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": null,
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "limited",
+        "model": "~deepseek/deepseek-flash-latest",
+        "used": 0,
+        "limit": 10,
+        "remaining": 10
+      },
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "limited",
+        "model": "~deepseek/deepseek-flash-latest",
+        "used": 3,
+        "limit": 10,
+        "remaining": 7
+      },
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "limited",
+        "model": "~deepseek/deepseek-flash-latest",
+        "used": 9,
+        "limit": 10,
+        "remaining": 1
+      },
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "limited",
+        "model": "~deepseek/deepseek-flash-latest",
+        "used": 10,
+        "limit": 10,
+        "remaining": 0
+      },
+      "result": "Você já usou os seus 10 pedidos grátis e nenhum provedor está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "unlimited",
+        "model": "~deepseek/deepseek-flash-latest"
+      },
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    },
+    {
+      "free": {
+        "status": "off"
+      },
+      "result": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+    }
+  ]
+}

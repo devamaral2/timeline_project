@@ -1,0 +1,12 @@
+[Unit]
+Description=Braid daily backup (ADR 0085)
+After=network-online.target k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/braid/bin/backup-daily.sh
+User=root
+Group=root
+UMask=0077
+TimeoutStartSec=3h

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * Prepara e muda tarefas pela API, com a sessão do próprio usuário logado (o mesmo caminho que o app usa, pelo
@@ -32,7 +32,7 @@ export interface ApiTask {
 
 /** Cria um projeto do usuário e devolve o id. */
 export async function createProjectThroughApi(page: Page, name: string): Promise<string> {
-  const response = await page.request.post(webUrl("/api/projects"), { data: { name } });
+  const response = await page.request.post(webUrl("/api/projects"), { headers: fromApp(), data: { name } });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { id: string }).id;
 }
@@ -41,7 +41,7 @@ export async function createProjectThroughApi(page: Page, name: string): Promise
 export async function createTaskThroughApi(page: Page, fields: ApiTaskFields): Promise<string> {
   const response = await page.request.post(webUrl("/api/tasks"), {
     data: fields,
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { taskId: string }).taskId;
@@ -57,6 +57,7 @@ export async function readTaskThroughApi(page: Page, taskId: string): Promise<Ap
 export async function editTaskThroughApi(page: Page, taskId: string, patch: Partial<ApiTaskFields>): Promise<number> {
   const current = await readTaskThroughApi(page, taskId);
   const response = await page.request.patch(webUrl(`/api/tasks/${taskId}`), {
+    headers: fromApp(),
     data: { ...patch, expectedRevision: current.revision },
   });
   expect(response.status()).toBe(204);
@@ -85,7 +86,7 @@ export async function createRecurrenceThroughApi(
 ): Promise<string> {
   const response = await page.request.post(webUrl("/api/recurrences"), {
     data: { ...rule, template },
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { recurrenceId: string }).recurrenceId;
@@ -110,7 +111,7 @@ export async function readArtifactThroughApi(page: Page, artifactId: string): Pr
 export async function createNoteThroughApi(page: Page, name: string, body: string): Promise<string> {
   const response = await page.request.post(webUrl("/api/artifacts"), {
     data: { name, type: "text", data: { body } },
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { artifactId: string }).artifactId;

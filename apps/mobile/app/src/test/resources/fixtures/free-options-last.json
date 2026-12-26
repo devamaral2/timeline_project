@@ -1,0 +1,68 @@
+{
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-5-5",
+          "name": "Sonnet 5.5",
+          "connections": [
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-sonnet-5-5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false,
+              "providerDefault": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "free/~deepseek/deepseek-flash-latest",
+          "name": "DeepSeek Flash Latest",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "~deepseek/deepseek-flash-latest",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false,
+              "providerDefault": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "default": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "free": {
+    "status": "limited",
+    "model": "~deepseek/deepseek-flash-latest",
+    "used": 9,
+    "limit": 10,
+    "remaining": 1
+  }
+}

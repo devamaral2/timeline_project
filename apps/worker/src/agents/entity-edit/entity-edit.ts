@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { randomUUID } from "node:crypto";
 import {
   completeStructured,
@@ -5,16 +6,16 @@ import {
   type JobHandler,
   LeaseLostError,
   type ModelSelection,
-  ModelUnavailableError,
-  resolveBuiltinModel,
   type ResolvedModel,
   RunCancelledError,
   RunFailedError,
   StructuredCompletionError,
   WorkerShutdownError,
 } from "@repo/agents";
-import { agentRunUpdateDataSchemas, type AgentRunUpdateData, parseAgentRunPayload } from "@repo/contracts/agent-runs";
+import { runOriginPort } from "@repo/agents/store";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { ModelEffort } from "@repo/contracts";
+import { type AgentRunUpdateData, agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   AgentWorkspace,
   ArtifactNotFoundError,
@@ -24,9 +25,9 @@ import {
   EntityBatchConflictError,
   type FoodData,
   type FoodItem,
-  parseFoodData,
   type PlaceResolver,
   ProjectNotFoundError,
+  parseFoodData,
   TaskNotFoundError,
   TaskValidationError,
 } from "@repo/domain";
@@ -42,16 +43,21 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { parseFoodDescription, type StructuredCompletion } from "@repo/voice";
 import type { z } from "zod";
 import { agentWriteKey } from "../domain-capability/domain-capability";
-import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import type { TouchedEntity } from "../domain-capability/run-updates-port";
-import { type AgentModelConfig, resolveConfiguredModel, toRunFailure } from "../structured-completion/structured-completion";
+import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import type { InjectionTripwire } from "../injection-guard/guard";
+import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
+import { toRunFailure } from "../structured-completion/structured-completion";
 import { artifactPlan, type EditPlan, foodPlan, hasChanges, sleepPlan, taskPlan, trainingPlan } from "./plan";
 import { describeTargetedEdit, type EditAgent, STEP_LABEL, systemPromptFor, TOOL_NAME } from "./prompts";
 import { artifactEditOutput, foodEditOutput, sleepEditOutput, taskEditOutput, trainingEditOutput } from "./schemas";
 import {
   type EditEntityType,
-  loadTarget,
   type LoadedTarget,
+  loadTarget,
   TARGET_FAILURE_CODE,
   TARGET_FAILURE_TEXT,
   type TargetFailure,
@@ -70,11 +76,9 @@ const PAGE = 500;
 /** A chave de idempotencia de cada coisa criada pela edicao e derivada da execucao e desta chamada, nunca sorteada. */
 const TOOL_CALL = "entity-edit";
 
-export interface EntityEditHandlerOptions {
+export interface EntityEditHandlerOptions extends PersonRunOptions {
   /** O `app.db`: a entidade editada mora nele. */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente do worker, para o pedido que nao traz escolha (o mesmo do agente geral). */
-  agent?: AgentModelConfig;
   /** Troca o lugar dito pelo endereco de um lugar que existe. Sem ele, o local fica como foi dito. */
   places?: PlaceResolver;
   timeoutMs?: number;
@@ -136,6 +140,10 @@ function isFinal(error: unknown, context: JobContext): boolean {
   return context.job.attempts >= context.job.maxAttempts;
 }
 
+/** O `code` do erro do modelo da pessoa (`model_key_missing`...) ou da conferencia de conteudo, que o passo mostra. */
+const modelErrorCode = (error: unknown): string | undefined =>
+  error instanceof Error ? /^(model_[a-z_]+|prompt_injection|content_unverified):/.exec(error.message)?.[1] : undefined;
+
 const isCancelled = (error: unknown, signal: AbortSignal) =>
   error instanceof RunCancelledError || (signal.aborted && signal.reason instanceof RunCancelledError);
 
@@ -146,6 +154,13 @@ const SAVED_EDIT_KEY = "entityEdit";
 interface SavedEdit {
   edit: unknown;
   generatedFood?: FoodData;
+}
+
+/** O modelo resolvido desta edicao, com o esforco e o sinal da chave dele. */
+interface EditModel {
+  model: ResolvedModel;
+  effort: ModelEffort;
+  signal: AbortSignal;
 }
 
 /** A edicao na forma das ferramentas de dominio, a partir da decisao (a mesma de quando o modelo respondeu ou a guardada). */
@@ -202,11 +217,12 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       throw new RunFailedError(`invalid_input: The entity-edit payload is invalid: ${payload ? payload.error.message : "unknown kind"}`, false);
     }
     const request = payload.data as EditPayload;
+    refuseSensitiveData(request.text);
 
     async function write<T extends keyof typeof agentRunUpdateDataSchemas>(type: T, data: AgentRunUpdateData<T>): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
       if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-      await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
+      await store.log.append(run.id, sanitizeEntries([{ type, payload: parsed.data }]), fence);
     }
 
     /** O que o log da execucao ja tem: o alvo tocado (a edicao foi gravada) e o estado do passo. */
@@ -230,30 +246,15 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       // A linha `message` do log guarda a mensagem inteira do pi (a API a reduz a papel e texto na leitura).
       await store.log.append(
         run.id,
-        [{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }],
+        sanitizeEntries([{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }]),
         fence,
       );
       throw new RunFailedError(`${TARGET_FAILURE_CODE[failure]}: ${TARGET_FAILURE_TEXT[failure]}`, false);
     }
 
-    /** O modelo do pedido: o que o usuario escolheu (com o esforco dele) ou o do ambiente do worker. */
-    async function resolveModel(): Promise<{ model: ResolvedModel; effort?: ModelEffort }> {
-      const chosen = request.model;
-      if (!chosen) return { model: await resolveConfiguredModel(options.agent ?? {}) };
-      try {
-        const resolve = options.agent?.resolveModel ?? ((selection) => resolveBuiltinModel(selection, { unlistedOpenRouter: true }));
-        const resolved = await resolve({ provider: chosen.provider, model: chosen.model });
-        return { model: resolved, effort: chosen.effort };
-      } catch (error) {
-        if (error instanceof ModelUnavailableError) throw new RunFailedError(`invalid_input: ${error.message}`, false);
-        throw error;
-      }
-    }
-
     /** Resposta que o modelo nao acertou nem depois da correcao: falha do pedido (`invalidCode`), sem nova tentativa. */
     function completionFor(
-      model: ResolvedModel,
-      effort: ModelEffort | undefined,
+      { model, effort, signal: modelSignal }: EditModel,
       timeoutMs: number,
       invalidCode: "agent_invalid" | "rejected",
     ): StructuredCompletion {
@@ -266,7 +267,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
             schema: input.schema,
             toolName: input.toolName,
             effort,
-            signal,
+            signal: modelSignal,
             timeoutMs,
             run: { store, runId: run.id, fence },
           });
@@ -332,8 +333,16 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
      * descricao nova, o conteudo que a estimativa calculou. E o ponto de retomada de antes da gravacao: uma nova tentativa
      * grava ESTA decisao, em vez de perguntar de novo ao modelo (que poderia dizer outra coisa).
      */
-    async function decide(target: LoadedTarget, resolved: { model: ResolvedModel; effort?: ModelEffort }): Promise<SavedEdit> {
-      const complete = completionFor(resolved.model, resolved.effort, options.timeoutMs ?? EDIT_TIMEOUT_MS, "agent_invalid");
+    async function decide(target: LoadedTarget, picked: EditModel, tripwire: InjectionTripwire): Promise<SavedEdit> {
+      const resolved: EditModel = { ...picked, signal: AbortSignal.any([picked.signal, tripwire.signal]) };
+      // O que a entidade guarda (o texto de uma pagina salva, uma transcricao, as notas) pode ter vindo de terceiros: passa pela
+      // conferencia antes do modelo. O pedido (`request.text`) e da pessoa e fica de fora.
+      await tripwire.require(
+        JSON.stringify({ id: target.id, ...target.snapshot }),
+        { source: "app", tool: "entity-edit", address: `${request.entityType}/${request.entityId}` },
+        resolved.signal,
+      );
+      const complete = completionFor(resolved, options.timeoutMs ?? EDIT_TIMEOUT_MS, "agent_invalid");
       switch (target.agent) {
         case "task-edit":
           return { edit: await ask(target.agent, taskEditOutput, target, complete) };
@@ -348,7 +357,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
           const description = edit.description?.trim();
           if (!description || description === target.food?.description) return { edit };
           // O modelo nunca escreve numeros: a estimativa e outra chamada, com o texto novo como dado.
-          const estimator = completionFor(resolved.model, resolved.effort, ESTIMATE_TIMEOUT_MS, "rejected");
+          const estimator = completionFor(resolved, ESTIMATE_TIMEOUT_MS, "rejected");
           return { edit, generatedFood: await estimateFood(description, target, estimator) };
         }
       }
@@ -370,12 +379,13 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       return target.kind === "task" ? (await tasks.findById(target.id))?.revision : (await artifacts.findById(target.id))?.revision;
     }
 
-    async function apply(target: LoadedTarget, edit: EditPlan, resumed: boolean): Promise<TouchedEntity[]> {
+    async function apply(target: LoadedTarget, edit: EditPlan, resumed: boolean, origin: DataOrigin): Promise<TouchedEntity[]> {
       throwIfAborted(signal);
       try {
         const result = await workspace.applyChanges({
           userId: run.userId,
           runId: run.id,
+          origin,
           writeKey: (slot) => agentWriteKey(run.id, TOOL_CALL, slot),
           ...(edit.taskEdit ? { taskEdits: [edit.taskEdit] } : {}),
           ...(edit.artifactEdit ? { artifactEdits: [edit.artifactEdit] } : {}),
@@ -411,6 +421,9 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       );
     }
     if ("failure" in target) return failTarget(target.failure);
+    const origins = runOriginPort(store.runs, run.id, run.userId);
+    // O registro vai ao modelo: o `tool` marca a execucao antes, e o que ela gravar herda a classe (ADR 0082).
+    if (target.origin === "tool") await origins.markOutsideRead();
 
     const init = { id: STEP_ID, agent: target.agent, label: STEP_LABEL[target.agent] };
     const finishStep = (status: "completed" | "failed" | "cancelled", errorCode?: string) =>
@@ -422,13 +435,22 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
     }
     try {
       const earlier = savedEditOf(await store.runs.get(run.id), target);
-      const saved = earlier ?? (await decide(target, await resolveModel()));
+      // A escolha que o pedido traz vale sobre o padrao da pessoa; a chave e sempre a dela.
+      const saved =
+        earlier ??
+        (await withPersonModel(
+          options,
+          context,
+          ({ model, choice, keys, signal: modelSignal }) =>
+            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { model: checkerModel(options, context.run.userId, keys), mask: keys.mask })),
+          request.model,
+        ));
       const edit = planOf(target.agent, saved);
       if (!hasChanges(edit)) throw new EditFailure("nothing_to_change", "The model changed nothing");
       // Os metadados nao tem a posse do job: quem ja foi avisado de que a perdeu nao sobrescreve a decisao de outro worker.
       throwIfAborted(signal);
       if (!earlier) await store.runs.setMeta(run.id, { [SAVED_EDIT_KEY]: saved });
-      const entities = await apply(target, edit, earlier !== undefined);
+      const entities = await apply(target, edit, earlier !== undefined, await origins.current());
       await storeRunUpdates({ store, runId: run.id, fence }).recordTouched({ runId: run.id, toolCallId: TOOL_CALL, entities });
       await finishStep("completed");
       return done;
@@ -443,7 +465,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
         throw new RunFailedError(error.message, false);
       }
       // A falha definitiva (a que repetir nao resolve, ou a da ultima tentativa) fecha o passo; a outra sobe para o worker tentar de novo.
-      if (isFinal(error, context)) await finishStep("failed", "internal").catch(() => undefined);
+      if (isFinal(error, context)) await finishStep("failed", modelErrorCode(error) ?? "internal").catch(() => undefined);
       throw error;
     }
   };

@@ -1,11 +1,13 @@
+import { APP_OWN_TOOLS } from "./app-own-tools";
 import type { AgentCapability } from "./capability";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {
   model: Model<Api>;
   /** Como o modelo e chamado: `models.streamSimple.bind(models)` do pi-ai, ou o provedor roteirizado dos testes. */
   streamFn: StreamFn;
-  /** O prompt base do agente; as instrucoes das capabilities ativas vem depois dele. */
+  /** O prompt base do agente; a regra do conteudo de fora (`CONTENT_RULE`) e as instrucoes das capabilities ativas vem depois dele. */
   instructions?: string;
   /** As capabilities disponiveis para esta montagem. */
   capabilities?: readonly AgentCapability[];
@@ -15,8 +17,21 @@ export interface AssembleAgentOptions {
   messages?: AgentMessage[];
   /** No maximo tantos turnos (uma chamada ao modelo e as ferramentas dela); o laco para ao atingir. */
   maxTurns?: number;
+  /** Os turnos que as tentativas anteriores ja gastaram. Sem valor, as chamadas ao modelo que a transcricao tem. */
+  turnsUsed?: number;
+  /**
+   * Chamada, e esperada, antes de rodar uma ferramenta que traz conteudo de fora: a que nao esta em `APP_OWN_TOOLS` e qualquer
+   * uma de uma capability `external`. Quem grava a classe da execucao a grava aqui (ADR 0082), antes de o conteudo existir: uma
+   * queda no meio nao a esquece.
+   */
+  onOutsideRead?: () => Promise<void>;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
   beforeToolCall?: AgentOptions["beforeToolCall"];
+  /**
+   * Chamada antes de cada chamada ao modelo: o contexto que ele ve (a compactacao). Nao pode lancar. Os resultados de ferramenta
+   * do que ela devolve sao emoldurados depois, pelo montador.
+   */
+  transformContext?: AgentOptions["transformContext"];
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   sessionId?: string;
   toolExecution?: "sequential" | "parallel";
@@ -50,8 +65,21 @@ function selectActive(
 }
 
 function systemPrompt(instructions: string | undefined, active: readonly AgentCapability[]): string {
-  const parts = [instructions, ...active.map((capability) => capability.instruction)];
+  const parts = [instructions, CONTENT_RULE, ...active.map((capability) => capability.instruction)];
   return parts.filter((part): part is string => part !== undefined && part.trim() !== "").join("\n\n");
+}
+
+/**
+ * O que o modelo ve dos resultados de ferramenta: cada texto dentro da moldura, com o nome da ferramenta como origem, tambem o
+ * erro e o que um laco repetiu. A transcricao guardada fica crua. De fora: as ferramentas que devolvem instrucao do produto e o
+ * aviso que o proprio sistema escreveu no lugar de um resultado (`productNotice`).
+ */
+function frameToolResults(messages: AgentMessage[], instructionTools: ReadonlySet<string>): AgentMessage[] {
+  return messages.map((message) => {
+    if (message.role !== "toolResult" || instructionTools.has(message.toolName) || (message as { productNotice?: true }).productNotice) return message;
+    const origin = `ferramenta ${message.toolName}`;
+    return { ...message, content: message.content.map((block) => (block.type === "text" ? { ...block, text: frameContent(origin, block.text) } : block)) };
+  });
 }
 
 /**
@@ -61,14 +89,31 @@ function systemPrompt(instructions: string | undefined, active: readonly AgentCa
 export async function assembleAgent(options: AssembleAgentOptions): Promise<AssembledAgent> {
   const { core } = await loadPi();
   const active = selectActive(options.capabilities ?? [], options.active);
-  const tools = active.flatMap((capability) => [...(capability.tools ?? [])]);
+  const { onOutsideRead } = options;
+  // Na propria ferramenta, e nao em `beforeToolCall`: a retomada a roda com o dela.
+  const tools = active.flatMap((capability) =>
+    (capability.tools ?? []).map((tool) => {
+      if (!onOutsideRead || (!capability.external && APP_OWN_TOOLS.has(tool.name))) return tool;
+      const execute: typeof tool.execute = async (...args) => {
+        await onOutsideRead();
+        return tool.execute(...args);
+      };
+      return { ...tool, execute };
+    }),
+  );
   const seen = new Set<string>();
   for (const tool of tools) {
     if (seen.has(tool.name)) throw new Error(`Two active capabilities declare the tool "${tool.name}"`);
     seen.add(tool.name);
   }
 
-  const completedTurns = (options.messages ?? []).filter((message) => message.role === "assistant").length;
+  const instructionTools = new Set(
+    active.filter((capability) => capability.returnsInstructions).flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+  );
+  const { transformContext } = options;
+
+  const completedTurns =
+    options.turnsUsed ?? (options.messages ?? []).filter((message) => message.role === "assistant").length;
   let turns = completedTurns;
   let limitReached = false;
   const { maxTurns } = options;
@@ -85,6 +130,7 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     sessionId: options.sessionId,
     toolExecution: options.toolExecution,
     beforeToolCall: options.beforeToolCall,
+    transformContext: async (messages, signal) => frameToolResults(transformContext ? await transformContext(messages, signal) : messages, instructionTools),
     // Sem atribuicao: o pi nao se anuncia como o cliente nos cabecalhos que os provedores recebem.
     identity: { attribution: null },
     finishTurn:

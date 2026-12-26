@@ -7,9 +7,6 @@
 /** A permissão da chave de dispositivo do serviço local de transcrição: reservar, renovar e entregar pedidos. */
 export const TRANSCRIPTION_WORK_PERMISSION = "transcription:work";
 
-/** O cabeçalho com que o gateway encaminha a permissão da chave para a API. */
-export const DEVICE_PERMISSIONS_HEADER = "x-auth-permissions";
-
 /** O prefixo que distingue a chave de dispositivo de um JWT de sessão no `Authorization: Bearer`. */
 export const DEVICE_KEY_PREFIX = "bdk_";
 

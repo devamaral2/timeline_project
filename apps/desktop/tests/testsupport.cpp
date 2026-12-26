@@ -1,7 +1,10 @@
 #include "testsupport.h"
 
+#include "layoutguard.h"
+
 #include <QFile>
 #include <QCoreApplication>
+#include <QPointer>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickStyle>
@@ -72,6 +75,32 @@ void collect(QtMsgType type, const QMessageLogContext &context, const QString &m
 
 } // namespace
 
+// The models of the window: nothing is looked at until a test asks, downloads may use 127.0.0.1 and nothing is short of room, and the
+// computer has the memory of a big one (what fits is the rule's own business, tested in modelfit_tests).
+static ModelLibrary::Options libraryOptions(const QString &packageFolder) {
+    ModelLibrary::Options options;
+    options.install.folder = packageFolder;
+    options.checkProgram = false;
+    options.policy.allowLoopbackHttp = true;
+    options.policy.reserveBytes = 0;
+    options.policy.retryDelayMs = 20;
+    options.policy.progressMs = 0;
+    options.policy.freeSpace = [](const QString &) { return qint64(1) << 40; };
+    options.memory = [] {
+        Memory memory;
+        memory.ramTotal = 64LL << 30;
+        memory.ramAvailable = 48LL << 30;
+        return memory;
+    };
+    options.install.policy = options.policy;
+    // The program is never fetched from the internet here: the pinned packages, at a port nobody listens on.
+    options.install.arch = QStringLiteral("x86_64");
+    options.install.gpu = 0;
+    options.install.vulkan = 0;
+    options.install.urlOf = [](const LlamaPackage &package) { return QUrl(QStringLiteral("http://127.0.0.1:9/") + package.file); };
+    return options;
+}
+
 // The Material style must be chosen before the first window exists.
 static QDir preparedDir(const QTemporaryDir &dir) {
     QDir(dir.path()).mkpath("theme");
@@ -83,9 +112,9 @@ static QDir preparedDir(const QTemporaryDir &dir) {
 Harness::Harness()
     : theme((preparedDir(dir), dir.path())),
       translator(languageFile(dir)),
-      api("http://fake.invalid"),
+      api("https://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
-      session(&api, &store, &settings, "http://fake.invalid"),
+      session(&api, &store, &settings, "https://fake.invalid"),
       chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
@@ -99,14 +128,17 @@ Harness::Harness()
       claudeStore(claudeFolder.data(), claudeFolder.proc(), &workspace),
       claudeJson(dir.filePath("claude.json")),
       claudeOpen(claudeJson, &chat, &workspace, &settings),
+      modelLibrary(&modelHost, libraryOptions(dir.filePath("llama-package"))),
       folderLinks(&session, &workspace, &settings),
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner),
       localChats(&api, &session, &workspace, &settings),
       marks(&api, &session, &settings) {
     chat.setLocalReporter(&localChats); // ticket 288
+    localChats.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // ADR 0093: the models of this computer are told with its id
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     chat.setClaudeStore(&claudeStore); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274
@@ -124,6 +156,10 @@ Harness::Harness()
         openedUrls << url;
         return true;
     });
+    links.setOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
@@ -137,6 +173,7 @@ Harness::Harness()
     QObject::connect(&translator, &Translator::changed, &m_engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    setContext("links", &links);
     setContext("translator", &translator);
     setContext("theme", &theme);
     setContext("session", &session);
@@ -151,6 +188,7 @@ Harness::Harness()
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);
     setContext("claudeOpen", &claudeOpen);
+    setContext("modelLibrary", &modelLibrary);
     setContext("folderLinks", &folderLinks);
     setContext("newChat", &newChat);
     setContext("fileMentions", &fileMentions);
@@ -177,6 +215,7 @@ bool Harness::load() {
     m_window = qobject_cast<QQuickWindow *>(m_engine.rootObjects().first());
     if (!m_window)
         return false;
+    new LayoutGuard(m_window, m_window);
     m_window->resize(1280, 800);
     if (!QTest::qWaitForWindowExposed(m_window))
         return false;
@@ -206,8 +245,20 @@ bool Harness::shown(const QString &objectName) const {
     return target != nullptr;
 }
 
+// Nobody clicks what was not drawn yet: an item just made is where it belongs only after the next
+// frame, so the click waits until it stays in place. A list may be rebuilt meanwhile: the click
+// then goes to the same place, where the new item is.
 void Harness::click(QQuickItem *target) {
-    QTest::mouseClick(m_window, Qt::LeftButton, {}, target->mapToScene(QPointF(target->width() / 2, target->height() / 2)).toPoint());
+    QPointer<QQuickItem> item(target);
+    QPoint at;
+    auto centre = [&] { return !item ? at : item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint(); };
+    at = centre();
+    for (int still = 0, tries = 0; still < 2 && tries < 30; ++tries) {
+        QTest::qWait(17);
+        still = centre() == at ? still + 1 : 0;
+        at = centre();
+    }
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, at);
 }
 
 void Harness::key(Qt::Key key, Qt::KeyboardModifiers modifiers) {

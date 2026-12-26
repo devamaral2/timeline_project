@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""A `codex` for the tests of the desktop app (CANDEIA_CODEX points at it). It speaks the app-server protocol of the real one
+(`codex app-server`: JSON-RPC, one object per line) with the answers the real 0.180.0 gave, recorded in fixtures/codex/real, and
+answers the two short commands the app runs. Nothing here talks to a network, a model or an account, and no file of any
+program's login is read or made.
+
+What it does is told by a script, the JSON file named by $FAKE_CODEX_SCRIPT (see tests/fixtures/codex/*.json), and what the app did
+is written to $FAKE_CODEX_LOG, one JSON object per line: `{"start": {argv, cwd, env}}` once (env: the NAMES the program got),
+`{"short": argv, "env": [...]}` for each short command, `{"in": <message>}` for each message the app wrote, `{"asked": method,
+"id": id}` for each request the program made to the app and `{"outcome": <decision or "error:<code>">, "itemId": id}` for the
+answer it got.
+
+Commands:
+  --version                 "codex-cli $FAKE_CODEX_VERSION" (default 0.180.0)
+  login status              exit 1 and "Not logged in" when $FAKE_CODEX_ACCOUNT=none, else exit 0
+  app-server                the protocol; exits when its input closes
+
+Script: {"version", "account": "none", "thread": id, "models": [{model, displayName, efforts, isDefault}], "config": {...},
+"hooks": "trusted" | "untrusted", "echo": {approvalPolicy|approvalsReviewer|sandbox: value}, "history": [<turn>...] (the turns
+thread/resume gives back), "initializeError", "threadError", "turns": [{"steps": [...]}]}. A turn answers one turn/start, the
+last one for every turn after it.
+Steps: {"agent_text": text, "chunks": [..]} a message that streams; {"agent_text_whole": text} one that comes whole; {"thought":
+text}; {"item": {...}, "phase": "started"|"completed"}; {"tokens": {...}}; {"notify": {method, params}}; {"approval": {method,
+params}, "on": {"accept"|"decline"|"cancel"|"error": [steps]}} a request of the program, then the steps of the answer (`cancel`
+ends the turn as interrupted, as the real one does); {"request": {method, params}, "on": {"result"|"error": [steps]}} the same for
+any other request; {"sleep": seconds}; {"wait_interrupt": true}; {"write_file": name, "text": ...}; {"fail": {message,
+codexErrorInfo}} the turn ends failed; {"exit": code, "stderr": text}.
+"""
+import json
+import os
+import queue
+import sys
+import threading
+import time
+import uuid
+
+LOG = os.environ.get("FAKE_CODEX_LOG")
+VERSION = os.environ.get("FAKE_CODEX_VERSION", "0.180.0")
+HERE = os.path.dirname(os.path.abspath(__file__))
+REAL = os.path.join(HERE, "codex", "real")
+
+
+def log(entry):
+    if not LOG:
+        return
+    with open(LOG, "a") as handle:
+        handle.write(json.dumps(entry) + "\n")
+
+
+def say(obj):
+    if "method" in obj and obj.get("id") is not None:
+        log({"asked": obj["method"], "id": obj["id"]})
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+
+def real(name):
+    with open(os.path.join(REAL, name)) as handle:
+        return json.load(handle)
+
+
+args = sys.argv[1:]
+
+if args[:1] == ["--version"]:
+    log({"short": args, "env": sorted(os.environ)})
+    print("codex-cli " + VERSION)
+    sys.exit(0)
+
+if args[:2] == ["login", "status"]:
+    log({"short": args, "env": sorted(os.environ)})
+    if os.environ.get("FAKE_CODEX_ACCOUNT") == "none":
+        print("Not logged in")
+        sys.exit(1)
+    print("Logged in")
+    sys.exit(0)
+
+if args[:1] != ["app-server"]:
+    sys.stderr.write("fake codex: unknown command %s\n" % args)
+    sys.exit(2)
+
+script_path = os.environ.get("FAKE_CODEX_SCRIPT")
+script = json.load(open(script_path)) if script_path else {}
+log({"start": {"argv": args, "cwd": os.getcwd(), "env": sorted(os.environ)}})
+
+inbox = queue.Queue()
+
+
+def reader():
+    for raw in sys.stdin:
+        raw = raw.strip()
+        if raw:
+            message = json.loads(raw)
+            log({"in": message})
+            inbox.put(message)
+    inbox.put(None)
+
+
+threading.Thread(target=reader, daemon=True).start()
+
+state = {"cwd": os.getcwd(), "thread": script.get("thread", "019e0000-0000-7000-8000-000000000001"), "turns": 0, "turn": None,
+         "interrupted": False, "next_id": 100, "model": None, "effort": None}
+responses = {}
+stash = []
+
+
+def pump(timeout=0.05):
+    """Reads what the app wrote: answers go to `responses`, an interruption is answered at once, the rest waits in `stash`."""
+    try:
+        message = inbox.get(timeout=timeout)
+    except queue.Empty:
+        return False
+    if message is None:
+        os._exit(0)
+    if message.get("method") == "turn/interrupt":
+        state["interrupted"] = True
+        say({"id": message["id"], "result": {}})
+    elif "method" not in message and "id" in message:
+        responses[message["id"]] = message
+    else:
+        stash.append(message)
+    return True
+
+
+def notify(method, params):
+    say({"method": method, "params": params, "emittedAtMs": int(time.time() * 1000)})
+
+
+def ids():
+    return {"threadId": state["thread"], "turnId": state["turn"]}
+
+
+def thread_body(method):
+    template = real("thread-start.json" if method == "thread/start" else "thread-resume.json")["result"]
+    body = json.loads(json.dumps(template))
+    thread = body["thread"]
+    thread["id"] = state["thread"]
+    thread["sessionId"] = state["thread"]
+    thread["cwd"] = state["cwd"]
+    if method == "thread/resume":
+        thread["turns"] = script.get("history", [])
+    body["cwd"] = state["cwd"]
+    default = next((m["model"] for m in script.get("models", []) if m.get("isDefault")), None) or \
+        (script.get("models") or [{"model": body["model"]}])[0]["model"]
+    body["model"] = state["model"] or default
+    thread["model"] = body["model"]
+    for key, value in (script.get("echo") or {}).items():
+        body[key] = value
+    return body
+
+
+def model_list():
+    template = real("model-list.json")
+    base = template["data"][0]
+    data = []
+    for index, entry in enumerate(script.get("models") or []):
+        item = json.loads(json.dumps(base))
+        item["id"] = item["model"] = entry["model"]
+        item["displayName"] = entry.get("displayName", entry["model"])
+        item["isDefault"] = entry.get("isDefault", index == 0)
+        item["hidden"] = entry.get("hidden", False)
+        item["supportedReasoningEfforts"] = [{"reasoningEffort": e, "description": e} for e in entry.get("efforts", [])]
+        item["defaultReasoningEffort"] = (entry.get("efforts") or [None])[0]
+        data.append(item)
+    if not data:
+        data = template["data"]
+    return {"data": data, "nextCursor": None}
+
+
+def run_steps(steps):
+    for step in steps:
+        pump(0)
+        if state["interrupted"]:
+            return
+        if "agent_text" in step:
+            item_id = "msg_" + uuid.uuid4().hex[:8]
+            notify("item/started", dict(ids(), item={"type": "agentMessage", "id": item_id, "text": "", "phase": None}))
+            for chunk in step.get("chunks") or [step["agent_text"]]:
+                notify("item/agentMessage/delta", dict(ids(), itemId=item_id, delta=chunk))
+            notify("item/completed", dict(ids(), item={"type": "agentMessage", "id": item_id, "text": step["agent_text"], "phase": None}))
+        elif "agent_text_whole" in step:
+            item_id = "msg_" + uuid.uuid4().hex[:8]
+            notify("item/started", dict(ids(), item={"type": "agentMessage", "id": item_id, "text": "", "phase": None}))
+            notify("item/completed", dict(ids(), item={"type": "agentMessage", "id": item_id, "text": step["agent_text_whole"], "phase": None}))
+        elif "thought" in step:
+            item_id = "rs_" + uuid.uuid4().hex[:8]
+            notify("item/started", dict(ids(), item={"type": "reasoning", "id": item_id, "summary": [], "content": []}))
+            notify("item/reasoning/summaryTextDelta", dict(ids(), itemId=item_id, delta=step["thought"], summaryIndex=0))
+            notify("item/completed", dict(ids(), item={"type": "reasoning", "id": item_id, "summary": [step["thought"]], "content": []}))
+        elif "item" in step:
+            notify("item/" + step.get("phase", "completed"), dict(ids(), item=step["item"]))
+        elif "tokens" in step:
+            notify("thread/tokenUsage/updated", dict(ids(), tokenUsage=step["tokens"]))
+        elif "notify" in step:
+            notify(step["notify"]["method"], dict(ids(), **step["notify"].get("params", {})))
+        elif "sleep" in step:
+            end = time.time() + step["sleep"]
+            while time.time() < end and not state["interrupted"]:
+                pump(0.02)
+        elif "wait_interrupt" in step:
+            while not state["interrupted"]:
+                pump(0.02)
+            return
+        elif "write_file" in step:
+            with open(os.path.join(state["cwd"], step["write_file"]), "w") as handle:
+                handle.write(step.get("text", ""))
+        elif "approval" in step or "request" in step:
+            body = step.get("approval") or step["request"]
+            state["next_id"] += 1
+            request_id = state["next_id"]
+            say({"id": request_id, "method": body["method"], "params": dict(ids(), **body.get("params", {}))})
+            end = time.time() + step.get("timeout", 10)
+            while request_id not in responses and time.time() < end:
+                pump(0.02)
+            answer = responses.pop(request_id, None)
+            if answer is None:
+                key = "no-answer"
+            elif "error" in answer:
+                key = "error"
+            elif "approval" in step:
+                key = (answer.get("result") or {}).get("decision", "no-decision")
+                if not isinstance(key, str):
+                    key = "amendment"
+            else:
+                key = "result"
+            item_id = body.get("params", {}).get("itemId")
+            log({"outcome": key if key != "error" else "error:%s" % answer["error"].get("code"), "itemId": item_id})
+            notify("serverRequest/resolved", {"threadId": state["thread"], "requestId": request_id})
+            run_steps((step.get("on") or {}).get(key, []))
+            if key == "cancel":
+                state["interrupted"] = True
+            if key == "no-answer":
+                return
+        elif "fail" in step:
+            state["failed"] = step["fail"]
+            return
+        elif "exit" in step:
+            sys.stderr.write(step.get("stderr", "") + "\n")
+            sys.stderr.flush()
+            os._exit(step["exit"])
+
+
+def run_turn():
+    turns = script.get("turns") or [{"steps": [{"agent_text": "feito"}]}]
+    turn = turns[min(state["turns"], len(turns) - 1)]
+    state["turns"] += 1
+    state["interrupted"] = False
+    state["failed"] = None
+    notify("turn/started", dict(ids(), turn={"id": state["turn"], "items": [], "status": "inProgress"}))
+    run_steps(turn.get("steps", []))
+    pump(0)
+    if state["failed"]:
+        status, error = "failed", state["failed"]
+    else:
+        status, error = ("interrupted" if state["interrupted"] else "completed"), None
+    notify("turn/completed", dict(ids(), turn={"id": state["turn"], "items": [], "status": status, "error": error}))
+
+
+def handle(message):
+    method = message.get("method")
+    params = message.get("params") or {}
+    request_id = message.get("id")
+
+    def answer(result):
+        say({"id": request_id, "result": result})
+
+    def fail(code, text):
+        say({"id": request_id, "error": {"code": code, "message": text}})
+
+    if method == "initialize":
+        if script.get("initializeError"):
+            say({"id": request_id, "error": script["initializeError"]})
+            return
+        body = real("initialize.json")["result"]
+        body["userAgent"] = "candeia/%s (Fake)" % script.get("version", VERSION)
+        answer(body)
+    elif method == "account/read":
+        body = real("account-signed-out.json")["result"]
+        if script.get("account") != "none":
+            body = {"account": {"type": "chatgpt", "planType": "plus"}, "userId": None, "requiresOpenaiAuth": True, "workspaceRouting": None}
+        answer(body)
+    elif method == "config/read":
+        answer({"config": script.get("config", {}), "origins": {}})
+    elif method == "hooks/list":
+        kind = script.get("hooks")
+        if kind:
+            body = real("hooks-list-%s.json" % kind)["result"]
+        else:
+            body = {"data": [{"cwd": state["cwd"], "hooks": [], "warnings": [], "errors": []}]}
+        answer(body)
+    elif method in ("thread/start", "thread/resume"):
+        if script.get("threadError"):
+            say({"id": request_id, "error": script["threadError"]})
+            return
+        state["cwd"] = params.get("cwd", state["cwd"])
+        if method == "thread/resume":
+            state["thread"] = params.get("threadId", state["thread"])
+        state["model"] = params.get("model") or state["model"]
+        answer(thread_body(method))
+        if method == "thread/start":
+            notify("thread/started", {"thread": thread_body(method)["thread"]})
+    elif method == "model/list":
+        answer(model_list())
+    elif method == "turn/start":
+        state["turn"] = "turn_" + uuid.uuid4().hex[:8]
+        state["model"] = params.get("model") or state["model"]
+        state["effort"] = params.get("effort")
+        answer({"turn": {"id": state["turn"], "items": [], "status": "inProgress", "error": None}})
+        run_turn()
+    elif method == "turn/interrupt":
+        answer({})
+    elif request_id is not None:
+        fail(-32601, "Method not found: %s" % method)
+
+
+while True:
+    if stash:
+        item = stash.pop(0)
+    else:
+        try:
+            item = inbox.get(timeout=0.05)
+        except queue.Empty:
+            continue
+    if item is None:
+        break
+    if "method" not in item and "id" in item:
+        responses[item["id"]] = item
+        continue
+    if item.get("method") == "turn/interrupt":
+        state["interrupted"] = True
+        say({"id": item["id"], "result": {}})
+        continue
+    handle(item)

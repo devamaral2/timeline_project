@@ -1,15 +1,18 @@
 import type { DailyReadingResult } from "@repo/contracts";
-import { dailyReadingInputSchema } from "@repo/contracts/schemas";
+import { DAILY_READING_MARKDOWN_MAX, dailyReadingInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { SaveDailyReadingUseCase } from "./save-daily-reading.usecase";
+import { DAILY_READING_BODY_LIMIT_BYTES } from "../../config/body-limits";
 
 export const saveDailyReadingOperation = {
   method: "POST",
   path: "/api/tasks/daily-reading",
   status: 200,
   authentication: "gateway-session",
+  inputLimits: { text: { markdown: DAILY_READING_MARKDOWN_MAX } },
+  bodyLimit: DAILY_READING_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 
 /**

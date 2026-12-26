@@ -29,6 +29,14 @@ const protectedErrors = {
 const string = (description: string, maxLength?: number): OpenApiSchema => ({ type: "string", description, ...(maxLength === undefined ? {} : { maxLength }) });
 const token = (description: string): OpenApiSchema => ({ ...string(description, 1024), format: "password", writeOnly: true });
 const dateTime = (description: string): OpenApiSchema => ({ type: "string", format: "date-time", description });
+const accessKeyProperties: Record<string, OpenApiSchema> = {
+  id: { type: "string", description: "Id da chave." },
+  name: { type: "string", description: "Nome que a pessoa deu." },
+  lastFour: { type: "string", description: "Os 4 últimos caracteres da chave." },
+  createdAt: { type: "string", format: "date-time" },
+  expiresAt: { type: ["string", "null"], format: "date-time", description: "Nulo quando não vence." },
+  lastUsedAt: { type: ["string", "null"], format: "date-time", description: "Nulo quando nunca foi usada." },
+};
 const directPermissionsSchema = { type: "array", maxItems: 64, description: "Concessões ou negações diretas, sem duplicar uma permissão.", items: { type: "object", required: ["permission", "effect"], additionalProperties: false, properties: { permission: { type: "string", pattern: "^(?:\\*:manage|(?:task|tag|user|invite|role|grant):(?:create|read|update|delete|manage))$", description: "Permissão concreta no formato `recurso:ação` ou o superadmin `*:manage`." }, effect: { type: "string", enum: ["allow", "deny"] } } } } as const;
 
 const operations: Record<string, Record<string, OpenApiOperation>> = {
@@ -70,6 +78,19 @@ const operations: Record<string, Record<string, OpenApiOperation>> = {
   "/auth/share-link/resolve": {
     post: { summary: "Resolve um link da agenda", description: "Devolve o dono de um segredo ativo. Segredo desconhecido ou revogado responde 401.", tags: ["Link da agenda"], requestBody: request("ResolveShareLinkRequest"), responses: { "200": json({ $ref: "#/components/schemas/ShareLinkOwner" }), ...errorResponses } },
   },
+  "/auth/access-keys": {
+    get: { summary: "Lista as chaves de acesso", description: "As chaves não revogadas da pessoa, com nome, 4 últimos caracteres, criação, validade e último uso. A chave inteira não volta. Exige sessão.", tags: ["Chaves de acesso"], security: bearer, responses: { "200": json({ $ref: "#/components/schemas/AccessKeys" }), ...protectedErrors } },
+    post: { summary: "Cria uma chave de acesso", description: "Cria a chave que o agente da pessoa apresenta em `Authorization: Bearer`. Ela só aparece nesta resposta. No máximo 10 criações por hora por pessoa. Exige sessão.", tags: ["Chaves de acesso"], security: bearer, requestBody: request("CreateAccessKeyRequest"), responses: { "201": json({ $ref: "#/components/schemas/CreatedAccessKey" }), "422": json({ $ref: "#/components/schemas/ErrorCode" }, "A validade já passou."), ...protectedErrors } },
+  },
+  "/auth/access-keys/{keyId}": {
+    delete: { summary: "Revoga uma chave de acesso", description: "A chave deixa de valer no pedido seguinte. A chave de outra pessoa responde como um id que não existe. Exige sessão.", tags: ["Chaves de acesso"], security: bearer, parameters: [{ name: "keyId", in: "path", required: true, schema: { type: "string" }, description: "Id da chave." }], responses: { "204": noContent("Chave revogada."), "404": json({ $ref: "#/components/schemas/ErrorCode" }, "A pessoa não tem chave com este id."), ...protectedErrors } },
+  },
+  "/api/computer/screen-ticket": {
+    post: { summary: "Pede um bilhete da tela", description: "Entrega um bilhete de uso único, que vale 15 segundos, para abrir em `/api/computer/screen` o WebSocket (subprotocolos `binary` e `bilhete.<bilhete>`) que mostra a tela do computador da própria pessoa, só para leitura. A resposta grava um cookie `HttpOnly` que o WebSocket precisa apresentar. Exige sessão.", tags: ["Computador"], security: bearer, responses: { "201": json({ $ref: "#/components/schemas/ComputerScreenTicket" }), ...protectedErrors } },
+  },
+  "/api/computer/wake": {
+    post: { summary: "Liga o computador", description: "Pede o computador da própria pessoa ligado e responde como ele está: `running`, `waking` (ligando), `waiting` (esperando vaga, com quantos estão ligados e o máximo), `start_failed` (não ligou) ou `unmanaged` (a instalação não liga nem desliga computadores). Enquanto a página do computador está aberta ela repete o pedido: é o que impede a pausa. `retry` tenta na hora o que não ligou. Exige sessão.", tags: ["Computador"], security: bearer, requestBody: { ...request("ComputerWakeRequest"), required: false }, responses: { "200": json({ $ref: "#/components/schemas/ComputerPowerState" }), ...protectedErrors } },
+  },
   "/auth/admin/invites": {
     post: { summary: "Cria um convite", description: "Cria um usuário pendente, define seus papéis e permissões diretas e devolve o link de convite. Exige token de um superadministrador.", tags: ["Administração"], security: bearer, requestBody: request("CreateInviteRequest"), responses: { "201": json({ $ref: "#/components/schemas/CreatedInvite" }), "409": json({ $ref: "#/components/schemas/ErrorCode" }, "Já existe uma conta para o email informado."), ...protectedErrors } },
   },
@@ -92,6 +113,8 @@ export const authOpenApiDocument = {
     { name: "Autenticação pública", description: "Login por email e senha sem sessão existente." },
     { name: "Sessões", description: "Ciclo de vida e consulta da sessão autenticada." },
     { name: "Link da agenda", description: "Leitura da agenda sem login por um segredo que o dono gera e revoga." },
+    { name: "Chaves de acesso", description: "As chaves que a pessoa cria para ligar o agente dela. Na API, valem só nas rotas das ferramentas do MCP do app, com o papel da pessoa; 30 tentativas com chave ruim em 15 minutos, por origem, passam a responder 429." },
+    { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
     { name: "Administração", description: "Emissão de convites, exclusiva de superadministradores." },
   ],
   paths: operations,
@@ -115,7 +138,13 @@ export const authOpenApiDocument = {
       ShareLinkStatus: object({ link: { type: ["object", "null"], additionalProperties: false, required: ["createdAt"], properties: { createdAt: dateTime("Quando o link ativo foi gerado.") }, description: "O link ativo, ou nulo." } }),
       CreatedShareLink: object({ token: string("Segredo do link; só aparece aqui."), createdAt: dateTime("Quando o link foi gerado.") }),
       ResolveShareLinkRequest: object({ token: token("Segredo do link da agenda.") }),
+      ComputerScreenTicket: object({ ticket: string("Bilhete de uso único para o WebSocket da tela.") }),
+      ComputerWakeRequest: object({ retry: { type: "boolean", description: "Tenta na hora o que não ligou." } }, []),
+      ComputerPowerState: object({ state: { type: "string", enum: ["running", "waking", "waiting", "start_failed", "unmanaged"] }, awake: { type: "integer", description: "Quantos computadores estão ligados." }, max: { type: "integer", description: "O máximo de computadores ligados." } }, ["state"]),
       ShareLinkOwner: object({ userId: string("ID do dono da agenda."), name: string("Nome do dono da agenda.") }),
+      AccessKeys: object({ keys: { type: "array", items: object(accessKeyProperties) } }),
+      CreateAccessKeyRequest: object({ name: string("Nome da chave.", 80), expiresAt: dateTime("Validade, opcional.") }, ["name"]),
+      CreatedAccessKey: object({ ...accessKeyProperties, key: string("A chave inteira; só aparece aqui.") }),
       CreatedInvite: object({ userId: string("ID do usuário convidado."), inviteLink: { ...string("Link com token secreto de convite."), format: "uri" }, expiresAt: dateTime("Expiração do convite.") }),
     },
   },

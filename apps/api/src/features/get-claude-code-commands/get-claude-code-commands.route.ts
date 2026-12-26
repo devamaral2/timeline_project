@@ -17,12 +17,12 @@ export const getClaudeCodeCommandsOperation = {
  */
 export function getClaudeCodeCommandsRoute(
   source: ClaudeCodeStatusSource = claudeCodeProbe,
-  owner: () => string | undefined = () => claudeCodeOwner(),
+  owner: () => Promise<string | undefined> = () => claudeCodeOwner(),
 ): ApiRoute {
   return {
     ...getClaudeCodeCommandsOperation,
     handler: async ({ actor }): Promise<ClaudeCommandsDto> => {
-      if (actor.userId !== owner()) throw new NotFoundError();
+      if (actor.userId !== (await owner())) throw new NotFoundError();
       const status = await source.status();
       if (!status.available) throw new NotFoundError();
       return { commands: status.commands };

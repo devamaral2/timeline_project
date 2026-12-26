@@ -3,15 +3,21 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.replyFooter
+import app.braid.mobile.domain.chat.routeTitle
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
@@ -19,16 +25,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -61,7 +63,7 @@ class ChatOpenConversationTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -73,7 +75,7 @@ class ChatOpenConversationTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(polling: ChatPolling = ChatPolling(intervalMs = 20)): ChatViewModel {
@@ -87,13 +89,15 @@ class ChatOpenConversationTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
+                personAgents = graph.personAgents(),
+                machines = graph.machines(),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat
     }
 
-    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState = state.first(predicate)
 
     private fun bodyOf(request: RecordedRequest): JsonObject = Json.parseToJsonElement(request.body.clone().readUtf8()).jsonObject
 
@@ -251,7 +255,7 @@ class ChatOpenConversationTest {
             assertEquals(sonnet, open.conversation?.model)
             // Sem as opções do servidor, o nome é o id do modelo.
             assertEquals("claude-sonnet-5-5", open.responderName)
-            assertEquals(sonnet, (open.messages.last() as ChatMessage.Assistant).model)
+            assertEquals(TurnResponder(sonnet.provider, sonnet.model, sonnet.effort), (open.messages.last() as ChatMessage.Assistant).model)
         }
 
     @Test
@@ -277,6 +281,36 @@ class ChatOpenConversationTest {
             assertNull(open.agentMode)
             assertEquals("Claude (local)", open.responderName)
             assertTrue(open.turns.all { it.route == RequestRoute.Local })
+        }
+
+    @Test
+    fun `a local chat of another program is titled, followed and traced by its name`() =
+        runTest {
+            serve("chat-open-local-codex")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals("Codex (local)", open.responderName)
+            assertEquals("Lendo Codex (local)", open.pending?.label)
+            val turn = open.turns.single()
+            assertEquals("Codex (local)", routeTitle(turn.route, turn.trace))
+        }
+
+    @Test
+    fun `a local turn that ends on screen says the project, the model and the program, as when it is reopened`() =
+        runTest {
+            serve("chat-open-local-codex", "chat-open-local-codex-done")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val done = chat.until { state -> state.messages.lastOrNull() is ChatMessage.Assistant }
+
+            val answer = done.messages.last() as ChatMessage.Assistant
+            val responder = requireNotNull(answer.model)
+            assertEquals("diario", answer.project?.name)
+            assertEquals("${responder.model} · codex (local)", replyFooter(emptyList(), responder, answer.local))
         }
 
     @Test
@@ -517,11 +551,16 @@ class ChatOpenConversationTest {
     fun `a conversation opened in the model mode sends the next message with the model of the conversation`() =
         runTest {
             serve("chat-open-model")
+            // O padrão do servidor é outro (groq): a conversa abre com o modelo dela, não com o padrão.
+            backend.route("GET", "$requestsPath/model/options", fixture("chat-model-options-extra-provider"))
             backend.route("POST", "$requestsPath/model", fixture("chat-model-accepted", 202))
             val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
             chat.openConversation(chatId)
             val open = chat.until { it.conversation != null }
             assertEquals(sonnet, open.conversationModel)
+            assertEquals(sonnet, open.picker?.selection)
 
             chat.send("obrigado")
             chat.until { it.pending?.requestId != null }
@@ -558,5 +597,68 @@ class ChatOpenConversationTest {
             assertNull(state.conversation)
             assertEquals(1, state.messages.size)
             assertTrue(state.messages.single() is ChatMessage.Error)
+        }
+
+    private val activationPath = "/api/requests/scheduled/routine-diaria/activation"
+
+    private suspend fun open(name: String): ChatViewModel {
+        serve(name)
+        val chat = newViewModel()
+        chat.openConversation(chatId)
+        chat.until { it.conversation != null }
+        return chat
+    }
+
+    @Test
+    fun `an answer that created a scheduled task brings its card, and only that turn does`() =
+        runTest {
+            val opened = open("chat-open-scheduled-model").state.value
+
+            val cards = opened.messages.filterIsInstance<ChatMessage.Assistant>().map { it.scheduledTasks }
+
+            assertEquals(listOf(listOf(RequestScheduledTask("routine-diaria", "Resumo dos e-mails", true)), emptyList()), cards)
+        }
+
+    @Test
+    fun `by steps each turn keeps its own card, and a turn with only a card still shows`() =
+        runTest {
+            val opened = open("chat-open-scheduled-steps").state.value
+
+            val processes = opened.messages.filterIsInstance<ChatMessage.Process>()
+
+            assertEquals(
+                listOf(listOf("routine-diaria"), emptyList(), listOf("agendada-voos")),
+                processes.map { message -> message.request?.scheduledTasks?.map { it.id } },
+            )
+            assertTrue(processes.all { processAnswerShows(it.request) })
+        }
+
+    @Test
+    fun `activating from the card sends the activation once and marks the task activated`() =
+        runTest {
+            backend.route("POST", activationPath, status(204))
+            val chat = open("chat-open-scheduled-model")
+
+            chat.activateScheduledTask("routine-diaria")
+            chat.activateScheduledTask("routine-diaria")
+            val active = chat.until { it.activations["routine-diaria"]?.activated == true }
+
+            assertFalse(active.activations.getValue("routine-diaria").activating)
+            assertNull(active.activations.getValue("routine-diaria").failure)
+            assertEquals(1, backend.requestsTo("POST", activationPath).size)
+        }
+
+    @Test
+    fun `a refused activation from the card says why`() =
+        runTest {
+            backend.route("POST", activationPath, fixture("scheduled-limit-conflict", 409))
+            val chat = open("chat-open-scheduled-model")
+
+            chat.activateScheduledTask("routine-diaria")
+            val refused = chat.until { it.activations["routine-diaria"]?.failure != null }
+
+            val activation = refused.activations.getValue("routine-diaria")
+            assertEquals("Você já tem 20 tarefas agendadas ativas, o máximo permitido.", activation.failure)
+            assertFalse(activation.activated)
         }
 }

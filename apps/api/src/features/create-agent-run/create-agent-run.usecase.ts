@@ -3,6 +3,7 @@ import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { toAgentRunDto } from "../../api-core/agent-runs/agent-run.dto";
 import type { AgentRuntimeClient } from "../../api-core/agent-runs/agent-runtime-client";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
+import type { ReserveUsage } from "@repo/agents/catalog";
 import { NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
@@ -19,6 +20,7 @@ export class CreateAgentRunUseCase {
   constructor(
     private readonly runtime: AgentRuntimeClient,
     private readonly projects: Pick<ProjectQuery, "find">,
+    private readonly reserve: ReserveUsage,
   ) {}
 
   /** `idempotencyKey`: o `Idempotency-Key` do cliente, que e a identidade do turno (so vale com conversa). */
@@ -32,7 +34,8 @@ export class CreateAgentRunUseCase {
     if (input.projectId !== undefined && !(await this.projects.find(actor.userId, input.projectId))) {
       throw new ProjectNotFoundError();
     }
-    const run = await this.runtime.createRun({ userId: actor.userId, prompt: input.prompt, projectId: input.projectId, threadId: input.threadId });
+    const usage = await this.reserve({ userId: actor.userId, admin: actor.admin === true });
+    const run = await this.runtime.createRun({ userId: actor.userId, prompt: input.prompt, projectId: input.projectId, threadId: input.threadId, usage });
     return toAgentRunDto(run);
   }
 
@@ -43,7 +46,8 @@ export class CreateAgentRunUseCase {
     if (input.projectId !== undefined && input.projectId !== conversation.projectId) {
       throw new InvalidInputError("projectId does not match the conversation's project");
     }
-    const turn = await this.runtime.createTurn({ userId: actor.userId, conversationId, prompt: input.prompt, idempotencyKey });
+    const usage = await this.reserve({ userId: actor.userId, admin: actor.admin === true });
+    const turn = await this.runtime.createTurn({ userId: actor.userId, conversationId, prompt: input.prompt, idempotencyKey, usage });
     // A conversa pode ter sido apagada entre a conferencia e a gravacao.
     if (!turn) throw new NotFoundError("Conversation not found");
     return toAgentRunDto(turn);

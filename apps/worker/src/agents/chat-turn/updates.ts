@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import {
   LeaseLostError,
   RunCancelledError,
@@ -5,6 +6,7 @@ import {
 } from "@repo/agents";
 import type { AgentsStore, JobFence } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, type AgentRunUpdateData } from "@repo/contracts/agent-runs";
+import type { SecretMask } from "@repo/runtime";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { type StepInit, TURN_UPDATE_TYPES, type TouchedRecorder, type TurnStep, type TurnUpdates, type TurnUpdateType } from "./destination";
 
@@ -14,19 +16,22 @@ export interface TurnUpdatesOptions {
   /** A posse do job que roda o turno: toda escrita a confere. */
   fence: JobFence;
   signal: AbortSignal;
+  /** A mascara da execucao: a chave carregada nao entra em atualizacao nenhuma, nem no que a tool tocou. */
+  mask?: SecretMask;
 }
 
 /** O escritor de atualizacoes do turno (ver `TurnUpdates`); tambem e a porta `TouchedRecorder` da capability de dominio. */
 export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & TouchedRecorder {
-  const { store, runId, fence, signal } = options;
+  const { store, runId, fence, signal, mask } = options;
+  const masked = <T>(value: T): T => (mask ? mask.deep(value) : value);
 
   async function write<T extends TurnUpdateType>(type: T, data: AgentRunUpdateData<T>): Promise<void> {
     if (!(TURN_UPDATE_TYPES as readonly string[]).includes(type)) {
       throw new Error(`The update "${type}" is written by the agent runtime, not by a chat-turn destination`);
     }
-    const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
+    const parsed = agentRunUpdateDataSchemas[type].safeParse(masked(data));
     if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-    await store.log.append(runId, [{ type, payload: parsed.data }], fence);
+    await store.log.append(runId, sanitizeEntries([{ type, payload: parsed.data }]), fence);
   }
 
   async function startStep(init: StepInit): Promise<TurnStep> {
@@ -66,6 +71,6 @@ export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & To
     write,
     startStep,
     withStep,
-    recordTouched: (input) => touchedPort.recordTouched(input),
+    recordTouched: (input) => touchedPort.recordTouched(masked(input)),
   };
 }

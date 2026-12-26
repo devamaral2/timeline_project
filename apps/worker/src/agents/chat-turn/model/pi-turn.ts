@@ -1,7 +1,7 @@
 import { artifactModelOf } from "@repo/domain";
 import { chatCapabilities } from "../capabilities";
-import { gmailCapabilities } from "../gmail";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { gmailCapabilities } from "../gmail";
 import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "./turn-log";
@@ -19,8 +19,11 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const { choice, prompt, history } = request;
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
-  const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
+  // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: passa pela conferencia.
+  const capability = ctx.guardInternet(ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) }), "app");
+  const gmail = await gmailCapabilities(ctx);
+  // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
+  const extras = [...chatCapabilities(ctx), ...gmail.map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = createTurnUsageRecorder(ctx, choice, resolved.model);
   await recordAnsweredBy(ctx, choice);
   try {
@@ -30,7 +33,7 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
       instructions: MODEL_INSTRUCTIONS,
       capabilities: [capability, ...extras],
       active: [capability.name, ...extras.map((extra) => extra.name)],
-      prompt: modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
+      ...modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
       maxTurns: MAX_TURNS,
       // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.
       sessionId: ctx.run.conversationId ?? ctx.run.id,
@@ -47,5 +50,6 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
 
 export const piProviderTurn: ProviderTurn = {
   providers: ["anthropic", "openai", "openrouter"],
+  catalog: true,
   run: runPiTurn,
 };

@@ -9,6 +9,7 @@ import { getProjectMarkCatalogOperation } from "../features/get-project-mark-cat
 import { updateProjectOperation } from "../features/update-project/update-project.route";
 import { createRecurrenceOperation } from "../features/create-recurrence/create-recurrence.route";
 import { createTaskOperation } from "../features/create-task/create-task.route";
+import { applyAgentChangesOperation } from "../features/apply-agent-changes/apply-agent-changes.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
 import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
 import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
@@ -20,6 +21,7 @@ import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-
 import { deleteTaskOperation } from "../features/delete-task/delete-task.route";
 import { getArtifactOperation } from "../features/get-artifact/get-artifact.route";
 import { getModelOptionsOperation } from "../features/get-model-options/get-model-options.route";
+import { getComputerScreenOperation } from "../features/get-computer-screen/get-computer-screen.route";
 import { getClaudeCodeCommandsOperation } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceOperation } from "../features/get-recurrence/get-recurrence.route";
 import { getRequestOperation } from "../features/get-request/get-request.route";
@@ -36,6 +38,7 @@ import { createScheduledTaskOperation } from "../features/create-scheduled-task/
 import { deleteScheduledTaskOperation } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { runScheduledTaskOperation } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { activateScheduledTaskOperation } from "../features/activate-scheduled-task/activate-scheduled-task.route";
 import { updateScheduledTaskOperation } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { listTrackedTasksOperation } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { readAgentFileOperation } from "../features/read-agent-file/read-agent-file.route";
@@ -57,6 +60,20 @@ import {
   searchComposioToolkitsOperation,
   startComposioConnectionOperation,
 } from "../features/composio-connections/composio-connections.route";
+import {
+  deleteVaultKeyOperation,
+  listVaultKeysOperation,
+  saveVaultKeyOperation,
+} from "../features/vault-keys/vault-keys.route";
+import { getDefaultModelOperation, setDefaultModelOperation } from "../features/default-model/default-model.route";
+import { getFreeUsageOperation } from "../features/free-usage/free-usage.route";
+import {
+  acceptMachineOrderOperation, listMachinesOperation, removeMachineOperation, reportMachineOperation, requestMachineModelOperation, sendMachineTurnOperation,
+  streamMachineOrdersOperation,
+} from "../features/machines/machines.route";
+import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
+import { clearRouterModelOperation, getRouterModelOperation, setRouterModelOperation } from "../features/router-model/router-model.route";
+import { listProvidersOperation } from "../features/providers/providers.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
 import { startRequestOperation } from "../features/start-request/start-request.route";
@@ -87,6 +104,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listTrackedTasksOperation,
   listAgendaTasksOperation,
   createTaskOperation,
+  applyAgentChangesOperation,
   // A Leitura diaria e o pedido de transcricao sao estaticas: vem antes de `/api/tasks/:taskId`.
   saveDailyReadingOperation,
   saveWhatsAppSummaryOperation,
@@ -116,6 +134,26 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   refreshComposioToolkitGuideOperation,
   startComposioConnectionOperation,
   deleteComposioConnectionOperation,
+  listVaultKeysOperation,
+  saveVaultKeyOperation,
+  deleteVaultKeyOperation,
+  listProvidersOperation,
+  getDefaultModelOperation,
+  setDefaultModelOperation,
+  getRouterModelOperation,
+  setRouterModelOperation,
+  clearRouterModelOperation,
+  listMachinesOperation,
+  reportMachineOperation,
+  requestMachineModelOperation,
+  sendMachineTurnOperation,
+  streamMachineOrdersOperation,
+  acceptMachineOrderOperation,
+  removeMachineOperation,
+  listPersonAgentsOperation,
+  createPersonAgentOperation,
+  updatePersonAgentOperation,
+  removePersonAgentOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,
@@ -128,6 +166,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   updateRecurrenceOperation,
   deleteRecurrenceOperation,
   getModelOptionsOperation,
+  getFreeUsageOperation,
   getClaudeCodeCommandsOperation,
   listRequestsOperation,
   startRequestOperation,
@@ -140,6 +179,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   updateScheduledTaskOperation,
   deleteScheduledTaskOperation,
   runScheduledTaskOperation,
+  activateScheduledTaskOperation,
   reportLocalChatOperation,
   getRequestOperation,
   cancelRequestOperation,
@@ -160,6 +200,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listThreadsOperation,
   getThreadOperation,
   setThreadSituationOperation,
+  getComputerScreenOperation,
 ];
 
 /**

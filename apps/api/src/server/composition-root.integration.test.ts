@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { Logger } from "@repo/runtime";
 import { documentedOperations } from "../common/openapi-operations";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { as, testAuthKeys, withBadges } from "../testing/auth-badges";
 import { createApiRuntime, type ApiRuntime } from "./composition-root";
 import { declaredOperationKey } from "./declared-operations";
 
@@ -9,15 +11,17 @@ import { declaredOperationKey } from "./declared-operations";
  * trabalho de IA (o apps/worker o faz): subir e fechar so mexe nos arquivos de skills, no servidor e no banco.
  */
 
-const GATEWAY_KEY = "worker-gateway-key-with-32-characters!!";
 let ctx: SqliteTestContext;
 
-function newRuntime(): Promise<ApiRuntime> {
-  return createApiRuntime({
+async function newRuntime(): Promise<ApiRuntime> {
+  const runtime = await createApiRuntime({
+    authKeys: testAuthKeys,
     databasePath: ctx.path,
-    authInternalServiceKey: GATEWAY_KEY,
     logger: { warn() {}, error() {} },
   });
+  // A API de verdade registra as rotas; o `as(...)` do teste vira cracha assinado no `inject` da instancia.
+  withBadges(runtime.fastify);
+  return runtime;
 }
 
 beforeAll(async () => {
@@ -29,6 +33,21 @@ afterAll(async () => {
 });
 
 describe("composition root", () => {
+  test("o log do processo sai sem os segredos de formato conhecido", async () => {
+    const runtime = await newRuntime();
+    // Inventado; o prefixo vai montado para nao parecer uma chave de verdade a quem varre o repositorio.
+    const token = ["gh", "p_", "Q7mZ2vK9pL4xT8wR3nB6yH1cJ5dS0aG2eUfV"].join("");
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      new Logger("Teste").warn(`falhou com ${token}`, new Error(token));
+      expect(JSON.stringify(log.mock.calls)).not.toContain(token.slice(4));
+      expect(log.mock.calls[0]?.[0]).toBe("[Teste] falhou com [REDACTED:api_key]");
+    } finally {
+      log.mockRestore();
+      await runtime.close();
+    }
+  });
+
   test("serve as operacoes dos pedidos, com as estaticas antes das parametrizadas", async () => {
     const runtime = await newRuntime();
     try {
@@ -54,8 +73,8 @@ describe("composition root", () => {
         expect(keys, key).toContain(key);
       }
       // A leitura condicional e declarada na rota (`entityTag`) e no documento (`conditional`): as mesmas operacoes.
-      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey)).toEqual(
-        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key),
+      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey).sort()).toEqual(
+        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key).sort(),
       );
       expect(keys.indexOf("GET /api/projects/mark-catalog")).toBeLessThan(keys.indexOf("GET /api/projects/{projectId}"));
       expect(keys.indexOf("GET /api/requests/model/options")).toBeLessThan(keys.indexOf("GET /api/requests/{requestId}"));
@@ -68,6 +87,28 @@ describe("composition root", () => {
     } finally {
       await runtime.close();
     }
+  });
+
+  test("em producao a API nao serve a propria documentacao, nem a quem traz o cracha: 404", async () => {
+    const before = process.env.NODE_ENV;
+    const answers: Record<string, number[]> = {};
+    try {
+      for (const nodeEnv of ["development", "production"]) {
+        process.env.NODE_ENV = nodeEnv;
+        const runtime = await newRuntime();
+        try {
+          answers[nodeEnv] = await Promise.all(
+            ["/docs", "/openapi.json"].map(async (url) => (await runtime.fastify.inject({ method: "GET", url, headers: as("ana") })).statusCode),
+          );
+        } finally {
+          await runtime.close();
+        }
+      }
+    } finally {
+      process.env.NODE_ENV = before;
+    }
+
+    expect(answers).toEqual({ development: [200, 200], production: [404, 404] });
   });
 
   test("a API nao tem fila: nao expoe worker de jobs nem registro de handlers", async () => {

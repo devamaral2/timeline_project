@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
-import { NotFoundError } from "../../common/http-errors";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, QuestionAnsweredError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
+import { HttpError, NotFoundError } from "../../common/http-errors";
 import { DEFAULT_AGENT_RUN_KIND, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
+import { refusedByLimit } from "../../api-core/requests/free-limit";
 import { taskSituationOfThread } from "../../api-core/threads/threads.service";
 import type {
   AgentConversationRecord,
@@ -39,11 +40,12 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         projectId: request.projectId,
         ...(request.threadId ? { threadId: request.threadId } : {}),
         payload: { prompt: request.prompt },
+        ...(request.usage ? { usage: request.usage } : {}),
       });
       return toAgentRunRecord(run);
     } catch (error) {
       if (error instanceof ThreadNotFoundError) throw new NotFoundError("Thread not found");
-      throw error;
+      throw refusedByLimit(error);
     }
   }
 
@@ -59,11 +61,12 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
         kind: this.kind,
         turnId: request.idempotencyKey ?? randomUUID(),
         payload: { prompt: request.prompt },
+        ...(request.usage ? { usage: request.usage } : {}),
       });
       return toAgentRunRecord(run);
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
-      throw error;
+      throw refusedByLimit(error);
     }
   }
 
@@ -72,45 +75,61 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
    * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
    */
   async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {
-    const { run, created } = await this.store.enqueueRun({
-      userId: request.userId,
-      kind: request.kind,
-      projectId: request.projectId,
-      payload: request.payload,
-      dedupeKey: request.dedupeKey,
-    });
-    return { run: toAgentRunRecord(run), created };
+    try {
+      const { run, created } = await this.store.enqueueRun({
+        userId: request.userId,
+        kind: request.kind,
+        projectId: request.projectId,
+        payload: request.payload,
+        dedupeKey: request.dedupeKey,
+        ...(request.usage ? { usage: request.usage } : {}),
+      });
+      return { run: toAgentRunRecord(run), created };
+    } catch (error) {
+      throw refusedByLimit(error);
+    }
   }
 
   /**
    * O turno de chat (`chat-turn`) pelo caminho da conversa do store: a conversa nova nasce com a chave da primeira
-   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele. Um projeto no
-   * pedido vale sobre o da conversa.
+   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele, os dois na mesma
+   * transacao (o pedido sem vaga gratis nao deixa conversa). Um projeto no pedido vale sobre o da conversa.
    */
   async createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined> {
-    let conversationId = request.conversationId;
-    if (conversationId === undefined) {
-      const { conversation } = await this.store.conversations.create({
-        userId: request.userId,
-        kind: "chat",
-        ...(request.projectId ? { projectId: request.projectId } : {}),
-        ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
-        ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
-      });
-      conversationId = conversation.id;
-    } else if (request.projectId !== undefined) {
+    const turn = {
+      userId: request.userId,
+      turnId: request.turnId,
+      payload: request.payload,
+      ...(request.usage ? { usage: request.usage } : {}),
+      ...(request.answers ? { answers: request.answers } : {}),
+    };
+    const { conversationId } = request;
+    if (conversationId !== undefined && request.projectId !== undefined) {
       if (!(await this.store.conversations.update(conversationId, { projectId: request.projectId }, request.userId))) return undefined;
     }
     try {
-      const { run, created } = await this.store.enqueueTurn(conversationId, {
-        userId: request.userId,
-        turnId: request.turnId,
-        payload: request.payload,
-      });
-      return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? conversationId, created };
+      const { run, created } =
+        conversationId === undefined
+          ? await this.store.openTurn(
+              {
+                userId: request.userId,
+                kind: "chat",
+                ...(request.projectId ? { projectId: request.projectId } : {}),
+                ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
+                ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
+              },
+              turn,
+            )
+          : await this.store.enqueueTurn(conversationId, turn);
+      // So o turno novo muda os metadados da conversa que existe: um reenvio antigo nao desfaz a troca de modelo.
+      if (created && conversationId !== undefined && request.conversationMeta) {
+        await this.store.conversations.update(conversationId, { meta: request.conversationMeta }, request.userId);
+      }
+      return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? (conversationId as string), created };
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
-      throw error;
+      if (error instanceof QuestionAnsweredError) throw new HttpError(409, "Essa pergunta já foi respondida.");
+      throw refusedByLimit(error);
     }
   }
 
@@ -226,6 +245,11 @@ function thinkingOf(content: unknown): string {
  */
 function toUpdate(entry: RunLogEntry): AgentRunUpdateRecord | undefined {
   const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type === "compaction") {
+    // O resumo fica no log do runtime (e de la que a retomada o le); o cliente recebe so os tamanhos.
+    const { tokensBefore, tokensAfter, trigger } = (entry.payload ?? {}) as Record<string, unknown>;
+    return { ...base, type: "compaction", data: { tokensBefore, tokensAfter, trigger } };
+  }
   if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
   const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
   if (!message || message.role === "system") return undefined;

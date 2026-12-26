@@ -15,6 +15,11 @@
       "types": "./dist/schemas.d.ts",
       "default": "./dist/schemas.js"
     },
+    "./access-key": {
+      "react-native": "./src/access-key.ts",
+      "types": "./dist/access-key.d.ts",
+      "default": "./dist/access-key.js"
+    },
     "./device-key": {
       "react-native": "./src/device-key.ts",
       "types": "./dist/device-key.d.ts",
@@ -35,10 +40,40 @@
       "types": "./dist/agent-runs/index.d.ts",
       "default": "./dist/agent-runs/index.js"
     },
+    "./vault": {
+      "react-native": "./src/vault.ts",
+      "types": "./dist/vault.d.ts",
+      "default": "./dist/vault.js"
+    },
+    "./providers": {
+      "react-native": "./src/providers.ts",
+      "types": "./dist/providers.d.ts",
+      "default": "./dist/providers.js"
+    },
     "./artifact-types": {
       "react-native": "./src/artifact-types.ts",
       "types": "./dist/artifact-types.d.ts",
       "default": "./dist/artifact-types.js"
+    },
+    "./data-origin": {
+      "react-native": "./src/data-origin.ts",
+      "types": "./dist/data-origin.d.ts",
+      "default": "./dist/data-origin.js"
+    },
+    "./computer-screen": {
+      "react-native": "./src/computer-screen.ts",
+      "types": "./dist/computer-screen.d.ts",
+      "default": "./dist/computer-screen.js"
+    },
+    "./local-models": {
+      "react-native": "./src/local-models.ts",
+      "types": "./dist/local-models.d.ts",
+      "default": "./dist/local-models.js"
+    },
+    "./computer-power": {
+      "react-native": "./src/computer-power.ts",
+      "types": "./dist/computer-power.d.ts",
+      "default": "./dist/computer-power.js"
     }
   },
   "files": ["dist", "src"],
@@ -47,6 +82,6 @@
     "lint": "biome lint .",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "dependencies": { "zod": "4.4.3" },
+  "dependencies": { "zod": "4.6.7" },
   "devDependencies": { "@repo/normalization": "workspace:*", "typescript": "^5.7.0" }
 }

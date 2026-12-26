@@ -1,3 +1,5 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
+import { originAfter } from "../provenance";
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { ArtifactNotFoundError } from "../artifacts/errors/artifact.errors";
 import type { ArtifactModel } from "../artifacts/value-objects/artifact-model";
@@ -10,6 +12,7 @@ import {
   type AgentChangesInput,
   type AgentChangesResult,
 } from "./agent-changes";
+import { AgentCustomArtifacts } from "./agent-custom-artifacts";
 import {
   reviseArtifactWith,
   reviseTaskWith,
@@ -17,6 +20,7 @@ import {
   type AgentTaskFields,
   type PlaceResolver,
 } from "./agent-edits";
+import type { CustomTypeRepository } from "../artifacts/ports/custom-type-repository";
 import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
 import type { TranscriptionRequestPlanner } from "./ports/transcription-planner";
 import type { RecurrenceRepository } from "../recurrences/ports/recurrence-repository";
@@ -38,6 +42,8 @@ export interface AgentWorkspaceDependencies {
   transcriptions?: TranscriptionRequestPlanner;
   /** As series que o agente altera. Ausente, ele nao altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
+  /** Os tipos de artefato da pessoa. Ausente, o agente nao os ve nem os cria. */
+  customTypes?: CustomTypeRepository;
   /** Grava as edicoes e os lotes numa transacao so; e o mesmo escritor do lote dos pedidos de IA (ADR 0020). */
   batchWriter: EntityBatchWriter;
   /** Procura no mapa o endereco do lugar dito. Ausente, o local fica como foi dito. */
@@ -55,6 +61,8 @@ export interface AgentWriteContext {
   idempotencyKey: string;
   /** O projeto do pedido; ele precisa ser do usuario. Ausente, quem grava resolve (`diario`). */
   projectId?: string;
+  /** A classe da execucao que escreve (ADR 0082). */
+  origin: DataOrigin;
 }
 
 export interface AgentTaskInput extends AgentWriteContext {
@@ -80,6 +88,7 @@ export interface AgentTaskSummary {
   status: TaskStatus | undefined;
   projectId: string | undefined;
   startedAt: Date | undefined;
+  origin: DataOrigin;
 }
 
 export interface AgentArtifactSummary {
@@ -88,6 +97,7 @@ export interface AgentArtifactSummary {
   type: string;
   projectId: string | null | undefined;
   createdByRunId: string | undefined;
+  origin: DataOrigin;
 }
 
 export interface TaskSearch {
@@ -116,7 +126,18 @@ const clamp = (limit: number | undefined) => Math.min(Math.max(limit ?? DEFAULT_
  * e das conversas de agente que `agent_runs` substitui.
  */
 export class AgentWorkspace {
-  constructor(private readonly dependencies: AgentWorkspaceDependencies) {}
+  /** Os tipos de artefato da pessoa (ADR 0074), quando o espaco os alcanca. */
+  readonly custom: AgentCustomArtifacts | undefined;
+
+  constructor(private readonly dependencies: AgentWorkspaceDependencies) {
+    const { customTypes, artifacts, projects } = dependencies;
+    this.custom = customTypes && new AgentCustomArtifacts(customTypes, artifacts, projects);
+  }
+
+  /** O mesmo espaco sem a busca no mapa: o lugar dito fica como texto, e nada dele sai do app. */
+  withoutPlaces(): AgentWorkspace {
+    return new AgentWorkspace({ ...this.dependencies, places: undefined });
+  }
 
   async createTask(input: AgentTaskInput): Promise<{ task: Task; replayed: boolean }> {
     await this.assertProject(input.userId, input.projectId);
@@ -131,6 +152,7 @@ export class AgentWorkspace {
       projectId: input.projectId,
       createdByRunId: input.runId,
       idempotencyKey: input.idempotencyKey,
+      origin: originAfter(input.origin, { origin: "model", contentRewritten: true }),
     });
     const saved = await this.dependencies.tasks.save(fresh);
     return { task: saved, replayed: saved.id !== fresh.id };
@@ -148,6 +170,7 @@ export class AgentWorkspace {
       projectId: input.projectId,
       createdByRunId: input.runId,
       idempotencyKey: input.idempotencyKey,
+      origin: originAfter(input.origin, { origin: "model", contentRewritten: true }),
     });
     const saved = await this.dependencies.artifacts.save(fresh);
     return { artifact: saved, replayed: saved.id !== fresh.id };
@@ -158,38 +181,42 @@ export class AgentWorkspace {
    * muda nada e devolve `changed: false`, sem conflito de revisao. Uma escrita de outro entre a leitura e a gravacao e lida de
    * novo uma vez. Tarefa de outro usuario, de agente ou que nao existe e "nao encontrada", sem revelar qual.
    */
-  async updateTask(input: AgentTaskFields & { userId: string; id: string }): Promise<{ task: Task; changed: boolean }> {
-    const { userId, id, ...fields } = input;
+  async updateTask(input: AgentTaskFields & { userId: string; id: string; origin: DataOrigin }): Promise<{ task: Task; changed: boolean }> {
+    const { userId, id, origin, ...fields } = input;
     await this.assertProject(userId, fields.projectId);
     return retryOnConflict(async () => {
       const current = await this.humanTask(userId, id);
       const revised = await reviseTaskWith(current, fields, this.dependencies.places, this.dependencies.clock?.());
       if (!revised) return { task: current, changed: false };
+      const entity = revised.signedBy(origin);
       await this.dependencies.batchWriter.commit({
         userId,
-        tasks: [{ op: "update", entity: revised, expectedRevision: current.revision }],
+        origin,
+        tasks: [{ op: "update", entity, expectedRevision: current.revision }],
         artifacts: [],
       });
-      return { task: revised, changed: true };
+      return { task: entity, changed: true };
     });
   }
 
   /** Muda um artefato do usuario (os mesmos principios de `updateTask`); o que cada tipo aceita esta em `AgentArtifactFields`. */
   async updateArtifact(
-    input: AgentArtifactFields & { userId: string; id: string },
+    input: AgentArtifactFields & { userId: string; id: string; origin: DataOrigin },
   ): Promise<{ artifact: Artifact; changed: boolean }> {
-    const { userId, id, ...fields } = input;
+    const { userId, id, origin, ...fields } = input;
     await this.assertProject(userId, fields.projectId);
     return retryOnConflict(async () => {
       const current = await this.ownedArtifact(userId, id);
       const revised = await reviseArtifactWith(current, fields, this.dependencies);
       if (!revised) return { artifact: current, changed: false };
+      const entity = revised.signedBy(origin);
       await this.dependencies.batchWriter.commit({
         userId,
+        origin,
         tasks: [],
-        artifacts: [{ op: "update", entity: revised, expectedRevision: current.revision }],
+        artifacts: [{ op: "update", entity, expectedRevision: current.revision }],
       });
-      return { artifact: revised, changed: true };
+      return { artifact: entity, changed: true };
     });
   }
 
@@ -233,6 +260,7 @@ export class AgentWorkspace {
       status: task.status,
       projectId: task.projectId ?? undefined,
       startedAt: task.startedAt,
+      origin: task.origin,
     }));
   }
 
@@ -249,6 +277,7 @@ export class AgentWorkspace {
         type: artifact.type,
         projectId: artifact.projectId,
         createdByRunId: artifact.createdByRunId,
+        origin: artifact.origin,
       }));
   }
 

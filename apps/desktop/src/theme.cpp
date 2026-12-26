@@ -6,6 +6,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
+#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -14,7 +16,7 @@
 
 namespace {
 
-// Without Omarchy: a dark surface and Omarchy's fallback yellow.
+// What an Omarchy palette leaves out: Omarchy's own fallbacks.
 const QHash<QString, QColor> &fallbackColors() {
     static const QHash<QString, QColor> colors{
         {"accent", QColor("#FFD60A")},  {"background", QColor("#0e0e10")}, {"foreground", QColor("#e6e6e9")},
@@ -61,7 +63,7 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, 
 
     // Corners follow Hyprland's effective rounding, which themes and personal
     // overrides can both set, so ask hyprctl rather than reading its config.
-    // Without Hyprland the corners stay sharp, like Omarchy's default.
+    // On Omarchy without an answer the corners stay sharp, like its default.
     const bool hyprland = directory.isEmpty() && !qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE");
     m_hyprctl = !hyprctl.isEmpty() ? hyprctl : hyprland ? QStandardPaths::findExecutable("hyprctl") : QString();
     m_roundingTimeout.setSingleShot(true);
@@ -196,7 +198,40 @@ int Theme::readBaseSize(const QString &path) {
     return 0;
 }
 
+const BraidTokens::Palette &Theme::own() const {
+    return m_scheme == Light ? BraidTokens::kLight : m_scheme == Dark ? BraidTokens::kDark : BraidTokens::kBlack;
+}
+
+void Theme::setScheme(Scheme scheme) {
+    if (scheme == m_scheme)
+        return;
+    m_scheme = scheme;
+    if (!designSystem())
+        return;
+    m_light = scheme == Light;
+    emit changed();
+}
+
+void Theme::loadFonts() {
+    for (const QString &file : QDir(":/fonts").entryList({"*.ttf"}))
+        QFontDatabase::addApplicationFont(":/fonts/" + file);
+}
+
+// The palette's own names (Omarchy's) for the design system's tokens.
+static QHash<QString, QColor> named(const BraidTokens::Palette &tokens) {
+    return {
+        {"accent", QColor(tokens.brand)},     {"background", QColor(tokens.background)},
+        {"foreground", QColor(tokens.foreground)}, {"selection", QColor(tokens.accent)},
+        {"muted", QColor(tokens.mutedForeground)}, {"red", QColor(tokens.destructive)},
+        {"green", QColor(tokens.training)},   {"yellow", QColor(tokens.warning)},
+        {"orange", QColor(tokens.meal)},      {"blue", QColor(tokens.routine)},
+        {"magenta", QColor(tokens.sleep)},    {"cyan", QColor(tokens.brandAccent)},
+    };
+}
+
 QColor Theme::color(const QString &key) const {
+    if (designSystem())
+        return named(own()).value(key, QColor(own().foreground));
     if (const auto it = m_colors.constFind(key); it != m_colors.constEnd())
         return *it;
     return fallbackColors().value(key, fallbackColors().value("foreground"));
@@ -211,6 +246,8 @@ QColor Theme::mixed(double amount) const {
 // A palette's own `muted` when it has one, else the foreground faded toward
 // the background.
 QColor Theme::muted() const {
+    if (designSystem())
+        return own().mutedForeground;
     if (m_colors.contains("muted"))
         return m_colors.value("muted");
     const QColor from = foreground(), to = background();
@@ -219,9 +256,53 @@ QColor Theme::muted() const {
 }
 
 QColor Theme::brandSoft() const {
+    if (designSystem())
+        return own().brandSoft;
     QColor soft = accent();
     soft.setAlpha(36);
     return soft;
+}
+
+QColor Theme::strandBack() const {
+    if (designSystem())
+        return own().strandNevoa;
+    QColor back = muted();
+    back.setAlphaF(0.55);
+    return back;
+}
+
+// The veil of the design system (`--scrim` of the web): ink at 30% on the light theme.
+QColor Theme::scrim() const {
+    if (!designSystem())
+        return QColor(0, 0, 0, 140);
+    if (m_scheme == Light) {
+        QColor ink(own().foreground);
+        ink.setAlphaF(0.3);
+        return ink;
+    }
+    return QColor(0, 0, 0, m_scheme == Dark ? 128 : 179);
+}
+
+QVariantMap Theme::corners() const {
+    using namespace BraidTokens;
+    static const QMap<int, int> scale{{3, kRadiusXs}, {4, kRadiusSm}, {5, kRadiusSm},  {6, kRadiusMd},
+                                      {8, kRadiusLg}, {10, kRadiusLg}, {14, kRadiusXl}};
+    QVariantMap corners;
+    for (auto it = scale.begin(); it != scale.end(); ++it)
+        corners.insert(QString::number(it.key()), designSystem() ? it.value() : qMin(it.key(), m_radius));
+    return corners;
+}
+
+QString Theme::mono() const {
+    return designSystem() ? QStringLiteral("JetBrains Mono") : QStringLiteral("monospace");
+}
+
+QString Theme::sans() const {
+    return designSystem() ? QStringLiteral("Figtree") : QGuiApplication::font().family();
+}
+
+QString Theme::display() const {
+    return designSystem() ? QStringLiteral("Newsreader") : QGuiApplication::font().family();
 }
 
 QColor Theme::projectColor(int hue) const {
@@ -234,7 +315,8 @@ QColor Theme::typeColor(const QString &type) const {
 
 QVariantMap Theme::colors() const {
     QVariantMap colors;
-    for (auto it = fallbackColors().begin(); it != fallbackColors().end(); ++it)
+    const QHash<QString, QColor> base = designSystem() ? named(own()) : fallbackColors();
+    for (auto it = base.begin(); it != base.end(); ++it)
         colors.insert(it.key(), it.value());
     for (auto it = m_colors.begin(); it != m_colors.end(); ++it)
         colors.insert(it.key(), it.value());
@@ -283,7 +365,7 @@ void Theme::reload() {
     }
 
     const Palette palette = readThemeColors(m_directory + "/theme/colors.toml");
-    const bool light = palette.colors.isEmpty() ? false : palette.light;
+    const bool light = palette.colors.isEmpty() ? m_scheme == Light : palette.light;
     if (palette.colors != m_colors || light != m_light) {
         m_colors = palette.colors;
         m_light = light;

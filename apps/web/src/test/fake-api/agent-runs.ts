@@ -1,5 +1,5 @@
 import { isOpenAgentRun } from "@repo/contracts";
-import type { ThreadKind, ThreadScheduleDetailDto, ThreadSituation } from "@repo/contracts";
+import type { LocalResponderDto, ThreadKind, ThreadScheduleDetailDto, ThreadSituation } from "@repo/contracts";
 import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
   agentRunDetailSchema,
@@ -80,6 +80,8 @@ export interface StoredThreadSituation {
   kind?: ThreadKind;
   title?: string | null;
   projectId?: string;
+  /** Na conversa local, o programa do computador que respondeu. */
+  local?: LocalResponderDto;
   /** Sem ele, Aguardando revisao (toda thread nasce nela). */
   situation?: ThreadSituation;
   /**
@@ -100,7 +102,7 @@ export const FAKE_ROUTINE_RULE: ThreadScheduleDetailDto["rule"] = {
 export function threadScheduleOf(stored: StoredThreadSituation | undefined): ThreadScheduleDetailDto | null {
   if (stored?.schedule !== undefined) return stored.schedule;
   if (stored?.kind !== "routine") return null;
-  return { mode: "repeat", nextRunAt: null, rule: FAKE_ROUTINE_RULE, description: "", agentName: stored.title ?? "Rotina" };
+  return { mode: "repeat", nextRunAt: null, awaitingActivation: false, rule: FAKE_ROUTINE_RULE, description: "", agentName: stored.title ?? "Rotina" };
 }
 
 /** A execucao que terminou leva `meta.situation`, derivada da thread na escolha antiga, como a API faz para os clientes que a leem. */

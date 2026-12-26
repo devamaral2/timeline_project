@@ -49,7 +49,7 @@ export class InMemoryEntityBatchWriter implements EntityBatchWriter {
     }
     for (const change of batch.recurrenceChanges ?? []) {
       if (change.op === "update") {
-        await this.recurrences().update(change.recurrence, batch.userId, change.expectedRevision, change.fromDay);
+        await this.recurrences().update(change.recurrence, batch.userId, change.expectedRevision, change.fromDay, undefined, batch.origin);
       } else {
         await this.recurrences().delete(change.id, batch.userId, change.fromDay);
       }

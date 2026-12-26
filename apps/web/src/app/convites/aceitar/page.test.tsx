@@ -50,9 +50,20 @@ it("requires matching passwords and accepts without sending a phone", async () =
   fireEvent.click(submit);
 
   await screen.findByText("Convite aceito");
-  expect(fetchMock).toHaveBeenLastCalledWith("/auth/invites/accept", expect.objectContaining({
+  expect(fetchMock).toHaveBeenLastCalledWith("/api/session/invite/accept", expect.objectContaining({
     method: "POST",
     body: JSON.stringify({ token: "invite-token", password: "Senha123!" }),
   }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+});
+
+it("tells the person to wait when the auth says there were too many attempts", async () => {
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ code: "rate_limited" }), { status: 429 }));
+  render(<AcceptInvitePage />);
+
+  fireEvent.change(await screen.findByLabelText("Senha"), { target: { value: "Senha123!" } });
+  fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "Senha123!" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aceitar convite" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas. Aguarde alguns minutos e tente de novo.");
 });

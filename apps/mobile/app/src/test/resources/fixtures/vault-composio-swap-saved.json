@@ -1,0 +1,17 @@
+{
+  "name": "composio",
+  "current": {
+    "lastFour": "co05",
+    "status": "valid",
+    "checkFailed": false,
+    "savedAt": "2026-12-10T12:00:00.000Z",
+    "checkedAt": "2026-12-10T12:00:03.000Z"
+  },
+  "candidate": {
+    "lastFour": "co06",
+    "status": "checking",
+    "checkFailed": false,
+    "savedAt": "2026-12-10T12:00:00.000Z",
+    "checkedAt": null
+  }
+}

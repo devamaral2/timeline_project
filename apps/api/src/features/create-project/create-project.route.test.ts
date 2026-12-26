@@ -4,12 +4,12 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteProjectRepository } from "@repo/domain/persistence";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { createProjectRoute } from "./create-project.route";
 import { CreateProjectUseCase } from "./create-project.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const closers: (() => unknown)[] = [];
 afterEach(async () => {
@@ -20,7 +20,6 @@ function setup() {
   const database = openApiDatabase(":memory:", { memory: true });
   const app = createFastifyInstance();
   registerApiRoutes(app, [createProjectRoute(new CreateProjectUseCase(new SqliteProjectRepository(database)))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

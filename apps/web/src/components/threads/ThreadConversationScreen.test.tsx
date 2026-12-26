@@ -1,3 +1,4 @@
+import { promptInjectionMessage, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
@@ -225,4 +226,16 @@ test("o voltar leva ao detalhe da thread", async () => {
   await screen.findByRole("heading", { name: "Backup semanal" });
 
   expect(screen.getByRole("link", { name: "Voltar à thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/routine-1");
+});
+
+test("a execucao barrada por prompt injection diz o motivo, sem o codigo", async () => {
+  const origin = { source: "gmail" as const, tool: "read_email" };
+  install({
+    "agent-threads": [threadFixture({ id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa" })],
+    "agent-runs": [agentRunFixture({ id: "r1", threadId: "routine-1", kind: "scheduled-run", status: "failed", error: promptInjectionMessage(origin), projectId: "p-casa" })],
+  });
+  render(<ThreadConversationScreen userId="user-1" threadId="routine-1" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(promptInjectionText(origin));
+  expect(screen.queryByText(/prompt_injection/)).toBeNull();
 });

@@ -18,11 +18,13 @@ export * from "./projects/types/project-name";
 export * from "./projects/errors/project.errors";
 
 export * from "./artifacts/entities/artifact.entity";
+export * from "./artifacts/entities/custom-type.entity";
 export * from "./artifacts/value-objects/artifact-id";
 export * from "./artifacts/value-objects/artifact-model";
 export * from "./artifacts/types/agent-file-data";
 export * from "./artifacts/types/artifact-type-registry";
 export type * from "./artifacts/types/artifact-writes";
+export * from "./artifacts/types/custom-rules";
 export * from "./artifacts/types/food-data";
 export * from "./artifacts/pending-food";
 export * from "./artifacts/types/sleep-data";
@@ -36,9 +38,20 @@ export * from "./agent/errors/entity-batch.errors";
 export * from "./agent/agent-workspace";
 export type * from "./agent/agent-changes";
 export { AgentChangeStager } from "./agent/agent-changes";
+export { AgentCustomArtifacts, customValuesOf } from "./agent/agent-custom-artifacts";
 export type { AgentArtifactFields, AgentTaskFields, AgentWorkoutInput, PlaceResolver } from "./agent/agent-edits";
+export * as agentToolArguments from "./agent/tool-arguments";
 export { ProjectPlan } from "./agent/project-plan";
 export { youtubeSaveOf } from "./agent/youtube-save";
+
+export * from "./machines/errors/machine.errors";
+export * from "./machines/services/machines";
+export * from "./machines/ports/machine-order-store";
+export * from "./machines/services/machine-orders";
+export * from "./person-agents/errors/person-agent.errors";
+export * from "./person-agents/services/person-agents";
+export * from "./person-agents/types/default-person-agents";
+export * from "./person-agents/types/person-agent";
 
 export * from "./time-zone";
 export * from "./transcription/reading-article";

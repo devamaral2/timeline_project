@@ -43,8 +43,15 @@ import app.braid.mobile.domain.agentrun.RunRole
 import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.turns
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.chat.ModelSettingsTarget
+import app.braid.mobile.domain.chat.modelSettingsTarget
+import app.braid.mobile.domain.request.agentRunErrorText
+import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
+import app.braid.mobile.ui.chat.ModelSettingsLink
+import app.braid.mobile.ui.computer.ComputerNotice
+import app.braid.mobile.ui.computer.ScreenShortcut
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
@@ -61,6 +68,9 @@ import java.time.Instant
 fun ThreadConversationPage(
     onBack: () -> Unit,
     onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
+    onOpenComputer: () -> Unit,
+    /** O atalho do erro do modelo ou do uso grátis de uma execução que falhou: a página "Provedores". */
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,6 +87,8 @@ fun ThreadConversationPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onShowEarlier = viewModel::showEarlier,
+        onOpenComputer = onOpenComputer,
+        onOpenModels = onOpenModels,
     )
 }
 
@@ -87,6 +99,8 @@ internal fun ThreadConversationScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onShowEarlier: () -> Unit,
+    onOpenComputer: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -116,7 +130,7 @@ internal fun ThreadConversationScreen(
                     }
                 }
             } else {
-                Conversation(content, onShowEarlier)
+                Conversation(content, onShowEarlier, onOpenComputer, onOpenModels)
             }
         }
     }
@@ -126,6 +140,8 @@ internal fun ThreadConversationScreen(
 private fun Conversation(
     content: ThreadConversationUiState.Content,
     onShowEarlier: () -> Unit,
+    onOpenComputer: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val notices = if (content.notice != null) 1 else 0
@@ -152,7 +168,7 @@ private fun Conversation(
         if (content.hasEarlier) {
             item(key = "earlier") { BraidPill(text = "Mostrar anteriores", onClick = onShowEarlier) }
         }
-        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now) }
+        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now, onOpenComputer, onOpenModels) }
     }
 }
 
@@ -184,6 +200,8 @@ private fun Header(content: ThreadConversationUiState.Content) {
 private fun Block(
     block: ConversationBlock,
     now: Instant,
+    onOpenComputer: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -221,7 +239,7 @@ private fun Block(
         when (val conversation = block.conversation) {
             RunConversationState.Loading -> RunLine(RUN_CONVERSATION_LOADING_TEXT)
             RunConversationState.Failed -> RunLine(RUN_CONVERSATION_FAILED_TEXT, alert = true)
-            is RunConversationState.Loaded -> Turns(block, conversation.conversation)
+            is RunConversationState.Loaded -> Turns(block, conversation.conversation, onOpenComputer, onOpenModels)
         }
     }
 }
@@ -230,6 +248,8 @@ private fun Block(
 private fun Turns(
     block: ConversationBlock,
     conversation: RunConversation,
+    onOpenComputer: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -254,8 +274,12 @@ private fun Turns(
                 )
             }
         }
+        conversation.computerNotice(run.status.active)?.let { ComputerNotice(it, run.id) }
+        if (conversation.screenShortcut(run.status.active)) ScreenShortcut(conversation.waitingScreen, onOpenComputer)
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
-            RunLine(run.error, alert = true)
+            RunLine(agentRunErrorText(run.error), alert = true)
+            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Provedores" ou "Agentes".
+            agentRunModelError(run.error)?.let { failure -> ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) }) }
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }

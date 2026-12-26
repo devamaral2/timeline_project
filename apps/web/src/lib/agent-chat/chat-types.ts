@@ -1,6 +1,8 @@
-import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus, TurnCacheSummaryDto } from "@repo/contracts";
+import type { AgentTraceDto, AnswerToInput, ArtifactType, LocalResponderDto, ModelSelection, ProjectDto, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto, TurnResponderDto } from "@repo/contracts";
+import type { ChatFailureCode } from "./chat-failures";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
+import type { ChatTurnView } from "./chat-turns";
 
 /** Um registro que a resposta tocou, como a conversa o mostra: o `kind` é o da tela (tarefa ou nota). */
 export interface AgentChatEntityRef {
@@ -16,17 +18,21 @@ export interface AgentChatEntityRef {
 export type AgentTraceView = Omit<AgentTraceDto, "route">;
 
 export type AgentChatMessage =
-  /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
-  | { id: string; role: "user"; text: string; failed?: boolean }
-  /** `model` e a escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodape da resposta. */
-  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; model?: ModelSelection }
+  /** `allowSensitive`: a pessoa leu o aviso de dado sensivel e enviou mesmo assim; o reenvio depois de uma falha leva o mesmo. */
+  | { id: string; role: "user"; text: string; failed?: boolean; answerTo?: AnswerToInput; allowSensitive?: true }
+  /**
+   * `model` e quem atendeu a resposta (o rodape dela), `project` o projeto da conversa (ao lado do nome) e `local`, no chat local,
+   * o programa do computador. Os avisos do proprio app nao tem nenhum dos tres.
+   */
+  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto; project?: ProjectDto; local?: LocalResponderDto }
   /**
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
-   * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.
+   * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo. Com `failureCode` `sensitive_data`, reenviar
+   * é "Enviar mesmo assim".
    */
-  | { id: string; role: "error"; text: string; retryText: string; messageId: string; reuseMessageId: boolean }
+  | { id: string; role: "error"; text: string; retryText: string; messageId: string; reuseMessageId: boolean; failureCode?: ChatFailureCode }
   /** A caixa de processo (ADR 003): `null` ate o servidor responder o primeiro estado. Nao entra no historico. */
-  | { id: string; role: "process"; request: RequestDto | null }
+  | { id: string; role: "process"; request: ChatTurnView | null }
   /**
    * Os passos do modelo (ferramentas e pensamentos), ao vivo e depois do fim do turno. Nao entra no
    * historico.
@@ -77,6 +83,8 @@ export interface AgentChatOther {
 export interface ChatOpenOptions {
   runId?: string;
   focus?: boolean;
+  /** Rele a conversa mesmo que ja esteja na tela (ela mudou em outro lugar). */
+  reload?: boolean;
 }
 
 /**
@@ -100,4 +108,11 @@ export interface AgentChatConversation {
   model?: ModelSelection;
   /** Chat local (rota `local`, ADR 0032): a conversa so se le aqui; o campo fica desligado. */
   local?: true;
+  /** No chat local, o programa do computador que respondeu. */
+  responder?: LocalResponderDto;
+  /**
+   * Na conversa com o modelo de um computador ligado (ADR 0093): o computador que guarda o histórico dela. Com ele a conversa
+   * continua pelo web; sem ele (desligado, removido, outro programa) só se lê.
+   */
+  machine?: { id: string };
 }

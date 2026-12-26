@@ -1,4 +1,6 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { ulid } from "ulid";
+import { originAfter, rewroteText } from "../../provenance";
 import { isRecurrenceFrequency, type RecurrenceRule } from "../contracts/recurrence-rule";
 import { RecurrenceValidationError } from "../errors/recurrence.errors";
 
@@ -13,6 +15,8 @@ export interface RecurrenceCreateProps {
    * de salvar.
    */
   template: Record<string, unknown>;
+  /** De onde veio o modelo da serie (ADR 0082); as ocorrencias a herdam. Ausente, `person`. */
+  origin?: DataOrigin;
 }
 
 export interface RecurrenceRehydrateProps extends RecurrenceCreateProps {
@@ -71,6 +75,10 @@ export class Recurrence {
     readonly createdAt: Date,
     /** A ultima revisao da regra ou do template. Avancar a marca d'agua nao conta. */
     readonly updatedAt: Date,
+    /** De onde veio o modelo da serie (ADR 0082). */
+    readonly origin: DataOrigin,
+    /** Uma revisao ainda nao gravada escreveu o conteudo do modelo de novo. */
+    readonly contentRewritten: boolean,
   ) {}
 
   static create(props: RecurrenceCreateProps, now: Date = new Date()): Recurrence {
@@ -107,6 +115,8 @@ export class Recurrence {
       revision: this.revision + 1,
       createdAt: this.createdAt,
       updatedAt: now.getTime() < this.createdAt.getTime() ? this.createdAt : now,
+      origin: this.origin,
+      contentRewritten: this.contentRewritten || (changes.template !== undefined && rewroteText(this.template, changes.template)),
     });
   }
 
@@ -121,11 +131,28 @@ export class Recurrence {
       revision: this.revision,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
+      origin: this.origin,
+      contentRewritten: this.contentRewritten,
     });
   }
 
-  private static build(props: Required<Omit<RecurrenceRehydrateProps, "materializedThrough">> & {
+  /**
+   * O mesmo registro, na mesma revisao, com a classe que ele passa a ter quando `author` o grava (ADR 0082). O escritor faz a
+   * mesma conta sobre o que esta gravado; isto e para quem devolve o registro na resposta.
+   */
+  signedBy(author: DataOrigin): Recurrence {
+    const origin = originAfter(author, this);
+    if (origin === this.origin) return this;
+    return new Recurrence(
+      this.id, this.userId, this.rule, this.template, this.materializedThrough, this.revision, this.createdAt, this.updatedAt,
+      origin, this.contentRewritten,
+    );
+  }
+
+  private static build(props: Required<Omit<RecurrenceRehydrateProps, "materializedThrough" | "origin">> & {
     materializedThrough: string | undefined;
+    origin?: DataOrigin;
+    contentRewritten?: boolean;
   }): Recurrence {
     const rule = normalizeRule(props.rule);
 
@@ -150,6 +177,8 @@ export class Recurrence {
       props.revision,
       props.createdAt,
       props.updatedAt,
+      props.origin ?? "person",
+      props.contentRewritten ?? false,
     );
   }
 }

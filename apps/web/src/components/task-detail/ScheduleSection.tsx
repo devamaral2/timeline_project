@@ -16,12 +16,14 @@ import detail from "./task-detail.module.css";
 interface ScheduleSectionProps {
   schedule: Schedule;
   now: Date;
+  /** A tarefa aguarda ativação: não há próxima execução a mostrar. */
+  awaitingActivation?: boolean;
   /** Grava o agendamento novo. A falha vira o aviso, e o editor fica aberto. */
   onSave: (next: Schedule) => Promise<void>;
 }
 
 /** A seção "Agendamento" do detalhe: a regra, as próximas três execuções e o editor, que abre no lugar. */
-export function ScheduleSection({ schedule, now, onSave }: ScheduleSectionProps) {
+export function ScheduleSection({ schedule, now, awaitingActivation = false, onSave }: ScheduleSectionProps) {
   const [draft, setDraft] = useState<Schedule | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function ScheduleSection({ schedule, now, onSave }: ScheduleSectionProps)
 
   return (
     <DetailSection title="Agendamento" labelId="scheduled-rule">
-      <ScheduleFacts schedule={draft ?? schedule} now={now} blocked={problem !== null} />
+      <ScheduleFacts schedule={draft ?? schedule} now={now} blocked={problem !== null} awaitingActivation={awaitingActivation} />
       {draft === null ? (
         <div className={fields.actions}>
           <button type="button" className={edit.textAction} onClick={() => setDraft(schedule)}>Alterar agendamento</button>
@@ -78,15 +80,15 @@ export function ScheduleSection({ schedule, now, onSave }: ScheduleSectionProps)
 
 /**
  * A regra em uma linha e as próximas três execuções. `blocked` é o agendamento que não dá para salvar: a frase da regra
- * continua (quando ele está completo), mas não há execução a prometer.
+ * continua (quando ele está completo), mas não há execução a prometer. `awaitingActivation` é a tarefa que aguarda ativação: só a regra.
  */
-export function ScheduleFacts({ schedule, now, blocked = false }: { schedule: Schedule; now: Date; blocked?: boolean }) {
-  const [next, ...later] = blocked ? [] : nextRuns(schedule, now, 3);
+export function ScheduleFacts({ schedule, now, blocked = false, awaitingActivation = false }: { schedule: Schedule; now: Date; blocked?: boolean; awaitingActivation?: boolean }) {
+  const [next, ...later] = blocked || awaitingActivation ? [] : nextRuns(schedule, now, 3);
 
   return (
     <DetailFacts label="Agendamento">
       <DetailFact label="Quando">{scheduleError(schedule) ? "Agendamento incompleto" : scheduleLabel(schedule)}</DetailFact>
-      <DetailFact label="Próxima execução">{next ? momentLabel(next.toISOString()) : "nenhuma"}</DetailFact>
+      {awaitingActivation ? null : <DetailFact label="Próxima execução">{next ? momentLabel(next.toISOString()) : "nenhuma"}</DetailFact>}
       {later.length > 0 ? (
         <DetailFact label="Depois">
           <span className={detail.stack}>

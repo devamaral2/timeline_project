@@ -1,8 +1,9 @@
-import type {
+import type { LocalResponderDto,
   AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, CacheTtlKind, ModelProvider,
   RequestEntityDto, RequestRoute, RequestStatus, TurnCacheSummaryDto,
 } from "@repo/contracts";
-import type { FoldedUpdates, FoldedUsageRound } from "./update-fold";
+import { COMPACTION_TRIGGER_LABELS, compactionLine } from "@repo/contracts/agent-runs";
+import type { FoldedCompaction, FoldedUpdates, FoldedUsageRound } from "./update-fold";
 import { isFinalRequestStatus, isOpenRequestStatus } from "./status-map";
 import { PROVIDER_NAMES, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
 
@@ -89,6 +90,7 @@ export interface TraceInput {
   entities: readonly RequestEntityDto[];
   message: string | undefined;
   answeredBy: { provider: ModelProvider; model?: string } | undefined;
+  local?: LocalResponderDto;
   /** Tokens e custo, de quem os tiver (o log, ou o que o desktop relatou). */
   usage: { inputTokens: number; outputTokens: number; costUsd: number };
   cache?: TurnCacheSummaryDto;
@@ -119,10 +121,14 @@ function routingEntry(input: TraceInput): AgentTraceEntryDto | undefined {
     return undefined;
   }
   const { data } = routing;
+  // No destino `agent` quem responde e um agente da pessoa ou a Conversa: e isso que o resumo diz.
+  const answering = data.destination === "agent" ? (data.agent?.name ?? "Conversa") : undefined;
+  const chosen = answering ? `Agente: ${answering}` : `Destino: ${ROUTE_LABELS[data.destination] ?? data.destination}`;
   const fields: AgentTraceField[] = [];
   if (data.model) fields.push({ label: "Modelo", value: data.model });
   fields.push({ label: "Latência", value: formatDuration(data.latencyMs) });
   fields.push({ label: "Destino", value: ROUTE_LABELS[data.destination] ?? data.destination });
+  if (answering) fields.push({ label: "Agente", value: answering });
   fields.push({ label: "Origem", value: ROUTING_SOURCE_LABELS[data.source] ?? data.source });
   if (data.reason) fields.push({ label: "Motivo", value: data.reason });
   const answers = Object.entries(data.answers).map(
@@ -131,7 +137,7 @@ function routingEntry(input: TraceInput): AgentTraceEntryDto | undefined {
   return {
     ...base, status: "done",
     ...(data.model ? { source: data.model } : {}),
-    summary: `Destino: ${ROUTE_LABELS[data.destination] ?? data.destination}`,
+    summary: chosen,
     startedAt: routing.at.toISOString(),
     durationMs: data.latencyMs,
     fields,
@@ -227,6 +233,7 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
     );
   }
   if (ttlText) summaryParts.push(`expira ${ttlText}`);
+  if (round.afterCompaction) summaryParts.push("após compactação");
 
   const fields: AgentTraceField[] = [
     { label: "Provedor", value: PROVIDER_NAMES[round.provider] ?? round.provider },
@@ -262,6 +269,7 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
     });
   }
   if (ttlText) fields.push({ label: "Cache expira", value: ttlText });
+  if (round.afterCompaction) fields.push({ label: "Após compactação", value: "Sim (o cache recomeça)" });
 
   return {
     id: `${runId}-round-${round.round}`,
@@ -293,11 +301,28 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
   };
 }
 
+/** O contexto foi trocado por um resumo: a linha "Contexto resumido (X → Y tokens)" e os tamanhos por extenso. */
+function compactionEntry(runId: string, compaction: FoldedCompaction, index: number): AgentTraceEntryDto {
+  return {
+    id: `${runId}-compaction-${index + 1}`,
+    kind: "compaction",
+    label: compactionLine(compaction.tokensBefore, compaction.tokensAfter),
+    status: "done",
+    startedAt: compaction.at.toISOString(),
+    fields: [
+      { label: "Antes", value: `${count(compaction.tokensBefore)} tokens` },
+      { label: "Depois", value: `${count(compaction.tokensAfter)} tokens` },
+      { label: "Gatilho", value: COMPACTION_TRIGGER_LABELS[compaction.trigger] },
+    ],
+    raw: { tokensBefore: compaction.tokensBefore, tokensAfter: compaction.tokensAfter, trigger: compaction.trigger },
+  };
+}
+
 function totals(input: TraceInput): AgentTraceField[] {
   const fields: AgentTraceField[] = [];
   if (input.folded.routing?.data.model) fields.push({ label: "Roteador", value: input.folded.routing.data.model });
   if (input.answeredBy?.model) fields.push({ label: "Modelo", value: input.answeredBy.model });
-  if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] });
+  if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] ?? input.answeredBy.provider });
   if (input.folded.steps.length > 0) fields.push({ label: "Agentes", value: String(input.folded.steps.length) });
   if (input.entities.length > 0) fields.push({ label: "Registros", value: String(input.entities.length) });
   if (input.folded.usage.calls > 0) fields.push({ label: "Rodadas", value: String(input.folded.usage.calls) });
@@ -356,6 +381,7 @@ export function buildTrace(input: TraceInput): AgentTraceDto {
     ...input.folded.steps.map((step) => ({ seq: step.seq, entry: stepEntry(step) })),
     ...input.tools.map((tool) => ({ seq: tool.seq, entry: toolEntry(tool) })),
     ...input.folded.usage.rounds.map((round) => ({ seq: round.seq, entry: roundEntry(input.runId, round) })),
+    ...input.folded.compactions.map((compaction, index) => ({ seq: compaction.seq, entry: compactionEntry(input.runId, compaction, index) })),
     // O raciocinio vem antes do comentario da mesma mensagem (mesmo `seq`; a ordenacao e estavel).
     ...input.folded.thoughts.flatMap((thought, index): { seq: number; entry: AgentTraceEntryDto }[] => {
       const text = clip(thought.text, MAX_THOUGHT);
@@ -383,6 +409,7 @@ export function buildTrace(input: TraceInput): AgentTraceDto {
   const durationMs = duration(input.createdAt, input.finishedAt);
   return {
     route: input.route === "local" ? "local" : input.route === "model" ? "model" : "steps",
+    ...(input.local ? { local: input.local } : {}),
     status: input.status === "completed" ? "done" : isFinalRequestStatus(input.status) ? "failed" : "running",
     startedAt: input.createdAt.toISOString(),
     ...(durationMs !== undefined && isFinalRequestStatus(input.status) ? { durationMs } : {}),

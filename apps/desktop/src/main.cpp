@@ -1,11 +1,13 @@
 // candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
 
 #include <QGuiApplication>
+#include <QCoreApplication>
+#include <QDir>
+#include <QSysInfo>
 #include <memory>
 #include <QIcon>
 #include <QKeySequence>
 #include <QProcess>
-#include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -19,6 +21,8 @@
 #include <QStandardPaths>
 
 #include "agenda.h"
+#include "appengine.h"
+#include "appearance.h"
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudecode.h"
@@ -33,9 +37,22 @@
 #include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "links.h"
+#include "layoutguard.h"
+#include "llamahost.h"
 #include "localchatreporter.h"
+#include "localmodelclient.h"
+#include "modellibrary.h"
+#include "agentprograms.h"
+#include "machineprograms.h"
+#include "machinemodels.h"
+#include "machinereporter.h"
+#include "remoteturnrunner.h"
 #include "markcatalog.h"
+#include "codexclient.h"
+#include "opencodeclient.h"
 #include "preview.h"
+#include "privatefiles.h"
 #include "processclaudecode.h"
 #include "processrunner.h"
 #include "session.h"
@@ -89,15 +106,42 @@ int main(int argc, char *argv[]) {
 
     // Installed before anything is translated, and every qsTr() binding is
     // re-evaluated when the Omarchy language changes.
-    Translator translator;
+    Translator translator({}, ":/i18n", nullptr, Translator::systemLanguage());
     app.installTranslator(&translator);
 
+    Theme::loadFonts();
     Theme theme;
+    // The design system's light or dark theme, as the desktop asks (light without a preference, like
+    // the web). $CANDEIA_THEME (light, dark or black) fixes one.
+    Appearance appearance;
+    const QString fixedTheme = qEnvironmentVariable("CANDEIA_THEME");
+    if (fixedTheme.isEmpty()) {
+        QObject::connect(&appearance, &Appearance::changed, &theme, [&] {
+            theme.setScheme(appearance.scheme() == Appearance::PrefersDark ? Theme::Dark : Theme::Light);
+        });
+        appearance.start();
+    } else {
+        theme.setScheme(fixedTheme == "dark" ? Theme::Dark : fixedTheme == "black" ? Theme::Black : Theme::Light);
+    }
+    // What is not a control (plain Text) takes the application's font.
+    const QFont desktopFont = app.font();
+    auto useFont = [&] {
+        QFont font = desktopFont;
+        if (theme.designSystem())
+            font.setFamily(theme.sans());
+        if (font != app.font())
+            app.setFont(font);
+    };
+    QObject::connect(&theme, &Theme::changed, &app, useFont);
+    useFont();
     Workspace workspace;
 
     // The server address is CANDEIA_URL, else the last one used, else the main
     // checkout's gateway. `--demo` swaps the server and the keyring for fakes.
     QSettings settings;
+    // The folders linked to projects and the chat text not yet sent are in it: the user's alone.
+    if (!keepPrivate(settings.fileName()))
+        qWarning("Could not make the settings private: %s", qUtf8Printable(settings.fileName()));
     std::unique_ptr<ApiClient> api;
     std::unique_ptr<SessionStore> store;
     QString url = qEnvironmentVariable("CANDEIA_URL");
@@ -143,6 +187,17 @@ int main(int argc, char *argv[]) {
         preview.setProbe(Demo::probe);
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
+    LlamaHost llamaHost; // before the chat: its conversations give the program back when they go, so it has to outlive them
+    // Ticket #531: the models of this computer, downloaded, checked and deleted here. `--demo` downloads nothing: it has no room to.
+    ModelLibrary::Options libraryOptions;
+    QTemporaryDir demoLibraryRoot; // the program's folder of `--demo` is thrown away: the real one is never looked at
+    if (demo) {
+        libraryOptions.install.folder = demoLibraryRoot.filePath("llama");
+        libraryOptions.policy.freeSpace = [](const QString &) { return qint64(0); };
+        libraryOptions.install.policy.freeSpace = libraryOptions.policy.freeSpace;
+        libraryOptions.checkProgram = false;
+    }
+    ModelLibrary modelLibrary(&llamaHost, libraryOptions);
     Chat chat(api.get(), &session, &workspace);
     Inspector inspector(api.get(), &workspace, &chat);
     // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
@@ -162,6 +217,18 @@ int main(int argc, char *argv[]) {
     ProcessClaudeCode realClaude;
     FakeClaudeCode fakeClaude;
     chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
+    // Spec #501, ticket #528: the OpenCode of this machine ($CANDEIA_OPENCODE, else PATH), behind the same chat. `--demo` has none.
+    OpenCodeClient realOpenCode;
+    if (!demo)
+        chat.setAgentClient(&realOpenCode);
+    // Ticket 529: the Codex of this machine ($CANDEIA_CODEX, else PATH), over `codex app-server`. `--demo` has none.
+    CodexClient realCodex;
+    if (!demo)
+        chat.setAgentClient(&realCodex);
+    // Spec #524, ticket #530: a model that runs on this computer, by `llama-server` ($CANDEIA_LLAMA_SERVER, else PATH). `--demo` has none.
+    LocalModelClient localModels(&llamaHost);
+    if (!demo)
+        chat.setAgentClient(&localModels);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
     if (!demo)
@@ -193,17 +260,46 @@ int main(int argc, char *argv[]) {
     // the API as it goes. `--demo` keeps what is not sent in its throwaway file.
     LocalChatReporter localChats(api.get(), &session, &workspace, demo ? demoLinks.get() : &settings);
     chat.setLocalReporter(&localChats);
+    // Ticket 526: this computer and the programs it can talk to, told to the API on sign-in, when one
+    // changes and on a heartbeat (the web lists the person's computers). `--demo` has no real computer to tell.
+    // The report carries the models of the computer too, and brings what the person asked of them from the web (ticket #532).
+    std::unique_ptr<MachineModels> machineModels;
+    std::unique_ptr<MachineReporter> machines;
+    std::unique_ptr<RemoteTurnRunner> remoteTurns; // declared after what it uses: it ends first
+    if (!demo) {
+        QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
+        if (systemUser.isEmpty())
+            systemUser = QDir::home().dirName();
+        const QList<MachineProgram> programs = MachinePrograms::reported([&chat](const QString &id) { return chat.clientOf(id); });
+        machines = std::make_unique<MachineReporter>(
+            api.get(), &session, &settings,
+            MachineReporter::Identity{QSysInfo::machineHostName(), systemUser, QCoreApplication::applicationVersion()},
+            programs);
+        machineModels = std::make_unique<MachineModels>(&modelLibrary);
+        machines->setModels(machineModels.get());
+        // ADR 0093: the turns of the models of this computer are told with this computer's id, and the orders the person gives from the
+        // web come from here.
+        localChats.setMachineId(machines->machineId());
+        remoteTurns = std::make_unique<RemoteTurnRunner>(api.get(), &session, &llamaHost, &localChats, machines->machineId());
+        remoteTurns->setHolds([&chat](const QString &sessionId) { return chat.holdsLocalSession(sessionId); });
+    }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    // A model that finishes downloading, or is deleted, shows in (or leaves) the dialog that asks which one answers, with no restart.
+    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
     // Ticket 298: the drawings of the project mark, from the server, with a copy in the cache folder
     // for the next start. `--demo` keeps its copy in the file that is thrown away.
-    QSettings markCache(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/mark-catalog.ini",
-                        QSettings::IniFormat);
+    const QString markCacheFile = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/mark-catalog.ini";
+    if (!demo && !keepPrivate(markCacheFile))
+        qWarning("Could not make the cached catalog private: %s", qUtf8Printable(markCacheFile));
+    QSettings markCache(markCacheFile, QSettings::IniFormat);
     MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
-    QQmlApplicationEngine engine;
+    Links links; // the only way a link of a text reaches the system
+    AppEngine engine;
+    engine.rootContext()->setContextProperty("links", &links);
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
@@ -219,6 +315,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
+    engine.rootContext()->setContextProperty("modelLibrary", &modelLibrary);
     engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
     engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
@@ -226,6 +323,7 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+    LayoutGuard layoutGuard(qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()));
     session.restore();
     // `--demo` opens two made-up conversations: one running, then a finished one
     // with its trace open, so a look shows tabs, turns and trace.

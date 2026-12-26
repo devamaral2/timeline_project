@@ -45,8 +45,14 @@ function seed(overrides: Partial<RequestDto> & { turns: RequestTurnDto[] }, opti
 let open: (id: string, options?: ChatOpenOptions) => Promise<void> = async () => {};
 const onClose = vi.fn();
 
+// Aqui ninguem espera a releitura de um turno em andamento, e ela precisa ser mais lenta que um teste: o `await act`
+// so volta com a fila do React vazia, e relendo a cada 5 ms uma renderizacao mais lenta que isso (maquina carregada)
+// nunca a esvazia.
+const POLL_MS = 60_000;
+let pollMs = POLL_MS;
+
 function Harness() {
-  const agenda = useAgendaChat({ live: true, pollMs: 5 });
+  const agenda = useAgendaChat({ live: true, pollMs });
   open = agenda.chat.openConversation;
   const entityHref = (entity: AgentChatEntityRef) => agentEntityHref("user-1", entity);
   return <AgentChatPanel {...agenda} onClose={onClose} entityHref={entityHref} runsHref="/user-1/execucoes" />;
@@ -55,6 +61,7 @@ function Harness() {
 beforeEach(() => {
   session.user = { userId: "user-1" };
   onClose.mockReset();
+  pollMs = POLL_MS;
 });
 
 const TURNS = [
@@ -62,7 +69,7 @@ const TURNS = [
   turn({ id: "t2", runId: "run-2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
 ];
 
-test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respostas, em ordem, e o Assistente no topo", async () => {
+test("a conversa carregada mostra as mensagens, sem hora, e as respostas com quem respondeu, em ordem, e o Assistente no topo", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
 
@@ -70,9 +77,10 @@ test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respost
 
   const log = screen.getByRole("log");
   const items = within(log).getAllByRole("listitem").map((item) => item.textContent);
+  // Sem agente gravado, quem respondeu aparece como a Conversa.
   expect(items).toEqual([
-    "Monte meus treinos da semana", "Criei os três treinos.",
-    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
@@ -199,8 +207,7 @@ test("o titulo e o nome de quem responde: o assistente, ou o modelo", async () =
   seed({ route: "model", model: selection, turns: TURNS.map((item) => ({ ...item, route: "model" as const })) }, { model: "on", modelOptions: options });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
-  const name = options.providers.find((provider) => provider.id === "anthropic")?.models.find((model) => model.id === selection.model)?.name;
-  await waitFor(() => expect(screen.getByRole("heading", { name: name ?? selection.model })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Sonnet 5.5" })).toBeInTheDocument());
 });
 
 test("o campo continua a conversa: a mensagem vira um turno da mesma tarefa", async () => {
@@ -261,7 +268,7 @@ test("o link das Execucoes esta la mesmo na conversa nova, antes de a primeira m
 const LOCAL_TURNS = TURNS.map((item) => ({ ...item, route: "local" as const, answeredBy: { provider: "anthropic" as const, model: "claude-opus-5" } }));
 
 async function openLocal(overrides: Partial<RequestDto> = {}) {
-  seed({ route: "local", skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
+  seed({ route: "local", local: { program: "claude" }, skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 }
@@ -271,14 +278,51 @@ test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no
 
   const items = within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent);
   expect(items).toEqual([
-    "Monte meus treinos da semana", "Criei os três treinos.",
-    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.claude-opus-5 · claude (local)",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.claude-opus-5 · claude (local)",
   ]);
   expect(screen.getByRole("heading", { name: "Claude (local)" })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Enviar mensagem" })).toBeDisabled();
   expect(screen.getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+});
+
+test("o chat local de outro programa leva o nome dele no topo", async () => {
+  await openLocal({ local: { program: "codex" } });
+
+  expect(screen.getByRole("heading", { name: "Codex (local)" })).toBeInTheDocument();
+});
+
+// Quem respondeu o turno local, o projeto e o modelo aparecem aberto antes ou depois de o turno terminar.
+test("o turno local que termina com o chat aberto diz quem respondeu, o projeto e o modelo, como quando a conversa e reaberta", async () => {
+  pollMs = 200;
+  const responder = { provider: "openai" as const, model: "gpt-x" };
+  const [first, second] = LOCAL_TURNS as [RequestTurnDto, RequestTurnDto];
+  await openLocal({
+    local: { program: "codex" }, status: "running", situation: undefined,
+    turns: [first, { ...second, status: "running", message: undefined, finishedAt: undefined }],
+  });
+  const requests = api.store.table<RequestDto>("requests");
+  requests.set(CHAT, {
+    ...(requests.get(CHAT) as RequestDto), status: "completed", message: "Pronto: foi para sexta.",
+    turns: [first, { ...second, answeredBy: responder }],
+  });
+
+  await waitFor(() => expect(within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.claude-opus-5 · codex (local)",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.gpt-x · codex (local)",
+  ]));
+});
+
+test("a resposta do modelo do computador diz a Conversa, o projeto e o modelo", async () => {
+  const [first] = LOCAL_TURNS as [RequestTurnDto];
+  const model = "Bonsai 2 9B";
+  await openLocal({ local: { program: "local-model", model }, turns: [{ ...first, answeredBy: { provider: "local-model", model } }] });
+
+  const [, answer] = within(screen.getByRole("log")).getAllByRole("listitem");
+  expect(answer).toHaveTextContent("Conversadiario");
+  expect(answer).toHaveTextContent("bonsai 2 9b · no seu computador");
 });
 
 // So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.
@@ -318,4 +362,24 @@ test("uma conversa que nao e local segue com o campo ligado", async () => {
 
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
   expect(screen.queryByText(/Só o computador de origem continua esta conversa/)).not.toBeInTheDocument();
+});
+
+test("a conversa parada numa pergunta do agente mostra a pergunta, não fica rodando, e a mensagem seguinte responde nela", async () => {
+  const question = "Qual dos seus repositórios você quer baixar?";
+  seed({
+    status: "waiting", message: question,
+    turns: [turn({ id: "t1", runId: "run-1", status: "waiting", text: "baixe meu repositório", message: question, finishedAt: undefined })],
+  });
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+
+  const log = screen.getByRole("log");
+  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", `Conversadiario${question}`]);
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  fireEvent.change(textbox, { target: { value: "timeline_project" } });
+  fireEvent.submit(textbox.closest("form") as HTMLFormElement);
+  await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname === "/api/requests")).toBe(true));
+  expect(api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests")?.body).toMatchObject({ text: "timeline_project", sessionId: CHAT });
 });

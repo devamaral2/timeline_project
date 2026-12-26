@@ -1,0 +1,10 @@
+{
+  "taken": {
+    "error": "Já existe um agente com esse nome.",
+    "code": "agent_name_taken"
+  },
+  "modelKey": {
+    "error": "Falta a chave.",
+    "code": "model_key_missing"
+  }
+}

@@ -256,9 +256,20 @@ function cardOf(title: string, content: readonly string[]): SummaryCard {
   return card;
 }
 
+function withoutTags(value: string): string {
+  let out = "";
+  let inTag = false;
+  for (const char of value) {
+    if (char === "<") inTag = true;
+    else if (char === ">") inTag = false;
+    else if (!inTag) out += char;
+  }
+  return out;
+}
+
 function senderOf(value: string): NonNullable<SummaryCard["from"]> {
   const cut = value.indexOf(" · ");
-  const name = plainInline((cut < 0 ? value : value.slice(0, cut)).replace(/<[^>]*>/g, ""));
+  const name = plainInline(withoutTags(cut < 0 ? value : value.slice(0, cut)));
   const detail = cut < 0 ? "" : plainInline(value.slice(cut + 3));
   return { name, detail: detail || null, initials: initialsOf(name) };
 }

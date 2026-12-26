@@ -63,7 +63,34 @@ export class AuthorizationService {
     }
   }
 
-  async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string }> {
+  /** A pessoa de uma credencial sem sessao continua ativa? A conferencia de cada pedido. */
+  async requireActiveUser(userId: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user || !canSignIn(user)) throw new AuthenticationFailedError("user not active");
+  }
+
+  /**
+   * O pedido sem sessao que age sempre como uma pessoa: a chave de acesso (ADR 0060) e o token por execucao (ADR 0061). Vale o
+   * que o papel dela pode agora.
+   */
+  async executeAccessKey(input: Omit<AccessRequest, "sessionId" | "targetUserId">): Promise<void> {
+    await this.requireActiveUser(input.userId);
+    assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
+  }
+
+  /**
+   * A pessoa e administradora agora? A mesma regra do `admin` do cabecalho que a API recebe (#488), para quem nao tem sessao nesta
+   * conversa: o worker pergunta antes de usar a chave do app fora do modelo gratis (#492). Conta que nao existe ou nao pode
+   * entrar nao e administradora.
+   */
+  async isAdmin(userId: string): Promise<boolean> {
+    const user = await this.users.findById(userId);
+    if (!user || !canSignIn(user)) return false;
+    return coversSuperAdmin(await this.rbac.resolvedAccessOf(userId));
+  }
+
+  /** `admin` (#488) e o super-admin inteiro, a regra de `/auth/admin`, pelo que o banco diz agora e nao pelo JWT. */
+  async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string; admin: boolean }> {
     const [session, user] = await Promise.all([
       this.sessions.findActiveSession({ sessionId: input.sessionId, userId: input.userId }),
       this.users.findById(input.userId),
@@ -71,31 +98,39 @@ export class AuthorizationService {
     if (!session || !user || !canSignIn(user)) throw new AuthenticationFailedError("session or user not active");
 
     const access = await this.rbac.resolvedAccessOf(input.userId);
-    const targetUserId = input.targetUserId ?? input.userId;
-    const crossUser = targetUserId !== input.userId;
-    const superAdmin = coversSuperAdmin(access);
-    const roleKeys = access.roleKeys;
-    const isWriter = (roleKeys.includes("member") || roleKeys.includes("admin")) && !access.denies.includes("*:manage");
-    const isReader = (isWriter || roleKeys.includes("viewer")) && !access.denies.includes("*:manage");
-    const canManageResource = (input.resource === "task" || input.resource === "tag") &&
-      isAllowed(access, input.resource, "manage");
+    assertAllowed(access, input);
 
-    if (crossUser && !superAdmin && !canManageResource) throw new AccessDeniedError("target user not authorized");
+    return { userId: user.id, sessionId: session.id, email: user.email, name: user.name, admin: coversSuperAdmin(access) };
+  }
+}
 
-    if (input.resource === "task" || input.resource === "tag") {
-      if ((input.action !== "read" && !isWriter) || input.action === "execute" || !isAllowed(access, input.resource, input.action)) {
-        throw new AccessDeniedError("action not authorized");
-      }
-    } else {
-      // A leitura do agente devolve cartoes de tarefa e artefatos: quem nao pode ler tarefa nao a le por la.
-      if (input.resource === "agent" && input.action === "read" && !isAllowed(access, "task", "read")) {
-        throw new AccessDeniedError("action not authorized");
-      }
-      if (input.action === "read" ? !isReader : !isWriter) {
-        throw new AccessDeniedError("action not authorized");
-      }
+/** O que o papel da pessoa deixa fazer com o recurso, sobre os dados dela ou de outra. */
+function assertAllowed(
+  access: Awaited<ReturnType<PostgresRbacRepository["resolvedAccessOf"]>>,
+  input: Pick<AccessRequest, "userId" | "targetUserId" | "resource" | "action">,
+): void {
+  const targetUserId = input.targetUserId ?? input.userId;
+  const crossUser = targetUserId !== input.userId;
+  const superAdmin = coversSuperAdmin(access);
+  const roleKeys = access.roleKeys;
+  const isWriter = (roleKeys.includes("member") || roleKeys.includes("admin")) && !access.denies.includes("*:manage");
+  const isReader = (isWriter || roleKeys.includes("viewer")) && !access.denies.includes("*:manage");
+  const canManageResource = (input.resource === "task" || input.resource === "tag") &&
+    isAllowed(access, input.resource, "manage");
+
+  if (crossUser && !superAdmin && !canManageResource) throw new AccessDeniedError("target user not authorized");
+
+  if (input.resource === "task" || input.resource === "tag") {
+    if ((input.action !== "read" && !isWriter) || input.action === "execute" || !isAllowed(access, input.resource, input.action)) {
+      throw new AccessDeniedError("action not authorized");
     }
-
-    return { userId: user.id, sessionId: session.id, email: user.email, name: user.name };
+  } else {
+    // A leitura do agente devolve cartoes de tarefa e artefatos: quem nao pode ler tarefa nao a le por la.
+    if (input.resource === "agent" && input.action === "read" && !isAllowed(access, "task", "read")) {
+      throw new AccessDeniedError("action not authorized");
+    }
+    if (input.action === "read" ? !isReader : !isWriter) {
+      throw new AccessDeniedError("action not authorized");
+    }
   }
 }

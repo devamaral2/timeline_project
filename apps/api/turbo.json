@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "dev": {
+      "passThroughEnv": ["VAULT_PUBLIC_KEY", "BRAID_OWNER_ACCESS_KEY"]
+    }
+  }
+}

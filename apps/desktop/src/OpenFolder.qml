@@ -27,7 +27,7 @@ Rectangle {
         width: Math.min(Math.round(520 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
-        radius: Math.min(14, theme.radius)
+        radius: theme.corners[14]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -49,7 +49,7 @@ Rectangle {
                 Icon {
                     name: "claude"
                     size: 14
-                    color: theme.brand
+                    color: theme.brandText
                 }
                 Text {
                     objectName: "openFolderTitle"
@@ -58,6 +58,7 @@ Rectangle {
                           : qsTr("New chat in %1").arg(claudeOpen.projectName)
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
+                    font.family: theme.display
                     elide: Text.ElideRight
                 }
                 IconButton {
@@ -81,15 +82,16 @@ Rectangle {
                 visible: root.step === "options"
                 spacing: 12
 
-                // The folder of a project's chat is its linked one; it is changed there.
+                // The folder of a project's chat is its linked one; it is changed there. A model of this computer needs none.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
+                    visible: claudeOpen.folder !== "" && claudeOpen.programNeedsFolder
 
                     Icon {
                         name: "files"
                         size: 16
-                        color: theme.brand
+                        color: theme.brandText
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -116,8 +118,81 @@ Rectangle {
                     }
                 }
 
+                // Which program the chat is made with: only when this computer has more than one.
+                ColumnLayout {
+                    objectName: "openFolderPrograms"
+                    Layout.fillWidth: true
+                    visible: claudeOpen.programs.length > 1
+                    spacing: 4
+
+                    Text {
+                        text: qsTr("Program")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: claudeOpen.programs
+
+                            DialogButton {
+                                required property var modelData
+                                objectName: "openFolderProgram-" + modelData.id
+                                primary: claudeOpen.program === modelData.id
+                                label: modelData.name
+                                Accessible.checked: claudeOpen.program === modelData.id
+                                onClicked: claudeOpen.program = modelData.id
+                            }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+
+                // The model of this computer that answers: the ones already downloaded, each with who made it.
+                ColumnLayout {
+                    objectName: "openFolderModels"
+                    Layout.fillWidth: true
+                    visible: claudeOpen.models.length > 0
+                    spacing: 4
+
+                    Text {
+                        text: qsTr("Model")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: claudeOpen.models
+
+                            DialogButton {
+                                required property var modelData
+                                objectName: "openFolderModel-" + modelData.id
+                                primary: claudeOpen.model === modelData.id
+                                label: modelData.name + " · " + modelData.company
+                                Accessible.checked: claudeOpen.model === modelData.id
+                                onClicked: claudeOpen.model = modelData.id
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("The model answers on this computer, without a server.")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                        wrapMode: Text.Wrap
+                    }
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
+                    visible: claudeOpen.programStartOptions
                     spacing: 4
 
                     Text {
@@ -141,7 +216,7 @@ Rectangle {
                     id: worktreeRow
                     objectName: "openFolderWorktree"
                     Layout.fillWidth: true
-                    visible: claudeOpen.isGit
+                    visible: claudeOpen.isGit && claudeOpen.programStartOptions
                     spacing: 10
 
                     activeFocusOnTab: true
@@ -157,7 +232,7 @@ Rectangle {
                         Layout.preferredWidth: 18
                         Layout.preferredHeight: 18
                         Layout.alignment: Qt.AlignTop
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: claudeOpen.useWorktree ? theme.brand : "transparent"
                         border.width: 1
                         border.color: claudeOpen.useWorktree ? theme.brand : theme.input

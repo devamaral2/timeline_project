@@ -1,0 +1,80 @@
+[
+  {
+    "args": [
+      "browser_navigate"
+    ],
+    "result": true
+  },
+  {
+    "args": [
+      "desktop_click"
+    ],
+    "result": true
+  },
+  {
+    "args": [
+      "bash",
+      {
+        "command": "ls"
+      }
+    ],
+    "result": false
+  },
+  {
+    "args": [
+      "list_tasks"
+    ],
+    "result": false
+  },
+  {
+    "args": [
+      "codemode",
+      {
+        "script": "await browser_snapshot()"
+      }
+    ],
+    "result": true
+  },
+  {
+    "args": [
+      "codemode",
+      {
+        "script": "await desktop_type ({ text: 'x' })"
+      }
+    ],
+    "result": true
+  },
+  {
+    "args": [
+      "codemode",
+      {
+        "script": "const a = 1;\nbrowser_click(a)"
+      }
+    ],
+    "result": false
+  },
+  {
+    "args": [
+      "codemode",
+      {
+        "script": "mybrowser_click(1)"
+      }
+    ],
+    "result": false
+  },
+  {
+    "args": [
+      "codemode",
+      {
+        "script": "sem chamada de browser_"
+      }
+    ],
+    "result": false
+  },
+  {
+    "args": [
+      "browserless"
+    ],
+    "result": false
+  }
+]

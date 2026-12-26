@@ -3,9 +3,11 @@
 import { isFinalRequestStatus, isOpenRequestStatus, isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestEditEntityType } from "@repo/contracts";
 import { ArrowUp, Check, Circle, LoaderCircle, X } from "lucide-react";
+import Link from "next/link";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { useModelPicker } from "@/components/hub/model-picker";
 import { HermesComposer } from "@/components/ui/hermes-composer";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { armChangeFlash } from "@/lib/motion/change-flash";
 import { useHermesDock } from "@/components/ui/hermes-flight";
@@ -14,6 +16,7 @@ import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { runningStepLabel } from "@/lib/tasks/agent-request-model";
 import { EDIT_TARGET_LABELS, isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { useEntityAiEdit } from "@/lib/entity-edit/use-entity-ai-edit";
+import { chatOffText } from "@/lib/providers/free-usage";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import styles from "./entity-ai-edit-bar.module.css";
 
@@ -34,8 +37,8 @@ interface EntityAiEditBarProps {
  *
  * O desenho e o do canvas "Input do detalhe da entidade": a linha de status com o robo solto, sem disco nem cor, e a
  * pilula de uma linha (o texto, a onda e a seta), sem nada do modelo a vista. Escrever `/model` e enviar abre a
- * folha da escolha por cima da tela, em vez de virar pedido. A escolha e a mesma do chat e vai em todo
- * pedido. O campo nao repete o registro aberto: a tela ja o mostra.
+ * folha da escolha por cima da tela, em vez de virar pedido; sem provedor ligado, o campo diz o aviso do chat. A escolha e a
+ * mesma do chat e vai em todo pedido. O campo nao repete o registro aberto: a tela ja o mostra.
  */
 export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabledReason, pollMs }: EntityAiEditBarProps) {
   const [text, setText] = useState("");
@@ -46,7 +49,8 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
   // O que mudar na recarga depois da edição se anuncia na tela (`useChangeFlash`).
   const edited = useCallback(() => { armChangeFlash(); onEdited?.(); }, [onEdited]);
   const { phase, request, error, submit, dismiss, busy } = useEntityAiEdit({ userId, entityType, entityId, onEdited: edited, pollMs });
-  const picker = useModelPicker(useModelSelection(), { returnFocus: inputRef });
+  const picker = useModelPicker(useModelSelection(), { returnFocus: inputRef, agents: false });
+  const [askedModel, setAskedModel] = useState(false);
   const speech = useSpeechRecognition({
     onFinalTranscript: (transcript) => setText((current) => (current ? `${current} ${transcript}` : transcript).slice(0, 4000)),
   });
@@ -56,8 +60,9 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
   async function send() {
     if (disabled || !text.trim()) return;
     // `/model` abre a folha da escolha do modelo, em vez de virar pedido.
-    if (picker.choice && isModelCommand(text)) {
+    if (isModelCommand(text)) {
       setText("");
+      setAskedModel(true);
       picker.show();
       return;
     }
@@ -105,6 +110,13 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
         </div>
       ) : null}
       {disabledReason ? <p className={styles.reason}>{disabledReason}</p> : null}
+      {/* A folha pedida pelo `/model` nao abre sem provedor, tambem quando isso so se sabe depois. */}
+      {askedModel && picker.controls.status === "off" ? (
+        <p className={styles.reason} role="alert">
+          {chatOffText(picker.controls.free)}{" "}
+          <Link href={modelSettingsHref(userId)}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+        </p>
+      ) : null}
       <p className={styles.status} data-state={state} role="status" aria-live="polite">
         <HermesMark state={state} plain />
         <span>{statusText}</span>
@@ -140,7 +152,10 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
           className={styles.input}
           rows={1}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            if (picker.waiting) picker.close();
+            setText(event.target.value);
+          }}
           onKeyDown={onKeyDown}
           placeholder={`Peça uma mudança n${target}`}
           aria-label={`Pedir à IA para editar ${target}`}

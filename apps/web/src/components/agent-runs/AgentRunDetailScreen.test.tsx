@@ -1,3 +1,4 @@
+import { promptInjectionMessage, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -155,6 +156,24 @@ test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () 
   expect(await screen.findByText("Execução não encontrada.")).toBeInTheDocument();
 });
 
+test.each([
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_no_credit", "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
+] as const)("a execucao que falhou por %s mostra o texto proprio e o atalho para Configuracoes", async (code, text) => {
+  const error = `${code}: ${text}`;
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-2", status: "failed", error, finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-2", 1, "run.queued", {}), runUpdate("run-2", 2, "run.finished", { status: "failed", error })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-2" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  expect(screen.queryByText(new RegExp(code))).toBeNull();
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", code === "model_retired" ? "/user-1/agentes" : "/user-1/provedores");
+});
+
 test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "run-3", status: "succeeded", prompt: "organize a semana", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
@@ -181,6 +200,32 @@ test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento 
   expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
   expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
   expect(screen.getByText("Cache")).toBeInTheDocument();
+});
+
+test("o processo mostra \"Contexto resumido\" quando a execucao compactou, e a rodada seguinte avisa que o cache recomecou", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "pesquise", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-4", 1, "usage", { provider: "openrouter", model: "m1", round: 1, inputTokens: 120000, outputTokens: 100, costUsd: 0.3 }),
+      runUpdate("run-4", 2, "compaction", { tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" }),
+      runUpdate("run-4", 3, "usage", { provider: "openrouter", model: "m1", purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }),
+      runUpdate("run-4", 4, "usage", { provider: "openrouter", model: "m1", round: 2, inputTokens: 25000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }),
+      runUpdate("run-4", 5, "message", { role: "assistant", text: "Pronto." }),
+      runUpdate("run-4", 6, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+
+  await screen.findByRole("tab", { name: /Processo/ });
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getByText("Contexto resumido (120 mil → 24 mil tokens)")).toBeInTheDocument();
+  expect(within(process).getByText("Automático (80% da janela)")).toBeInTheDocument();
+  expect(within(process).getByText(/após compactação/)).toBeInTheDocument();
+  // O resumo nao e rodada: as duas rodadas do agente seguem Rodada 1 e Rodada 2.
+  expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
+  expect(within(process).getByText("Rodada 2")).toBeInTheDocument();
+  expect(within(process).queryByText("Rodada 3")).not.toBeInTheDocument();
 });
 
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];
@@ -336,4 +381,33 @@ test("a execucao leva a thread dela, que e quem guarda a decisao", async () => {
   render(<AgentRunDetailScreen userId="user-1" runId="run-9" />);
 
   expect(await screen.findByRole("link", { name: "Ver a thread" })).toHaveAttribute("href", "/user-1/execucoes/threads/t-9");
+});
+
+test("conteudo barrado por prompt injection: diz por que parou e de onde veio, com o endereco como texto", async () => {
+  const origin = { source: "web" as const, tool: "web_fetch", address: "https://exemplo.test/pagina" };
+  const error = promptInjectionMessage(origin);
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-inj", status: "failed", error, finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-inj", 1, "run.finished", { status: "failed", error })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-inj" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(promptInjectionText(origin));
+  expect(screen.queryByText(/prompt_injection/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /exemplo\.test/ })).toBeNull();
+});
+
+test("a execucao que usa o computador oferece o atalho para a tela enquanto roda", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  act(() => FakeStream.last?.open());
+  expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull();
+
+  act(() => FakeStream.last?.push({ seq: 5, type: "tool.started", data: { toolCallId: "t1", name: "browser_navigate", args: { url: "https://example.com" } } }));
+  expect(screen.getByRole("link", { name: /ver a tela/ })).toHaveAttribute("href", "/user-1/computador");
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa" }));
+  act(() => FakeStream.last?.push({ seq: 6, type: "run.finished", data: { status: "succeeded", error: null } }));
+  await waitFor(() => expect(screen.queryByRole("link", { name: /ver a tela/ })).toBeNull());
 });

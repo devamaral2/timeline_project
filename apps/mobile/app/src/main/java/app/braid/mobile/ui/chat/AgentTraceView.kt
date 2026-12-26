@@ -47,8 +47,8 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.CacheMetricRow
-import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.TraceLane
+import app.braid.mobile.domain.chat.routeTitle
 import app.braid.mobile.domain.chat.timelineBars
 import app.braid.mobile.domain.chat.traceDuration
 import app.braid.mobile.domain.request.AgentTrace
@@ -72,6 +72,7 @@ private val KindIcons: Map<TraceKind, List<SvgPart>> =
         TraceKind.Tool to BraidIcons.wrench,
         TraceKind.Message to ChatIcons.traceMessage,
         TraceKind.Answer to ChatIcons.traceAnswer,
+        TraceKind.Compaction to ChatIcons.traceCompaction,
     )
 
 private val Lanes = listOf(TraceLane.Talk, TraceLane.Model, TraceLane.Tool)
@@ -169,7 +170,7 @@ private fun TraceTurn(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "${ChatAgent.of(turn.route)?.title ?: "Assistente"} · $stateText".uppercase(),
+                text = "${routeTitle(turn.route, turn.trace)} · $stateText".uppercase(),
                 color = if (failed) scheme.error else scheme.onSurfaceVariant,
                 fontFamily = BraidMonoFont,
                 fontSize = 12.sp,

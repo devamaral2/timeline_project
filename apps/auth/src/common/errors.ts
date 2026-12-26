@@ -13,6 +13,7 @@ export type SemanticInputCode =
   | "password_context"
   | "password_compromised"
   | "invalid_phone"
+  | "expiry_in_past"
   | "channel_unavailable";
 
 export type ConflictCode =

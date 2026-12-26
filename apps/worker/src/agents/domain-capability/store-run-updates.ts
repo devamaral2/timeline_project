@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import type { JobFence } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
@@ -7,8 +8,8 @@ export interface StoreRunUpdatesOptions {
   store: AgentsStore;
   /** A execucao a que a porta pertence: uma porta por job, porque ela leva a posse dele. */
   runId: string;
-  /** A posse do job que roda a execucao: toda escrita a confere, e o worker que a perdeu nao grava. */
-  fence: JobFence;
+  /** A posse do job que roda a execucao: toda escrita a confere, e o worker que a perdeu nao grava. Sem ela (testes), nao confere. */
+  fence?: JobFence;
 }
 
 const PAGE = 500;
@@ -66,7 +67,7 @@ export function storeRunUpdates(options: StoreRunUpdatesOptions): RunUpdatesPort
     });
     await store.log.append(
       runId,
-      payloads.map((payload) => ({ type: "entity.touched", payload })),
+      sanitizeEntries(payloads.map((payload) => ({ type: "entity.touched", payload }))),
       fence,
     );
     for (const key of batch) keys.add(key);

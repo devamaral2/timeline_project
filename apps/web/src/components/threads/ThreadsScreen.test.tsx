@@ -44,7 +44,7 @@ function install(seed: Record<string, unknown[]> = {}) {
         threadFixture({ id: "t-empty", kind: "routine", title: "Backup semanal", projectId: "p-casa" }),
         threadFixture({
           id: "t-once", kind: "routine", title: "Voos de março", projectId: "p-casa",
-          schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+          schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", awaitingActivation: false, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
         }),
       ],
       ...seed,
@@ -140,7 +140,9 @@ test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista 
   expect(screen.queryByRole("searchbox")).toBeNull();
 });
 
-test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", async () => {
+// O relogio e simulado, mas o trabalho nao: 60 s simulados sao uma renderizacao por segundo da tela, e com a CPU disputada isso
+// passa dos 5 s padrao. Se o teste estourar, o `finally` so roda depois, e o relogio falso vaza para o teste seguinte.
+test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", { timeout: 20_000 }, async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     install({
@@ -180,6 +182,18 @@ test("a linha tem duas linhas: o titulo com o status na ponta direita, e embaixo
   expect(within(li).queryByRole("button")).toBeNull();
   expect(within(li).queryByText(/execuç/)).toBeNull();
   expect(within(li).queryByRole("link", { name: /^Conversa de/ })).toBeNull();
+});
+
+test("a conversa local diz na linha qual programa do computador respondeu", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "l1", threadId: "t-local", kind: "local-chat-turn", prompt: "revise o PR", status: "succeeded", projectId: "p-casa" })],
+    "agent-threads": [threadFixture({ id: "t-local", kind: "local", local: { program: "opencode" } })],
+  });
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const row = within(screen.getByRole("tabpanel")).getByRole("link", { name: /^revise o PR/ });
+  expect(row).toHaveTextContent("OpenCode (local)");
 });
 
 test("a agendada de uma vez que ainda nao disparou, e a rotina sem execucao, mostram Agendada", async () => {
@@ -373,6 +387,29 @@ test("a situacao que o servidor recusa volta a linha ao grupo de antes e avisa",
   await new Promise((resolve) => setTimeout(resolve, 400));
   expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
   expect(within(group("Finalizadas")).queryByText("organize a semana")).toBeNull();
+});
+
+test("a gravacao recusada antes da animacao fechar nao deixa o fim do gesto mover a linha", async () => {
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  // A recusa chega antes da animacao assentar, mas a tela so a desenha depois (a maquina ocupada, a aba em segundo plano): o
+  // relogio do gesto dispara entre as duas coisas. Os tempos sao controlados para a ordem nao depender da carga.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+    drag(slider(/^organize a semana/), FAR);
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    vi.advanceTimersByTime(motion.swipeConfirm + 1);
+  } finally {
+    vi.useRealTimers();
+  }
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação");
+  await waitFor(() => expect(rowOf(/^organize a semana/)).toHaveAttribute("data-phase", "idle"));
+  expect(titles(screen.getByRole("tabpanel"))).toEqual(["resuma os e-mails", "organize a semana"]);
+  expect(countOf("Aguardando revisão")).toBe(2);
+  expect(countOf("Finalizadas")).toBe(1);
 });
 
 /** A lista com a gaveta de filtros da barra aberta (a que Tarefas, Agenda e Artefatos usam): a busca e as fichas moram nela. */

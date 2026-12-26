@@ -1,10 +1,10 @@
-# Integrar a aplicação em produção ao 1Password e ao GitHub Actions
+# Integrar a aplicação em produção aos Secrets por serviço e ao GitHub Actions
 
 Este roteiro começa com a aplicação **já publicada e funcionando**: VPS, VPN,
-k3s, PostgreSQL, Traefik, Cloudflare Tunnel, domínio e repositório GitHub já
-existem. O trabalho aqui é migrar as variáveis da aplicação para um Environment
-de produção do 1Password, ativar o SDK que já está no código e configurar o
-deploy por GitHub Actions. Não recrie bancos, PVCs, namespaces, Tunnel ou
+k3s, Traefik, Cloudflare Tunnel, domínio e repositório GitHub já
+existem. O trabalho aqui é levar as variáveis da aplicação para os Environments
+de produção do 1Password (um por serviço, enviados ao cluster do computador do
+dono) e configurar o deploy por GitHub Actions. Não recrie bancos, PVCs, namespaces, Tunnel ou
 usuários da aplicação. O mobile não é implantado por este workflow.
 
 Os comandos marcados **VPS** usam Bash em `sudo -i`; os marcados
@@ -37,10 +37,10 @@ test -d /opt/braid/backups
 Se `/opt/braid/src` ainda não existir, a clonagem está no passo 3. Se os
 deployments atuais usam `api-env`, `auth-env`, `.env` ou
 `/opt/braid/private/generated.env`, recupere os valores necessários e
-compare-os com os bancos **antes** de alterar a aplicação. Não gere novas
-senhas: `DATABASE_URL` e `AUTH_DATABASE_URL` devem continuar apontando
-para os usuários e bancos já existentes. Guarde as credenciais recuperadas no
-1Password. Mantenha os Secrets antigos até o novo rollout estar saudável.
+compare-os com os bancos **antes** de alterar a aplicação. Guarde os valores
+recuperados nos Environments do 1Password descritos em
+[1Password](./onepassword.md). Mantenha os Secrets antigos até o novo rollout
+estar saudável.
 
 O fluxo de requisições esperado é `browser → Next → Auth → API`. O endereço
 público `api.SEUDOMINIO`, se usado pelo mobile, também deve chegar ao
@@ -49,80 +49,48 @@ para `api:3001`, planeje a troca para `auth:3002` **depois** do rollout do
 novo Auth no passo 5. Trocar antes disso pode interromper o mobile. O Service
 `api:3001` continua interno para o Auth.
 
-## 2. Preparar o Environment de produção no 1Password
+## 2. Preparar os Environments de produção no 1Password
 
-No painel 1Password, crie ou selecione um **Environment de produção** e uma
-**Service Account** com acesso de leitura a ele. Anote o *ID real* do
-Environment e copie o token da conta uma vez para armazenamento seguro. O
-carregador em `scripts/onepassword/loader.mjs` usa `@1password/sdk` e lê
-as variáveis desse Environment por `OP_ENVIRONMENT_ID`; ele não interpreta
-`env.tmpl` nem referências `op://` em produção.
+Cada serviço tem o próprio Environment e a própria Service Account de leitura
+([1Password](./onepassword.md), [ADR 0059](../adr/0059-um-secret-por-servico-enviado-do-computador-do-dono.md)).
+Em produção, o que serve ao cluster são **três** Environments, `auth_prod`,
+`api_prod` e `worker_prod`. Eles ficam no **computador do dono**: o `pnpm secrets:push`
+lê cada um e cria o Secret do serviço no cluster. A VPS não tem token do
+1Password, nem em arquivo nem em Secret, e nenhuma imagem leva o SDK.
 
-Cadastre as variáveis abaixo usando os valores atuais de produção:
+| Environment   | Variáveis                                                                | Vai ao cluster como |
+| ------------- | ------------------------------------------------------------------------ | ------------------- |
+| `auth_prod`   | `AUTH_KEY_ENCRYPTION_KEY`                                                | `auth-secrets`      |
+| `api_prod`    | `VAULT_PUBLIC_KEY`                                                       | ConfigMap `api-config` |
+| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | `worker-secrets`    |
 
+Cada variável é de um Environment só ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)): a API lê a oferta do uso grátis do `agents.db`, onde o worker a grava.
 
-| Escopo no código | Variáveis obrigatórias no Environment                                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api-runtime`    | `AUTH_SERVICE_URL`, `AUTH_INTERNAL_SERVICE_KEY` (banco em SQLite no volume do pod, ADR 0024)                                                                                      |
-| `auth-runtime`   | `NODE_ENV`, `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`, `API_SERVICE_URL` |
-| `web-build`      | `BACKEND_URL`, `AUTH_SERVICE_URL`                                                                                                                                                 |
+Endereços, portas, `NODE_ENV` e limites de senha **não** vão para o Environment:
+vêm dos manifests versionados (`ops/production/apps.template.yaml`), e o endereço
+público do web sai do `DOMAIN` da instalação (`https://web.DOMAIN`).
 
+Não há segredo combinado entre API e Auth: a API só é alcançada pelo Auth (regra
+de rede). A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser preservada: trocá-la
+pode impedir a leitura das chaves de assinatura atuais. Não copie chave de
+provedor de modelo (cada pessoa salva as suas no Vault, #487). Não inclua
+`ADMIN_PASSWORD`, que só existe no desenvolvimento.
 
-Os valores típicos dentro do cluster são:
+O Web não lê Secret nenhum, nem em build: os destinos dele são versionados em
+`apps/web/Dockerfile`. A API não consulta Auth: Auth valida a sessão, autoriza e
+encaminha à API pela `API_SERVICE_URL` do manifesto.
 
-```dotenv
-DATABASE_URL=postgres://braid:<SENHA_ATUAL>@postgres.braid.svc.cluster.local:5432/braid
-AUTH_DATABASE_URL=postgres://auth_runtime:<SENHA_ATUAL>@postgres.braid.svc.cluster.local:5432/braid_auth
-AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002
-API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
-BACKEND_URL=http://auth.braid.svc.cluster.local:3002
-AUTH_ISSUER=https://auth.SEUDOMINIO
-AUTH_PUBLIC_URL=https://auth.SEUDOMINIO
-AUTH_WEB_APP_URL=https://timeline.SEUDOMINIO
-AUTH_AUDIENCE=braid-api
-NODE_ENV=production
-```
-
-Substitua o domínio e use os nomes reais de Service e banco da instalação.
-Codifique caracteres reservados das senhas nas URLs PostgreSQL. A
-`AUTH_INTERNAL_SERVICE_KEY` precisa ter pelo menos 32 caracteres e ser **a
-mesma** para API e Auth. A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
-preservada: trocá-la pode impedir a leitura das chaves de assinatura atuais.
-Se usar OpenRouter, copie também `OPENROUTER_API_KEY`; os limites
-`AUTH_PASSWORD_*` são opcionais. Não inclua `ADMIN_PASSWORD` nem
-`AUTH_TEST_DATABASE_URL`. `AUTH_SERVICE_URL` ainda consta no contrato do
-loader da API, embora a API não faça requisições ao Auth.
-
-O SDK faz a leitura no início dos processos da API e do Auth. No Web,
-`BACKEND_URL` e `AUTH_SERVICE_URL` são lidos durante `next build`;
-alterá-los exige uma nova imagem. A API não consulta Auth: Auth valida a
-sessão, autoriza e encaminha à API pela `API_SERVICE_URL`.
-
-**VPS:** confira se `/opt/braid/env.sh` já contém `DOMAIN` e
-`OP_ENVIRONMENT_ID`. Se o ID ainda faltar, acrescente uma linha
-`export OP_ENVIRONMENT_ID=...` com o ID real, mantendo o arquivo root-only
-(`chmod 600 /opt/braid/env.sh`). Não grave o token nesse arquivo.
+**VPS:** confira se `/opt/braid/env.sh` contém `DOMAIN`. Nada mais dele diz
+respeito ao 1Password.
 
 ```bash
 source /opt/braid/env.sh
 test -n "${DOMAIN:-}"
-test -n "${OP_ENVIRONMENT_ID:-}"
 install -d -m 0700 /opt/braid/private
-umask 077
-read -rsp 'Token da Service Account de produção: ' OP_TOKEN; echo
-printf '%s' "$OP_TOKEN" > /opt/braid/private/onepassword-token
-unset OP_TOKEN
-chmod 600 /opt/braid/private/onepassword-token
-kubectl -n braid create secret generic onepassword-loader \
-  --from-file=OP_SERVICE_ACCOUNT_TOKEN=/opt/braid/private/onepassword-token \
-  --from-literal=OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID" \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n braid get secret onepassword-loader
 ```
 
-Esse Secret contém só o token e o ID; os valores da aplicação são obtidos pelo
-SDK. Não cadastre `OP_SERVICE_ACCOUNT_TOKEN` no GitHub. O token também não
-deve entrar em imagem, `.env` versionado ou saída de log.
+Os Secrets `auth-secrets` e `worker-secrets` são criados no passo 5, depois do
+primeiro `kubectl apply`, pelo `pnpm secrets:push` no computador do dono.
 
 ## 3. Preparar a identidade de deploy na VPS
 
@@ -168,9 +136,6 @@ test -d /opt/braid/backups
 test -d /opt/braid/k8s
 test -r /opt/braid/k3s-version.txt
 test -r /opt/braid/monitoring-version.txt
-kubectl -n braid get pod postgres-0
-kubectl -n braid get secret postgres-env -o json |
-  jq -e '.data | has("PG_APP_PASSWORD") and has("AUTH_OWNER_PASSWORD")'
 ```
 
 Se ainda não houver `backup-passphrase`, escolha uma passphrase nova,
@@ -187,9 +152,8 @@ chmod 600 /opt/braid/private/backup-passphrase
 ```
 
 Confira `test -r /opt/braid/private/backup-passphrase` antes do deploy. Isso
-não altera PostgreSQL. O Secret `postgres-env` precisa conservar as senhas atuais
-usadas pelo script de migration; se a instalação usa outro nome ou chaves,
-adapte `ops/production/deploy-release.sh` **antes** do primeiro deploy.
+não altera nenhum banco: a API e o auth guardam tudo em SQLite nos volumes dos
+próprios pods ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)).
 
 **VPS:** instale os comandos versionados como root. Execute após confirmar
 que o checkout local contém a versão que irá publicar.
@@ -301,19 +265,34 @@ ssh -p "$PROD_PORT" -i "$HOME/.ssh/timeline-actions" \
   -o StrictHostKeyChecking=yes "gha-deploy@$PROD_HOST" true
 ```
 
-## 5. Primeiro deploy com SDK e verificação
+## 5. Primeiro deploy e verificação
 
-Antes do merge, revise as migrations e confira no painel que a Service Account
-tem acesso ao Environment correto. O procedimento de deploy constrói as imagens **na VPS**,
-faz backup, aplica migrations, importa as imagens no k3s e atualiza os três
-Deployments. Não configure GHCR nem token do 1Password no runner: o Web usa
-o token via secret temporário do BuildKit; API e Auth usam o SDK ao iniciar.
+Antes do merge, revise as migrations e confira que os Environments `auth_prod`,
+`api_prod` e `worker_prod` têm os valores da tabela do passo 2. O procedimento de deploy
+constrói as imagens **na VPS**, faz backup, aplica os manifests, importa as
+imagens no k3s e atualiza os Deployments (o `worker` é parado antes das migrations e ligado depois da API). Não configure GHCR nem token do
+1Password no runner nem na VPS: as imagens não levam o carregador, e o `api` e o
+`worker` só sobem com o Secret do próprio serviço (`CreateContainerConfigError`
+enquanto ele não existir).
 
 Faça o merge em `main` com CI verde. Em **Actions → Deploy production**,
 confira o SHA e aprove o job `production` quando o Environment pedir
 aprovação. Para disparar novamente o SHA atual sem novo commit, use
 `workflow_dispatch` na branch `main`. O wrapper exige checkout limpo na
 VPS e busca exatamente o SHA do job.
+
+**Computador do dono, depois do primeiro `kubectl apply` do deploy** (no primeiro
+deploy os pods `api` e `auth` esperam os Secrets, de propósito):
+
+```bash
+pnpm secrets:push auth
+pnpm secrets:push api
+pnpm secrets:push worker
+```
+
+Num cluster novo o primeiro envio pode acusar "não ficou pronto": os Secrets já
+foram escritos, e o aviso fica pendente até o pod subir. Rode o mesmo comando de
+novo e ele fecha ([restaurar um backup](./restaurar-backup.md), passo 8).
 
 **VPS, após o rollout:**
 
@@ -322,8 +301,7 @@ source /opt/braid/env.sh
 kubectl -n braid rollout status deployment/api --timeout=300s
 kubectl -n braid rollout status deployment/auth --timeout=300s
 kubectl -n braid rollout status deployment/web --timeout=300s
-kubectl -n braid exec deployment/api -- node scripts/onepassword/check.mjs
-kubectl -n braid exec deployment/auth -- node scripts/onepassword/check.mjs
+kubectl -n braid get secrets auth-secrets worker-secrets
 source /opt/braid/release.env
 git -C /opt/braid/src rev-parse HEAD
 printf 'Release publicada: %s\n' "$SHA"
@@ -331,11 +309,10 @@ curl -fsS -o /dev/null -w 'web=%{http_code}\n' "https://timeline.$DOMAIN"
 curl -sS -o /dev/null -w 'api=%{http_code}\n' "https://api.$DOMAIN/api/tasks"
 ```
 
-O check do SDK imprime nomes das variáveis resolvidas, não seus valores.
 Espere Web 200 e `/api/tasks` 401 sem sessão. Teste login e leitura/gravação
 de uma tarefa pelo navegador. O deploy aplica o Ingress público `api` já apontado
 para o Service `auth`, porta `3002`, e falha se o host não chegar a ele. Confirme que os pods
-novos usam `onepassword-loader`. Só depois trate da retirada dos Secrets e
+novos usam `auth-secrets` e `worker-secrets`. Só depois trate da retirada dos Secrets e
 arquivos de ambiente antigos; confira antes se nenhum workload ou rotina de
 backup ainda os consome.
 
@@ -345,44 +322,42 @@ Cada merge em `main` executa o CI e cria um deploy sujeito às regras do
 Environment. `/opt/braid/release.env` registra o SHA concluído;
 `/opt/braid/previous-release.env` guarda a referência anterior. O backup
 fica em `/opt/braid/backups/TIMESTAMP/`. Copie o arquivo cifrado e seu
-`.sha256` para fora da VPS e ensaie uma restauração. Dumps, bancos e YAML de
-Secrets só ficam em disco dentro do arquivo cifrado; nas pastas de backups
-anteriores, o script apaga as cópias soltas que o pacote da própria pasta já
+`.sha256` para fora da VPS e ensaie uma restauração
+([restaurar um backup](./restaurar-backup.md)). O pacote não leva segredo nenhum;
+os bancos só ficam em disco dentro do arquivo cifrado, e nas pastas de backups
+anteriores o script apaga as cópias soltas que o pacote da própria pasta já
 contém. Ele não apaga backups antigos: defina a retenção. O deploy não reverte
 migrations automaticamente; volte uma imagem apenas se o schema for
 compatível. O `braid-deploy` recusa commits fora da `main`, desde que a cópia
 instalada em `/opt/braid/bin` seja a atual (comandos de instalação acima).
 
-Se uma variável do Environment mudar, reinicie o serviço que a lê:
-
-```bash
-kubectl -n braid rollout restart deployment/api
-kubectl -n braid rollout restart deployment/auth
-```
-
-Execute só o restart necessário. Para `BACKEND_URL` ou
-`AUTH_SERVICE_URL` do Web, gere **nova imagem** por
-`workflow_dispatch`/deploy, pois o Next incorpora essas URLs no build.
-Se rotacionar o token da Service Account, atualize
-`/opt/braid/private/onepassword-token`, recrie `onepassword-loader`
-com o comando do passo 2 e reinicie API/Auth. Não envie o token ao GitHub.
+Se uma variável do Environment mudar, troque o valor no 1Password e rode
+`pnpm secrets:push auth`, `api` ou `worker`: o comando escreve o
+Secret e reinicia o serviço. Não edite o Secret à mão. Endereços não são variáveis do Environment:
+mudam no manifesto ou no `apps/web/Dockerfile`, por um deploy.
+Se rotacionar o token da Service Account de um serviço, troque-o no arquivo de
+acesso do computador do dono ([1Password](./onepassword.md)) e rode
+`pnpm secrets:push <serviço>`, que reinicia o que lê o Secret. Não envie o token
+ao GitHub.
 
 Se um job falhar, veja o log do Actions e, na VPS:
 
 ```bash
 kubectl -n braid get pods
 kubectl -n braid describe deployment api
+kubectl -n braid describe deployment worker
 kubectl -n braid describe deployment auth
 kubectl -n braid describe deployment web
-kubectl -n braid logs deployment/api --tail=100
+kubectl -n braid logs deployment/api -c migrate --tail=40
+kubectl -n braid logs deployment/api -c api --tail=100
+kubectl -n braid logs deployment/worker --tail=100
 kubectl -n braid logs deployment/auth --tail=100
 kubectl -n braid logs deployment/web --tail=100
 ```
 
-Se o erro for variável ausente, confira o nome e o Environment da Service
-Account antes de repetir o job. Se for banco ou migration, compare as
-credenciais existentes e o backup; não recrie o volume. Um re-run antigo
+Se o erro for `CreateContainerConfigError: secret "…" not found`, falta o Secret
+do serviço: no computador do dono, rode `pnpm secrets:push <serviço>`. Se for
+migration, compare o backup; não recrie o volume. Um re-run antigo
 pode implantar um SHA antigo: confirme sempre o commit do job.
 
-Referências: [SDK JavaScript do 1Password](https://github.com/1Password/onepassword-sdk-js)
-e [Environments e aprovações do GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+Referência: [Environments e aprovações do GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).

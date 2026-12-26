@@ -44,7 +44,7 @@ QString kindOf(const QString &assistantError, const QString &startupFailure, con
 
 ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conversation,
                                      const ClaudeStartOptions &options, QObject *parent)
-    : QObject(parent), m_code(code), m_conversation(conversation), m_options(options),
+    : AgentSession(parent), m_code(code), m_conversation(conversation), m_options(options),
       m_permissionMode(options.permissionMode) {
     // Always ask for a mode: without a flag the user's own settings would choose, and a
     // `bypassPermissions` there would run this session without asking anything.
@@ -68,6 +68,8 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
     m_worktreeTimer.setSingleShot(true);
     connect(&m_worktreeTimer, &QTimer::timeout, this, &ClaudeLiveSession::worktreeStartTimedOut);
     m_elapsedTimer.setInterval(1000);
+    // A coarse timer may tick a little before the second is over, and the clock would still show the last one.
+    m_elapsedTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_elapsedTimer, &QTimer::timeout, this, [this] {
         if (!creatingWorktree()) {
             m_elapsedTimer.stop();

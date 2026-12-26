@@ -29,10 +29,12 @@ same change as the migration.
 pnpm db:migrate
 ```
 
-`pnpm db:migrate` (`scripts/supervisor/migrate.cjs`) migrates `app.db` and then `agents.db`, once; the container
-entrypoint runs the same script before starting `apps/api` and `apps/worker`, which only open files already migrated
+`pnpm db:migrate` (`scripts/db/migrate.cjs`) migrates `app.db` and then `agents.db`, once; in production the
+`migrate` initContainer of the API pod is the only place that runs it (the deploy stops the worker first and starts it after the API is ready, ADR 0071); the API and the worker only open files already migrated
 and refuse a missing file or a pending migration (`pnpm dev` runs it first). The runner copies the file next to
-itself (`<arquivo>.antes-de-<migration>.sqlite`) before applying and
+itself (`<arquivo>.antes-de-<migration>.sqlite`) before applying and removes that database's copies once the migrations
+succeed (a failing one keeps them; the way back from a release is the backup the deploy takes, see
+`docs/runbook/deploy-k3s.md`). It also
 (`persistence/sqlite/migrate.ts`):
 
 - records each file by name and SHA-256 in `schema_migrations`, so a file merged

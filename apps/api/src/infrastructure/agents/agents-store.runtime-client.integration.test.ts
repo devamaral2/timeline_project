@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -66,7 +67,7 @@ describe("AgentsStoreRuntimeClient", () => {
     const store = open();
     const client = new AgentsStoreRuntimeClient(store);
     const run = await client.createRun({ userId: "u1", prompt: "oi" });
-    await store.log.append(run.id, [
+    await store.log.append(run.id, sanitizeEntries([
       { type: "message", payload: { message: { role: "system", content: "segredo do prompt" } } },
       { type: "message", payload: { message: { role: "user", content: [{ type: "text", text: "oi" }] } } },
       { type: "text", payload: { delta: "ola" } },
@@ -83,7 +84,7 @@ describe("AgentsStoreRuntimeClient", () => {
         },
       },
       { type: "tool.started", payload: { toolCallId: "c1", name: "create_task" } },
-    ]);
+    ]));
 
     const all = await client.readUpdates("u1", run.id, 0, 100);
 
@@ -113,6 +114,23 @@ describe("AgentsStoreRuntimeClient", () => {
     expect(skipHidden.drained).toBe(false);
     // O log de uma execucao de outro usuario nao existe.
     expect((await client.readUpdates("u2", run.id, 0, 100)).updates).toEqual([]);
+  });
+
+  test("a compactacao sai so com os tamanhos: o resumo fica no log, de onde a retomada o le", async () => {
+    const store = open();
+    const client = new AgentsStoreRuntimeClient(store);
+    const run = await client.createRun({ userId: "u1", prompt: "oi" });
+    await store.log.append(run.id, sanitizeEntries([
+      { type: "compaction", payload: { seq: 6, summary: "SEGREDO DO RESUMO", firstKeptSeq: 4, tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" } },
+    ]));
+
+    const { updates } = await client.readUpdates("u1", run.id, 0, 100);
+
+    expect(updates.at(-1)).toMatchObject({ type: "compaction", data: { tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" } });
+    expect(updates.at(-1)?.data).toEqual({ tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" });
+    expect(JSON.stringify(updates)).not.toContain("SEGREDO DO RESUMO");
+    // A retomada, que le o log do runtime e nao a API, continua achando o resumo.
+    expect(await store.log.lastCompaction(run.id)).toMatchObject({ summary: "SEGREDO DO RESUMO", firstKeptSeq: 4 });
   });
 
   test("a execucao traz a fase, a conversa e os metadados; uma solta nasce sem fase, sem conversa e sem metadados", async () => {

@@ -1,0 +1,4 @@
+{
+  "error": "Não dá para salvar chaves agora. Avise quem administra o app.",
+  "code": "vault_not_ready"
+}

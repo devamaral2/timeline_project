@@ -318,6 +318,11 @@ test("o trilho assenta por velocidade e dentro das pontas", () => {
 test("sem movimento reduzido o trilho anda ate o painel pedido, quadro a quadro", async () => {
   window.matchMedia = original;
   vi.restoreAllMocks();
+  // No navegador o instante que o quadro recebe e `performance.now()` contam do mesmo zero; no jsdom o quadro conta da criacao da
+  // janela e `performance.now()` do inicio do processo. A diferenca e o tempo que o arquivo levou para carregar (0,4 s numa maquina
+  // livre, varios segundos com ela ocupada), e o trilho so chega depois de ela passar. Aqui o quadro recebe o instante do mesmo relogio.
+  const frame = window.requestAnimationFrame.bind(window);
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frame(() => callback(performance.now())));
   render(<Harness />);
 
   fireEvent.click(tab("Reservadas"));

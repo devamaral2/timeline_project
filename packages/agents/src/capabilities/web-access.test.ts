@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assembleAgent } from "../assemble-agent";
 import { createFauxModel } from "../testing/faux";
 import type { HttpPort, HttpRequest, HttpResponse } from "./http-port";
-import type { DnsLookup } from "./ssrf-guard";
+import type { DnsLookup } from "@repo/runtime/ssrf-guard";
 import { createWebAccessCapability, htmlToText, type SearchPort } from "./web-access";
 
 const lookup: DnsLookup = async (host) => {
@@ -77,6 +77,27 @@ describe("web-access", () => {
     expect(requests.map((request) => request.url.hostname)).not.toContain("169.254.169.254");
   });
 
+  it("le por https o endereco http, em cada salto", async () => {
+    const { port, requests } = fakeHttp({
+      "https://example.com/a": { status: 302, headers: { location: "http://other.example.com/b" } },
+      "https://other.example.com/b": { headers: { "content-type": "text/plain" }, body: "chegou" },
+    });
+    const web = createWebAccessCapability({ http: port, lookup });
+
+    expect(await call(web, "web_read", { url: "http://example.com/a" })).toBe("chegou");
+    expect(requests.map((request) => request.url.protocol)).toEqual(["https:", "https:"]);
+  });
+
+  it("diz que a pagina so responde por http, na falha do https e no desvio de volta", async () => {
+    const down = createWebAccessCapability({ http: { get: async () => Promise.reject(new Error("connect ECONNREFUSED")) }, lookup });
+    await expect(call(down, "web_read", { url: "http://example.com/a" })).rejects.toThrow(/tried over https and failed: connect ECONNREFUSED/);
+    await expect(call(down, "web_read", { url: "https://example.com/a" })).rejects.toThrow(/^connect ECONNREFUSED$/);
+
+    const { port, requests } = fakeHttp({ "https://example.com/a": { status: 301, headers: { location: "http://example.com/a" } } });
+    await expect(call(createWebAccessCapability({ http: port, lookup }), "web_read", { url: "http://example.com/a" })).rejects.toThrow(/only https pages/);
+    expect(requests).toHaveLength(1);
+  });
+
   it("limita os redirecionamentos", async () => {
     const { port } = fakeHttp({ "https://example.com/loop": { status: 302, headers: { location: "/loop" } } });
     const web = createWebAccessCapability({ http: port, lookup, maxRedirects: 3 });
@@ -145,5 +166,11 @@ describe("web-access", () => {
 
   it("htmlToText tira script, estilo e comentario", () => {
     expect(htmlToText("<!-- c --><div>a<br>b</div><svg><path/></svg><noscript>x</noscript>")).toBe("a\nb");
+  });
+
+  it("htmlToText desfaz as entidades uma vez so e nao trava com 1 MB de marcas abertas", () => {
+    expect(htmlToText("<p>&amp;lt;b&amp;gt; e &lt;i&gt;</p>").trim()).toBe("&lt;b&gt; e <i>");
+    const hostile = `${"<script".repeat(120_000)}${"<".repeat(120_000)}${"<div".repeat(120_000)}${"<!--".repeat(120_000)}`;
+    expect(typeof htmlToText(hostile)).toBe("string");
   });
 });

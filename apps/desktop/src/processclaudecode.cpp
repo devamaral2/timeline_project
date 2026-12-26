@@ -1,5 +1,7 @@
 #include "processclaudecode.h"
 
+#include "agentprograms.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -114,11 +116,7 @@ ProcessClaudeCode::~ProcessClaudeCode() {
 }
 
 QString ProcessClaudeCode::executable() {
-    if (const QString chosen = qEnvironmentVariable("CANDEIA_CLAUDE"); !chosen.isEmpty())
-        // A path is resolved here: `claude` runs in another folder. A bare name stays for PATH.
-        return chosen.contains('/') ? QFileInfo(chosen).absoluteFilePath() : chosen;
-    const QString found = QStandardPaths::findExecutable("claude");
-    return found.isEmpty() ? QStringLiteral("claude") : found;
+    return AgentPrograms::executableOf(*AgentPrograms::find("claude"));
 }
 
 ClaudeProcess *ProcessClaudeCode::start(const ClaudeStartOptions &options) {

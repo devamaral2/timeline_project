@@ -14,9 +14,13 @@ val HUMAN_STATUS_NAMES: List<Pair<TaskStatus, String>> =
         TaskStatus.Cancel to "Cancelada",
     )
 
-/** Os oito nomes de status de agente (na lista e no detalhe). */
+/** O nome da agendada que espera a pessoa ativar (ADR 0081): o mesmo na lista, na tela e no cartão do chat. */
+const val AWAITING_ACTIVATION_NAME = "Aguardando sua ativação"
+
+/** Os nove nomes de status de agente (na lista e no detalhe). */
 val AGENT_STATUS_NAMES: List<Pair<TaskStatus, String>> =
     listOf(
+        TaskStatus.AwaitingActivation to AWAITING_ACTIVATION_NAME,
         TaskStatus.Preparing to "Preparando",
         TaskStatus.Queued to "Na fila",
         TaskStatus.Running to "Trabalhando",

@@ -6,14 +6,19 @@ import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunSt
 import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./threads";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
+import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
+import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
+import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
-import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -44,22 +49,28 @@ const declaredRoutes: string[] = [
   ...Object.values(tasksRoutes),
   ...Object.values(placesRoutes),
   ...Object.values(connectionsRoutes),
+  ...Object.values(computerRoutes),
   ...Object.values(projectsRoutes),
   ...Object.values(recurrencesRoutes),
   ...Object.values(requestsRoutes),
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
+  ...Object.values(vaultRoutes),
+  ...Object.values(providersRoutes),
+  ...Object.values(personAgentsRoutes),
+  ...Object.values(machinesRoutes),
 ];
 
 /**
  * Rotas do catálogo que o web não chama: quem chama é outro cliente. A extensão do navegador
  * (`apps/extension/src/api.ts`) guarda a página lida por `daily-reading`; o serviço local de transcrição reserva,
  * renova e entrega os pedidos pelas três rotas `transcription-worker`, com a chave de dispositivo; o MCP (`apps/mcp`)
- * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, e guarda a noite de sono e o treino lidos do relógio pelas `save_sleep_night` e `save_workout`; o pipeline local de deploy relata a execução por `deploy-report`, com a chave de dispositivo de deploy; o desktop relata o chat local pela rota `requests/local` (ADR 0032).
+ * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, guarda a noite de sono e o treino lidos do relógio pelas `save_sleep_night` e `save_workout` e salva o lote de tarefas, notas e séries do agente pela `apply_changes` (`POST /api/agent/changes`); o pipeline local de deploy relata a execução por `deploy-report`, com a chave de dispositivo de deploy; o desktop relata o chat local pela rota `requests/local` (ADR 0032).
  */
 const otherClientRoutes: string[] = [
   "POST /api/tasks/daily-reading",
   "POST /api/tasks/daily-reading/whatsapp-summary",
+  "POST /api/agent/changes",
   "POST /api/tasks/sleep-night",
   "POST /api/tasks/workout",
   "POST /api/transcription-worker/next",
@@ -69,6 +80,10 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
+  "PUT /api/ai/machines/{machineId}",
+  // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
+  "GET /api/ai/machines/{machineId}/orders",
+  "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -160,6 +175,9 @@ const cases: Case[] = [
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
     deleteConnection: () => deleteConnection("ID"),
   }),
+  ...casesOf("computador", computerRoutes, {
+    getComputerScreenState: () => getComputerScreenState(),
+  }),
   ...casesOf("locais", placesRoutes, {
     searchPlaces: () => searchPlaces("av paulista"),
   }),
@@ -203,6 +221,7 @@ const cases: Case[] = [
     getScheduledTask: () => getScheduledTask("ID"),
     updateScheduledTask: () => updateScheduledTask("ID", anyBody()),
     deleteScheduledTask: () => deleteScheduledTask("ID"),
+    activateScheduledTask: () => activateScheduledTask("ID"),
     runScheduledTask: () => runScheduledTask("ID", { idempotencyKey: "k" }),
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
@@ -229,6 +248,32 @@ const cases: Case[] = [
     listAgentFileBackups: () => listAgentFileBackups("skills/a.md"),
     restoreAgentFileBackup: () => restoreAgentFileBackup("skills/a.md", "ID"),
     requestAgentFileEdit: () => requestAgentFileEdit(anyBody()),
+  }),
+  ...casesOf("vault", vaultRoutes, {
+    listVaultKeys: () => listVaultKeys(),
+    saveVaultKey: () => saveVaultKey("ID", "sk-test-12345678"),
+    deleteVaultKey: () => deleteVaultKey("ID"),
+  }),
+  ...casesOf("provedores", providersRoutes, {
+    listProviders: () => listProviders(),
+    getFreeUsage: () => getFreeUsage(),
+    getDefaultModel: () => getDefaultModel(),
+    setDefaultModel: () => setDefaultModel({ provider: "groq", model: "ID", effort: "low" }),
+    getRouterModel: () => getRouterModel(),
+    setRouterModel: () => setRouterModel({ provider: "openrouter", model: "ID" }),
+    clearRouterModel: () => clearRouterModel(),
+  }),
+  ...casesOf("agentes da pessoa", personAgentsRoutes, {
+    listPersonAgents: () => listPersonAgents(),
+    createPersonAgent: () => createPersonAgent(anyBody()),
+    updatePersonAgent: () => updatePersonAgent("ID", anyBody()),
+    removePersonAgent: () => removePersonAgent("ID"),
+  }),
+  ...casesOf("computadores da pessoa", machinesRoutes, {
+    listMachines: () => listMachines(),
+    requestMachineModel: () => requestMachineModel("ID", "ID", "download"),
+    removeMachine: () => removeMachine("ID"),
+    sendMachineTurn: () => sendMachineTurn("ID", anyBody()),
   }),
 ];
 

@@ -4,9 +4,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.braid.mobile.data.agenda.DataStoreFreeTimeRepository
 import app.braid.mobile.data.execution.DataStoreExecutionDrawerModeRepository
 import app.braid.mobile.data.executor.DataStoreViewModeRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -14,7 +11,7 @@ import java.io.File
 class TestViewModes(
     private val file: File,
 ) : AutoCloseable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = viewModelStoreScope()
     private val store = PreferenceDataStoreFactory.create(scope = scope) { file }
     val repository = DataStoreViewModeRepository(store)
 

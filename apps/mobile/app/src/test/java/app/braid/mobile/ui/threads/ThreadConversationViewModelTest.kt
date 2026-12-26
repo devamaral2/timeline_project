@@ -10,14 +10,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,7 +38,7 @@ class ThreadConversationViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
     }
@@ -49,7 +47,7 @@ class ThreadConversationViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private fun newViewModel(

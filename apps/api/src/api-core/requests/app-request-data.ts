@@ -1,5 +1,5 @@
-import type { ArtifactType } from "@repo/contracts";
-import type { ArtifactRepository, CreatedByRunQuery, ProjectQuery, TaskRepository } from "@repo/domain";
+import type { ArtifactType, LocalMachineDto } from "@repo/contracts";
+import { listMachines, type ArtifactRepository, type CreatedByRunQuery, type MachineStore, type ProjectQuery, type TaskRepository } from "@repo/domain";
 import { toProjectDto } from "../dto/project.dto";
 import type { EntityDescription, EntityRef, RequestAppData } from "./compat";
 import { entityKey } from "./compat/ports";
@@ -14,7 +14,15 @@ export class DomainRequestAppData implements RequestAppData {
     private readonly createdBy: CreatedByRunQuery,
     private readonly tasks: Pick<TaskRepository, "findByIds">,
     private readonly artifacts: Pick<ArtifactRepository, "findByIds">,
+    private readonly machines: Pick<MachineStore, "list">,
+    private readonly clock: () => Date = () => new Date(),
   ) {}
+
+  /** O computador da conversa `local-model`: o nome e se esta ligado, so se e da pessoa. */
+  async machine(userId: string, machineId: string): Promise<LocalMachineDto | undefined> {
+    const found = (await listMachines(this.machines as MachineStore, userId, this.clock())).find((machine) => machine.id === machineId);
+    return found ? { id: found.id, name: found.name, online: found.online } : undefined;
+  }
 
   /** O projeto da conversa; sem projeto, ou com um que ja nao existe, o pessoal do usuario (todo pedido tem um). */
   async project(userId: string, projectId: string | null) {

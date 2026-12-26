@@ -14,17 +14,17 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.runTestMainQueue
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -55,7 +55,7 @@ class DeployRunViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", userId = "user-7", email = "a@b.c", name = "Ana")
@@ -65,7 +65,7 @@ class DeployRunViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private fun serve(run: String = "deploy-run-running") {
@@ -354,27 +354,14 @@ class DeployRunViewModelTest {
         }
 
     /**
-     * O conteúdo, depois de a leitura inicial acabar de armar o log. No teste o `Main` é imediato e a continuação da leitura
-     * roda na thread da rede: o teste acorda quando o conteúdo entra, e um `setVisible` dele poderia correr junto com o
-     * `syncLog` que a leitura ainda faz. No app tudo roda na thread principal, então a corrida só existe aqui.
-     */
-    private suspend fun DeployRunViewModel.logContent(): DeployRunUiState.Content {
-        val content = content()
-        val deadline = System.nanoTime() + LOG_WAIT_NANOS
-        while (log.value == null) {
-            check(System.nanoTime() < deadline) { "O log não foi armado" }
-            Thread.sleep(LOG_WAIT_STEP_MS)
-        }
-        return content
-    }
-
-    /**
      * Espera, em tempo real e sem suspender, o log que satisfaz [predicate]. Suspender deixaria o relógio virtual correr
-     * enquanto a rede responde (a próxima leitura de 2 s viria antes da resposta da primeira); aqui só o teste avança o tempo.
+     * enquanto a rede responde (a próxima leitura de 2 s viria antes da resposta da primeira); aqui só o teste avança o tempo,
+     * e a fila do `Main` anda sem ele.
      */
     private fun DeployRunViewModel.logView(predicate: (DeployLogView) -> Boolean = { it.loaded }): DeployLogView {
         val deadline = System.nanoTime() + LOG_WAIT_NANOS
         while (true) {
+            runTestMainQueue()
             log.value?.takeIf(predicate)?.let { return it }
             check(System.nanoTime() < deadline) { "O log esperado não chegou: ${log.value}" }
             Thread.sleep(LOG_WAIT_STEP_MS)
@@ -394,7 +381,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"), fixture("deploy-step-log-second"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
 
             val first = viewModel.logView()
             assertEquals("unit", first.stepId)
@@ -425,7 +412,7 @@ class DeployRunViewModelTest {
             serve()
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
             val viewModel = newViewModel()
-            viewModel.logContent()
+            viewModel.content()
             advanceTimeBy(60_000)
             runCurrent()
             assertEquals("not visible, no reading", 0, reads(logPath("unit")))
@@ -456,7 +443,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"), fixture("deploy-step-log-finished"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             viewModel.logView()
 
             advanceTimeBy(2_000)
@@ -476,7 +463,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-empty"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             val view = viewModel.logView()
             advanceTimeBy(60_000)
             runCurrent()
@@ -492,7 +479,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-removed"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             val view = viewModel.logView()
             advanceTimeBy(60_000)
             runCurrent()
@@ -509,7 +496,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-cut"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             val view = viewModel.logView()
 
             assertTrue(view.state.cut)
@@ -538,7 +525,7 @@ class DeployRunViewModelTest {
             }
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             viewModel.logView()
 
             advanceTimeBy(2_000)
@@ -563,7 +550,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("build"), fixture("deploy-step-log-second"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             viewModel.logView()
 
             viewModel.selectStep("unit-build", "build")
@@ -587,7 +574,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("deploy"), fixture("deploy-step-log-second"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             viewModel.logView()
             advanced = true
 
@@ -606,7 +593,7 @@ class DeployRunViewModelTest {
             backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
             val viewModel = newViewModel()
             viewModel.setVisible(true)
-            viewModel.logContent()
+            viewModel.content()
             viewModel.logView()
 
             viewModel.toggleSession("unit-build")

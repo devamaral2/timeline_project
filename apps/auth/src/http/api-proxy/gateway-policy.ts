@@ -11,7 +11,7 @@ export function policyFor(method: string, path: string): {
     : path.startsWith("/api/tags") ? "tag"
     : path.startsWith("/api/artifacts") ? "artifact"
     : path.startsWith("/api/recurrences") ? "recurrence"
-    : path.startsWith("/api/ai") || path.startsWith("/api/requests") || path.startsWith("/api/agent-runs") || path.startsWith("/api/threads") ? "agent"
+    : path.startsWith("/api/computer") || path.startsWith("/api/ai") || path.startsWith("/api/requests") || path.startsWith("/api/agent-runs") || path.startsWith("/api/threads") ? "agent"
     : null;
   if (!resource) throw new Error(`No gateway policy for ${path}`);
   const action = method === "GET" ? "read"
@@ -21,6 +21,19 @@ export function policyFor(method: string, path: string): {
     : null;
   if (!action) throw new Error(`No gateway policy for ${method} ${path}`);
   return { resource, action };
+}
+
+/**
+ * As permissoes que o pedido pede, todas. O lote do agente cria e altera numa chamada so, entao pede as duas; a busca de
+ * lugares serve a escrever tarefa e pede a leitura dela. O resto pede uma.
+ */
+export function policiesFor(method: string, path: string): ReturnType<typeof policyFor>[] {
+  const route = path.replace(/\/$/, "");
+  if (route === "/api/agent/changes" && method === "POST") {
+    return [{ resource: "task", action: "create" }, { resource: "task", action: "update" }];
+  }
+  if (route === "/api/places" && method === "GET") return [{ resource: "task", action: "read" }];
+  return [policyFor(method, path)];
 }
 
 export type SharedReadResource = "task" | "artifact";

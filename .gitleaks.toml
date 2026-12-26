@@ -1,0 +1,123 @@
+# Varredura de segredos (#553): o job `secrets` (.github/workflows/ci.yml) le os commits do PR e a arvore; o
+# security-weekly.yml le o historico inteiro. As regras sao as de fabrica do gitleaks.
+#
+# Uma excecao junta o caminho E a forma do valor (`condition = "AND"`), para um segredo de verdade colado no mesmo arquivo
+# continuar sendo achado. Nunca libere uma pasta de testes inteira. Cada excecao diz por que o valor nao e segredo.
+#
+# Excecao com `paths` PRECISA de `targetRules`: sem ele ela vale para o arquivo inteiro, antes de olhar o valor, mesmo com
+# `condition = "AND"` (gitleaks 8.30.1). scripts/ci/workflows.test.mjs confere isso.
+
+[extend]
+useDefault = true
+
+# Publico por definicao: o nonce de exemplo do aperto de mao do WebSocket (RFC 6455) e uma chave PUBLICA RSA (o `key` do
+# manifesto da extensao do Chrome).
+[[allowlists]]
+description = "valores publicos por definicao"
+regexTarget = "secret"
+regexes = [
+  '''^dGhlIHNhbXBsZSBub25jZQ==$''',
+  '''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A''',
+]
+
+# JWT dos fixtures do Android: a assinatura e a palavra "assinatura" em base64, nao uma assinatura.
+[[allowlists]]
+description = "JWT de fixture, sem assinatura de verdade"
+targetRules = ["jwt", "generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.(assinatura|YXNzaW5hdHVyYQ)$''']
+
+# Valores que dizem que sao de teste (sentinela, pessoas inventadas, sequencia 0123.../abcd...), so em arquivo de teste.
+[[allowlists]]
+description = "valor de teste marcado, em arquivo de teste"
+targetRules = ["generic-api-key", "curl-auth-header"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''\.(test|spec)\.(ts|tsx|mjs)$''',
+  '''(^|/)src/test/''',
+]
+regexes = [
+  '''^(sk|gsk)-sentin''',
+  '''^SENTINELA''',
+  '''^bdk_PLANT''',
+  '''^(gsk-(ana|bia)-d|ck_(ana|bia)_de)''',
+  '''^Senha-''',
+  '''0123456789|AbCdEfGhIj|abcdef123456|^abc123''',
+  '''que-nao-sai$''',
+  '''^SEGREDO-''',
+]
+
+# Valores que so fazem sentido naquele arquivo.
+[[allowlists]]
+description = "nome de variavel de ambiente lido como valor"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^ops/production/deploy-release\.test\.mjs$''', '''^scripts/pipeline/report\.test\.mjs$''']
+regexes = ['''^(BOX_CONTROLLER_AUTH_JWKS_URL|DEPLOY_REPORT_DEVICE_KEY)$''']
+
+[[allowlists]]
+description = "identificadores ULID inventados e um caminho de URL num teste"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^apps/web/src/lib/agent-chat/use-agent-chat-model\.test\.ts$''', '''^apps/mcp/src/mcp\.test\.ts$''']
+regexes = ['''^01[0-9A-HJKMNP-TV-Z]{24}$''', '''^3001/api/''']
+
+[[allowlists]]
+description = "vetores publicos da RFC 9180 (HPKE) e soma sha256 de migration"
+targetRules = ["generic-api-key", "sumologic-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^packages/vault/src/hpke\.test\.ts$''',
+  '''^packages/domain/src/persistence/integration/provenance-migration\.integration\.test\.ts$''',
+]
+regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+description = "so o cabecalho PEM, sem corpo, usado como texto a cifrar"
+targetRules = ["private-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^apps/auth/src/(auth-core/security|crypto)/key-encryption\.test\.ts$''']
+regexes = ['''^-----BEGIN PRIVATE KEY-----"''']
+
+[[allowlists]]
+description = "chave SSH truncada (44 caracteres) nos casos de avaliacao do roteador"
+targetRules = ["private-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(test/model-eval/cases/router|apps/worker/src/agents/chat-turn/bonsai/eval-cases)\.ts$''']
+regexes = ['''-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNza[A-Za-z0-9+/]{0,40}={0,2} -----END OPENSSH PRIVATE KEY-----''']
+
+# O sanitizador existe para reconhecer segredo: estes arquivos sao feitos de exemplos com formato de segredo.
+[[allowlists]]
+description = "exemplos do sanitizador"
+paths = [
+  '''^packages/sanitizer/src/fixtures/ai-memory-vectors\.json$''',
+  '''^packages/sanitizer/src/testing/cases\.ts$''',
+  '''^packages/sanitizer/src/(ai-memory|layers|sanitizer)\.test\.ts$''',
+]
+
+# Gravacoes do Claude Code usadas pelo app do computador: id de mensagem, id de turno e nome de cabecalho beta.
+[[allowlists]]
+description = "identificadores nas gravacoes do Claude Code"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^apps/desktop/tests/fixtures/(claude-stream|claude/stream|claude/transcripts)/[^/]+\.jsonl$''']
+regexes = [
+  '''^msg_[A-Za-z0-9]+$''',
+  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+  '''^[a-z]+(-[a-z0-9]+)*-\d{4}-\d{2}-\d{2}$''',
+]
+
+# So no historico (o arquivo ja saiu da arvore): os exemplos de um plano antigo de 31/08/2026, preso ao commit.
+[[allowlists]]
+description = "plano antigo do auth, com tokens de exemplo"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["c6744f074b2fa700e2178b070c631da439c0c2b4"]
+paths = ['''^docs/superpowers/plans/2026-08-31-auth-service-stage-1\.md$''']

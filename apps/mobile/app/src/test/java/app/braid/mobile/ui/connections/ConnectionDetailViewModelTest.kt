@@ -12,20 +12,21 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,7 +60,7 @@ class ConnectionDetailViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
     }
@@ -68,7 +69,7 @@ class ConnectionDetailViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private fun newViewModel(slug: String = "gmail"): ConnectionDetailViewModel =
@@ -86,6 +87,23 @@ class ConnectionDetailViewModelTest {
         path: String,
         count: Int,
     ) = withContext(Dispatchers.Default) { withTimeout(5_000) { while (reads(path) < count) delay(5) } }
+
+    @Test
+    fun `without the person's Composio key the detail says so, and reads again once there is one`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH, status(409))
+            val viewModel = newViewModel("gmail")
+
+            val missing = viewModel.settled()
+            assertEquals(ConnectionDetailPhase.KeyMissing, missing.phase)
+            assertNull(missing.detail)
+
+            backend.route("GET", DETAIL_GMAIL_PATH, fixture("connections-detail-gmail-generating"))
+            viewModel.refresh()
+
+            val ready = viewModel.state.first { it.phase == ConnectionDetailPhase.Ready }
+            assertEquals("gmail", ready.detail?.slug)
+        }
 
     @Test
     fun `loads toolkit detail with accounts, docs, tools and generating guide`() =
@@ -616,6 +634,26 @@ class ConnectionDetailViewModelTest {
             assertEquals(4, guide.toolCount)
             assertTrue(requireNotNull(guide.content).overview.isNotBlank())
             assertNull(failed.notice)
+        }
+
+    @Test
+    fun `the 429 of too many requests under way is not the weekly limit and shows the text of the server`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH) { fixture("connections-detail-gmail-ready") }
+            backend.route("POST", REFRESH_GMAIL_PATH) { fixture("open-run-limit-refusal", code = 429) }
+            val viewModel = newViewModel("gmail")
+            viewModel.settled()
+
+            viewModel.refreshGuide()
+            val refused = viewModel.state.first { it.notice != null && !it.refreshingGuide }
+
+            val text =
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content
+            assertEquals(ConnectionsNotice(text, ok = false), refused.notice)
         }
 
     @Test

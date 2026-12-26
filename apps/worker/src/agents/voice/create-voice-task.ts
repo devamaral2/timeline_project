@@ -1,3 +1,4 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { randomUUID } from "node:crypto";
 import {
   type AgentNewTask,
@@ -30,6 +31,8 @@ export interface VoiceTaskDependencies {
 export interface VoiceTaskInput {
   userId: string;
   runId: string;
+  /** A classe da execucao (ADR 0082): a fala e da pessoa, quem monta a tarefa e o modelo. */
+  origin: DataOrigin;
   projectId?: string;
   /** A frase falada, que vira a descricao da tarefa: o usuario ve o que foi entendido ao editar. */
   transcript: string;
@@ -70,6 +73,7 @@ export async function createVoiceTask(deps: VoiceTaskDependencies, input: VoiceT
   const spec = taskSpec(command, input, common);
   const result = await deps.workspace.applyChanges({
     userId: input.userId,
+    origin: input.origin,
     runId: input.runId,
     writeKey,
     projectId: input.projectId,
@@ -79,7 +83,7 @@ export async function createVoiceTask(deps: VoiceTaskDependencies, input: VoiceT
   if (!taskId) throw new Error("The voice batch created no task");
   return {
     taskId,
-    touched: result.touched.map(({ name: _name, ...entity }) => entity),
+    touched: result.touched.map(({ name: _name, origin: _origin, ...entity }) => entity),
   };
 }
 
@@ -143,6 +147,7 @@ async function createTraining(
 
   const stored = await deps.batchWriter.commit({
     userId: input.userId,
+    origin: input.origin,
     artifacts: [{ op: "create", entity: artifact }],
     tasks: [{ op: "create", entity: task }],
   });

@@ -1,7 +1,11 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { PersonProviders } from "../../api-core/requests/model-catalog";
+import { stubMachineOwner } from "../../testing/machine-owner";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { freeUsageOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
 import { getModelOptionsRoute } from "./get-model-options.route";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
 const probe = vi.hoisted(() => ({
@@ -9,38 +13,48 @@ const probe = vi.hoisted(() => ({
 }));
 vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOriginal<typeof import("@repo/claude-code")>()), claudeCodeProbe: probe }));
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
+
+interface Body { companies: { models: { connections: { provider: string; model: string }[] }[] }[] }
+const connectionsIn = (body: Body) => body.companies.flatMap((company) => company.models.flatMap((model) => model.connections));
+/** Os provedores que as opcoes oferecem, em ordem de id: a ordem da tela e a das empresas. */
+const providersIn = (body: Body) => [...new Set(connectionsIn(body).map((connection) => connection.provider))].sort();
+const freeModelsIn = (body: Body) => connectionsIn(body).filter((connection) => connection.provider === "free").map((connection) => connection.model).sort();
+
+const anthropic = { id: "anthropic", name: "Anthropic", defaultModel: "claude-haiku-5-5", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] };
+let people: Record<string, PersonProviders>;
+beforeEach(() => {
+  people = { "owner-1": { providers: [anthropic] }, "someone-else": { providers: [anthropic] } };
+});
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getModelOptionsRoute()], {
-    authInternalServiceKey: KEY,
+  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] })], {
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
-test("GET /api/requests/model/options lista os provedores com chave e os modelos de cada um", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+test("GET /api/requests/model/options lista os provedores que a pessoa ligou e os modelos de cada um", async () => {
   const app = setup();
 
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
 
   expect(response.statusCode).toBe(200);
   const body = JSON.parse(response.body);
-  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
+  expect(providersIn(body)).toEqual(["anthropic"]);
   expect(body.default).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
-  expect(body.efforts).toEqual(["low", "medium", "high", "max"]);
   await app.close();
 });
 
-test("sem nenhuma chave de provedor o modo nao existe: 404", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
-  vi.stubEnv("OPENAI_API_KEY", "");
-  vi.stubEnv("OPENROUTER_API_KEY", "");
+test("sem nenhum provedor ligado o modo nao existe para a pessoa, mesmo com chave no ambiente: 404", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+  people = {};
   const app = setup();
 
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
@@ -51,13 +65,12 @@ test("sem nenhuma chave de provedor o modo nao existe: 404", async () => {
 });
 
 test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037), e para os outros o claude nem e consultado", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
-  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  stubMachineOwner("owner-1");
   probe.status.mockClear();
   const app = setup();
   const providersOf = async (userId: string) =>
-    JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": userId } })).body).providers.map((provider: { id: string }) => provider.id);
+    providersIn(JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as(userId) })).body));
 
   expect(await providersOf("someone-else")).toEqual(["anthropic"]);
   expect(probe.status).not.toHaveBeenCalled();
@@ -66,13 +79,67 @@ test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037
 });
 
 test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo como inexistente: 404", async () => {
-  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
+  people = {};
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
-  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  stubMachineOwner("owner-1");
   const app = setup();
 
-  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
+  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as("someone-else") });
 
   expect(response.statusCode).toBe(404);
+  await app.close();
+});
+
+const freeSources = (over: Partial<FreeOfferSources> = {}): FreeOfferSources => ({
+  settings: async () => ({ model: "~deepseek/deepseek-flash-latest", limit: 3 }),
+  used: async () => 1,
+  ...over,
+});
+
+function setupWithFree(over: Partial<FreeOfferSources> = {}) {
+  const app = createFastifyInstance();
+  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] }, (actor) => freeUsageOf(freeSources(over), actor))], {
+    idempotencyStore: new InMemoryIdempotencyStore(),
+  });
+  return app;
+}
+
+test("quem nao tem provedor mas tem pedidos gratis recebe o modelo gratis, com o que resta, em vez do 404", async () => {
+  people = {};
+  const app = setupWithFree();
+
+  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+
+  expect(response.statusCode).toBe(200);
+  const body = JSON.parse(response.body);
+  expect(providersIn(body)).toEqual(["free"]);
+  expect(body.default).toMatchObject({ provider: "free", model: "~deepseek/deepseek-flash-latest" });
+  expect(body.free).toEqual({ status: "limited", model: "~deepseek/deepseek-flash-latest", used: 1, limit: 3, remaining: 2 });
+  await app.close();
+});
+
+test("esgotado o total e sem provedor, o modo some (404); com a chave salva, so o gratis sai do seletor", async () => {
+  people = {};
+  const spent = await setupWithFree({ used: async () => 3 }).inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+  expect(spent.statusCode).toBe(404);
+
+  people = { "someone-else": { providers: [anthropic] } };
+  const keyed = setupWithFree({ used: async () => 3 });
+  const response = await keyed.inject({ method: "GET", url: "/api/requests/model/options", headers: as("someone-else") });
+  const body = JSON.parse(response.body);
+  expect(providersIn(body)).toEqual(["anthropic"]);
+  expect(body.free).toMatchObject({ status: "limited", remaining: 0 });
+});
+
+test("o administrador, que o auth diz em sessao, nao tem limite, mas so ve o modelo gratis: a lista fica nos provedores ligados", async () => {
+  people = {};
+  const app = setupWithFree();
+  const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: asAdmin("owner-1") });
+  const body = JSON.parse(admin.body);
+  expect(body.free).toEqual({ status: "unlimited", model: "~deepseek/deepseek-flash-latest" });
+  expect(freeModelsIn(body)).toEqual(["~deepseek/deepseek-flash-latest"]);
+
+  const common = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+  expect(freeModelsIn(JSON.parse(common.body))).toHaveLength(1);
   await app.close();
 });

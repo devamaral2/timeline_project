@@ -1,5 +1,6 @@
-import { rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
+import { rowDecoder, sql, type SqliteDatabase, type Tx } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
+import { SqliteComposioRequestRepository } from "./composio-requests-repository";
 import {
   type ComposioToolkitGuideRecord,
   getToolkitGuideIn,
@@ -10,12 +11,15 @@ import {
   toolkitGuideRefreshKeyPrefix,
   upsertGeneratingGuideIn,
 } from "./composio-toolkit-guides-repository";
-import { ConversationsRepository } from "./conversations-repository";
+import { ConversationsRepository, createConversationIn, type NewConversation, prepareConversation } from "./conversations-repository";
 import { ThreadsRepository } from "./threads-repository";
 import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
+import { UsageRepository, type UsageReservation } from "./usage-repository";
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
+import { SqliteFreeOfferRepository } from "./free-offer-repository";
+import { SqliteProviderCatalogRepository } from "./provider-catalog-repository";
 import type { AgentRun } from "./records";
 import { getRunIn } from "./run-insert";
 import { RunLogsRepository } from "./run-logs-repository";
@@ -47,6 +51,10 @@ export interface EnqueueTurnInput {
   payload?: unknown;
   meta?: Record<string, unknown>;
   maxAttempts?: number;
+  /** O registro de uso do turno (ver `EnqueueRunInput.usage`). */
+  usage?: UsageReservation;
+  /** A execucao cuja pergunta o turno responde (ver `EnqueueRunInput.answers`). */
+  answers?: string;
 }
 
 /** O pedido atomico de geracao do guia inicial de um servico do Composio. */
@@ -86,6 +94,12 @@ export class AgentsStore {
   readonly schedules: SchedulesRepository;
   /** Cache compartilhado dos guias iniciais de conexoes do Composio. */
   readonly toolkitGuides: SqliteComposioToolkitGuideRepository;
+  /** O registro de uso dos pedidos ao agente (spec #436). */
+  readonly usage: UsageRepository;
+  /** O retrato dos provedores de modelos: o worker publica, a API le (spec #434). */
+  readonly providerCatalog: SqliteProviderCatalogRepository;
+  readonly freeOffer: SqliteFreeOfferRepository;
+  readonly composioRequests: SqliteComposioRequestRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -105,6 +119,10 @@ export class AgentsStore {
     this.runLogs = new RunLogsRepository(this.context);
     this.schedules = new SchedulesRepository(this.context);
     this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
+    this.usage = new UsageRepository(this.context);
+    this.providerCatalog = new SqliteProviderCatalogRepository(database);
+    this.freeOffer = new SqliteFreeOfferRepository(database);
+    this.composioRequests = new SqliteComposioRequestRepository(database);
   }
 
   /**
@@ -122,41 +140,57 @@ export class AgentsStore {
    * que nao existe ou e de outro usuario e `ConversationNotFoundError`.
    */
   async enqueueTurn(conversationId: string, input: EnqueueTurnInput): Promise<EnqueuedRun> {
-    const { now } = this.context;
+    return this.database.transaction((tx) => this.enqueueTurnIn(tx, conversationId, input));
+  }
+
+  /**
+   * A conversa nova (ou a da mesma identidade externa) e o primeiro turno numa transacao so: o turno recusado (sem vaga
+   * gratis) nao deixa conversa vazia.
+   */
+  async openTurn(conversation: NewConversation, input: EnqueueTurnInput): Promise<EnqueuedRun> {
+    const prepared = await prepareConversation(this.context, conversation);
     return this.database.transaction(async (tx) => {
-      const conversation = await tx.get(
-        sql`SELECT project_id AS "projectId" FROM agent_conversations WHERE id = ${conversationId} AND user_id = ${input.userId}`,
-        rowDecoder({ projectId: conversationsTable.columns.projectId }),
-      );
-      if (!conversation) throw new ConversationNotFoundError(conversationId);
-      const enqueued = await enqueueInTransaction(tx, this.context, {
-        userId: input.userId,
-        kind: input.kind ?? DEFAULT_TURN_KIND,
-        agentId: input.agentId,
-        projectId: conversation.projectId ?? undefined,
-        conversationId,
-        payload: input.payload,
-        meta: input.meta,
-        dedupeKey: input.turnId,
-        concurrencyKey: conversationId,
-        maxAttempts: input.maxAttempts,
-      });
-      if (enqueued.created) {
-        // A mensagem e a resposta a pergunta que o agente fez (ADR 0046): a execucao que perguntou fecha concluida, no instante
-        // em que parou (nao no da resposta, que e outro tempo da conversa), e a thread passa a mostrar a execucao nova.
-        await tx.execute(
-          sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
-            WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}`,
-        );
-        await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
-        // Uma mensagem nova tira a thread da reserva e da fila de finalizadas: a pessoa voltou a ela, e ela volta a esperar revisao.
-        await tx.execute(
-          sql`UPDATE agent_threads SET situation = 'awaiting_review', updated_at = ${now()}
-            WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('reserved', 'finished')`,
-        );
-      }
-      return enqueued;
+      const opened = await createConversationIn(tx, this.context, prepared);
+      return this.enqueueTurnIn(tx, opened.conversation.id, input);
     });
+  }
+
+  private async enqueueTurnIn(tx: Tx, conversationId: string, input: EnqueueTurnInput): Promise<EnqueuedRun> {
+    const { now } = this.context;
+    const conversation = await tx.get(
+      sql`SELECT project_id AS "projectId" FROM agent_conversations WHERE id = ${conversationId} AND user_id = ${input.userId}`,
+      rowDecoder({ projectId: conversationsTable.columns.projectId }),
+    );
+    if (!conversation) throw new ConversationNotFoundError(conversationId);
+    const enqueued = await enqueueInTransaction(tx, this.context, {
+      userId: input.userId,
+      kind: input.kind ?? DEFAULT_TURN_KIND,
+      agentId: input.agentId,
+      projectId: conversation.projectId ?? undefined,
+      conversationId,
+      payload: input.payload,
+      meta: input.meta,
+      dedupeKey: input.turnId,
+      concurrencyKey: conversationId,
+      maxAttempts: input.maxAttempts,
+      usage: input.usage,
+      answers: input.answers,
+    });
+    if (enqueued.created) {
+      // A mensagem e a resposta a pergunta que o agente fez (ADR 0046): a execucao que perguntou fecha concluida, no instante
+      // em que parou (nao no da resposta, que e outro tempo da conversa), e a thread passa a mostrar a execucao nova.
+      await tx.execute(
+        sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
+          WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}`,
+      );
+      await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
+      // Uma mensagem nova tira a thread da reserva e da fila de finalizadas: a pessoa voltou a ela, e ela volta a esperar revisao.
+      await tx.execute(
+        sql`UPDATE agent_threads SET situation = 'awaiting_review', updated_at = ${now()}
+          WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('reserved', 'finished')`,
+      );
+    }
+    return enqueued;
   }
 
   /** Grava uma execucao relatada de fora, sem job; idempotente por `externalKey` (ver `RunsRepository.record`). */
@@ -209,6 +243,8 @@ export class AgentsStore {
         kind: "toolkit-guide",
         payload: { toolkitSlug: slug },
         dedupeKey,
+        // O primeiro guia nasce de abrir a tela, ninguem o pediu: e do sistema. Atualizar e um pedido da pessoa.
+        systemOwned: input.mode === "first-visit",
         fallbackProjectId,
       });
       const at = now();

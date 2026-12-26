@@ -60,6 +60,7 @@
 .message { margin: 0; font-size: var(--font-size-sm); line-height: 1.5; color: var(--ink); }
 .message[data-failed="true"] { color: var(--destructive); }
 .reason { margin: 0; padding-inline: 6px; color: var(--muted); font-size: 13px; }
+.reason a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .bar [data-spin] { animation: entityAiSpin 1s linear infinite; }
 @keyframes entityAiSpin { to { transform: rotate(360deg); } }
 @keyframes dock { from { opacity: 0; transform: translateY(14px); } }

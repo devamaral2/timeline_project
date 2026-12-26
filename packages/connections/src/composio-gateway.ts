@@ -1,5 +1,6 @@
 import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
 import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
+import { composioHttpStatus } from "./http-status";
 import {
   classifyToolAccess,
   extractToolParams,
@@ -36,8 +37,8 @@ interface RawTool {
 }
 
 /**
- * Quanto tempo o detalhe e as ferramentas de um servico ficam guardados no processo. Sao do catalogo (iguais para todo
- * usuario) e mudam pouco; sem isso cada abertura do detalhe do GitHub trazia 1.300 ferramentas do Composio.
+ * Quanto tempo o detalhe e as ferramentas de um servico ficam guardados no processo. Sao do catalogo do projeto do Composio
+ * de cada pessoa e mudam pouco; sem isso cada abertura do detalhe do GitHub trazia 1.300 ferramentas do Composio.
  */
 export const CATALOG_CACHE_TTL_MS = 60 * 60 * 1000;
 /** Cada pagina de ferramentas espera no maximo isto, com uma nova tentativa; o padrao do cliente e 1 min com duas. */
@@ -88,7 +89,9 @@ function isToolkitNotFoundError(error: unknown): boolean {
 function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
   let sdk: Promise<Composio> | undefined;
   return () => {
-    sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey }));
+    // Sem telemetria e sem a consulta de versao no npm. A telemetria do SDK e global ao processo: ligada por um cliente, ela
+    // enviaria a mensagem de erro dos outros, que pode repetir a chave de uma pessoa.
+    sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey, allowTracking: false, disableVersionCheck: true }));
     return sdk;
   };
 }
@@ -97,6 +100,11 @@ export interface ComposioConnectionsGatewayOptions {
   /** O relogio do cache do catalogo; os testes passam um controlado. */
   now?: () => number;
   catalogCacheTtlMs?: number;
+  /**
+   * Onde o catalogo fica guardado. Cada pessoa tem o seu (#476): o gateway nasce a cada pedido com a chave dela, e o cache,
+   * que so guarda o que o Composio devolveu, sobrevive a ele. Sem ele, o cache e do proprio gateway.
+   */
+  cache?: CatalogCache;
 }
 
 interface CatalogEntry {
@@ -104,18 +112,30 @@ interface CatalogEntry {
   expiresAt: number;
 }
 
+export interface CatalogCache {
+  entries: Map<string, CatalogEntry>;
+  inFlight: Map<string, Promise<unknown>>;
+}
+
+export function createCatalogCache(): CatalogCache {
+  return { entries: new Map(), inFlight: new Map() };
+}
+
 /** O adaptador de conexoes e catalogo sobre o SDK `@composio/core`, carregado so quando a chave existe. */
 export class ComposioConnectionsGateway implements ConnectionsGateway {
   private readonly composio: () => Promise<Composio>;
   private readonly now: () => number;
   private readonly catalogCacheTtlMs: number;
-  private readonly catalog = new Map<string, CatalogEntry>();
-  private readonly catalogInFlight = new Map<string, Promise<unknown>>();
+  private readonly catalog: CatalogCache["entries"];
+  private readonly catalogInFlight: CatalogCache["inFlight"];
 
   constructor(apiKey: string, options: ComposioConnectionsGatewayOptions = {}) {
     this.composio = createLazyComposioClient(apiKey);
     this.now = options.now ?? Date.now;
     this.catalogCacheTtlMs = options.catalogCacheTtlMs ?? CATALOG_CACHE_TTL_MS;
+    const cache = options.cache ?? createCatalogCache();
+    this.catalog = cache.entries;
+    this.catalogInFlight = cache.inFlight;
   }
 
   /**
@@ -133,7 +153,8 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
         return value;
       })
       .catch((error: unknown) => {
-        if (entry) return entry.value as T;
+        // Uma chave recusada nao e uma falha passageira: nada de servir o catalogo dela.
+        if (entry && composioHttpStatus(error) !== 401) return entry.value as T;
         throw error;
       })
       .finally(() => {
@@ -222,12 +243,13 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     }
   }
 
-  async listAccounts(userId: string): Promise<ComposioAccount[]> {
+  /** Todas as contas do projeto da chave, que e da pessoa: as ligadas por aqui e as ligadas no painel do Composio (ADR 0049). */
+  async listAccounts(): Promise<ComposioAccount[]> {
     const composio = await this.composio();
     const accounts: ComposioAccount[] = [];
     let cursor: string | undefined;
     do {
-      const page = await composio.connectedAccounts.list({ userIds: [userId], limit: 100, ...(cursor ? { cursor } : {}) });
+      const page = await composio.connectedAccounts.list({ limit: 100, ...(cursor ? { cursor } : {}) });
       for (const item of page.items) {
         accounts.push({ id: item.id, toolkitSlug: item.toolkit.slug, status: item.status, alias: item.alias ?? null, createdAt: item.createdAt });
       }
@@ -273,24 +295,59 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
   }
 }
 
-/** O executor de ferramentas externas sobre o SDK `@composio/core`, carregado so na primeira chamada. */
+/** Uma conta do projeto e o `user_id` com que ela foi ligada: o Composio recusa a execucao em que os dois nao combinam. */
+interface UsableAccount {
+  userId: string;
+  connectedAccountId?: string;
+}
+
+/** O executor das ferramentas de um servico sobre o SDK `@composio/core`, carregado so na primeira chamada. */
 export class ComposioToolExecutor implements ExternalToolExecutor {
   private readonly composio: () => Promise<Composio>;
+  private readonly accounts = new Map<string, Promise<UsableAccount>>();
 
-  constructor(apiKey: string) {
+  constructor(
+    apiKey: string,
+    private readonly toolkit: string,
+  ) {
     this.composio = createLazyComposioClient(apiKey);
   }
 
   async execute(userId: string, tool: string, args: Record<string, unknown>): Promise<unknown> {
     const composio = await this.composio();
-    const result = await composio.tools.execute(tool, { userId, arguments: args, dangerouslySkipVersionCheck: true });
+    const account = await this.accountOf(userId);
+    const result = await composio.tools.execute(tool, { ...account, arguments: args, dangerouslySkipVersionCheck: true });
     if (result.successful === false) throw new Error(result.error ?? `${tool} failed`);
     return result.data;
   }
-}
 
-/** O executor do ambiente: so com `COMPOSIO_API_KEY`; sem ela as ferramentas dizem que o servico nao esta configurado. */
-export function composioToolExecutorFromEnv(env: Record<string, string | undefined> = process.env): ExternalToolExecutor | undefined {
-  const key = env.COMPOSIO_API_KEY;
-  return key ? new ComposioToolExecutor(key) : undefined;
+  /** Uma escolha por executor, que vive uma execucao; a que falhou nao fica guardada. */
+  private accountOf(userId: string): Promise<UsableAccount> {
+    let chosen = this.accounts.get(userId);
+    if (!chosen) {
+      chosen = this.chooseAccount(userId);
+      this.accounts.set(userId, chosen);
+      chosen.catch(() => this.accounts.delete(userId));
+    }
+    return chosen;
+  }
+
+  /**
+   * A conta ligada pelo app vem primeiro. Sem ela, a unica ativa do projeto, com o `user_id` da dona dela. Com varias, nenhuma:
+   * o projeto pode ter contas de outras pessoas, e o agente nao escolhe sozinho de quem e a caixa que vai abrir.
+   */
+  private async chooseAccount(userId: string): Promise<UsableAccount> {
+    const composio = await this.composio();
+    const active = { toolkitSlugs: [this.toolkit], statuses: ["ACTIVE" as const] };
+    const own = await composio.connectedAccounts.list({ ...active, userIds: [userId], limit: 1 });
+    if (own.items.length > 0) return { userId };
+    const project = await composio.connectedAccounts.list({ ...active, limit: 2 });
+    const [only, another] = project.items;
+    if (!only) throw new Error(`No connected account for ${this.toolkit}`);
+    if (another) throw new Error(`Há mais de uma conta de ${this.toolkit} no projeto do Composio e nenhuma foi ligada por aqui. Ligue em Configurações → Conexões a que o agente deve usar.`);
+    // O `list` nao promete mais o `user_id`, e o SDK nao o repassa: a dona sai do cliente REST, conta a conta.
+    const { user_id: owner } = await composio.getClient().connectedAccounts.retrieve(only.id);
+    if (!owner) throw new Error(`O Composio não disse de quem é a conta de ${this.toolkit}. Ligue-a em Configurações → Conexões.`);
+    return { userId: owner, connectedAccountId: only.id };
+  }
 }

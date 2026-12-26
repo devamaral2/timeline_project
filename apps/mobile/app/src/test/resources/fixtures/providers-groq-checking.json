@@ -1,0 +1,171 @@
+{
+  "published": true,
+  "ready": true,
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "defaultModel": "claude-opus-5-5",
+      "models": [
+        {
+          "id": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        }
+      ],
+      "connected": false,
+      "current": {
+        "lastFour": "an02",
+        "status": "rejected",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "id": "cerebras",
+      "name": "Cerebras",
+      "defaultModel": "qwen-5",
+      "models": [
+        {
+          "id": "qwen-5",
+          "name": "Qwen 5",
+          "efforts": []
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": null,
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": {
+        "lastFour": "ce07",
+        "status": "checking",
+        "checkFailed": true,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": null
+      }
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "defaultModel": "llama-5-turbo",
+      "models": [
+        {
+          "id": "llama-5-turbo",
+          "name": "Llama 5 Turbo",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": {
+        "lastFour": "z9z9",
+        "status": "checking",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": null
+      }
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "defaultModel": "mistral-large-4",
+      "models": [
+        {
+          "id": "mistral-large-4",
+          "name": "Mistral Large 4",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": {
+        "lastFour": "mi05",
+        "status": "rejected",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      }
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "defaultModel": "gpt-6.2-sol",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT 6.2 Sol",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": "oa03",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": {
+        "lastFour": "oa04",
+        "status": "checking",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": null
+      }
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "defaultModel": "google/gemini-4-neon",
+      "models": [
+        {
+          "id": "google/gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        },
+        {
+          "id": "deepseek/v5-flash",
+          "name": "DeepSeek V5 Flash",
+          "efforts": []
+        },
+        {
+          "id": "qwen/qwen-5",
+          "name": "Qwen 5",
+          "efforts": [
+            "none",
+            "high"
+          ]
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": "or01",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": null
+    }
+  ]
+}

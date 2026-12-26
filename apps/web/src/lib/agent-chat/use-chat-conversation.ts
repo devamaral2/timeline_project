@@ -1,19 +1,18 @@
 "use client";
 
-import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
+import { listMachines } from "@/lib/api/machines";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
-import { operationId } from "@/lib/api/operation-id";
+import { type LocalTarget, localTargetByName } from "@/lib/machines/local-turn";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import { ERROR_TEXTS, endCode } from "./chat-failures";
+import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
-import { agentOf, turnView, turnsOf } from "./chat-turns";
+import { agentOf, answerSource, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
-import { EFFORT_LABELS, modelName, providerName } from "./model-selection";
-import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
+import { chooseLocalModel, currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
@@ -24,7 +23,7 @@ import type { ChatSession } from "./use-chat-session";
 export function useChatConversation(session: ChatSession, following: ChatFollowing, userId: string | undefined) {
   const {
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
-    conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
+    conversationRef, fixedRef, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
     rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setConversationRoute, setTaskId, agentModeRef,
     reviewRef, reviewSavingRef, commitReview, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   } = session;
@@ -47,6 +46,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     epochRef.current += 1;
     deferredRef.current = [];
     fixedRef.current = null;
+    localRef.current = null;
     setConversationModel(undefined);
     setConversationRoute(null);
     setTaskId(null);
@@ -65,15 +65,29 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
     commitAgentMode, commitConversation, commitPending, commitReview, consumeOpenTarget, conversationRef, deferredRef, epochRef, fixedRef, followingRef,
-    messagesRef, pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef, turnOfRunRef,
-    watchInBackground,
+    localRef, messagesRef, pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef,
+    turnOfRunRef, watchInBackground,
   ]);
 
-  /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */
+  /**
+   * Comecar de novo e estado local e nunca trava. O seletor continua no campo, mas volta ao padrão da pessoa (o da
+   * conversa anterior não vai para a próxima); as opções são lidas de novo, por trás.
+   */
   const startNewConversation = useCallback(() => {
     leaveScreen();
+    resetModelSelection();
     void loadModelOptions(true).catch(() => undefined);
   }, [leaveScreen]);
+
+  /** O modelo em que a conversa local continua: o do último turno, pronto no computador ligado que a guarda; `undefined` só se lê. */
+  const continuableTarget = useCallback(async (view: RequestDto): Promise<LocalTarget | undefined> => {
+    if (view.local?.program !== "local-model" || !view.localMachine?.online) return undefined;
+    try {
+      return localTargetByName((await listMachines()).machines, view.localMachine.id, view.local.model);
+    } catch {
+      return undefined;
+    }
+  }, []);
 
   /**
    * Abre no chat uma conversa que ja existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): le os turnos e
@@ -90,7 +104,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       if (!userId) return;
       const wantsTarget = options.runId !== undefined || options.focus === true;
       // Já está na tela: não há o que carregar, mas o pedido de turno e de foco vale.
-      if (sessionRef.current === id) {
+      if (sessionRef.current === id && !options.reload) {
         if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
         return;
       }
@@ -103,7 +117,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const code = error instanceof ApiError && error.status === 401 ? "session_expired" : "connection_failed";
         commitMessages((current) => [
           ...current,
-          { id: `open-${id}-error`, role: "error", text: ERROR_TEXTS[code], retryText: "", messageId: id, reuseMessageId: false },
+          { id: `open-${id}-error`, role: "error", text: ERROR_TEXTS[code], retryText: "", messageId: id, reuseMessageId: false, failureCode: code },
         ]);
         return;
       }
@@ -122,29 +136,49 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       // O chat local (ADR 0032) so se le aqui: a rota do primeiro turno e a da conversa inteira e nao e um modo em que se escreve.
       const local = answerer === "local";
       const mode = answerer === "local" ? null : answerer;
+      // A conversa com o modelo de um computador ligado continua pelo web, nesse computador e nesse modelo (ADR 0093).
+      const here = epochRef.current; // já depois do leaveScreen: um "+" durante a leitura abaixo é outra conversa
+      const target = local ? await continuableTarget(view) : undefined;
+      if (disposedRef.current || epochRef.current !== here) return;
       commitAgentMode(mode);
-      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}) });
+      commitConversation({
+        id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}),
+        ...(view.local ? { responder: view.local } : {}),
+        ...(target && view.localMachine ? { machine: { id: view.localMachine.id } } : {}),
+      });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
+      localRef.current = target ? { id, ...target } : null;
+      if (target) chooseLocalModel(target);
 
       const opened: AgentChatMessage[] = [];
       const last = turns.length - 1;
       turns.forEach((turn) => {
         const as = turnView(view, turn);
         const agent = agentOf(turn.route);
-        const running = isOpenRequest(turn.status);
-        const success = isSuccessRequestStatus(turn.status);
+        const running = turnRunning(turn);
+        // A resposta do agente, ou a pergunta em que ele parou (a vez e da pessoa).
+        const success = turnAnswered(turn);
         const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
         const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
-        opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
+        opened.push({
+          id: turn.id, role: "user", text: turn.text, ...(turn.answerTo ? { answerTo: turn.answerTo } : {}), ...(failed ? { failed: true } : {}),
+        });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
-          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
+          opened.push({
+            id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
+            ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
+            ...answerSource(as),
+          });
         }
         if (code) {
-          const notice = agent && code === "unavailable" ? turn.message : undefined;
+          // No modelo do computador (ADR 0093) o motivo da falha vem escrito pelo app, na mensagem do turno.
+          const explained = explainedByServer(code) || (agent && code === "unavailable") || (agent === "local" && failed);
+          const notice = explained ? turn.message?.trim() || undefined : undefined;
           opened.push({
-            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id, reuseMessageId: false,
+            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id,
+            reuseMessageId: false, failureCode: code,
           });
         }
       });
@@ -155,18 +189,18 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           id: turn.id,
           request: turn.text,
           route: agentOf(turn.route) ?? "steps",
-          running: isOpenRequest(turn.status),
+          running: turnRunning(turn),
           trace: turn.trace ?? null,
           ...(turn.cache ? { cache: turn.cache } : {}),
         })));
 
       // Um turno em andamento (o ultimo) segue como um recem-enviado: o passo vai na linha de status.
       const tail = turns[last];
-      if (tail && isOpenRequest(tail.status)) {
+      if (tail && turnRunning(tail)) {
         const tailView = turnView(view, tail);
         const agent = agentOf(tail.route);
         followingRef.current.add(tail.id);
-        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : "Realizando processos";
+        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : "Realizando processos";
         commitPending({ id: tail.id, label, requestId: id });
         applyView(tail.id, tailView);
         void followRequest(tail.id, id);
@@ -175,7 +209,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
     },
     [
-      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
+      agentModeRef, applyView, backgroundRef, continuableTarget, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
       disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, requestOpenTarget, sessionRef, setMessages,
       setOthers, turnOfRunRef, userId,
     ],
@@ -206,18 +240,6 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   );
 
   /**
-   * `/model` numa conversa que ja comecou: o modelo e o do primeiro turno e nao muda, entao o chat diz qual e, em vez de
-   * abrir a folha da escolha (que so vale para uma conversa nova).
-   */
-  const showConversationModel = useCallback(() => {
-    const fixed = fixedRef.current?.model;
-    if (!fixed) return;
-    const options = currentModelOptions();
-    const text = `Esta conversa usa ${modelName(options, fixed)} (${providerName(options, fixed.provider)}), esforço ${EFFORT_LABELS[fixed.effort].toLowerCase()}, o modelo do primeiro turno. Para escolher outro, comece uma conversa nova com o +.`;
-    commitMessages((current) => [...current, { id: `${operationId()}-model-notice`, role: "assistant", text, entities: [] }]);
-  }, [commitMessages, fixedRef]);
-
-  /**
    * Ao abrir o chat: le a lista de pedidos abertos do servidor. As conversas (`chat`) com turno aberto que nao sao a da
    * tela (as de antes de recarregar, ou comecadas em outro aparelho) vao para a faixa "Em andamento", acompanhadas por
    * tras; a conversa da tela nunca recebe turno de outra. A conversa da tela, se ha uma, segue pelo proprio envio. Um
@@ -243,5 +265,5 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const run of deferredRef.current.splice(0)) run();
   }, [deferredRef, disposedRef, recoveringRef, sessionRef, userId, watchInBackground]);
 
-  return { openConversation, startNewConversation, showConversationModel, recover, toggleReview };
+  return { openConversation, startNewConversation, recover, toggleReview };
 }

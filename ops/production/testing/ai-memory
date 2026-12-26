@@ -1,0 +1,29 @@
+#!/bin/bash
+# O `ai-memory` da imagem, so no que o backup e a restauracao usam, com o formato que o programa de verdade escreve e le
+# (conferido com a 3.5.1): `backup --to X` guarda wiki/, db/memory.sqlite e config.toml; `restore --from X --data-dir D` recusa
+# um destino que nao esta vazio e nao copia o que o git do wiki poderia executar (config, hooks), nem adota o config.toml.
+set -eu
+command=$1
+shift
+case "$command" in
+  backup)
+    to=$2
+    [[ "$(cat "$STUB_ROOT/state/ai-memory-backup" 2>/dev/null || echo ok)" == ok ]] || { echo "ai-memory: o servidor recusou o backup" >&2; exit 1; }
+    stage=$(mktemp -d)
+    mkdir "$stage/db"
+    cp "$AI_MEMORY_DATA_DIR/db/memory.sqlite" "$stage/db/memory.sqlite"
+    files=(wiki)
+    [[ ! -f "$AI_MEMORY_DATA_DIR/config.toml" ]] || files+=(config.toml)
+    tar -czf "$to" -C "$AI_MEMORY_DATA_DIR" "${files[@]}" -C "$stage" db
+    rm -rf "$stage"
+    echo "wrote backup to $to"
+    ;;
+  restore)
+    from=$2
+    data=$4
+    [[ -z "$(ls -A "$data" 2>/dev/null)" ]] || { echo "ai-memory: $data nao esta vazio (use --force)" >&2; exit 1; }
+    tar -xzf "$from" -C "$data" --exclude=wiki/.git/config --exclude=wiki/.git/hooks --exclude=config.toml
+    echo "restored $from -> $data"
+    ;;
+  *) exit 2 ;;
+esac

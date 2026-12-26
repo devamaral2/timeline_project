@@ -326,3 +326,21 @@ describe("backup before write", () => {
   });
 });
 
+
+describe("a mesma pasta em dois processos (a API e o worker, cada um no proprio container)", () => {
+  it("grava o mesmo arquivo ao mesmo tempo sem um tirar o temporario do outro", async () => {
+    // Dois containers tem cada um o seu espaco de PIDs: os dois processos podem ter o mesmo numero, como estas duas instancias.
+    await writeSkill("# v0");
+    const other = new AgentFilesService(dir, { pollMs: 0, retention: 3 });
+    await service.start();
+    await other.start();
+
+    for (let round = 1; round <= 10; round += 1) {
+      await Promise.all([service.write(SKILL, `# api ${round}`), other.write(SKILL, `# worker ${round}`)]);
+    }
+
+    other.stop();
+    expect(await readFile(join(dir, SKILL), "utf8")).toMatch(/^# (api|worker) 10$/);
+    expect(await readdir(join(dir, SKILL, ".."))).toEqual(["SKILL.md"]);
+  });
+});

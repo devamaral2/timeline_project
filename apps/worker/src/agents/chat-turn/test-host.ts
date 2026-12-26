@@ -1,9 +1,10 @@
 import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
-import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { AgentWorkspace, type PlaceResolver } from "@repo/domain";
+import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { fakeContentModel } from "../injection-guard/testing";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "./chat-turn";
 import type { Destination } from "./destination";
 
@@ -29,14 +30,17 @@ export interface TurnHost {
 /** Um destino que so devolve o proprio nome: mostra qual o resolvedor escolheu. */
 export const namedDestination = (name: string, text = name): Destination => ({ name, run: async () => ({ text }) });
 
-export async function openTurnHost(): Promise<TurnHost> {
+export async function openTurnHost({ places }: { places?: PlaceResolver } = {}): Promise<TurnHost> {
   const app = await createSqliteTestContext();
   const workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(app.db),
     artifacts: new SqliteArtifactRepository(app.db),
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
+    recurrences: new SqliteRecurrenceRepository(app.db),
+    customTypes: new SqliteCustomTypeRepository(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
+    places,
   });
   const host: TurnHost = {
     app,
@@ -44,7 +48,7 @@ export async function openTurnHost(): Promise<TurnHost> {
     store: undefined as unknown as AgentsStore,
     temp: undefined as unknown as TempAgentsDatabase,
     async runTurn(runId, options = {}) {
-      const handler = createChatTurnHandler({ workspace, appDatabase: app.database, ...options });
+      const handler = createChatTurnHandler({ workspace, appDatabase: app.database, freeModel: fakeContentModel(), ...options });
       const worker = new AgentWorker({ store: host.store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
       current = worker;
       await worker.tick();

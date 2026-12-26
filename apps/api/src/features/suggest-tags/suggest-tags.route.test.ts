@@ -4,12 +4,12 @@ import { InMemoryTagRepository } from "../../api-core/tasks/testing/in-memory-ta
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { SuggestTagsUseCase } from "./suggest-tags.usecase";
 import { suggestTagsRoute } from "./suggest-tags.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 class StubTagRepository {
   suggest(params: { userId: string; query: string; limit: number }): Promise<TagSuggestionDto[]> {
@@ -20,7 +20,6 @@ class StubTagRepository {
 function appWith(repository: StubTagRepository | InMemoryTagRepository) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [suggestTagsRoute(new SuggestTagsUseCase(repository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
@@ -55,7 +54,7 @@ test("requires the gateway identity and refuses the device key, like every sessi
   const device = await app.inject({
     method: "GET",
     url: "/api/tags?query=gym",
-    headers: { ...session, "x-auth-permissions": "transcription:work" },
+    headers: as("auth-user-1", { credential: "device-key", permission: "transcription:work" }),
   });
   expect(device.statusCode).toBe(403);
   await app.close();

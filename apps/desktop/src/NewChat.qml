@@ -63,7 +63,7 @@ FocusScope {
             width: Math.min(Math.round(460 * theme.textScale), parent.width - 32)
             implicitHeight: card.implicitHeight + 40
             height: implicitHeight
-            radius: Math.min(14, theme.radius)
+            radius: theme.corners[14]
             color: theme.surface
             border.width: 1
             border.color: theme.border
@@ -85,7 +85,7 @@ FocusScope {
                     Icon {
                         name: "plus"
                         size: 14
-                        color: theme.brand
+                        color: theme.brandText
                     }
                     Text {
                         objectName: "newChatTitle"
@@ -93,6 +93,7 @@ FocusScope {
                         text: qsTr("New chat")
                         color: theme.fg
                         font.pixelSize: theme.textHeadline
+                        font.family: theme.display
                         elide: Text.ElideRight
                     }
                     IconButton {
@@ -155,7 +156,7 @@ FocusScope {
                         objectName: "newChatProject-" + index
                         width: ListView.view.width
                         height: modelData.linked ? 46 : 34
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: chosen ? theme.brandSoft : rowHover.hovered ? theme.hover : "transparent"
 
                         Accessible.role: Accessible.RadioButton
@@ -219,7 +220,7 @@ FocusScope {
                             Text {
                                 visible: row.chosen
                                 text: "✓"
-                                color: theme.brand
+                                color: theme.brandText
                                 font.pixelSize: theme.textBody
                             }
                         }
@@ -289,7 +290,7 @@ FocusScope {
                     objectName: "newChatNew"
                     Layout.fillWidth: true
                     implicitHeight: newColumn.implicitHeight + 12
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: newChat.creating ? theme.brandSoft : newHover.hovered ? theme.hover : "transparent"
 
                     Accessible.role: Accessible.RadioButton
@@ -311,7 +312,7 @@ FocusScope {
                             Icon {
                                 name: "plus"
                                 size: 14
-                                color: newChat.creating ? theme.brand : theme.muted
+                                color: newChat.creating ? theme.brandText : theme.muted
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -359,7 +360,7 @@ FocusScope {
                     objectName: "newChatFolder"
                     Layout.fillWidth: true
                     implicitHeight: folderColumn.implicitHeight + 12
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: newChat.fromFolder ? theme.brandSoft : folderHover.hovered ? theme.hover : "transparent"
                     // The folder was chosen and another one is wanted.
                     property bool changing: false
@@ -388,7 +389,7 @@ FocusScope {
                             Icon {
                                 name: "files"
                                 size: 14
-                                color: newChat.fromFolder ? theme.brand : theme.muted
+                                color: newChat.fromFolder ? theme.brandText : theme.muted
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -467,6 +468,30 @@ FocusScope {
                     color: theme.destructive
                     font.pixelSize: theme.textBody
                     wrapMode: Text.Wrap
+                }
+
+                // Nobody has a model on this computer yet: the way to get one.
+                RowLayout {
+                    objectName: "newChatModels"
+                    Layout.fillWidth: true
+                    visible: !modelLibrary.anyReady
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("No model runs on this computer yet.")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                        wrapMode: Text.Wrap
+                    }
+                    DialogButton {
+                        objectName: "newChatModelsOpen"
+                        label: qsTr("Download a model")
+                        onClicked: {
+                            newChat.cancel();
+                            workspace.modelsOpen = true;
+                        }
+                    }
                 }
 
                 RowLayout {

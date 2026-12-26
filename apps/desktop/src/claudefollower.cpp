@@ -28,6 +28,15 @@ ClaudeTranscriptFollower::ClaudeTranscriptFollower(const QString &path, ClaudeCo
     connect(&m_delay, &QTimer::timeout, this, &ClaudeTranscriptFollower::step);
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { schedule(); });
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { schedule(); });
+    // Out of inotify instances (128 per user), QFileSystemWatcher polls the
+    // modification time and misses a write made in the same clock tick as the
+    // last one it saw. The size tells.
+    m_sizeCheck.setInterval(1000);
+    connect(&m_sizeCheck, &QTimer::timeout, this, [this] {
+        if (QFileInfo(m_path).size() != m_seenSize)
+            schedule();
+    });
+    m_sizeCheck.start();
     // The first slice is read on the first turn of the event loop, not here.
     m_more = true;
     QTimer::singleShot(0, this, &ClaudeTranscriptFollower::step);
@@ -65,6 +74,7 @@ void ClaudeTranscriptFollower::step() {
 bool ClaudeTranscriptFollower::readSlice() {
     QFile file(m_path);
     if (!file.exists()) {
+        m_seenSize = 0;
         if (m_offset > 0) {
             m_conversation->reset();
             m_offset = 0;
@@ -74,6 +84,7 @@ bool ClaudeTranscriptFollower::readSlice() {
     if (!file.open(QIODevice::ReadOnly))
         return false;
     const qint64 size = file.size();
+    m_seenSize = size;
     if (size < m_offset) { // replaced by a shorter file
         m_conversation->reset();
         m_offset = 0;

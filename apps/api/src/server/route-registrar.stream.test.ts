@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { ApiStreamFrame, ApiStreamRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, MAX_STREAMS_PER_USER, registerApiRoutes } from "./route-registrar";
+import { createFastifyInstance, MAX_STREAMS_PER_USER } from "./route-registrar";
+import { badgeFor, registerApiRoutes } from "../testing/auth-badges";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "user-1" };
+/** O cracha de quem abre o stream, como o auth o assinaria para este caminho. Aqui o `fetch` fala direto com a API. */
+const badge = (path: string, userId = "user-1"): Record<string, string> => ({ [BADGE_HEADER]: badgeFor({ userId }, { method: "GET", url: path }) });
 
 let app: FastifyInstance | undefined;
 afterEach(async () => {
@@ -18,7 +20,6 @@ const tick = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 async function serve(route: ApiStreamRoute, options: { maxStreamsPerUser?: number } = {}): Promise<string> {
   app = createFastifyInstance();
   registerApiRoutes(app, [route], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
     ...(options.maxStreamsPerUser === undefined ? {} : { maxStreamsPerUser: options.maxStreamsPerUser }),
@@ -75,7 +76,7 @@ describe("rota de stream (SSE)", () => {
       ),
     );
 
-    const response = await fetch(`${url}/api/stream/x`, { headers: session });
+    const response = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     expect(response.headers.get("cache-control")).toBe("no-cache, no-transform");
@@ -99,7 +100,7 @@ describe("rota de stream (SSE)", () => {
       ),
     );
 
-    const response = await fetch(`${url}/api/stream/x`, { headers: session });
+    const response = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") });
     const text = await response.text();
 
     expect(text).toContain(": keep-alive\n\n");
@@ -114,7 +115,7 @@ describe("rota de stream (SSE)", () => {
     );
 
     expect((await fetch(`${url}/api/stream/x`)).status).toBe(401);
-    const missing = await fetch(`${url}/api/stream/x`, { headers: session });
+    const missing = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") });
     expect(missing.status).toBeGreaterThanOrEqual(400);
     expect(missing.headers.get("content-type")).not.toContain("text/event-stream");
   });
@@ -122,7 +123,7 @@ describe("rota de stream (SSE)", () => {
   test("sem frames para abrir, responde o status vazio (204)", async () => {
     const url = await serve(streamRoute(async () => undefined));
 
-    const response = await fetch(`${url}/api/stream/x`, { headers: session });
+    const response = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") });
 
     expect(response.status).toBe(204);
     expect(await response.text()).toBe("");
@@ -144,7 +145,7 @@ describe("rota de stream (SSE)", () => {
     );
 
     const controller = new AbortController();
-    const response = await fetch(`${url}/api/stream/x`, { headers: session, signal: controller.signal });
+    const response = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x"), signal: controller.signal });
     await open;
     await readUntil(response, (text) => text.includes(": start"));
     controller.abort();
@@ -162,10 +163,10 @@ describe("rota de stream (SSE)", () => {
         })(),
       ),
     );
-    const response = await fetch(`${url}/api/stream/x`, { headers: session });
+    const response = await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") });
     await readUntil(response, (text) => text.includes("id: 1"));
     // O cliente continua conectado (nao leu ate o fim nem cancelou): o servidor precisa fechar mesmo assim.
-    const reader = (await fetch(`${url}/api/stream/x`, { headers: session })).body?.getReader();
+    const reader = (await fetch(`${url}/api/stream/x`, { headers: badge("/api/stream/x") })).body?.getReader();
     await reader?.read();
 
     const started = Date.now();
@@ -185,7 +186,7 @@ describe("rota de stream (SSE)", () => {
       }),
     );
 
-    await fetch(`${url}/api/stream/abc`, { headers: { ...session, "Last-Event-ID": "7" } });
+    await fetch(`${url}/api/stream/abc`, { headers: { ...badge("/api/stream/abc"), "Last-Event-ID": "7" } });
 
     expect(seen).toEqual({ id: "abc", last: "7", user: "user-1" });
   });
@@ -205,28 +206,47 @@ describe("rota de stream (SSE)", () => {
       return fetch(`${url}/api/stream/1`, { headers, signal: controller.signal }).then((response) => ({ response, controller }));
     };
 
-    const first = await open(session);
-    const second = await open(session);
+    const first = await open(badge("/api/stream/1"));
+    const second = await open(badge("/api/stream/1"));
     expect([first.response.status, second.response.status]).toEqual([200, 200]);
 
-    const refused = await fetch(`${url}/api/stream/1`, { headers: session });
+    const refused = await fetch(`${url}/api/stream/1`, { headers: badge("/api/stream/1") });
     expect(refused.status).toBe(429);
     expect(await refused.json()).toEqual({ error: "Too many open streams", limit: 2 });
 
     // Outra pessoa nao paga pelo excesso desta.
-    const other = await open({ ...session, "x-auth-user-id": "user-2" });
+    const other = await open(badge("/api/stream/1", "user-2"));
     expect(other.response.status).toBe(200);
 
     // Fechar um stream devolve a vaga: o servidor so a ve quando o fechamento chega, entao se tenta ate abrir (sem espera fixa).
     first.controller.abort();
-    let again = await open(session);
+    let again = await open(badge("/api/stream/1"));
     for (let attempt = 0; again.response.status === 429 && attempt < 100; attempt += 1) {
       await tick(20);
-      again = await open(session);
+      again = await open(badge("/api/stream/1"));
     }
     expect(again.response.status).toBe(200);
 
     for (const stream of [second, other, again]) stream.controller.abort();
+  });
+
+  test("o long poll (`longPoll`) nao conta no teto por pessoa", async () => {
+    const url = await serve(
+      streamRoute(async (_request, signal) =>
+        (async function* (): AsyncGenerator<ApiStreamFrame> {
+          yield { comment: "aberto" };
+          await untilAborted(signal);
+        })(),
+        { longPoll: true },
+      ),
+      { maxStreamsPerUser: 1 },
+    );
+    const controllers = [new AbortController(), new AbortController(), new AbortController()];
+
+    const responses = await Promise.all(controllers.map((controller) => fetch(`${url}/api/stream/1`, { headers: badge("/api/stream/1"), signal: controller.signal })));
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+    for (const controller of controllers) controller.abort();
   });
 
   test("sem a opcao, o teto e o padrao de dez streams por pessoa: o decimo primeiro responde 429", async () => {
@@ -242,15 +262,25 @@ describe("rota de stream (SSE)", () => {
     for (let index = 0; index < MAX_STREAMS_PER_USER; index += 1) {
       const controller = new AbortController();
       controllers.push(controller);
-      const response = await fetch(`${url}/api/stream/1`, { headers: session, signal: controller.signal });
+      const response = await fetch(`${url}/api/stream/1`, { headers: badge("/api/stream/1"), signal: controller.signal });
       expect(response.status).toBe(200);
     }
 
-    const refused = await fetch(`${url}/api/stream/1`, { headers: session });
+    const refused = await fetch(`${url}/api/stream/1`, { headers: badge("/api/stream/1") });
     expect(refused.status).toBe(429);
     expect(await refused.json()).toEqual({ error: "Too many open streams", limit: MAX_STREAMS_PER_USER });
     expect(MAX_STREAMS_PER_USER).toBe(10);
 
     for (const controller of controllers) controller.abort();
+  });
+});
+
+describe("os cabecalhos do stream", () => {
+  test("o stream mantem a regra de cache dele e tambem nao deixa adivinhar o tipo", async () => {
+    const base = await serve(streamRoute(async () => (async function* () { yield { data: { ok: true } }; })()));
+
+    const response = await fetch(`${base}/api/stream/1`, { headers: badge("/api/stream/1") });
+    expect([response.headers.get("cache-control"), response.headers.get("x-content-type-options")]).toEqual(["no-cache, no-transform", "nosniff"]);
+    await response.text();
   });
 });

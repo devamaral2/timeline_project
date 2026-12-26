@@ -38,11 +38,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.domain.chat.ChatCommand
+import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
+import app.braid.mobile.ui.agents.AgentsScreen
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -55,6 +57,7 @@ import app.braid.mobile.ui.chat.LocalEntitiesChanged
 import app.braid.mobile.ui.chat.LocalHermesFlight
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.rememberReducedMotion
+import app.braid.mobile.ui.computer.ComputerScreen
 import app.braid.mobile.ui.connections.ConnectionDetailScreen
 import app.braid.mobile.ui.connections.ConnectionsScreen
 import app.braid.mobile.ui.documents.DocumentDetailPage
@@ -62,11 +65,13 @@ import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
+import app.braid.mobile.ui.providers.ProvidersScreen
 import app.braid.mobile.ui.reminders.ReminderPrompts
 import app.braid.mobile.ui.scheduled.ScheduledTaskPage
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
 import app.braid.mobile.ui.search.SearchViewModel
+import app.braid.mobile.ui.settings.SettingsLink
 import app.braid.mobile.ui.settings.SettingsScreen
 import app.braid.mobile.ui.settings.SettingsViewModel
 import app.braid.mobile.ui.shell.BraidBottomBar
@@ -90,6 +95,7 @@ import app.braid.mobile.ui.tasks.TasksScreen
 import app.braid.mobile.ui.threads.ThreadConversationPage
 import app.braid.mobile.ui.threads.ThreadPage
 import app.braid.mobile.ui.threads.ThreadsPage
+import app.braid.mobile.ui.vault.VaultScreen
 import kotlinx.coroutines.delay
 
 @Composable
@@ -185,16 +191,13 @@ fun AppNavHost(
         }
     }
 
-    // A sessão manda: entrar abre a Agenda, e perdê-la (renovação recusada, sair) volta ao login.
+    // Quem a navegação já levou à sua tela (`sessionArrival`); sobrevive à Activity recriada.
+    var routed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(session) {
-        val target: Any =
-            when (session) {
-                is SessionState.SignedIn -> AgendaRoute
-                SessionState.SignedOut -> LoginRoute
-                SessionState.Unknown -> return@LaunchedEffect
-            }
+        val arrival = sessionArrival(session, routed) ?: return@LaunchedEffect
+        routed = arrival.who
         if (session == SessionState.SignedOut) chat.close()
-        navController.navigate(target) {
+        navController.navigate(arrival.target) {
             popUpTo(navController.graph.id) { inclusive = true }
             launchSingleTop = true
         }
@@ -244,6 +247,27 @@ fun AppNavHost(
                     if (!showing) navController.navigate(ThreadsRoute)
                 },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
+                // O cartão da tarefa agendada abre a thread dela.
+                openThread = { navController.navigate(ThreadRoute(it)) },
+                // O atalho da conversa para a tela; com ela já à vista, só o chat se fecha.
+                openComputer = {
+                    val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true
+                    if (!showing) navController.navigate(ComputerRoute(fromChat = true))
+                },
+                // O atalho dos erros do modelo da pessoa e da falta de provedor: "Provedores" (o modelo aposentado vai para "Agentes"), e o voltar reabre o chat.
+                openModels = { target ->
+                    val destination = navController.currentBackStackEntry?.destination
+                    when (target) {
+                        ModelSettingsTarget.Providers ->
+                            if (destination?.hasRoute(ProvidersRoute::class) !=
+                                true
+                            ) {
+                                navController.navigate(ProvidersRoute(fromChat = true))
+                            }
+                        ModelSettingsTarget.Agents ->
+                            if (destination?.hasRoute(AgentsRoute::class) != true) navController.navigate(AgentsRoute(fromChat = true))
+                    }
+                },
             )
         }
 
@@ -323,6 +347,15 @@ fun AppNavHost(
                 popEnterTransition = { fadeIn(tween(NAV_FADE_MS)) },
                 popExitTransition = { fadeOut(tween(NAV_FADE_MS)) },
             ) {
+                // O erro do modelo numa execução ou thread: "Agentes" para o modelo aposentado, "Provedores" para o resto; o voltar volta à tela.
+                val openModelSettingsFromScreen: (ModelSettingsTarget) -> Unit = { target ->
+                    navController.navigate(
+                        when (target) {
+                            ModelSettingsTarget.Providers -> ProvidersRoute(fromScreen = true)
+                            ModelSettingsTarget.Agents -> AgentsRoute(fromScreen = true)
+                        },
+                    )
+                }
                 composable<LoginRoute> { if (session !is SessionState.Unknown) LoginScreen() }
                 composable<AgendaRoute> {
                     AgendaScreen(
@@ -341,6 +374,7 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        onOpenModels = { navController.navigate(ProvidersRoute(fromScreen = true)) },
                     )
                 }
                 composable<TaskEditRoute> {
@@ -378,6 +412,7 @@ fun AppNavHost(
                         onOpenRun = { navController.navigate(AgentRunRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        onOpenModels = { navController.navigate(ProvidersRoute(fromScreen = true)) },
                         // Excluída, as execuções vão junto: voltar poderia cair numa delas.
                         onDeleted = {
                             if (!navController.popBackStack<ThreadsRoute>(inclusive = false)) {
@@ -423,6 +458,8 @@ fun AppNavHost(
                 composable<ThreadConversationRoute> {
                     ThreadConversationPage(
                         onBack = { navController.popBackStack() },
+                        onOpenComputer = { navController.navigate(ComputerRoute()) },
+                        onOpenModels = openModelSettingsFromScreen,
                         // A thread de chat não abre a leitura: a tela sai e o chat abre com a conversa, na tela de onde se veio.
                         onOpenConversation = { conversationId, runId, focus ->
                             menuOpen = false
@@ -437,6 +474,8 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                        onOpenComputer = { navController.navigate(ComputerRoute()) },
+                        onOpenModels = openModelSettingsFromScreen,
                     )
                 }
                 composable<TasksRoute> {
@@ -454,6 +493,7 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(EditDocumentRoute(it)) },
+                        onOpenModels = { navController.navigate(ProvidersRoute(fromScreen = true)) },
                         // Excluído, o artefato some: volta para a lista, não para a leitura dele.
                         onDeleted = { navController.openTab(MainTab.Documents) },
                     )
@@ -478,21 +518,74 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                     )
                 }
-                composable<ConnectionsRoute> {
+                // O voltar de uma tela aberta por Configurações volta onde a pessoa estava: elas, dentro do chat.
+                val backToSettings: () -> Unit = {
+                    navController.popBackStack()
+                    chat.open()
+                    settingsOpen = true
+                }
+                val openProvidersFromScreen = { navController.navigate(ProvidersRoute(fromScreen = true)) }
+                composable<ConnectionsRoute> { entry ->
+                    val route = entry.toRoute<ConnectionsRoute>()
                     ConnectionsScreen(
-                        onBack = {
-                            navController.popBackStack()
-                            // Volta onde a pessoa estava: as Configurações dentro do chat.
-                            chat.open()
-                            settingsOpen = true
-                        },
+                        onBack = { if (route.fromScreen) navController.popBackStack() else backToSettings() },
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
                 }
-                composable<ConnectionDetailRoute> {
-                    ConnectionDetailScreen(
-                        onBack = { navController.popBackStack() },
+                composable<ComputerRoute> { entry ->
+                    val route = entry.toRoute<ComputerRoute>()
+                    ComputerScreen(
+                        onBack = {
+                            when {
+                                route.fromSettings -> backToSettings()
+                                else -> {
+                                    navController.popBackStack()
+                                    if (route.fromChat) chat.open()
+                                }
+                            }
+                        },
                     )
+                }
+                composable<AgentsRoute> { entry ->
+                    val route = entry.toRoute<AgentsRoute>()
+                    AgentsScreen(
+                        onOpenProviders = openProvidersFromScreen,
+                        onBack = {
+                            when {
+                                route.fromScreen -> navController.popBackStack()
+                                route.fromChat -> {
+                                    navController.popBackStack()
+                                    chat.open()
+                                }
+                                else -> backToSettings()
+                            }
+                        },
+                    )
+                }
+                composable<ProvidersRoute> { entry ->
+                    val route = entry.toRoute<ProvidersRoute>()
+                    ProvidersScreen(
+                        onBack = {
+                            when {
+                                route.fromScreen -> navController.popBackStack()
+                                route.fromChat -> {
+                                    navController.popBackStack()
+                                    chat.open()
+                                }
+                                else -> backToSettings()
+                            }
+                        },
+                    )
+                }
+                composable<VaultRoute> {
+                    VaultScreen(
+                        onBack = backToSettings,
+                        onOpenProviders = openProvidersFromScreen,
+                        onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
+                    )
+                }
+                composable<ConnectionDetailRoute> {
+                    ConnectionDetailScreen(onBack = { navController.popBackStack() })
                 }
                 composable<NewDocumentRoute> {
                     DocumentEditPage(
@@ -519,10 +612,16 @@ fun AppNavHost(
                     SettingsScreen(
                         settings,
                         onBack = { settingsOpen = false },
-                        // A tela das Conexões troca o chat; o voltar dela reabre as Configurações.
-                        onConnections = {
+                        // A tela da linha troca o chat; o voltar dela reabre as Configurações.
+                        onOpen = { link ->
                             chat.close()
-                            navController.navigate(ConnectionsRoute)
+                            when (link) {
+                                SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
+                                SettingsLink.Connections -> navController.navigate(ConnectionsRoute())
+                                SettingsLink.Agents -> navController.navigate(AgentsRoute())
+                                SettingsLink.Providers -> navController.navigate(ProvidersRoute())
+                                SettingsLink.Vault -> navController.navigate(VaultRoute)
+                            }
                         },
                     )
                 }

@@ -6,6 +6,7 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * O log da etapa do deploy pelo Fastify, com SQLite de verdade (spec #249, ticket #253; storage em `agent_run_logs`
@@ -13,22 +14,16 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * deslocamento certo, e a tela le a partir de um deslocamento.
  */
 
-const GATEWAY_KEY = "deploy-log-gateway-key-32-bytes-ok";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const device = (userId: string, permissions = "deploy:report"): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": permissions,
+  ...as(userId, { credential: "device-key", permission: permissions }),
 });
 
 const newUser = () => `log-user-${randomUUID()}`;
@@ -90,11 +85,7 @@ beforeAll(async () => {
   openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 180_000);
 

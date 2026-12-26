@@ -134,7 +134,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 20
                     height: 20
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: closeHover.hovered ? theme.surfaceAlt : "transparent"
                     opacity: closeHover.hovered ? 1 : 0.7
 

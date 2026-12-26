@@ -10,14 +10,21 @@
 /** Os provedores do catalogo fechado: a API da Anthropic, a da OpenAI e o OpenRouter. */
 export type CatalogProvider = "anthropic" | "openai" | "openrouter";
 
-/** Quanto o modelo pensa, na escala do seletor. Cada provedor a traduz (ver `thinkingLevelFor`). */
-export type ModelEffort = "low" | "medium" | "high" | "max";
+/**
+ * Quanto o modelo pensa, do menor ao maior: os niveis do pi, com o `off` dele chamado de "none". Os mesmos de
+ * `@repo/contracts`, que este pacote nao importa; um teste da API confere que as duas copias dizem o mesmo.
+ */
+export const MODEL_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
-/** O que o usuario escolheu para uma chamada: o provedor, o id do modelo nele e o esforco. */
+export type ModelEffort = (typeof MODEL_EFFORTS)[number];
+
+/** O que o usuario escolheu para uma chamada: o provedor, o id do modelo nele, o esforco e as chaves do Claude local. */
 export interface ModelChoice {
   provider: string;
   model: string;
   effort: ModelEffort;
+  fast?: boolean;
+  ultracode?: boolean;
 }
 
 export interface ModelOption {
@@ -30,15 +37,64 @@ export interface ProviderOption {
   id: CatalogProvider;
   name: string;
   models: ModelOption[];
-  /** O modelo que o seletor marca ao trocar para este provedor. */
-  defaultModel: string;
 }
 
-export interface ModelOptions {
-  providers: ProviderOption[];
-  efforts: ModelEffort[];
-  default: ModelChoice;
+/** Uma empresa que faz modelos, para agrupar as opcoes (spec #509). */
+export interface ModelCompany {
+  id: string;
+  name: string;
+  /** Como os provedores que revendem a escrevem antes da `/` no id do modelo. */
+  prefixes: readonly string[];
+  /** Os provedores que sao a propria empresa: os ids deles vem sem prefixo. */
+  providers: readonly string[];
 }
+
+/** Na ordem em que o seletor as mostra. Um prefixo que nao esta aqui deixa o modelo no grupo do provedor. */
+export const MODEL_COMPANIES: readonly ModelCompany[] = [
+  { id: "openai", name: "OpenAI", prefixes: ["openai"], providers: ["openai"] },
+  { id: "anthropic", name: "Anthropic", prefixes: ["anthropic"], providers: ["anthropic", "claude_code"] },
+  { id: "google", name: "Google", prefixes: ["google"], providers: ["google"] },
+  { id: "xai", name: "xAI", prefixes: ["x-ai", "spacexai", "xai"], providers: ["xai"] },
+  { id: "deepseek", name: "DeepSeek", prefixes: ["deepseek", "deepseek-ai"], providers: ["deepseek"] },
+  { id: "qwen", name: "Qwen", prefixes: ["qwen", "alibaba"], providers: [] },
+  { id: "meta", name: "Meta", prefixes: ["meta", "meta-llama", "meta-models"], providers: ["meta"] },
+  { id: "moonshotai", name: "Moonshot AI", prefixes: ["moonshotai"], providers: ["moonshotai", "moonshotai-cn"] },
+  { id: "mistral", name: "Mistral", prefixes: ["mistralai", "mistral"], providers: ["mistral"] },
+  { id: "z-ai", name: "Z.ai", prefixes: ["z-ai", "zai", "zai-org"], providers: [] },
+  { id: "minimax", name: "MiniMax", prefixes: ["minimax", "minimaxai"], providers: ["minimax", "minimax-cn"] },
+  { id: "nvidia", name: "NVIDIA", prefixes: ["nvidia"], providers: [] },
+  { id: "amazon", name: "Amazon", prefixes: ["amazon", "amazon-fmr"], providers: [] },
+  { id: "openrouter", name: "OpenRouter", prefixes: ["openrouter"], providers: [] },
+  { id: "cohere", name: "Cohere", prefixes: ["cohere", "coherelabs"], providers: [] },
+  { id: "ant-ling", name: "Ant Ling", prefixes: ["inclusionai", "ant-ling"], providers: ["ant-ling"] },
+  { id: "aion-labs", name: "AionLabs", prefixes: ["aion-labs"], providers: [] },
+  { id: "sakana", name: "Sakana", prefixes: ["sakana"], providers: [] },
+  { id: "thinkingmachines", name: "Thinking Machines", prefixes: ["thinkingmachines"], providers: [] },
+  { id: "xiaomi", name: "Xiaomi", prefixes: ["xiaomi", "xiaomimimo"], providers: ["xiaomi"] },
+  { id: "bytedance", name: "ByteDance", prefixes: ["bytedance", "bytedance-seed"], providers: [] },
+  { id: "opencode", name: "OpenCode", prefixes: ["opencode"], providers: [] },
+  { id: "tencent", name: "Tencent", prefixes: ["tencent"], providers: [] },
+  { id: "upstage", name: "Upstage", prefixes: ["upstage"], providers: [] },
+  { id: "baidu", name: "Baidu", prefixes: ["baidu"], providers: [] },
+  { id: "liquid", name: "LiquidAI", prefixes: ["liquid", "liquidai"], providers: [] },
+  { id: "prism-ml", name: "PrismML", prefixes: ["prism-ml"], providers: [] },
+  { id: "recursive", name: "Recursive", prefixes: ["recursive", "ricursive-ai"], providers: [] },
+  { id: "stepfun", name: "StepFun", prefixes: ["stepfun", "stepfun-ai"], providers: [] },
+  { id: "elorian", name: "Elorian", prefixes: ["elorian", "elorian-labs"], providers: [] },
+  { id: "fireworks", name: "Fireworks", prefixes: ["fireworks"], providers: [] },
+  { id: "ibm", name: "IBM", prefixes: ["ibm", "ibm-granite"], providers: [] },
+  { id: "kt", name: "KT", prefixes: ["kt"], providers: [] },
+  { id: "meituan", name: "LongCat", prefixes: ["meituan"], providers: [] },
+  { id: "motif", name: "Motif", prefixes: ["motif-technologies", "motif"], providers: [] },
+  { id: "particle", name: "Particle AI", prefixes: ["particle-ai", "particle"], providers: [] },
+  { id: "perceptron", name: "Perceptron", prefixes: ["perceptron"], providers: [] },
+  { id: "radixark", name: "RadixArk", prefixes: ["radixark"], providers: [] },
+  { id: "reflection", name: "Reflection", prefixes: ["reflection"], providers: [] },
+  { id: "reka", name: "Reka", prefixes: ["reka", "rekaai"], providers: [] },
+  { id: "relace", name: "Relace", prefixes: ["relace"], providers: [] },
+  { id: "scaledown", name: "ScaleDown", prefixes: ["scaledown"], providers: [] },
+  { id: "typesafe", name: "TypeSafe", prefixes: ["typesafe", "typesafe-ai"], providers: [] },
+];
 
 /** A chave de cada provedor ligado; um provedor sem chave nao aparece. */
 export type ProviderKeys = Partial<Record<CatalogProvider, string>>;
@@ -51,7 +107,6 @@ export type ProviderKeys = Partial<Record<CatalogProvider, string>>;
 const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   anthropic: {
     name: "Anthropic",
-    defaultModel: "claude-haiku-5-5",
     models: [
       { id: "claude-fable-5-2", name: "Fable 5.2" },
       { id: "claude-opus-5-5", name: "Opus 5.5" },
@@ -61,7 +116,6 @@ const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   },
   openai: {
     name: "OpenAI",
-    defaultModel: "gpt-6.2-sol",
     models: [
       { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
       { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
@@ -71,7 +125,6 @@ const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   },
   openrouter: {
     name: "OpenRouter",
-    defaultModel: "google/gemini-4-neon",
     models: [
       { id: "google/gemini-4-neon", name: "Gemini 4 Neon" },
       { id: "x-ai/grok-4.7", name: "Grok 4.7" },
@@ -84,7 +137,6 @@ const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
 };
 
 const PROVIDER_ORDER: CatalogProvider[] = ["anthropic", "openai", "openrouter"];
-export const MODEL_EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 export const DEFAULT_EFFORT: ModelEffort = "medium";
 
 /** O provedor e um dos tres do catalogo fechado. */
@@ -102,19 +154,33 @@ export function curatedModels(provider: CatalogProvider): ModelOption[] {
   return CATALOG[provider].models.map((model) => ({ ...model }));
 }
 
-/** O nivel de raciocinio do pi para um esforco do seletor. O maximo e o `xhigh` no OpenRouter, que o traduz para todo modelo. */
-export function thinkingLevelFor(effort: ModelEffort, provider: string): "low" | "medium" | "high" | "xhigh" | "max" {
-  if (effort === "max") return provider === "openrouter" ? "xhigh" : "max";
-  return effort;
+/**
+ * O nivel que vale num modelo para o nivel pedido: ele mesmo, senao o maior abaixo dele que o modelo aceita, senao o menor.
+ * "none" so sai quando e pedido ou quando e o unico. Lista vazia: o modelo nao tem o que escolher e o pedido fica como veio.
+ */
+export function effectiveEffort(requested: ModelEffort, accepted: readonly ModelEffort[]): ModelEffort {
+  if (accepted.length === 0 || accepted.includes(requested)) return requested;
+  const ordered = MODEL_EFFORTS.filter((level) => accepted.includes(level));
+  const thinking = ordered.filter((level) => level !== "none");
+  const lowest = ordered[0] ?? requested;
+  if (requested === "none" || thinking.length === 0) return lowest;
+  const rank = MODEL_EFFORTS.indexOf(requested);
+  const below = thinking.filter((level) => MODEL_EFFORTS.indexOf(level) < rank);
+  return below[below.length - 1] ?? thinking[0] ?? lowest;
 }
 
-/** As chaves dos provedores no ambiente (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`); vazia vale como ausente. */
-export function providerKeysFromEnv(env: Readonly<Record<string, string | undefined>>): ProviderKeys {
-  return {
-    ...(env.ANTHROPIC_API_KEY ? { anthropic: env.ANTHROPIC_API_KEY } : {}),
-    ...(env.OPENAI_API_KEY ? { openai: env.OPENAI_API_KEY } : {}),
-    ...(env.OPENROUTER_API_KEY ? { openrouter: env.OPENROUTER_API_KEY } : {}),
-  };
+/** Os niveis de raciocinio do pi na escala do seletor. Um modelo que so tem `off` nao raciocina: nao ha o que escolher. */
+export function effortsFromThinkingLevels(levels: readonly string[]): ModelEffort[] {
+  const efforts = MODEL_EFFORTS.filter((effort) => levels.includes(effort === "none" ? "off" : effort));
+  return efforts.some((effort) => effort !== "none") ? efforts : [];
+}
+
+/** O nivel de raciocinio do pi para um esforco do seletor, num modelo que aceita `levels`; `off` nao manda nada. */
+export function thinkingLevelFor(effort: ModelEffort, levels: readonly string[]): "off" | Exclude<ModelEffort, "none"> {
+  const accepted = effortsFromThinkingLevels(levels);
+  if (accepted.length === 0) return "off";
+  const chosen = effectiveEffort(effort, accepted);
+  return chosen === "none" ? "off" : chosen;
 }
 
 /** Os provedores ligados, na ordem do seletor: os que tem chave. */
@@ -199,23 +265,6 @@ export class CatalogModelLists implements ModelLists {
       return fallback;
     }
   }
-}
-
-/** `GET /api/requests/model/options`; `undefined` sem nenhum provedor. */
-export async function modelOptions(keys: ProviderKeys, lists: ModelLists): Promise<ModelOptions | undefined> {
-  const listed = await Promise.all(
-    enabledProviders(keys).map(async (id): Promise<ProviderOption | undefined> => {
-      const models = await lists.models(id);
-      if (models.length === 0) return undefined;
-      const preferred = CATALOG[id].defaultModel;
-      const defaultModel = models.some((model) => model.id === preferred) ? preferred : (models[0]?.id ?? preferred);
-      return { id, name: CATALOG[id].name, defaultModel, models };
-    }),
-  );
-  const providers = listed.filter((provider): provider is ProviderOption => provider !== undefined);
-  const first = providers[0];
-  if (!first) return undefined;
-  return { providers, efforts: [...MODEL_EFFORTS], default: { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT } };
 }
 
 /** Por que uma escolha nao vale aqui; `undefined` quando vale. */

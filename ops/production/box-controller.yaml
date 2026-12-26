@@ -1,0 +1,291 @@
+# Os boxes dos usuarios (ADR 0057 e 0064): um computador por usuario, criado dormindo quando o usuario nasce, e o controlador que
+# os cria, liga, desliga e apaga.
+# Aplicado pelo deploy-release.sh em cada release, depois de o app passar, com a tag das duas imagens que ele constroi (#444). O
+# release tambem poe os IPv4 do proprio no no `except` da regra de saida. Nunca `kubectl delete -f` deste arquivo: ele apaga o
+# namespace dos computadores e, com ele, os arquivos de todo mundo. Roteiro e conferencia: docs/runbook/agent-box.md.
+#
+# Como as pecas se ligam:
+# - O auth assina cada pedido ao controlador e o token por execucao e a credencial da tela que o box aceita (ADR 0061). O
+#   controlador e o box nao tem segredo combinado nem segredo proprio.
+# - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e guarda o estado do computador de cada um
+#   (migracao 0004): quem acorda, quem dorme, quem sai, e o maximo de ligados ao mesmo tempo (AGENT_BOX_MAX_AWAKE, no manifesto do
+#   auth). Ele pede ao controlador (BOX_CONTROLLER_URL) com o pedido assinado; so o pod do auth chega la.
+# - O controlador (namespace braid, sem segredo proprio) aplica no namespace braid-boxes o Secret, o volume, o Deployment
+#   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so le, cria, atualiza e apaga
+#   esses quatro tipos, um por vez e pelo nome, e so no braid-boxes: nao lista, nao observa e nao le Secret de outro namespace.
+# - O worker (pod proprio, ADR 0071) obtem o endereco do box do usuario da execucao pelo auth (AGENT_BOX_NAMESPACE=braid-boxes) e pede a
+#   ele o token do coder, que o auth assina. O box confere a assinatura, o dono e o papel.
+# - A rede (ADR 0084): so os pods da API (a tela) e do worker (as ferramentas) chegam aos boxes, na porta 3800; um box so chega ao
+#   proxy de saida (`egress-proxy`, abaixo), por endereco e sem DNS. O proxy aceita `CONNECT` na 443 para os nomes de
+#   EGRESS_ALLOWED_HOSTS e recusa o que resolver para endereco interno. As imagens: braid-box-controller:<sha> (o controlador e o
+#   proxy) e braid-agent-box:<sha>, importadas no k3s como as outras (`k3s ctr images import`).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: braid-boxes
+  labels:
+    # Os pods dos boxes seguem o perfil restrito: sem root, sem capabilities, seccomp padrao, sem escalar privilegio.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: box-controller
+  namespace: braid
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: box-controller
+  namespace: braid-boxes
+rules:
+  # Server-side apply: `create` para o primeiro, `patch` para os seguintes, `get` para ler o atual. `delete` (ADR 0064): o
+  # computador de quem foi apagado sai, com o volume. Sem list, watch nem deletecollection.
+  - apiGroups: [""]
+    resources: [secrets, persistentvolumeclaims, services]
+    verbs: [get, create, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, create, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: box-controller
+  namespace: braid-boxes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: box-controller
+subjects:
+  - kind: ServiceAccount
+    name: box-controller
+    namespace: braid
+---
+# O proxy de saida dos boxes (ADR 0084): a unica coisa que um box alcanca na rede. Mesma imagem do controlador, outra entrada; sem
+# conta de servico, sem volume e sem segredo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-proxy
+  namespace: braid-boxes
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: egress-proxy}
+  template:
+    metadata:
+      labels: {app: egress-proxy}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Um nome com ponto e perguntado como veio, antes dos sufixos do cluster.
+      dnsConfig:
+        options:
+          - {name: ndots, value: "1"}
+      containers:
+        - name: egress-proxy
+          image: braid-box-controller:REPLACE_SHA
+          imagePullPolicy: Never
+          command: ["node", "apps/box-controller/dist/egress-proxy.main.js"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          env:
+            - {name: NODE_ENV, value: production}
+            - {name: EGRESS_PROXY_HOST, value: "0.0.0.0"}
+            - {name: EGRESS_PROXY_PORT, value: "3128"}
+            # A LISTA DE SAIDA DOS BOXES (docs/runbook/agent-box.md): nomes exatos e sufixos comecados por ponto (os subdominios),
+            # separados por espaco ou virgula. `*` nao existe, e uma entrada invalida impede o proxy de subir. Vale para o terminal,
+            # o git, os pacotes e o navegador da tela. Em ordem: npm, PyPI, GitHub (com os dominios de download, raw e o dos estilos
+            # das paginas) e o auth deste Braid, por onde o box le as chaves publicas. O release troca REPLACE_DOMAIN.
+            - {name: EGRESS_ALLOWED_HOSTS, value: "registry.npmjs.org pypi.org files.pythonhosted.org github.com api.github.com codeload.github.com .githubusercontent.com github.githubassets.com auth.REPLACE_DOMAIN"}
+          ports:
+            - {containerPort: 3128}
+          readinessProbe:
+            tcpSocket: {port: 3128}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 3128}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-proxy
+  namespace: braid-boxes
+spec:
+  type: ClusterIP
+  # Endereco fixo, na faixa de Services do k3s: os boxes nao consultam DNS e o recebem do controlador (AGENT_BOX_EGRESS_PROXY).
+  clusterIP: 10.43.0.200
+  selector: {app: egress-proxy}
+  ports:
+    - {port: 3128, targetPort: 3128}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: box-controller
+  namespace: braid
+spec:
+  replicas: 1
+  # Um controlador de cada vez: e ele que poe em ordem as operacoes de uma mesma pessoa.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: box-controller}
+  template:
+    metadata:
+      labels: {app: box-controller}
+    spec:
+      serviceAccountName: box-controller
+      containers:
+        - name: box-controller
+          image: braid-box-controller:REPLACE_SHA
+          imagePullPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          env:
+            - {name: NODE_ENV, value: production}
+            - {name: BOX_CONTROLLER_HOST, value: "0.0.0.0"}
+            - {name: BOX_CONTROLLER_PORT, value: "3810"}
+            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            - {name: AGENT_BOX_IMAGE, value: braid-agent-box:REPLACE_SHA}
+            - {name: AGENT_BOX_IMAGE_PULL_POLICY, value: Never}
+            # Os limites de cada computador (ADR 0064). O disco vale para os volumes novos, e o local-path do k3s nao o impoe.
+            - {name: AGENT_BOX_CPU_LIMIT, value: "1"}
+            - {name: AGENT_BOX_MEMORY_LIMIT, value: 2Gi}
+            - {name: AGENT_BOX_STORAGE, value: 5Gi}
+            # A unica saida dos computadores (ADR 0084): o ClusterIP fixo do Service `egress-proxy`, acima.
+            - {name: AGENT_BOX_EGRESS_PROXY, value: http://10.43.0.200:3128}
+            # O que o auth assina (ADR 0061). O controlador le as chaves publicas dele por dentro do cluster; cada computador, pelo
+            # endereco publico, pelo proxy de saida (ADR 0084). O release troca REPLACE_DOMAIN, como nos Ingress.
+            - {name: BOX_CONTROLLER_AUTH_JWKS_URL, value: http://auth.braid.svc.cluster.local:3002/.well-known/jwks.json}
+            - {name: AGENT_BOX_AUTH_JWKS_URL, value: https://auth.REPLACE_DOMAIN/.well-known/jwks.json}
+          ports:
+            - {containerPort: 3810}
+          readinessProbe:
+            httpGet: {path: /health, port: 3810}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 3810}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 200m, memory: 192Mi, ephemeral-storage: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: box-controller
+  namespace: braid
+spec:
+  type: ClusterIP
+  selector: {app: box-controller}
+  ports:
+    - {port: 3810, targetPort: 3810}
+---
+# Nada entra nem sai do namespace dos boxes sem uma regra abaixo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: braid-boxes
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# worker (as ferramentas) e API (a tela, /v1/screen), pods do namespace braid -> box de qualquer usuario, so na porta do box. Um box
+# nao aceita outro box.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: boxes-from-api-only
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: agent-box}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: braid}
+          podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [api, worker]}
+      ports:
+        - {protocol: TCP, port: 3800}
+---
+# box -> proxy de saida, e mais nada (ADR 0084): nem DNS (um nome consultado tambem e uma saida), nem internet, nem o cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: boxes-egress-proxy-only
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: agent-box}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: egress-proxy}
+      ports:
+        - {protocol: TCP, port: 3128}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-proxy-from-boxes-only
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: egress-proxy}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: agent-box}
+      ports:
+        - {protocol: TCP, port: 3128}
+---
+# proxy -> DNS e a 443 da internet publica. O proxy ja recusa endereco interno; esta e a segunda tranca. O release poe os IPv4 dos
+# nos no `except`.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-proxy-egress
+  namespace: braid-boxes
+spec:
+  podSelector:
+    matchLabels: {app: egress-proxy}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}

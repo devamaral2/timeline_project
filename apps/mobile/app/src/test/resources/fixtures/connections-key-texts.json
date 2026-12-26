@@ -1,0 +1,11 @@
+{
+  "missing": "Falta a sua chave do Composio. Cole-a aqui para ver as contas que você já ligou e os serviços que dá para ligar.",
+  "missingReadOnly": "Falta a chave do Composio desta conta.",
+  "getKey": "Pegar a chave no Composio",
+  "loadFailed": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
+  "retry": "Tentar de novo",
+  "title": "Chave do Composio",
+  "swap": "Trocar",
+  "closeSwap": "Cancelar",
+  "url": "https://dashboard.composio.dev/~/project/settings/api-keys"
+}

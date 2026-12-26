@@ -1,12 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import type { CancelTranscriptionUseCase } from "../request-transcription/cancel-transcription.usecase";
 import { cancelRequestRoute } from "./cancel-request.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 function setup(kind: string) {
   const order: string[] = [];
@@ -27,7 +27,6 @@ function setup(kind: string) {
   registerApiRoutes(app, [
     cancelRequestRoute(requests as unknown as AgentRequests, transcription as unknown as CancelTranscriptionUseCase),
   ], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, requests, transcription, order };
@@ -45,7 +44,7 @@ test("POST /api/requests/:requestId/cancel responde 200 com o pedido cancelado",
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ id: "r1", status: "cancelled" });
-  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" }, expect.any(Function));
   expect(order).toEqual(["cancel"]);
   await app.close();
 });
@@ -55,7 +54,7 @@ test("o pedido de transcricao acerta o documento e a leitura antes de o pedido s
 
   await post(app);
 
-  expect(transcription.execute).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(transcription.execute).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   expect(order).toEqual(["transcription", "cancel"]);
   await app.close();
 });
@@ -66,6 +65,6 @@ test.each(["request", "save_content"])("o pedido do tipo %s so cancela o pedido"
   await post(app);
 
   expect(transcription.execute).not.toHaveBeenCalled();
-  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" }, expect.any(Function));
   await app.close();
 });

@@ -1,0 +1,139 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000a4",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "item": {
+            "type": "commandExecution",
+            "id": "call_1",
+            "command": "echo oi > ran.txt",
+            "cwd": "/work",
+            "processId": null,
+            "source": "agent",
+            "status": "inProgress",
+            "commandActions": [],
+            "aggregatedOutput": "",
+            "exitCode": null,
+            "durationMs": null
+          },
+          "phase": "started"
+        },
+        {
+          "approval": {
+            "method": "item/commandExecution/requestApproval",
+            "params": {
+              "kind": "command",
+              "itemId": "call_1",
+              "command": "echo oi > ran.txt",
+              "cwd": "/work",
+              "commandActions": [],
+              "availableDecisions": [
+                "accept",
+                {
+                  "acceptWithExecpolicyAmendment": {
+                    "execpolicy_amendment": [
+                      "echo"
+                    ]
+                  }
+                },
+                "cancel"
+              ]
+            }
+          },
+          "on": {
+            "accept": [
+              {
+                "approval": {
+                  "method": "item/commandExecution/requestApproval",
+                  "params": {
+                    "kind": "command",
+                    "itemId": "call_1",
+                    "approvalId": "sandbox-retry:9f1c",
+                    "command": "echo oi > ran.txt",
+                    "cwd": "/work",
+                    "reason": "command failed; retry without sandbox?",
+                    "commandActions": [],
+                    "availableDecisions": [
+                      "accept",
+                      "cancel"
+                    ]
+                  }
+                },
+                "on": {
+                  "accept": [
+                    {
+                      "write_file": "ran.txt",
+                      "text": "oi\n"
+                    },
+                    {
+                      "item": {
+                        "type": "commandExecution",
+                        "id": "call_1",
+                        "command": "echo oi > ran.txt",
+                        "cwd": "/work",
+                        "processId": null,
+                        "source": "agent",
+                        "status": "completed",
+                        "commandActions": [],
+                        "aggregatedOutput": "",
+                        "exitCode": 0,
+                        "durationMs": null
+                      },
+                      "phase": "completed"
+                    },
+                    {
+                      "agent_text": "rodou fora"
+                    }
+                  ],
+                  "decline": [
+                    {
+                      "item": {
+                        "type": "commandExecution",
+                        "id": "call_1",
+                        "command": "echo oi > ran.txt",
+                        "cwd": "/work",
+                        "processId": null,
+                        "source": "agent",
+                        "status": "failed",
+                        "commandActions": [],
+                        "aggregatedOutput": "permission denied",
+                        "exitCode": 1,
+                        "durationMs": null
+                      },
+                      "phase": "completed"
+                    },
+                    {
+                      "agent_text": "ficou de fora"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

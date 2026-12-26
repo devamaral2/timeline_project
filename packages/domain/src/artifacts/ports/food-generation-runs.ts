@@ -23,7 +23,8 @@ export interface FoodGenerationRunsPort {
   /**
    * `created: false`: o alimento ja tinha a execucao (aberta ou terminada), e e ela que vale. `status` e o da execucao que
    * vale (`queued`, `running`, `succeeded`, `failed`, `cancelled`): a varredura fecha como falho o alimento cuja execucao
-   * terminou falha ou cancelada sem o handler o ter fechado.
+   * terminou falha ou cancelada sem o handler o ter fechado. `status: "waiting"` (com `created: false`): a pessoa ja tem o
+   * teto de alimentos esperando os nutrientes; nenhuma execucao foi aberta e a varredura tenta de novo depois.
    */
   start(food: PendingFood): Promise<{ created: boolean; status?: string }>;
 }

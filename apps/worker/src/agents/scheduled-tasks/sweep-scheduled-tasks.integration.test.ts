@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { AgentsStore, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { Schedule } from "@repo/contracts";
@@ -55,14 +56,14 @@ async function task(options: { name?: string; userId?: string; nextRunAt?: strin
 const runsOf = (agentId: string) => store.runs.list("u1", { agentId, kind: SCHEDULED_RUN_KIND, order: "asc" });
 
 /** O worker pega o job da execucao e o fecha com o desfecho dado. */
-async function finish(runId: string, outcome: { status: "succeeded" } | { status: "cancelled" } | { status: "failed" }): Promise<void> {
+async function finish(runId: string, outcome: { status: "succeeded" } | { status: "cancelled" } | { status: "failed"; error?: string }): Promise<void> {
   const jobs = await store.jobs.claim([SCHEDULED_RUN_KIND], 10);
   const job = jobs.find((candidate) => candidate.runId === runId);
   if (!job) throw new Error(`o job de ${runId} nao foi pego`);
   const fence = { jobId: job.id, fencingToken: job.fencingToken };
   if (outcome.status === "succeeded") await store.jobs.complete(fence, { status: "succeeded", result: {} });
   else if (outcome.status === "cancelled") await store.jobs.complete(fence, { status: "cancelled" });
-  else await store.jobs.complete(fence, { status: "failed", error: "boom", retryable: false });
+  else await store.jobs.complete(fence, { status: "failed", error: outcome.error ?? "boom", retryable: false });
 }
 
 describe("no horario", () => {
@@ -285,13 +286,16 @@ describe("nao ha nova tentativa", () => {
 
   test.each([
     ["criou ou alterou algo (entity.touched)", async (_agentId: string, runId: string) => {
-      await store.log.append(runId, [{ type: "entity.touched", payload: { kind: "task", id: "t1", operation: "create", linkedTo: [] } }]);
+      await store.log.append(runId, sanitizeEntries([{ type: "entity.touched", payload: { kind: "task", id: "t1", operation: "create", linkedTo: [] } }]));
     }],
     ["foi marcada como sem volta pelo handler (configuracao que repetir nao muda)", async (_agentId: string, runId: string) => {
       await store.runs.setMeta(runId, { noRetry: true });
     }],
     ["comecou antes de o agendamento mudar (a edicao a marca)", async (agentId: string, runId: string) => {
       await store.schedules.update(agentId, "u1", { meta: { noRetryRunId: runId } });
+    }],
+    ["passar a aguardar ativacao (ADR 0081)", async (agentId: string) => {
+      await store.schedules.update(agentId, "u1", { enabled: false });
     }],
   ])("quando a execucao falhou depois de %s", async (_name, patch) => {
     const { created, run } = await failedRun(patch);
@@ -307,7 +311,7 @@ describe("nao ha nova tentativa", () => {
 
   test("a execucao que so leu (sem entity.touched) e tentada de novo", async () => {
     const { created, run } = await failedRun(async (_agentId, runId) => {
-      await store.log.append(runId, [{ type: "tool.finished", payload: { toolCallId: "c1", name: "list_tasks", isError: false } }]);
+      await store.log.append(runId, sanitizeEntries([{ type: "tool.finished", payload: { toolCallId: "c1", name: "list_tasks", isError: false } }]));
     });
     await finish(run?.id ?? "", { status: "failed" });
 
@@ -345,5 +349,54 @@ describe("a tarefa que falha nao segura as outras", () => {
     store.schedules.settle = original;
     expect(await runsOf(fresh.agentId)).toHaveLength(1);
     expect(warnings.join("\n")).toMatch(/banco ocupado/);
+  });
+});
+
+describe("o uso gratis (#491)", () => {
+  const freeFor = (limit: number) => async () => ({ credential: "free" as const, provider: "openrouter", model: "modelo-gratis", limit });
+  const freeSweeper = (limit: number) => new SweepScheduledTasksUseCase({ store, logger, clock: now, advance: createAdvance(logger), usageFor: freeFor(limit) });
+
+  test("sem saldo, a execucao nasce falhada com o motivo, sem nova tentativa, e o proximo horario segue", async () => {
+    await store.enqueueRun({ userId: "u1", kind: "chat-turn", usage: await freeFor(1)() });
+    const created = await task({ nextRunAt: "2026-12-11T12:00:00Z" });
+
+    await freeSweeper(1).execute();
+
+    const [run] = await runsOf(created.agentId);
+    expect(run).toMatchObject({ status: "failed", meta: { noRetry: true } });
+    expect(run?.error).toMatch(/^free_limit_reached:/);
+    expect(await store.usage.get(run?.id ?? "")).toBeUndefined();
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: null, nextRunAt: new Date("2026-12-12T10:00:00Z") });
+
+    // Mais um dia e a pessoa com saldo (limite maior): o proximo horario roda de verdade.
+    at("2026-12-12T10:00:30Z");
+    await freeSweeper(5).execute();
+    expect((await runsOf(created.agentId)).map((item) => item.status)).toEqual(["failed", "queued"]);
+  });
+
+  test("o disparo conta um; falhar sem gastar a vaga a devolve e arma a nova tentativa", async () => {
+    const created = await task({ nextRunAt: "2026-12-11T12:00:00Z" });
+    await freeSweeper(1).execute();
+    const [run] = await runsOf(created.agentId);
+    expect(await store.usage.freeUsed("u1")).toBe(1);
+
+    await finish(run?.id ?? "", { status: "failed" });
+    expect(await store.usage.freeUsed("u1")).toBe(0);
+    await freeSweeper(1).execute();
+
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ attempt: 2 });
+  });
+
+  test("a vaga gasta (passos dados) nao ganha nova tentativa: um disparo nunca custa dois", async () => {
+    const created = await task({ nextRunAt: "2026-12-11T12:00:00Z" });
+    await freeSweeper(2).execute();
+    const [run] = await runsOf(created.agentId);
+    await store.usage.takeStep(run?.id ?? "", 30);
+
+    await finish(run?.id ?? "", { status: "failed", error: "free_step_limit: o pedido chegou ao teto de passos" });
+    await freeSweeper(2).execute();
+
+    expect(await store.usage.freeUsed("u1")).toBe(1);
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: null });
   });
 });

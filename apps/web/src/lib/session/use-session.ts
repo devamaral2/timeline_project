@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { clearArtifactCopies } from "@/lib/artifacts/artifact-copies";
 import type { SessionUser } from "./auth-service";
 import { setReadOnly } from "./read-only-store";
 import { refreshSessionOutcome, type RefreshOutcome } from "./refresh-session";
+import { EMPTY_JSON } from "./session-change";
 
 export type { SessionUser };
 
@@ -42,6 +44,7 @@ function setState(next: SessionState): void {
 }
 
 function endSession(reason: "expired" | "signed_out"): void {
+  clearArtifactCopies();
   // Quem abriu um link somente leitura nao tem conta: o link que deixou de valer nao e "sua sessao acabou".
   const ended = state.user ? (reason === "expired" && state.user.readOnly ? "signed_out" : reason) : state.ended;
   setState(ended ? { user: null, ready: true, ended } : { user: null, ready: true });
@@ -121,7 +124,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
 
 export async function signOut(): Promise<void> {
   try {
-    await fetch("/api/session/logout", { method: "POST", credentials: "same-origin" });
+    await fetch("/api/session/logout", { method: "POST", credentials: "same-origin", ...EMPTY_JSON });
   } finally {
     endSession("signed_out");
   }
@@ -130,7 +133,7 @@ export async function signOut(): Promise<void> {
 /** Sai da visualizacao por link: apaga o cookie do visitante. */
 export async function leaveSharedView(): Promise<void> {
   try {
-    await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin" });
+    await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin", ...EMPTY_JSON });
   } finally {
     endSession("signed_out");
   }

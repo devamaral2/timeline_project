@@ -10,6 +10,8 @@ import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, MenuItem, MenuLink, detailIcon,
 } from "@/components/detail/detail-parts";
 import { ProjectMark } from "@/components/projects/project-line";
+import { agentStatusNames } from "@/components/tasks/agent-status-names";
+import { ACTIVATION_NOTICE, useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import { durationLabel } from "@/lib/agent-runs/run-extras";
 import { runStatusView } from "@/lib/agent-runs/run-status";
 import { listProjects } from "@/lib/api/projects";
@@ -77,6 +79,12 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A tarefa ativada deixa de aguardar na hora; o proximo disparo vem da releitura.
+  const activation = useActivateScheduledTask(threadId, async () => {
+    setThread((current) => (current?.schedule ? { ...current, schedule: { ...current.schedule, awaitingActivation: false } } : current));
+    await load();
+  });
   useEffect(() => {
     let cancelled = false;
     listProjects().then(
@@ -178,7 +186,8 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
   const conversation = { userId, threadId: thread.id, kind: thread.kind };
   const once = schedule?.mode === "once";
   const mark = once ? "Agendada" : "Rotina";
-  const statusName = status ? runStatusView(status, thread.phase).longName : "Agendada";
+  const waiting = schedule?.awaitingActivation === true;
+  const statusName = waiting ? agentStatusNames.awaiting_activation : status ? runStatusView(status, thread.phase).longName : "Agendada";
   const projectFact = <DetailFact label="Projeto">{project ? <span><ProjectMark project={project} /> {project.name}</span> : "Projeto padrão"}</DetailFact>;
   return (
     <DetailFrame
@@ -202,6 +211,15 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
               </ThreadConversationLink>
             ) : null}
           </div>
+          {waiting ? (
+            <section className={styles.askNotice} aria-label="Ativação da tarefa agendada">
+              <p className={styles.askQuestion}>{ACTIVATION_NOTICE}</p>
+              <button type="button" className={styles.activateNotice} disabled={activation.activating} onClick={() => void activation.activate()}>
+                {activation.activating ? "Ativando…" : "Ativar"}
+              </button>
+              {activation.failure ? <p className={styles.activateFailure} role="alert">{activation.failure}</p> : null}
+            </section>
+          ) : null}
           {awaitingQuestion !== null && lastRun ? (
             <section className={styles.askNotice} aria-label="Aguardando resposta do usuário">
               <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> Aguardando resposta do usuário</p>
@@ -217,8 +235,8 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
         <DetailFacts label="Informações da thread">
           {status || schedule ? (
             <DetailFact label="Status">
-              <span className={styles.factStatus} data-status={status ?? undefined}>
-                {status ? <RunStatusIcon status={status} phase={thread.phase} size={14} decorative /> : null}
+              <span className={styles.factStatus} data-status={waiting ? "awaiting_activation" : status ?? undefined}>
+                {status && !waiting ? <RunStatusIcon status={status} phase={thread.phase} size={14} decorative /> : null}
                 {statusName}
               </span>
             </DetailFact>
@@ -226,7 +244,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
           {schedule ? (
             <>
               <DetailFact label="Agenda">{scheduleLabel(schedule.rule)}</DetailFact>
-              <DetailFact label="Próximo disparo">{schedule.nextRunAt ? momentLabel(schedule.nextRunAt) : "—"}</DetailFact>
+              {waiting ? null : <DetailFact label="Próximo disparo">{schedule.nextRunAt ? momentLabel(schedule.nextRunAt) : "—"}</DetailFact>}
               <DetailFact label="Agente">{schedule.agentName}</DetailFact>
               {projectFact}
             </>

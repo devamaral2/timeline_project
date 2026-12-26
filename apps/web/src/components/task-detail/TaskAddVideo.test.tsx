@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { transcriptionArea } from "@/test/fake-api/transcription";
@@ -30,7 +30,7 @@ function submit(link: string) {
 }
 
 test("o botão abre o campo do link; cancelar o fecha sem pedir nada", () => {
-  render(<TaskAddVideo onRequested={vi.fn()} />);
+  render(<TaskAddVideo userId="user-1" onRequested={vi.fn()} />);
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 
   open();
@@ -43,7 +43,7 @@ test("o botão abre o campo do link; cancelar o fecha sem pedir nada", () => {
 
 test("com um link de vídeo, cria o pedido de transcrição, avisa que entrou na fila e relê a tarefa", async () => {
   const onRequested = vi.fn();
-  render(<TaskAddVideo onRequested={onRequested} />);
+  render(<TaskAddVideo userId="user-1" onRequested={onRequested} />);
   submit("  https://www.youtube.com/watch?v=dQw4w9WgXcQ  ");
 
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("O vídeo entrou na fila de transcrição."));
@@ -53,7 +53,7 @@ test("com um link de vídeo, cria o pedido de transcrição, avisa que entrou na
 });
 
 test("pedir de novo o mesmo vídeo diz que ele já estava na fila", async () => {
-  render(<TaskAddVideo onRequested={vi.fn()} />);
+  render(<TaskAddVideo userId="user-1" onRequested={vi.fn()} />);
   submit("https://youtu.be/dQw4w9WgXcQ");
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("entrou na fila"));
 
@@ -65,7 +65,7 @@ test.each(["https://www.youtube.com/@canal", "https://www.youtube.com/playlist?l
   "o link %j é recusado com uma mensagem clara, sem chamar a API",
   (link) => {
     const onRequested = vi.fn();
-    render(<TaskAddVideo onRequested={onRequested} />);
+    render(<TaskAddVideo userId="user-1" onRequested={onRequested} />);
     submit(link);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Esse link não é de um vídeo do YouTube.");
@@ -76,7 +76,7 @@ test.each(["https://www.youtube.com/@canal", "https://www.youtube.com/playlist?l
 );
 
 test("digitar de novo tira o aviso de link inválido", () => {
-  render(<TaskAddVideo onRequested={vi.fn()} />);
+  render(<TaskAddVideo userId="user-1" onRequested={vi.fn()} />);
   submit("https://www.youtube.com/@canal");
   expect(screen.getByRole("alert")).toBeInTheDocument();
 
@@ -86,7 +86,7 @@ test("digitar de novo tira o aviso de link inválido", () => {
 
 test("a API recusar o link mostra o mesmo aviso, e uma falha de rede pede para tentar de novo", async () => {
   const onRequested = vi.fn();
-  render(<TaskAddVideo onRequested={onRequested} />);
+  render(<TaskAddVideo userId="user-1" onRequested={onRequested} />);
   api.failNext("POST", "/api/tasks/transcription-requests", 400);
   submit("https://youtu.be/dQw4w9WgXcQ");
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Esse link não é de um vídeo do YouTube."));
@@ -96,4 +96,28 @@ test("a API recusar o link mostra o mesmo aviso, e uma falha de rede pede para t
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível pedir a transcrição. Tente novamente."));
   expect(onRequested).not.toHaveBeenCalled();
   expect(screen.getByRole("textbox", { name: "Link do vídeo do YouTube" })).toHaveValue("https://youtu.be/dQw4w9WgXcQ");
+});
+
+test("a transcrição sem pedidos grátis diz o motivo, com o total, e leva a Provedores", async () => {
+  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
+  api.failNext("POST", "/api/tasks/transcription-requests", 403, "free_limit_reached", text);
+  const onRequested = vi.fn();
+  render(<TaskAddVideo userId="user-1" onRequested={onRequested} />);
+  submit("https://youtu.be/dQw4w9WgXcQ");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(text);
+  expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(onRequested).not.toHaveBeenCalled();
+});
+
+test("a transcrição com pedidos demais em andamento diz o motivo, sem atalho para Provedores", async () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  api.failNext("POST", "/api/tasks/transcription-requests", 429, "open_run_limit", text);
+  render(<TaskAddVideo userId="user-1" onRequested={vi.fn()} />);
+  submit("https://youtu.be/dQw4w9WgXcQ");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(text);
+  expect(within(alert).queryByRole("link")).toBeNull();
 });

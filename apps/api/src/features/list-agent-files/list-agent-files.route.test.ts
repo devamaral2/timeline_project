@@ -1,32 +1,30 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { listAgentFilesRoute } from "./list-agent-files.route";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const OWNER = "owner-1";
+const OWNER = "admin-1";
 
-const headers = (userId: string) => ({ "x-auth-gateway-key": KEY, "x-auth-user-id": userId });
+const headers = (userId: string) => (as(userId));
+// O papel (#461) vem do cracha do auth, so numa sessao: credencial `session` e `adm: true`.
+const adminHeaders = (userId: string) => (asAdmin(userId));
 
 async function setup() {
   const entries = vi.fn(() => [{ path: "hermes/skills/a/SKILL.md", kind: "skill" as const, hash: "h", missing: false, tags: [], description: "a" }]);
   const app = createFastifyInstance();
   registerApiRoutes(app, [listAgentFilesRoute({ entries } as unknown as Pick<AgentFilesService, "entries">)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, entries };
 }
 
-afterEach(() => vi.unstubAllEnvs());
-
 describe("GET /api/ai/config (arquivos do agente)", () => {
-  test("o dono lista as skills e os agentes sem o texto", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+  test("quem administra lista as skills e os agentes sem o texto", async () => {
     const { app, entries } = await setup();
 
-    const response = await app.inject({ method: "GET", url: "/api/ai/config", headers: headers(OWNER) });
+    const response = await app.inject({ method: "GET", url: "/api/ai/config", headers: adminHeaders(OWNER) });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ files: [expect.objectContaining({ path: "hermes/skills/a/SKILL.md" })] });
@@ -34,17 +32,17 @@ describe("GET /api/ai/config (arquivos do agente)", () => {
     await app.close();
   });
 
-  test("quem nao e o dono recebe 403; sem dono configurado ninguem passa", async () => {
+  test("quem nao administra recebe 403, mesmo em sessao; o cabecalho solto nao o faz administrador", async () => {
     const { app, entries } = await setup();
+    const session = headers("someone-else");
 
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", "");
-    const noOwner = await app.inject({ method: "GET", url: "/api/ai/config", headers: headers(OWNER) });
-    expect(noOwner.statusCode).toBe(403);
-    expect(noOwner.json()).toEqual({ error: "Só o dono altera a configuração do agente." });
+    const common = await app.inject({ method: "GET", url: "/api/ai/config", headers: session });
+    expect(common.statusCode).toBe(403);
+    expect(common.json()).toEqual({ error: "Só quem administra altera a configuração do agente." });
 
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
-    const stranger = await app.inject({ method: "GET", url: "/api/ai/config", headers: headers("someone-else") });
-    expect(stranger.statusCode).toBe(403);
+    // O papel vem so do cracha do auth, e so numa sessao: o cabecalho solto nunca administra.
+    const forged = await app.inject({ method: "GET", url: "/api/ai/config", headers: { ...headers(OWNER), "x-auth-admin": "true" } });
+    expect(forged.statusCode).toBe(403);
     expect(entries).not.toHaveBeenCalled();
     await app.close();
   });

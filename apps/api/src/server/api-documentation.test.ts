@@ -5,9 +5,9 @@ import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { apiOpenApiDocument, describeOperation } from "./api-documentation";
 import { DECLARED_API_OPERATIONS, declaredOperationKey } from "./declared-operations";
-import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
+import { createFastifyInstance, registerDocumentation } from "./route-registrar";
+import { as, registerApiRoutes } from "../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const ROTA_ANTIGA = "/api/events"; // a rota antiga: o catálogo não pode tê-la
 
 const stubRoutes = (): ApiRoute[] => DECLARED_API_OPERATIONS.map((operation) => ({ ...operation, handler: () => undefined }));
@@ -15,7 +15,6 @@ const stubRoutes = (): ApiRoute[] => DECLARED_API_OPERATIONS.map((operation) => 
 async function serverWith(routes: readonly ApiRoute[]) {
   const app = createFastifyInstance();
   registerApiRoutes(app, routes, {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -26,7 +25,7 @@ async function serverWith(routes: readonly ApiRoute[]) {
 describe("paridade entre rotas e documentação", () => {
   test("toda rota registrada está no catálogo, e o catálogo não descreve rota que não existe", async () => {
     const app = await serverWith(stubRoutes());
-    const response = await app.inject({ method: "GET", url: "/openapi.json" });
+    const response = await app.inject({ method: "GET", url: "/openapi.json", headers: as("ana") });
     const document = JSON.parse(response.body) as { paths: Record<string, Record<string, unknown>> };
 
     const declared = DECLARED_API_OPERATIONS.map(declaredOperationKey);
@@ -65,24 +64,43 @@ describe("paridade entre rotas e documentação", () => {
 });
 
 describe("documento e referência públicos", () => {
-  test("o documento é servido sem autenticação, com a mesma lista e os mesmos formatos", async () => {
+  test("o documento só é servido com o crachá do auth, com a mesma lista e os mesmos formatos", async () => {
     const app = await serverWith(stubRoutes());
 
-    const response = await app.inject({ method: "GET", url: "/openapi.json" });
+    expect((await app.inject({ method: "GET", url: "/openapi.json" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/docs" })).statusCode).toBe(401);
+
+    const response = await app.inject({ method: "GET", url: "/openapi.json", headers: as("ana") });
     expect(response.statusCode).toBe(200);
     expect(response.headers["content-type"]).toContain("application/json");
     const document = JSON.parse(response.body) as { components: { schemas: Record<string, unknown> }; tags: Array<{ name: string }> };
     expect(Object.keys(document.components.schemas).sort()).toEqual(Object.keys(documentedSchemas).sort());
     expect(document.tags.map((tag) => tag.name)).toEqual(documentedTags.map((tag) => tag.name));
 
-    const slash = await app.inject({ method: "GET", url: "/openapi.json/" });
+    const slash = await app.inject({ method: "GET", url: "/openapi.json/", headers: as("ana") });
     expect(slash.statusCode).toBe(200);
 
-    const docs = await app.inject({ method: "GET", url: "/docs" });
+    const docs = await app.inject({ method: "GET", url: "/docs", headers: as("ana") });
     expect(docs.statusCode).toBe(200);
     expect(docs.headers["content-type"]).toContain("text/html");
     expect(docs.body).toContain("Braid API");
     expect(docs.body.toLowerCase()).toContain("scalar");
+    await app.close();
+  });
+});
+
+describe("marca da API interna", () => {
+  // O `scripts/mobile/release.sh` recusa publicar o Android com o endereco da API interna reconhecendo que o `/openapi.json` dela
+  // responde 401 a quem nao traz o cracha (o do Auth o serve aberto); o esquema do cracha e o que o documento descreve.
+  test("o documento descreve o cracha como o unico esquema, e nao o cabecalho de identidade solto", async () => {
+    const app = await serverWith(stubRoutes());
+    const response = await app.inject({ method: "GET", url: "/openapi.json", headers: as("ana") });
+    const document = JSON.parse(response.body) as { components: { securitySchemes: Record<string, { name: string }> }; security: unknown[] };
+    expect(Object.keys(document.components.securitySchemes)).toEqual(["badge"]);
+    expect(document.components.securitySchemes.badge?.name).toBe("x-auth-badge");
+    expect(document.security).toEqual([{ badge: [] }]);
+    expect(response.body).not.toContain("x-auth-user-id");
+    expect(response.body).not.toContain("gateway-key");
     await app.close();
   });
 });
@@ -117,7 +135,7 @@ describe("descrição das operações", () => {
       parameters: Array<{ in: string; name: string }>;
       responses: Record<string, { content?: unknown }>;
     };
-    expect(update.parameters.map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(["path:taskId"]);
+    expect(update.parameters.map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(["path:taskId", "header:Idempotency-Key"]);
     expect(update.responses["204"].content).toBeUndefined();
     expect(Object.keys(update.responses)).toEqual(expect.arrayContaining(["404", "409"]));
 
@@ -168,10 +186,17 @@ describe("descrição das operações", () => {
   });
 
   test("describeOperation declara os parâmetros do caminho a partir do próprio caminho", () => {
-    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["GET /api/artifacts/{artifactId}"]);
+    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["DELETE /api/artifacts/{artifactId}"]);
 
     expect(operation.parameters).toEqual([
       expect.objectContaining({ name: "artifactId", in: "path", required: true }),
     ]);
+  });
+
+  test("a leitura condicional declara o If-None-Match e o 304", () => {
+    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["GET /api/artifacts/{artifactId}"]);
+
+    expect(operation.parameters).toContainEqual(expect.objectContaining({ name: "If-None-Match", in: "header", required: false }));
+    expect(operation.responses).toHaveProperty("304");
   });
 });

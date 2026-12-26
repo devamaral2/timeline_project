@@ -1,3 +1,4 @@
+import { frameContent } from "@repo/runtime/content-frame";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { systemSeenBy } from "@repo/agents/testing";
 import type { ModelProvider, ProjectDto } from "@repo/contracts";
@@ -90,7 +91,7 @@ for (const provider of ["anthropic", "openai", "openrouter"] as const) {
     expect(lookup.request.status).toBe("completed");
     expect(lookup.request.route).toBe("model");
     expect(lookup.request.message).toBe(`Criei a tarefa do ${provider}.`);
-    expect(turn?.answeredBy).toEqual({ provider, model: "faux-model" });
+    expect(turn?.answeredBy).toEqual({ provider, model: "faux-model", effort: "high" });
     const fields = Object.fromEntries((turn?.trace?.fields ?? []).map((field) => [field.label, field.value]));
     expect(fields).toMatchObject({ Provedor: PROVIDER_NAMES[provider], Modelo: "faux-model" });
     expect(Number(String(fields["Tokens de entrada"]).replace(/\D/g, ""))).toBeGreaterThan(0);
@@ -121,8 +122,9 @@ test("o segundo turno da conversa leva a troca anterior ao modelo", async () => 
   const second = await store.enqueueTurn(conversation.id, { userId: user, turnId: "h2", payload: { text: "qual e meu nome?", route: "model", model } });
   expect((await seam.finished(user, second.run.id)).status).toBe("succeeded");
 
-  expect(prompt).toContain("Usuário: meu nome e Rafael");
-  expect(prompt).toContain("Assistente: Prazer, Rafael.");
+  const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+  expect(prompt).toContain(inJson(frameContent("conversa anterior, pessoa", "meu nome e Rafael")));
+  expect(prompt).toContain(inJson(frameContent("conversa anterior, agente", "Prazer, Rafael.")));
 });
 
 test("cancelar o turno de modelo em andamento o cancela, e o rastro guarda quem respondia", async () => {

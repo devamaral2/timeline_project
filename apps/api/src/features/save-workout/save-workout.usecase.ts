@@ -4,7 +4,7 @@ import { Artifact, Task, type ArtifactModel } from "@repo/domain";
 import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "@repo/domain";
 import { ProjectNameTakenError } from "@repo/domain";
 import { TASK_TIME_ZONE } from "../../api-core/tasks/create-task.usecase";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 
 /** O projeto onde os treinos nascem. Achado sem diferenciar maiusculas nem acentos; criado quando falta. */
 export const WORKOUT_PROJECT_NAME = "Saúde";
@@ -49,9 +49,9 @@ export class SaveWorkoutUseCase {
     private readonly projectRepository: Pick<ProjectRepository, "create">,
   ) {}
 
-  execute(input: WorkoutSessionInput, actor: AuthenticatedUser, writer?: ArtifactModel): Promise<WorkoutSessionResult> {
+  execute(input: WorkoutSessionInput, actor: AuthenticatedUser, writer?: ArtifactModel, createdByRunId?: string): Promise<WorkoutSessionResult> {
     const previous = this.queues.get(actor.userId) ?? Promise.resolve();
-    const result = previous.catch(() => undefined).then(() => this.save(input, actor, writer));
+    const result = previous.catch(() => undefined).then(() => this.save(input, actor, writer, createdByRunId));
     this.queues.set(actor.userId, result);
     const release = () => {
       if (this.queues.get(actor.userId) === result) this.queues.delete(actor.userId);
@@ -60,8 +60,9 @@ export class SaveWorkoutUseCase {
     return result;
   }
 
-  private async save(input: WorkoutSessionInput, actor: AuthenticatedUser, writer?: ArtifactModel): Promise<WorkoutSessionResult> {
+  private async save(input: WorkoutSessionInput, actor: AuthenticatedUser, writer?: ArtifactModel, createdByRunId?: string): Promise<WorkoutSessionResult> {
     const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
+    const born = (artifact: Artifact) => (createdByRunId ? artifact.createdBy(createdByRunId) : artifact);
     const { type, ...data } = input;
     const { startedAt, estimatedFinishAt } = windowOf(input);
     const existing = await this.sessionOf(actor.userId, input);
@@ -74,7 +75,9 @@ export class SaveWorkoutUseCase {
       before && current === nameOf(before) ? nameOf(input) : undefined;
     const artifact = existing
       ? existing.revise({ type, data, name: renamed(existing.name, workoutArtifactName) })
-      : signed(Artifact.create({ userId: actor.userId, type, name: workoutArtifactName(input), data, projectId: await this.healthProjectId(actor.userId) }));
+      : born(
+          signed(Artifact.create({ userId: actor.userId, type, name: workoutArtifactName(input), data, projectId: await this.healthProjectId(actor.userId, createdByRunId) })),
+        );
     const artifactWrite = existing
       ? { op: "update" as const, entity: artifact, expectedRevision: existing.revision }
       : { op: "create" as const, entity: artifact };
@@ -82,6 +85,7 @@ export class SaveWorkoutUseCase {
     if (task) {
       await this.batchWriter.commit({
         userId: actor.userId,
+        origin: writerOrigin(actor),
         artifacts: [artifactWrite],
         tasks: [{ op: "update", entity: task.revise({ name: renamed(task.name, workoutTaskName), startedAt, estimatedFinishAt }), expectedRevision: task.revision }],
       });
@@ -98,9 +102,10 @@ export class SaveWorkoutUseCase {
       // O treino ja aconteceu: nao ha o que lembrar.
       notifyOffsetsMinutes: [],
       artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
-      projectId: await this.healthProjectId(actor.userId),
+      projectId: await this.healthProjectId(actor.userId, createdByRunId),
+      ...(createdByRunId ? { createdByRunId } : {}),
     });
-    await this.batchWriter.commit({ userId: actor.userId, artifacts: [artifactWrite], tasks: [{ op: "create", entity: created }] });
+    await this.batchWriter.commit({ userId: actor.userId, origin: writerOrigin(actor), artifacts: [artifactWrite], tasks: [{ op: "create", entity: created }] });
     return { taskId: created.id, artifactId: artifact.id, taskCreated: true, artifactCreated: !existing };
   }
 
@@ -113,12 +118,12 @@ export class SaveWorkoutUseCase {
       .sort((a, b) => a.id.localeCompare(b.id))[0];
   }
 
-  private async healthProjectId(userId: string): Promise<string> {
+  private async healthProjectId(userId: string, createdByRunId: string | undefined): Promise<string> {
     const find = async () => (await this.projectQuery.list(userId)).find((project) => plain(project.name) === plain(WORKOUT_PROJECT_NAME));
     const found = await find();
     if (found) return found.id;
     try {
-      return (await this.projectRepository.create(userId, WORKOUT_PROJECT_NAME)).id;
+      return (await this.projectRepository.create(userId, WORKOUT_PROJECT_NAME, createdByRunId)).id;
     } catch (error) {
       // Alguem criou entre a leitura e a gravacao.
       if (!(error instanceof ProjectNameTakenError)) throw error;

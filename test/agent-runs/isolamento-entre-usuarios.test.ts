@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { as } from "../../apps/api/src/testing/auth-badges";
 import { SCHEDULE } from "../../apps/api/src/testing/scheduled-api-kit";
 import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worker-seam";
 
@@ -16,7 +17,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(() => seam?.close());
 
-const device = (userId: string): Record<string, string> => ({ ...seam.headers(userId), "x-auth-device-key-id": "device-key-1", "x-auth-permissions": "deploy:report" });
+const device = (userId: string): Record<string, string> => (as(userId, { credential: "device-key", permission: "deploy:report" }));
 const step = (id: string, state: string) => ({ id, name: id, state, light: false, startedAt: "2026-12-04T13:00:10.000Z", finishedAt: null, note: null, logBytes: 0 });
 const SNAPSHOT = {
   commit: "09a2a336f", message: "Merge pull request #248", trigger: "timer", startedAt: "2026-12-04T13:00:05.000Z",
@@ -65,6 +66,7 @@ describe("tarefa agendada", () => {
     expect((await seam.call(OTHER, "GET", `/api/requests/scheduled/${id}`)).status).toBe(404);
     expect((await seam.call(OTHER, "PUT", `/api/requests/scheduled/${id}`, { ...body, name: "Invadida" })).status).toBe(404);
     expect((await seam.call(OTHER, "POST", `/api/requests/scheduled/${id}/runs`)).status).toBe(404);
+    expect((await seam.call(OTHER, "POST", `/api/requests/scheduled/${id}/activation`)).status).toBe(404);
     expect((await seam.call(OTHER, "DELETE", `/api/requests/scheduled/${id}`)).status).toBe(404);
 
     const still = await seam.call<{ name: string }>(OWNER, "GET", `/api/requests/scheduled/${id}`);

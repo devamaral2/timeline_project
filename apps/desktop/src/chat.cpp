@@ -12,6 +12,8 @@
 #include "chatrefs.h"
 #include <QFileInfo>
 
+#include "agentprograms.h"
+#include "claudeagent.h"
 #include "claudecode.h"
 #include "claudecommands.h"
 #include "claudeconversation.h"
@@ -20,6 +22,7 @@
 #include "claudestore.h"
 #include "folderlinks.h"
 #include "localchatreporter.h"
+#include "localmodels.h"
 
 // ---- TurnModel ----
 
@@ -72,7 +75,7 @@ const QStringList kRoutes = {"steps", "model"};
 // The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
 // offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
 bool isServerClaude(const QString &provider, const QString &model) {
-    return provider == "anthropic" || model.startsWith("anthropic/");
+    return provider == "anthropic" || provider == "claude_code" || model.startsWith("anthropic/");
 }
 
 QString newMessageId() {
@@ -258,7 +261,7 @@ void Chat::removeTab(const QString &key) {
     if (m_tabs[index].local && m_reporter) {
         // Closing the tab ends the process: what was running was given up here.
         reportLocal(key);
-        m_reporter->closeOpenTurns(m_tabs[index].claudeId, "interrupted"); // `cancelled` is only Esc
+        m_reporter->closeOpenTurns(m_tabs[index].program, m_tabs[index].claudeId, "interrupted"); // `cancelled` is only Esc
         m_tabs[index].localSent.clear(); // what the closing process still says is not news
         if (m_tabs[index].taskId.isEmpty())
             emit m_workspace->chatRunFailed(key); // nobody is left to name the card
@@ -357,11 +360,42 @@ bool Chat::hidesServerClaude(const QString &route) const {
 ModelChoice Chat::choiceFor(const QString &route) const {
     if (!hidesServerClaude(route) || !isServerClaude(m_model.provider, m_model.model))
         return m_model;
-    for (const ModelProvider &provider : m_options.providers)
-        for (const ModelEntry &entry : provider.models)
-            if (!isServerClaude(provider.id, entry.id))
-                return {provider.id, entry.id, m_model.effort};
+    for (const ModelCompany &company : m_options.companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (!isServerClaude(connection.provider, connection.model))
+                    return {connection.provider, connection.model, m_model.effort};
     return {};
+}
+
+QString Chat::activeProgram() const {
+    const Tab *t = front();
+    if (!t)
+        return {};
+    if (t->isClaude())
+        return t->program;
+    if (t->request.route == "local")
+        return t->request.localProgram.isEmpty() ? AgentPrograms::defaultId() : t->request.localProgram;
+    return {};
+}
+
+QString Chat::programName(const QString &program) const {
+    const AgentProgram *row = AgentPrograms::find(program);
+    return row ? row->displayName() : program;
+}
+
+QString Chat::programLabel(const QString &program) const {
+    return AgentPrograms::labelOf(program);
+}
+
+QString Chat::programLoginCommand(const QString &program) const {
+    const AgentProgram *row = AgentPrograms::find(program);
+    return row ? row->loginCommand : QString();
+}
+
+QString Chat::programUpdateCommand(const QString &program) const {
+    const AgentProgram *row = AgentPrograms::find(program);
+    return row ? row->updateCommand : QString();
 }
 
 QString Chat::route() const {
@@ -385,22 +419,14 @@ bool Chat::modelApplies() const {
 }
 
 QVariantList Chat::modelChoices() const {
-    QVariantList choices = m_options.choices();
-    if (hidesServerClaude(route()))
-        choices.removeIf([](const QVariant &choice) {
-            return isServerClaude(choice.toMap().value("provider").toString(), choice.toMap().value("model").toString());
-        });
-    return choices;
+    const bool hide = hidesServerClaude(route());
+    return m_options.choices([hide](const ModelConnection &connection) {
+        return hide && isServerClaude(connection.provider, connection.model);
+    });
 }
 
 QVariantMap Chat::modelChoice() const {
-    const ModelChoice chosen = choiceFor(route());
-    for (const QVariant &choice : m_options.choices()) {
-        const QVariantMap map = choice.toMap();
-        if (map.value("provider") == chosen.provider && map.value("model") == chosen.model)
-            return map;
-    }
-    return {};
+    return m_options.describe(choiceFor(route()));
 }
 
 QVariantList Chat::chips() const {
@@ -630,8 +656,9 @@ void Chat::openClaudeSession(const QString &id, const QString &title, const Proj
     activateIndex(index);
 }
 
-void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
+void Chat::startClaudeTab(Tab &t, const QVariantMap &row, const QString &program) {
     t.kind = "claude";
+    t.program = program;
     t.claudeId = row.value("id").toString();
     t.claudeCwd = row.value("cwd").toString();
     t.title.clear();
@@ -711,14 +738,15 @@ void Chat::nameLocalTabs(const QVariantMap &names) {
 }
 
 bool Chat::openElsewhere(const Tab &t) const {
-    if (!t.isClaude() || (t.live && t.live->alive()))
+    // Only Claude Code keeps its sessions where the app can see who has them open.
+    if (!t.isClaude() || t.program != "claude" || (t.live && t.live->alive()))
         return false;
     const QVariantMap row = m_store ? m_store->session(t.claudeId) : QVariantMap();
     return row.value("open").toBool() && row.value("pid").toLongLong() != t.ownedPid;
 }
 
 bool Chat::claudeWritable(const Tab &t) const {
-    return m_code && !openElsewhere(t);
+    return clientOf(t.program) && !openElsewhere(t);
 }
 
 QVariantMap Chat::claudeInfo(const Tab &t) const {
@@ -746,7 +774,13 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"banner", elsewhere},
             {"openElsewhere", elsewhere},
             {"readOnly", !claudeWritable(t)},
-            {"canContinueHere", elsewhere && m_code != nullptr},
+            {"canContinueHere", elsewhere && clientOf(t.program) != nullptr},
+            {"program", t.program},
+            {"programName", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->displayName() : t.program},
+            {"loginCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->loginCommand : QString()},
+            {"updateCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->updateCommand : QString()},
+            {"setupDetail", t.setupDetail},
+            {"hasModes", t.program == "claude"},
             {"live", t.live ? t.live->state() : QString("none")},
             {"running", t.live && t.live->running()},
             {"queue", t.live ? t.live->queue() : QVariantList()},
@@ -762,6 +796,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"fresh", t.fresh},
             {"worktree", t.startWorktree},
             {"creatingWorktree", t.live && t.live->creatingWorktree()},
+            {"opening", t.live && t.live->opening()},
             {"startError", startError},
             {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)},
             {"elapsed", t.live ? t.live->elapsedSeconds() : 0}};
@@ -926,10 +961,11 @@ void Chat::cycleRoute() {
 }
 
 void Chat::cycleEffort() {
-    if (m_options.efforts.isEmpty())
+    const QStringList levels = efforts();
+    if (levels.isEmpty())
         return;
-    const int at = int(m_options.efforts.indexOf(m_effort));
-    m_effort = m_options.efforts[(at + 1) % m_options.efforts.size()];
+    const int at = int(levels.indexOf(effort()));
+    m_effort = levels[(at + 1) % levels.size()];
     emit composerChanged();
 }
 
@@ -990,6 +1026,8 @@ bool Chat::addImage(const PreparedImage &image, const QString &name) {
     Tab *current = front();
     if (!current || !current->isClaude() || !claudeWritable(*current))
         return false;
+    if (const AgentProgram *info = AgentPrograms::find(current->program); info && !info->needsFolder)
+        return false; // a model chat is text only: no image, no file
     if (!image.ok || current->images.size() >= kMaxImages) {
         m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
         emit composerChanged();
@@ -1086,9 +1124,7 @@ void Chat::ensureOptions() {
             m_optionsLoaded = true;
             if (!m_model.isValid())
                 m_model = m_options.defaults;
-            m_effort = !m_options.defaults.effort.isEmpty() ? m_options.defaults.effort
-                       : m_options.efforts.isEmpty()        ? QString()
-                                                            : m_options.efforts.first();
+            m_effort = m_options.defaults.effort;
         } else if (reply.error.kind == ApiError::NotFound || reply.error.kind == ApiError::Forbidden) {
             m_modelOff = true;
         }
@@ -1143,7 +1179,7 @@ void Chat::send() {
         request.projectId = current->request.project.id;
     if (m_options.isValid() && m_model.isValid()) {
         request.model = choiceFor(route);
-        request.model.effort = m_effort;
+        request.model.effort = m_options.effectiveEffort(request.model, m_effort);
     }
     if (route == "steps" && !current->chips.isEmpty()) {
         request.contextScreen = "artifact";
@@ -1263,12 +1299,63 @@ void Chat::cancel() {
 // ---- Writing to a Claude Code Session (ticket 272) ----
 
 void Chat::setClaudeCode(ClaudeCode *code) {
-    m_code = code;
+    if (m_claudeClient) {
+        m_clients.remove(QStringLiteral("claude"));
+        delete m_claudeClient;
+        m_claudeClient = nullptr;
+    }
+    if (code) {
+        m_claudeClient = new ClaudeAgentClient(code, this);
+        m_clients.insert(QStringLiteral("claude"), m_claudeClient);
+    }
     refreshClaudeInfo();
     emit composerChanged();
 }
 
-ClaudeLiveSession *Chat::claudeLive(const QString &claudeId) const {
+void Chat::setAgentClient(AgentClient *client) {
+    if (!client)
+        return;
+    m_clients.insert(client->program(), client);
+    refreshClaudeInfo();
+    emit composerChanged();
+}
+
+AgentClient *Chat::clientOf(const QString &program) const {
+    return m_clients.value(program, nullptr);
+}
+
+bool Chat::holdsLocalSession(const QString &sessionId) const {
+    for (const Tab &t : m_tabs)
+        if (t.program == QLatin1String("local-model") && t.live && t.live->sessionId() == sessionId)
+            return true;
+    return false;
+}
+
+QVariantList Chat::availablePrograms() const {
+    QVariantList out;
+    for (const AgentProgram &program : AgentPrograms::all())
+        if (AgentClient *client = clientOf(program.id); client && client->offered())
+            out << program.toVariant();
+    return out;
+}
+
+bool Chat::noteSetup(Tab &t, const AgentSetup &setup) {
+    t.setupDetail = setup.version;
+    if (setup.state == AgentSetup::Ready) {
+        m_setups.insert(t.program, QStringLiteral("ready"));
+        t.setupProblem.clear();
+        return true;
+    }
+    const QString name = setup.state == AgentSetup::Missing       ? QStringLiteral("missing")
+                         : setup.state == AgentSetup::NotLoggedIn ? QStringLiteral("notLoggedIn")
+                         : setup.state == AgentSetup::Outdated    ? QStringLiteral("outdated")
+                                                                  : QStringLiteral("unsupported");
+    m_setups.insert(t.program, name);
+    t.setupProblem = name; // the draft stays where it is
+    return false;
+}
+
+AgentSession *Chat::claudeLive(const QString &claudeId) const {
     for (const Tab &candidate : m_tabs)
         if (candidate.isClaude() && candidate.claudeId == claudeId)
             return candidate.live;
@@ -1283,10 +1370,11 @@ int Chat::claudeRunningCount() const {
     return count;
 }
 
-ClaudeLiveSession *Chat::ensureLive(Tab &t) {
-    if (t.live || !m_code || !t.isClaude() || !t.conversation)
+AgentSession *Chat::ensureLive(Tab &t) {
+    AgentClient *client = clientOf(t.program);
+    if (t.live || !client || !t.isClaude() || !t.conversation)
         return t.live;
-    ClaudeStartOptions options;
+    AgentOpenOptions options;
     options.cwd = !t.claudeCwd.isEmpty() ? t.claudeCwd : t.conversation->cwd();
     if (t.fresh) {
         // Made here: a session with this id does not exist yet, so it is started, not resumed.
@@ -1302,43 +1390,52 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         options.resumeId = t.claudeId;
     }
     options.permissionMode = t.permissionMode;
-    auto *live = new ClaudeLiveSession(m_code, t.conversation, options, this);
+    options.model = t.localModel;
+    AgentSession *live = client->openSession(t.conversation, options, this);
     t.live = live;
     const QString key = t.key;
-    connect(live, &ClaudeLiveSession::changed, this, [this, key, live] {
+    connect(live, &AgentSession::changed, this, [this, key, live] {
         const QString kind = live->error().value("kind").toString();
-        if (kind == "auth" || kind == "missing")
-            m_setup = "unknown"; // check again at the next message
+        if (kind == "auth" || kind == "missing" || kind == "version" || kind == "outdated" || kind == "permission")
+            if (const Tab *owner = tab(key))
+                m_setups.remove(owner->program); // check again at the next message
         reportLocal(key);
         changed();
         if (activeKey() == key)
             refreshActive();
         emit composerChanged();
     });
-    connect(live, &ClaudeLiveSession::elapsedChanged, this, [this, key] {
+    connect(live, &AgentSession::elapsedChanged, this, [this, key] {
         if (activeKey() == key)
             refreshClaudeInfo();
     });
-    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key, live](bool failed, bool interrupted) {
+    connect(live, &AgentSession::turnFinished, this, [this, key, live](bool failed, bool interrupted) {
         reportLocal(key);
         // A message whose turn never began (the process could not start) must not stay open.
         if (const Tab *owner = tab(key); failed && owner && owner->local && m_reporter && !live->running())
-            m_reporter->closeOpenTurns(owner->claudeId, "failed");
+            m_reporter->closeOpenTurns(owner->program, owner->claudeId, "failed");
         if (!interrupted)
             notifyClaude(key, failed ? tr("The turn failed") : tr("The turn is done"));
     });
     connect(live->asks(), &ClaudeAsks::changed, this, [this, key] { reportLocal(key); });
     connect(live->asks(), &ClaudeAsks::asked, this, [this, key](const QVariantMap &card) {
         const QString kind = card.value("kind").toString();
+        const Tab *owner = tab(key);
+        if (owner && owner->program != "claude") {
+            const QString name = AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->displayName() : owner->program;
+            notifyClaude(key, kind == "question" ? tr("%1 asks you a question").arg(name)
+                                                 : tr("%1 asks permission to use %2").arg(name, card.value("tool").toString()));
+            return;
+        }
         notifyClaude(key, kind == "question" ? tr("Claude asks you a question")
                           : kind == "plan"   ? tr("Claude waits for your approval of the plan")
                                              : tr("Claude asks permission to use %1").arg(card.value("tool").toString()));
     });
-    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid) {
+    connect(live, &AgentSession::pidChanged, this, [this, key](qint64 pid) {
         if (Tab *owner = tab(key); owner && pid)
             owner->ownedPid = pid; // its registration is this tab's own, not "open elsewhere"
     });
-    connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id, const QString &previous) {
+    connect(live, &AgentSession::sessionIdChanged, this, [this, key](const QString &id, const QString &previous) {
         // `/clear`: the process is another conversation now.
         if (Tab *owner = tab(key)) {
             owner->claudeId = id;
@@ -1346,7 +1443,7 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
             if (owner->local) { // another conversation, so another chat task
                 // Nothing of the one left behind is heard of again: its open turn (the `/clear`) is over.
                 if (m_reporter)
-                    m_reporter->closeOpenTurns(previous, "completed");
+                    m_reporter->closeOpenTurns(owner->program, previous, "completed");
                 owner->taskId.clear();
                 owner->localStarted = false;
                 owner->localSent.clear();
@@ -1361,14 +1458,22 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (activeKey() == key)
             refreshActive();
     });
-    connect(live, &ClaudeLiveSession::settingRefused, this, [this, key](const QString &what) {
+    connect(live, &AgentSession::settingRefused, this, [this, key](const QString &what) {
         if (Tab *owner = tab(key))
             owner->sendError = what == "model" ? "modelRefused" : "effortRefused";
         emit composerChanged();
     });
-    connect(live, &ClaudeLiveSession::sessionConfirmed, this, [this, key] {
-        if (Tab *owner = tab(key))
+    connect(live, &AgentSession::sessionConfirmed, this, [this, key](const QString &id) {
+        if (Tab *owner = tab(key)) {
             owner->forkFrom.clear(); // the copy exists: a restart resumes it
+            if (owner->sessionPending && !id.isEmpty()) {
+                // The program made the session and said its id: from now on that is what the chat is called, and the turns
+                // that waited for it are told.
+                owner->claudeId = id;
+                owner->sessionPending = false;
+            }
+        }
+        reportLocal(key);
         refreshClaudeInfo();
     });
     // The history is read before anything is written: the process writes to the same
@@ -1404,26 +1509,23 @@ void Chat::sendClaude(Tab &t) {
     t.setupProblem.clear();
     if (interceptClaudeCommand(t, text))
         return;
-    if (m_setup == "ready") {
+    if (setupOf(t.program) == "ready") {
         performClaudeSend(key, text, images, draft);
         return;
     }
-    // Is `claude` there, and signed in? Asked once, and again after a failure that says it is not.
+    // Is the program there, and signed in? Asked once, and again after a failure that says it is not.
     t.sending = true;
     emit composerChanged();
     refreshClaudeInfo();
-    m_code->checkSetup([this, key, text, images, draft](const ClaudeSetup &setup) {
+    clientOf(t.program)->checkSetup([this, key, text, images, draft](const AgentSetup &setup) {
         Tab *owner = tab(key);
         if (!owner)
             return;
         owner->sending = false;
-        if (setup.state == ClaudeSetup::Ready) {
-            m_setup = "ready";
+        if (noteSetup(*owner, setup)) {
             performClaudeSend(key, text, images, draft);
             return;
         }
-        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
-        owner->setupProblem = m_setup; // the draft stays where it is
         emit composerChanged();
         refreshClaudeInfo();
     });
@@ -1440,7 +1542,7 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
         refreshClaudeInfo();
         return;
     }
-    ClaudeLiveSession *live = ensureLive(*owner);
+    AgentSession *live = ensureLive(*owner);
     if (!live)
         return;
     const bool idle = !live->running(); // a message behind a running turn is told once it starts
@@ -1480,10 +1582,10 @@ void Chat::setLocalReporter(LocalChatReporter *reporter) {
     m_reporter = reporter;
     if (!m_reporter)
         return;
-    connect(m_reporter, &LocalChatReporter::taskIdentified, this, [this](const QString &sessionId, const QString &taskId) {
+    connect(m_reporter, &LocalChatReporter::taskIdentified, this, [this](const QString &program, const QString &sessionId, const QString &taskId) {
         bool any = false;
         for (Tab &t : m_tabs) {
-            if (!t.local || t.claudeId != sessionId || t.taskId == taskId)
+            if (!t.local || t.program != program || t.claudeId != sessionId || t.taskId == taskId)
                 continue;
             t.taskId = taskId;
             any = true;
@@ -1494,9 +1596,9 @@ void Chat::setLocalReporter(LocalChatReporter *reporter) {
             refreshActive();
         }
     });
-    connect(m_reporter, &LocalChatReporter::refused, this, [this](const QString &sessionId) {
+    connect(m_reporter, &LocalChatReporter::refused, this, [this](const QString &program, const QString &sessionId) {
         for (const Tab &t : std::as_const(m_tabs))
-            if (t.local && t.claudeId == sessionId)
+            if (t.local && t.program == program && t.claudeId == sessionId)
                 emit m_workspace->chatRunFailed(t.key);
     });
 }
@@ -1529,16 +1631,18 @@ void Chat::noteLocalSend(const QString &key, const QString &turnId, const QStrin
 }
 
 void Chat::tellLocal(Tab &t, const Turn &turn, const QString &status) {
+    if (t.sessionPending)
+        return; // the program has not said the id of its session: what is told then goes under that id
     t.localStatus.insert(turn.id, status);
     t.localText.insert(turn.id, turn.text);
     // The only title sent is the name the person gave the session: without one the API titles the task.
-    m_reporter->report(t.claudeId, t.request.project.id, localSnapshot(t, turn, status), t.startName);
+    m_reporter->report(t.program, t.claudeId, t.request.project.id, localSnapshot(t, turn, status), t.startName);
 }
 
 // Tells the API what changed in the turns made from here: running, waiting for an answer, or how one ended.
 void Chat::reportLocal(const QString &key) {
     Tab *t = tab(key);
-    if (!t || !t->local || !m_reporter || !t->conversation || t->localSent.isEmpty())
+    if (!t || !t->local || !m_reporter || !t->conversation || t->localSent.isEmpty() || t->sessionPending)
         return;
     const QList<Turn> turns = t->conversation->turns();
     for (int i = 0; i < turns.size(); ++i) {
@@ -1580,8 +1684,15 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
         report.effort = t.live->effort();
     }
     const QVariantMap usage = t.conversation ? t.conversation->usageOf(turn.id) : QVariantMap();
+    if (const AgentProgram *info = AgentPrograms::find(t.program); info && !info->needsFolder) {
+        // The contract asks the model on every turn of a local model, also the ones still running or failed.
+        const QString value = t.live && !t.live->modelValue().isEmpty() ? t.live->modelValue() : t.localModel;
+        const LocalModel *chosen = LocalModels::find(value);
+        report.model = chosen ? chosen->name : value;
+    }
     if (!usage.isEmpty()) {
-        report.model = usage.value("model").toString();
+        if (!usage.value("model").toString().isEmpty())
+            report.model = usage.value("model").toString();
         report.inputTokens = usage.value("inputTokens").toLongLong();
         report.outputTokens = usage.value("outputTokens").toLongLong();
         report.costUsd = usage.value("costUsd").toDouble();
@@ -1599,7 +1710,18 @@ void Chat::afterRequestRead(const QString &key) {
     Tab *t = tab(key);
     if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
         return;
-    if (!m_store || !m_code || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
+    const QString program = t->request.localProgram;
+    if (!AgentPrograms::find(program) || !clientOf(program))
+        return;
+    // A program with no folder (a model of this computer) is resumed from the history this computer keeps, with no folder to find.
+    if (!AgentPrograms::find(program)->needsFolder) {
+        if (!clientOf(program)->canResume(t->request.localSessionId))
+            return;
+        adoptLocal(key);
+        return;
+    }
+    // Claude Code's session is read from its files; another program's is resumed by the program itself.
+    if ((program == "claude" && !m_store) || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
         return;
     adoptLocal(key);
 }
@@ -1609,10 +1731,21 @@ void Chat::adoptLocal(const QString &key) {
     if (!t)
         return;
     const QString sessionId = t->request.localSessionId;
-    const QVariantMap row = m_store->read(sessionId);
-    const QString cwd = row.value("cwd").toString();
-    if (!row.value("hasTranscript").toBool() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
-        return;
+    const QString program = t->request.localProgram;
+    QVariantMap row;
+    if (program == "claude") {
+        row = m_store->read(sessionId);
+        const QString cwd = row.value("cwd").toString();
+        if (!row.value("hasTranscript").toBool() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
+            return;
+    } else if (!AgentPrograms::find(program)->needsFolder) {
+        row = {{"id", sessionId}, {"cwd", QString()}, {"open", false}, {"status", QString()}, {"transcriptPath", QString()}};
+    } else {
+        const QString folder = m_folderLinks->folderOf(t->request.project.id);
+        if (folder.isEmpty() || !QFileInfo(folder).isDir())
+            return;
+        row = {{"id", sessionId}, {"cwd", folder}, {"open", false}, {"status", QString()}, {"transcriptPath", QString()}};
+    }
     const QString taskId = t->id;
     const QString title = t->title;
     // The session already has a tab (the chat just made here, listed before its report answered): that one.
@@ -1628,15 +1761,19 @@ void Chat::adoptLocal(const QString &key) {
         removeTab(key);
         return;
     }
-    startClaudeTab(*t, row);
+    startClaudeTab(*t, row, program);
     t->local = true;
     t->localStarted = true;
     t->taskId = taskId;
-    t->id.clear(); // nothing asks the API about the tab from now on: the session on disk is what it shows
-    t->folder = m_folderLinks->folderOf(t->request.project.id);
+    t->id.clear(); // nothing asks the API about the tab from now on: the session on disk is what it shows (or the program's own replay)
+    t->folder = m_folderLinks ? m_folderLinks->folderOf(t->request.project.id) : QString();
     t->title = title;
     if (t->claudeCwd.isEmpty())
         t->claudeCwd = t->folder;
+    // A program that keeps its sessions to itself shows the history only when it is started and replays it.
+    if (program != "claude")
+        if (AgentSession *live = ensureLive(*t))
+            live->prepare();
     changed();
     if (activeKey() == key)
         refreshActive();
@@ -1648,7 +1785,7 @@ void Chat::notifyClaude(const QString &key, const QString &body) {
     if (!m_notifier || m_workspace->windowActive())
         return;
     if (const Tab *owner = tab(key))
-        m_notifier(owner->title.isEmpty() ? tr("Claude Code") : owner->title, body);
+        m_notifier(owner->title.isEmpty() ? (AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->displayName() : tr("Claude Code")) : owner->title, body);
 }
 
 void Chat::answerClaudeAsk(const QString &requestId, const QString &choice) {
@@ -1673,7 +1810,7 @@ void Chat::submitClaudeQuestion(const QString &requestId) {
 
 void Chat::setClaudePermissionMode(const QString &mode) {
     Tab *current = front();
-    if (!current || !current->isClaude() || !ClaudeLiveSession::isOfferedMode(mode))
+    if (!current || !current->isClaude() || current->program != "claude" || !ClaudeLiveSession::isOfferedMode(mode))
         return;
     if (current->live)
         current->live->setPermissionMode(mode); // the process answers for itself, and takes it back if it refuses
@@ -1683,10 +1820,13 @@ void Chat::setClaudePermissionMode(const QString &mode) {
     emit composerChanged();
 }
 
-QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &name, bool useWorktree,
-                               const QString &worktree) {
-    if (!m_code || folder.isEmpty())
+QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name,
+                               bool useWorktree, const QString &worktree, const QString &model) {
+    const AgentProgram *info = AgentPrograms::find(program);
+    if (!info || !clientOf(program) || (info->needsFolder && folder.isEmpty()))
         return {};
+    if (!info->needsFolder && !LocalModels::find(model))
+        return {}; // a model chat opens on a model of the catalog
     const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
                           {"cwd", folder},
                           {"open", false},
@@ -1698,15 +1838,17 @@ QString Chat::openNewLocalChat(const Project &project, const QString &folder, co
     } else {
         target = &addTab({}, {});
     }
-    startClaudeTab(*target, row);
+    startClaudeTab(*target, row, program);
     target->title = name;
     target->request.project = project;
     target->local = !project.id.isEmpty();
     target->folder = target->local ? folder : QString();
+    target->localModel = info->needsFolder ? QString() : model;
     target->fresh = true;
-    target->startName = name;
-    target->startWorktree = useWorktree;
-    target->startWorktreeName = worktree;
+    target->sessionPending = !info->appMakesSessionId;
+    target->startName = info->startOptions ? name : QString();
+    target->startWorktree = info->startOptions && useWorktree;
+    target->startWorktreeName = info->startOptions ? worktree : QString();
     const QString key = target->key;
     int index = 0;
     for (int i = 0; i < m_tabs.size(); ++i)
@@ -1723,25 +1865,22 @@ void Chat::beginNewClaude(const QString &key) {
     Tab *owner = tab(key);
     if (!owner)
         return;
-    if (m_setup == "ready") {
+    if (setupOf(owner->program) == "ready") {
         startFreshProcess(key);
         return;
     }
     owner->sending = true;
     emit composerChanged();
     refreshClaudeInfo();
-    m_code->checkSetup([this, key](const ClaudeSetup &setup) {
+    clientOf(owner->program)->checkSetup([this, key](const AgentSetup &setup) {
         Tab *current = tab(key);
         if (!current)
             return;
         current->sending = false;
-        if (setup.state == ClaudeSetup::Ready) {
-            m_setup = "ready";
+        if (noteSetup(*current, setup)) {
             startFreshProcess(key);
             return;
         }
-        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
-        current->setupProblem = m_setup;
         emit composerChanged();
         refreshClaudeInfo();
     });
@@ -1751,7 +1890,7 @@ void Chat::startFreshProcess(const QString &key) {
     Tab *owner = tab(key);
     if (!owner)
         return;
-    if (ClaudeLiveSession *live = ensureLive(*owner))
+    if (AgentSession *live = ensureLive(*owner))
         live->start();
     emit composerChanged();
     changed();
@@ -1788,7 +1927,7 @@ void Chat::removeQueuedMessage(const QString &uuid) {
 
 QString Chat::continueHere() {
     Tab *source = front();
-    if (!source || !source->isClaude() || !m_code || !openElsewhere(*source))
+    if (!source || !source->isClaude() || !clientOf(source->program) || !openElsewhere(*source))
         return {};
     const QVariantMap row = m_store ? m_store->read(source->claudeId) : QVariantMap();
     QVariantMap copy{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
@@ -1863,7 +2002,7 @@ void Chat::confirmClose() {
     } else if (kind == "app") {
         for (Tab &t : m_tabs) {
             if (t.local && m_reporter)
-                m_reporter->closeOpenTurns(t.claudeId, "interrupted"); // kept, and sent at the next start if not now
+                m_reporter->closeOpenTurns(t.program, t.claudeId, "interrupted"); // kept, and sent at the next start if not now
             if (t.live)
                 t.live->close();
         }
@@ -1907,7 +2046,7 @@ QVariantMap Chat::claudeModelInfo() const {
     const Tab *t = front();
     if (!t || !t->isClaude() || !t->live)
         return out;
-    const ClaudeLiveSession *live = t->live;
+    const AgentSession *live = t->live;
     const QString current = live->modelValue();
     QVariantList models;
     QVariantMap model{{"value", current}, {"name", current == "default" ? QString() : current}};
@@ -1933,7 +2072,7 @@ QVariantMap Chat::claudeModelInfo() const {
 
 void Chat::prepareClaude() {
     Tab *t = front();
-    if (!t || !t->isClaude() || !m_code || !claudeWritable(*t) || t->preparing)
+    if (!t || !t->isClaude() || !clientOf(t->program) || !claudeWritable(*t) || t->preparing)
         return;
     if (t->live && (t->live->alive() || t->live->state() == "starting"))
         return;
@@ -1947,29 +2086,25 @@ void Chat::prepareClaude() {
             refreshClaudeInfo();
             return;
         }
-        if (ClaudeLiveSession *live = ensureLive(*owner))
+        if (AgentSession *live = ensureLive(*owner))
             live->prepare();
         emit composerChanged();
     };
-    if (m_setup == "ready") {
+    if (setupOf(t->program) == "ready") {
         start();
         return;
     }
     t->preparing = true;
     emit composerChanged();
-    m_code->checkSetup([this, key, start](const ClaudeSetup &setup) {
+    clientOf(t->program)->checkSetup([this, key, start](const AgentSetup &setup) {
         Tab *owner = tab(key);
         if (!owner)
             return;
         owner->preparing = false;
-        if (setup.state == ClaudeSetup::Ready) {
-            m_setup = "ready";
-            owner->setupProblem.clear();
+        if (noteSetup(*owner, setup)) {
             start();
             return;
         }
-        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
-        owner->setupProblem = m_setup;
         emit composerChanged();
         refreshClaudeInfo();
     });
@@ -2070,7 +2205,7 @@ void Chat::chooseClaudeModel(const QString &value) {
     if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
-    if (ClaudeLiveSession *live = ensureLive(*t))
+    if (AgentSession *live = ensureLive(*t))
         live->setModel(value);
     emit composerChanged();
 }
@@ -2080,7 +2215,7 @@ void Chat::chooseClaudeEffort(const QString &level) {
     if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
-    if (ClaudeLiveSession *live = ensureLive(*t))
+    if (AgentSession *live = ensureLive(*t))
         live->setEffort(level);
     emit composerChanged();
 }

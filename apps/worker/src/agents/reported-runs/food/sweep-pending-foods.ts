@@ -21,8 +21,8 @@ export interface SweepPendingFoodsOptions {
  * commit, D11) deixa exatamente isto. Idempotente: a porta usa o id do alimento como chave de deduplicacao, entao o que ja tem
  * execucao, aberta ou terminada, volta a mesma e nao e contado como aberto. Limitada: paginas de `pageSize`, ate `MAX_PAGES`.
  *
- * O alimento cuja execucao terminou `failed` ou `cancelled` e continua `pending` (o handler nao o fechou: o lease venceu na
- * ultima tentativa, a gravacao do fim falhou) fica `failed`: um alimento `pending` nao pode ser editado, e a chave de
+ * O alimento cuja execucao terminou `failed` ou `cancelled` e continua `pending` (o handler nao o fechou: o job passou do teto de
+ * interrupcoes, a gravacao do fim falhou) fica `failed`: um alimento `pending` nao pode ser editado, e a chave de
  * deduplicacao (o id do alimento) nao deixa abrir outra execucao. O usuario o edita e tenta de novo.
  */
 export class SweepPendingFoodsUseCase {
@@ -42,7 +42,8 @@ export class SweepPendingFoodsUseCase {
       for (const food of batch) {
         const { created, status } = await runs.start(food);
         if (created) started++;
-        else existing++;
+        // No teto de alimentos esperando os nutrientes: o alimento fica `pending` para a proxima varredura.
+        else if (status !== "waiting") existing++;
         if (!created && (status === "failed" || status === "cancelled")) {
           const payload = { artifactId: food.id, userId: food.userId, expectedRevision: food.revision, description: food.description, name: food.name };
           if (await foods.finishFoodGeneration(payload, failedFoodData(food.description))) failed++;

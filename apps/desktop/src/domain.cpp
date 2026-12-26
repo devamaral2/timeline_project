@@ -77,28 +77,91 @@ QVariantMap ModelChoice::toVariant() const {
 
 ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
     ModelOptions options;
-    for (const QJsonValue &value : object.value("providers").toArray()) {
-        const QJsonObject provider = value.toObject();
-        ModelProvider parsed{str(provider, "id"), str(provider, "name"), str(provider, "defaultModel"), {}};
-        for (const QJsonValue &model : provider.value("models").toArray())
-            parsed.models << ModelEntry{str(model.toObject(), "id"), str(model.toObject(), "name")};
-        options.providers << parsed;
+    for (const QJsonValue &value : object.value("companies").toArray()) {
+        const QJsonObject company = value.toObject();
+        ModelCompany parsed{str(company, "id"), str(company, "name"), {}};
+        for (const QJsonValue &entry : company.value("models").toArray()) {
+            CompanyModel model{str(entry.toObject(), "name"), {}};
+            for (const QJsonValue &item : entry.toObject().value("connections").toArray()) {
+                const QJsonObject connection = item.toObject();
+                ModelConnection way{str(connection, "provider"), str(connection, "name"), str(connection, "model"), {}};
+                for (const QJsonValue &effort : connection.value("efforts").toArray())
+                    way.efforts << effort.toString();
+                model.connections << way;
+            }
+            parsed.models << model;
+        }
+        options.companies << parsed;
     }
-    for (const QJsonValue &effort : object.value("efforts").toArray())
-        options.efforts << effort.toString();
     options.defaults = ModelChoice::fromJson(object.value("default").toObject());
     return options;
 }
 
-QVariantList ModelOptions::choices() const {
+QVariantList ModelOptions::choices(const std::function<bool(const ModelConnection &)> &hidden) const {
     QVariantList list;
-    for (const ModelProvider &provider : providers)
-        for (const ModelEntry &model : provider.models)
-            list << QVariantMap{{"provider", provider.id},
-                                {"providerName", provider.name},
-                                {"model", model.id},
-                                {"name", model.name.isEmpty() ? model.id : model.name}};
+    for (const ModelCompany &company : companies) {
+        bool heading = true;
+        for (const CompanyModel &model : company.models) {
+            QVariantList connections;
+            for (const ModelConnection &connection : model.connections)
+                if (!hidden || !hidden(connection))
+                    connections << QVariantMap{{"provider", connection.provider},
+                                               {"name", connection.name},
+                                               {"model", connection.model}};
+            if (connections.isEmpty())
+                continue;
+            const QVariantMap preferred = connections.first().toMap();
+            list << QVariantMap{{"company", company.id},
+                                {"companyName", company.name},
+                                {"heading", heading},
+                                {"name", model.name},
+                                {"provider", preferred.value("provider")},
+                                {"model", preferred.value("model")},
+                                {"connections", connections}};
+            heading = false;
+        }
+    }
     return list;
+}
+
+QVariantMap ModelOptions::describe(const ModelChoice &choice) const {
+    for (const ModelCompany &company : companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (connection.provider == choice.provider && connection.model == choice.model)
+                    return {{"provider", connection.provider},
+                            {"providerName", connection.name},
+                            {"model", connection.model},
+                            {"name", model.name}};
+    return {};
+}
+
+QStringList ModelOptions::effortsOf(const ModelChoice &choice) const {
+    for (const ModelCompany &company : companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (connection.provider == choice.provider && connection.model == choice.model)
+                    return connection.efforts;
+    return {};
+}
+
+QString ModelOptions::effectiveEffort(const ModelChoice &choice, const QString &asked) const {
+    static const QStringList scale{"none", "minimal", "low", "medium", "high", "xhigh", "max"};
+    const QStringList accepted = effortsOf(choice);
+    if (accepted.isEmpty() || accepted.contains(asked))
+        return asked;
+    // By the scale, whatever order the server listed them in; "none" only when asked or alone.
+    QStringList ordered = scale;
+    ordered.removeIf([&accepted](const QString &level) { return !accepted.contains(level); });
+    if (ordered.isEmpty())
+        return accepted.first();
+    if (ordered.size() > 1)
+        ordered.removeAll("none");
+    QString effective = ordered.first();
+    for (const QString &level : std::as_const(ordered))
+        if (scale.indexOf(level) < scale.indexOf(asked))
+            effective = level;
+    return effective;
 }
 
 TraceEntry TraceEntry::fromJson(const QJsonObject &object) {
@@ -176,6 +239,7 @@ Turn Turn::fromJson(const QJsonObject &object) {
     for (const QJsonValue &value : trace.value("entries").toArray())
         turn.traceEntries << TraceEntry::fromJson(value.toObject());
     turn.answeredBy = AnsweredBy::fromJson(object.value("answeredBy").toObject());
+    turn.agentName = str(object.value("agent").toObject(), "name");
     return turn;
 }
 
@@ -211,7 +275,8 @@ QVariantMap Turn::toVariant() const {
             {"traceCount", count},
             {"durationMs", traceDurationMs},
             {"answeredBy", answeredBy.toVariant()},
-            {"author", author}};
+            {"author", author},
+            {"agentName", agentName}};
 }
 
 RequestDto RequestDto::fromJson(const QJsonObject &object) {
@@ -230,6 +295,7 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.model = ModelChoice::fromJson(object.value("model").toObject());
     request.turnId = str(object, "turnId");
     request.localSessionId = str(object, "localSessionId");
+    request.localProgram = str(object.value("local").toObject(), "program");
     request.createdAt = str(object, "createdAt");
     request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
@@ -305,6 +371,7 @@ TaskItem TaskItem::fromRequest(const RequestDto &request) {
     task.startedAt = request.createdAt;
     task.modelProvider = request.model.provider;
     task.local = request.route == "local";
+    task.localProgram = request.localProgram;
     return task;
 }
 
@@ -379,11 +446,13 @@ LocalTurnReport LocalTurnReport::fromJson(const QJsonObject &object) {
 }
 
 QJsonObject LocalChatReport::toJson() const {
-    QJsonObject object;
+    QJsonObject object{{"program", program}};
     if (!projectId.isEmpty())
         object.insert("projectId", projectId);
     if (!title.isEmpty())
         object.insert("title", title);
+    if (!machineId.isEmpty())
+        object.insert("machineId", machineId);
     QJsonArray list;
     for (const LocalTurnReport &turn : turns)
         list << turn.toJson();
@@ -398,6 +467,63 @@ LocalChatResult LocalChatResult::fromJson(const QJsonObject &object) {
     for (const QJsonValue &value : object.value("turns").toArray())
         result.turns << Turn{str(value.toObject(), "id"), str(value.toObject(), "status")};
     return result;
+}
+
+QJsonObject MachineProgramReport::toJson() const {
+    return QJsonObject{{"program", program},
+                       {"state", state},
+                       {"version", version.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(version)}};
+}
+
+QJsonObject MachineModelReport::toJson() const {
+    return QJsonObject{{"id", id},
+                       {"name", name},
+                       {"company", company},
+                       {"companyId", companyId},
+                       {"bytes", bytes},
+                       {"fit", fit},
+                       {"state", state},
+                       {"downloadedBytes", downloadedBytes < 0 ? QJsonValue(QJsonValue::Null) : QJsonValue(downloadedBytes)},
+                       {"failure", failure.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(failure)}};
+}
+
+QJsonObject MachineReport::toJson() const {
+    QJsonArray list;
+    for (const MachineProgramReport &program : programs)
+        list << program.toJson();
+    QJsonArray modelList;
+    for (const MachineModelReport &model : models)
+        modelList << model.toJson();
+    return QJsonObject{{"name", name},          {"os", os},
+                       {"appVersion", appVersion}, {"programs", list},
+                       {"models", modelList},   {"handledRequestId", handledRequestId}};
+}
+
+MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
+    const QJsonObject machine = object.value("machine").toObject();
+    MachineReportResult result{str(machine, "id"), machine.value("online").toBool(), {}};
+    for (const QJsonValue &value : object.value("requests").toArray()) {
+        const QJsonObject request = value.toObject();
+        result.requests << MachineModelRequest{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+    }
+    return result;
+}
+
+MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
+    MachineOrder order;
+    order.id = object.value("id").toInteger();
+    order.kind = str(object, "kind");
+    order.turnId = str(object, "turnId");
+    order.sessionId = str(object, "sessionId");
+    order.modelId = str(object, "modelId");
+    order.message = str(object, "message");
+    order.projectId = str(object, "projectId");
+    order.resume = object.value("resume").toBool();
+    return order;
+}
+
+MachineOrderAcceptance MachineOrderAcceptance::fromJson(const QJsonObject &object) {
+    return {object.value("accepted").toBool(), str(object, "reason")};
 }
 
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {
@@ -415,6 +541,9 @@ Artifact Artifact::fromJson(const QJsonObject &object) {
     artifact.personal = project.value("personal").toBool();
     artifact.projectGlyph = project.value("glyph").toString();
     artifact.projectHue = projectHueOf(project);
+    const QJsonObject view = object.value("view").toObject();
+    artifact.viewBlocks = view.value("blocks").toArray().toVariantList();
+    artifact.viewHue = view.value("hue").toDouble(-1);
     return artifact;
 }
 

@@ -44,6 +44,8 @@ Rectangle {
             return qsTr("Agent");
         case "router":
             return qsTr("Router");
+        case "custom":
+            return qsTr("Record");
         default:
             return qsTr("Artifact");
         }
@@ -52,14 +54,14 @@ Rectangle {
     function typeCode(kind) {
         const codes = {
             "text": "Nt", "news": "Nw", "email_summary": "Em", "whatsapp_summary": "Wa", "youtube_transcript": "Yt",
-            "food": "Fd", "sleep": "Sl", "training": "Tr", "workout": "Wo", "skill": "Sk", "agent": "Ag", "router": "Rt"
+            "food": "Fd", "sleep": "Sl", "training": "Tr", "workout": "Wo", "skill": "Sk", "agent": "Ag", "router": "Rt", "custom": "Rc"
         };
         return codes[kind] || "Ar";
     }
 
     implicitWidth: Math.round(size * theme.textScale)
     implicitHeight: implicitWidth
-    radius: Math.min(5, theme.radius)
+    radius: theme.corners[5]
     color: Qt.rgba(tone.r, tone.g, tone.b, 0.14)
     border.width: 1
     border.color: Qt.rgba(tone.r, tone.g, tone.b, 0.24)

@@ -1,0 +1,22 @@
+/* As chaves salvas, na gramática das Conexões (Editorial Caderno). */
+.headBlock { composes: headBlock from "../connections/connections.module.css"; }
+.intro { composes: intro from "../connections/connections.module.css"; }
+.empty { composes: empty from "../connections/connections.module.css"; }
+.notice { composes: notice from "../connections/connections.module.css"; }
+.list { composes: list from "../connections/connections.module.css"; }
+.text { composes: text from "../connections/connections.module.css"; gap: 4px; }
+.titleLine { composes: titleLine from "../connections/connections.module.css"; flex-wrap: wrap; }
+.name { composes: name from "../connections/connections.module.css"; overflow-wrap: anywhere; }
+.alias { composes: alias from "../connections/connections.module.css"; }
+.action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
+
+.keys:focus { outline: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink); }
+.mark svg { width: 20px; height: 20px; }
+.row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+.facts { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 13px; line-height: 19px; }
+.status { color: var(--muted); font-weight: 600; }
+.status[data-tone="valid"] { color: var(--brand-accent); }
+.status[data-tone="rejected"], .status[data-tone="failed"] { color: var(--destructive); }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

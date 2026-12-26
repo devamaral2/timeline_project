@@ -5,11 +5,18 @@ import app.braid.mobile.data.http.HTTP_BAD_REQUEST
 import app.braid.mobile.data.http.HTTP_CONFLICT
 import app.braid.mobile.data.http.HTTP_FORBIDDEN
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
+import app.braid.mobile.data.http.HTTP_TOO_MANY_REQUESTS
 import app.braid.mobile.data.http.HTTP_UNPROCESSABLE
+import app.braid.mobile.data.http.sensitiveRefusalText
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
+import app.braid.mobile.domain.request.OPEN_RUN_LIMIT_CODE
+import app.braid.mobile.domain.request.agentFailureText
+import app.braid.mobile.domain.request.isServerTextRefusal
 import app.braid.mobile.domain.task.InvalidInputException
 import app.braid.mobile.domain.task.RunAlreadyOpenException
+import app.braid.mobile.domain.task.RunFreeRefusedException
+import app.braid.mobile.domain.task.RunLimitRefusedException
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledForbiddenException
@@ -80,6 +87,8 @@ data class ScheduledTaskCreatedDto(
 @Serializable
 private data class RefusalDto(
     val code: String? = null,
+    /** O texto que o servidor escreveu para a pessoa (o fim do uso grátis diz o total). */
+    val error: String? = null,
 )
 
 /** O `code` do 409 de quem já tem o máximo de tarefas agendadas ativas (`SCHEDULED_LIMIT_CODE` do contrato). */
@@ -120,15 +129,17 @@ private fun refusal(failure: HttpException): Exception =
             if (codeOf(failure) == SCHEDULED_LIMIT_CODE) ScheduledLimitException(failure) else ScheduledSendPendingException(failure)
         HTTP_FORBIDDEN -> ScheduledForbiddenException(failure)
         HTTP_NOT_FOUND -> ScheduleNotFoundException(failure)
-        HTTP_BAD_REQUEST -> InvalidInputException(failure)
+        HTTP_BAD_REQUEST -> InvalidInputException(failure, sensitiveRefusalText(failure))
         HTTP_UNPROCESSABLE -> ScheduledKeySpentException(failure)
         else -> failure
     }
 
-private fun codeOf(failure: HttpException): String? =
+private fun refusalOf(failure: HttpException): RefusalDto? =
     runCatching {
-        BraidJson.decodeFromString(RefusalDto.serializer(), checkNotNull(failure.response()?.errorBody()).string()).code
+        BraidJson.decodeFromString(RefusalDto.serializer(), checkNotNull(failure.response()?.errorBody()).string())
     }.getOrNull()
+
+private fun codeOf(failure: HttpException): String? = refusalOf(failure)?.code
 
 class DefaultScheduledTaskRepository
     @Inject
@@ -146,6 +157,8 @@ class DefaultScheduledTaskRepository
 
         override suspend fun list(): List<ScheduledTask> = api.list().map { it.toDomain() }
 
+        override suspend fun activate(taskId: String) = write { api.activate(taskId) }
+
         override suspend fun runNow(
             taskId: String,
             idempotencyKey: String,
@@ -154,6 +167,16 @@ class DefaultScheduledTaskRepository
                 api.runNow(taskId, idempotencyKey).runId
             } catch (failure: HttpException) {
                 if (failure.code() == HTTP_CONFLICT) throw RunAlreadyOpenException(failure)
+                if (failure.code() == HTTP_FORBIDDEN || failure.code() == HTTP_TOO_MANY_REQUESTS) {
+                    // O fim do uso grátis, o modelo só do administrador e os pedidos demais em andamento: o corpo diz o motivo;
+                    // outra recusa segue como falha comum.
+                    val refusal = refusalOf(failure)
+                    if (isServerTextRefusal(refusal?.code)) {
+                        val text = refusal?.error ?: agentFailureText(refusal?.code)
+                        if (refusal?.code == OPEN_RUN_LIMIT_CODE) throw RunLimitRefusedException(text, failure)
+                        throw RunFreeRefusedException(text, failure)
+                    }
+                }
                 throw failure
             }
 

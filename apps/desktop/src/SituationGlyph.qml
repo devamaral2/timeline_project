@@ -44,7 +44,7 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    Shape {
+    SmoothShape {
         visible: root.kind !== "pulse" && !root.isStatus
         width: 24
         height: 24
@@ -52,7 +52,6 @@ Item {
         x: root.size * 0.03
         y: root.size * 0.03
         transformOrigin: Item.TopLeft
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.tint
@@ -76,9 +75,9 @@ Item {
         scale: root.size / 20
         transformOrigin: Item.TopLeft
 
-        Shape {
+        SmoothShape {
+            zoom: root.size / 20
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: root.kind === "starting" ? Qt.alpha(root.tint, 0.4) : root.tint
@@ -94,10 +93,10 @@ Item {
                 }
             }
         }
-        Shape {
+        SmoothShape {
+            zoom: root.size / 20
             anchors.fill: parent
             transformOrigin: Item.Center
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 // The tick of a completed task is drawn in the colour of the background, over the filled square.
@@ -121,9 +120,9 @@ Item {
                 duration: 900
             }
         }
-        Shape {
+        SmoothShape {
+            zoom: root.size / 20
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"

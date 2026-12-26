@@ -2,10 +2,19 @@ package app.braid.mobile.support
 
 import app.braid.mobile.core.network.ApiClientFactory
 import app.braid.mobile.core.network.createAuthApi
+import app.braid.mobile.data.agents.DefaultPersonAgentsRepository
+import app.braid.mobile.data.agents.PersonAgentsApi
+import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.machines.DefaultMachinesRepository
+import app.braid.mobile.data.machines.MachinesApi
+import app.braid.mobile.data.providers.ProvidersApi
+import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.DefaultSessionRepository
 import app.braid.mobile.data.session.SessionReadResult
 import app.braid.mobile.data.session.SessionStorage
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.domain.agents.PersonAgentsStore
+import app.braid.mobile.domain.chat.ModelSelector
 
 /** Guarda a sessão na memória: o armazenamento cifrado é uma das trocas da fronteira de teste. */
 class InMemorySessionStorage(
@@ -33,4 +42,13 @@ class TestGraph(
 ) {
     val sessionRepository = DefaultSessionRepository(storage, createAuthApi(backend.url))
     val apis = ApiClientFactory(backend.url, sessionRepository)
+
+    fun personAgents() =
+        PersonAgentsStore(
+            DefaultPersonAgentsRepository(apis.create(PersonAgentsApi::class.java), apis.create(ProvidersApi::class.java)),
+        )
+
+    fun machines() = DefaultMachinesRepository(apis.create(MachinesApi::class.java))
+
+    fun models() = ModelSelector(DefaultChatRepository(apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore())
 }

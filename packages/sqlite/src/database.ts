@@ -1,8 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { mkdirSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { isBusy } from "./busy";
 import { DatabaseSync, type StatementSync } from "./node-sqlite";
+import { createPrivateFile, createPrivateFolder, protectDatabaseFiles, type PermissionLog } from "./permissions";
 import type { RowDecoder } from "./columns";
 import type { SqlFragment } from "./sql";
 
@@ -171,6 +172,8 @@ class Transaction implements Tx {
 export interface OpenOptions {
   /** So a conexao de escrita: o banco em memoria dos testes de unidade, que um segundo handle nao enxerga. */
   memory?: boolean;
+  /** Onde contar o arquivo cujo modo nao deu para restringir. Sem ele, o aviso vai para o `console.warn`. */
+  log?: PermissionLog;
 }
 
 function configure(handle: DatabaseSync, writer: boolean): void {
@@ -221,14 +224,17 @@ export class SqliteDatabase implements Db {
     this.reader = reader ? new Connection(reader) : this.writer;
   }
 
-  /** Abre (e cria, se preciso) o arquivo. As migrations ficam com `migrateDatabase`, que roda antes. */
+  /**
+   * Abre (e cria, se preciso) o arquivo, so para o usuario do processo (`permissions.ts`). As migrations ficam com
+   * `migrateDatabase`, que roda antes.
+   */
   static open(path: string, options: OpenOptions = {}): SqliteDatabase {
     if (options.memory) {
       const handle = new DatabaseSync(":memory:");
       configure(handle, true);
       return new SqliteDatabase(":memory:", handle, undefined);
     }
-    mkdirSync(dirname(path), { recursive: true });
+    protectDatabaseFiles(path, options.log ?? ((message) => console.warn(message)));
     const writer = new DatabaseSync(path);
     configure(writer, true);
     const mode = String((writer.prepare("PRAGMA journal_mode").get() as Row).journal_mode).toLowerCase();
@@ -298,8 +304,14 @@ export class SqliteDatabase implements Db {
     this.outside("backup");
     const release = await this.lock.acquire();
     try {
-      mkdirSync(dirname(target), { recursive: true });
-      this.writer.handle.prepare("VACUUM INTO ?").run(target);
+      createPrivateFolder(dirname(target));
+      const created = createPrivateFile(target);
+      try {
+        this.writer.handle.prepare("VACUUM INTO ?").run(target);
+      } catch (error) {
+        if (created) rmSync(target, { force: true });
+        throw error;
+      }
     } finally {
       release();
     }

@@ -5,6 +5,8 @@
 #include <QMetaObject>
 #include <QUuid>
 
+#include <algorithm>
+
 QStringList claudeArguments(const ClaudeStartOptions &options) {
     QStringList args{"-p",
                      "--input-format", "stream-json",
@@ -39,11 +41,35 @@ QStringList claudeArguments(const ClaudeStartOptions &options) {
     return args;
 }
 
+// What `claude` gets of the app's environment: the server's list (ADR 0037,
+// packages/claude-code/src/claude-code-env.ts), which test/arquitetura holds equal to this one. It is
+// a list of what passes because `claude` runs commands: a list of what is dropped lets through the
+// secret nobody thought of naming.
+static const QStringList kClaudeEnvNames{
+    // Who and where: `claude` finds its login in ~/.claude, its commands need a shell and PATH.
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TMP", "TEMP",
+    // Which login `claude` uses.
+    "CLAUDE_CONFIG_DIR",
+    // The user's key agent (git over ssh). The session bus, `XDG_RUNTIME_DIR` (where the bus and
+    // graphical session sockets live) and the graphical session stay out: the commands of `claude`
+    // should reach neither the keyring nor the screen.
+    "SSH_AUTH_SOCK",
+    // The network: proxy and certificates of the machine.
+    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+    "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR"};
+// Whole families that hold no secret: the locale and the folders of the session.
+static const QStringList kClaudeEnvPrefixes{"LC_", "XDG_"};
+// The exception in `XDG_*`: the bus and the graphical session.
+static const QStringList kClaudeEnvDenied{"XDG_RUNTIME_DIR"};
+
 QProcessEnvironment claudeEnvironment(const QProcessEnvironment &inherited, const ClaudeStartOptions &options) {
     QProcessEnvironment env;
     for (const QString &key : inherited.keys()) {
-        const bool ours = key.startsWith("CLAUDE") || key.startsWith("ANTHROPIC");
-        if (!ours || key == "CLAUDE_CONFIG_DIR")
+        if (kClaudeEnvDenied.contains(key))
+            continue;
+        const bool family = std::any_of(kClaudeEnvPrefixes.cbegin(), kClaudeEnvPrefixes.cend(),
+                                        [&key](const QString &prefix) { return key.startsWith(prefix); });
+        if (family || kClaudeEnvNames.contains(key))
             env.insert(key, inherited.value(key));
     }
     env.insert("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1");

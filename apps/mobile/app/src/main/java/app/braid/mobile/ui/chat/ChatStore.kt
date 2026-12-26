@@ -13,13 +13,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.UUID
 
 /**
- * O que a conversa da tela fixou: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo (ausente no
- * Hermes, e quando o primeiro turno foi sem escolha).
+ * O que a conversa da tela guarda: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo que o servidor
+ * gravou nela (ausente no Hermes, e quando o pedido foi sem escolha).
  */
 internal class FixedConversation(
     val id: String,
     val mode: ChatAgent?,
     val model: ModelSelection?,
+)
+
+/**
+ * A conversa da tela, quando ela é com o modelo de um computador da pessoa (ADR 0093): o id dela e o modelo do último turno.
+ * Ela continua nele; trocar para um modelo da lista começa outra conversa.
+ */
+internal class LocalConversation(
+    val id: String,
+    val machineId: String,
+    val modelId: String,
+    val name: String,
 )
 
 internal fun newMessageId(): String = UUID.randomUUID().toString()
@@ -48,11 +59,20 @@ internal class ChatStore(
     /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
     val following = mutableSetOf<String>()
 
+    /** O último envio com a janela livre escrita na frente: o que saiu e o que a pessoa tinha digitado. */
+    var windowDraft: Pair<String, String>? = null
+
+    /** O que a pessoa digitou para a mensagem [sent]: sem a janela livre que o chat pôs na frente. */
+    fun typedAs(sent: String): String = windowDraft?.takeIf { it.first == sent }?.second ?: sent
+
     /**
-     * O modelo é da conversa, não do seletor: o do primeiro turno vale para todos (a API guarda só esse). O que a conversa da
-     * tela fixou. O seletor só vale para a primeira mensagem de uma conversa nova.
+     * A conversa da tela e o modelo que o servidor gravou nela. O seletor mostra esse modelo (ou o padrão da pessoa, numa
+     * conversa sem escolha) e trocar o modelo numa conversa a muda dali em diante, sem mexer no padrão da pessoa.
      */
     var fixed: FixedConversation? = null
+
+    /** A conversa da tela com o modelo de um computador (a que continua pelo app), ou nula. */
+    var local: LocalConversation? = null
 
     var recovering = false
     val deferred = mutableListOf<() -> Unit>()
@@ -85,18 +105,29 @@ internal class ChatStore(
     /** A conversa fixada, se a mensagem de [mode] a continua (a mesma conversa na mesma rota); senão ela abre outra, com o seletor. */
     fun fixedFor(mode: ChatAgent?): FixedConversation? = fixed?.takeIf { it.id == sessionId && it.mode == mode }
 
-    /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes não o mudam. */
+    /**
+     * A conversa da tela e o modelo que o servidor guardou nela: o seletor passa a mostrá-lo (ou o padrão, sem escolha), e o
+     * pedido seguinte da mesma conversa o atualiza se a pessoa trocou o modelo. Nunca mexe no padrão da pessoa.
+     */
     fun rememberConversation(
         id: String,
         mode: ChatAgent?,
         model: ModelSelection?,
     ) {
-        if (fixed?.id == id) {
+        val current = fixed
+        // Um pedido sem modelo na mesma conversa e na mesma rota não diz nada de novo sobre ela.
+        if (current?.id == id && mode == current.mode && model == null) {
             commit { it.copy(taskId = id) }
             return
         }
         fixed = FixedConversation(id, mode, model)
-        commit { it.copy(taskId = id, conversationModel = model, conversationRoute = ConversationRoute(mode)) }
+        // O seletor primeiro: o estado da tela copia o dele a cada mudança.
+        models.showConversation(model)
+        if (current?.id == id) {
+            commit { it.copy(taskId = id, conversationModel = model) }
+        } else {
+            commit { it.copy(taskId = id, conversationModel = model, conversationRoute = ConversationRoute(mode)) }
+        }
     }
 
     /** "Falando com Sonnet 5.5": a escolha é a do pedido; sem ela (um pedido antigo), a atual. */
@@ -105,7 +136,7 @@ internal class ChatStore(
         request: AgentRequest,
     ): String {
         val model = models.state.value
-        return pendingLabelOf(agent, request.model ?: model.selection, model.options)
+        return pendingLabelOf(agent, request.model ?: model.selection, model.options, request.local)
     }
 
     fun upsertTurn(

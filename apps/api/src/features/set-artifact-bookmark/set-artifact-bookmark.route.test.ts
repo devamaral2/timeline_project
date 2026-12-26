@@ -2,12 +2,12 @@ import { Artifact } from "@repo/domain";
 import { expect, test } from "vitest";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { setArtifactBookmarkRoute } from "./set-artifact-bookmark.route";
 import { SetArtifactBookmarkUseCase } from "./set-artifact-bookmark.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 function note(id = "note-1", userId: string | undefined = "auth-user-1"): Artifact {
   return Artifact.create({ id, userId, name: "Pauta", data: { body: "itens" } });
@@ -17,7 +17,6 @@ function setup(artifacts: Artifact[]) {
   const kit = createTasksKit({ artifacts });
   const app = createFastifyInstance();
   registerApiRoutes(app, [setArtifactBookmarkRoute(new SetArtifactBookmarkUseCase(kit.artifactRepository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, kit };
@@ -56,11 +55,11 @@ test("salvar de novo o que ja esta salvo mantem o instante", async () => {
   await app.close();
 });
 
-test("PUT /api/artifacts/:artifactId/bookmark responde 404 quando nao existe, 403 quando e de outro usuario e 400 no corpo errado", async () => {
+test("PUT /api/artifacts/:artifactId/bookmark responde 404 quando nao existe e quando e de outro usuario, e 400 no corpo errado", async () => {
   const { app } = setup([note("theirs", "someone-else")]);
 
   expect((await put(app, "missing", { bookmarked: true })).statusCode).toBe(404);
-  expect((await put(app, "theirs", { bookmarked: true })).statusCode).toBe(403);
+  expect((await put(app, "theirs", { bookmarked: true })).statusCode).toBe(404);
   expect((await put(app, "theirs", {})).statusCode).toBe(400);
   expect((await put(app, "theirs", { bookmarked: "sim" })).statusCode).toBe(400);
   await app.close();

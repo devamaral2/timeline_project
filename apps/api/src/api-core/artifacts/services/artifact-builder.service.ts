@@ -10,6 +10,7 @@ import {
 } from "@repo/domain";
 import type { WorkoutCatalog } from "@repo/domain";
 import type { ArtifactDataInput, CreateArtifactInput } from "@repo/contracts";
+import { refuseSensitiveData } from "../../requests/sensitive-data";
 import { getMealTaskName } from "../../tasks/services/meal-task-name.service";
 
 export const ARTIFACT_TIME_ZONE = "America/Sao_Paulo";
@@ -51,6 +52,9 @@ export class ArtifactBuilder {
       case "food": {
         const description = input.data.inputText.trim();
         if (!description) throw new ArtifactValidationError("Food description cannot be empty");
+        // O alimento pendente vira o pedido que calcula os nutrientes: a descricao e o nome vao a um modelo. Quem a escreveu (a pessoa
+        // ou o modelo dela, pelo MCP) nao grava o que o worker recusaria.
+        refuseSensitiveData(description, ...(input.name ? [input.name] : []));
         return Artifact.create({
           ...common,
           name: input.name ?? getMealTaskName(at, ARTIFACT_TIME_ZONE),

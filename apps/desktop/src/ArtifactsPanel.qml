@@ -26,7 +26,7 @@ Item {
 
         implicitWidth: attachLabel.implicitWidth + 12
         implicitHeight: 20
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: attachHover.hovered ? theme.brandSoft : "transparent"
         border.width: 1
         border.color: attachHover.hovered ? theme.brand : theme.border
@@ -37,7 +37,7 @@ Item {
             id: attachLabel
             anchors.centerIn: parent
             text: "+ @"
-            color: attachHover.hovered ? theme.brand : theme.muted
+            color: attachHover.hovered ? theme.brandText : theme.muted
             font.pixelSize: theme.textSmall
             font.family: theme.mono
         }
@@ -116,7 +116,7 @@ Item {
                         objectName: "artifactsPanelRow-" + modelData.id
                         Layout.fillWidth: true
                         implicitHeight: 38
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: rowHover.hovered ? theme.surface : theme.bg
                         border.width: 1
                         border.color: row.current ? theme.brand : theme.border
@@ -208,7 +208,8 @@ Item {
                         text: root.shown.name !== undefined ? root.shown.name : ""
                         color: theme.fg
                         font.pixelSize: theme.textHeading
-                        font.weight: Font.DemiBold
+                        font.family: theme.display
+                        font.weight: theme.designSystem ? Font.Normal : Font.DemiBold
                         wrapMode: Text.Wrap
                     }
                     AttachButton {
@@ -244,13 +245,22 @@ Item {
                     font.pixelSize: theme.textTitle
                     wrapMode: Text.Wrap
                     textFormat: Text.MarkdownText
-                    linkColor: theme.brand
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    linkColor: theme.brandText
+                    onLinkActivated: link => links.open(link)
+                }
+                // Sleep, workouts, meals and the person's own types: the screen
+                // the server built, in blocks.
+                ViewBlocks {
+                    objectName: "artifactBlocks"
+                    Layout.fillWidth: true
+                    visible: blocks.length > 0
+                    blocks: root.shown.viewBlocks !== undefined ? root.shown.viewBlocks : []
+                    hue: root.shown.viewHue !== undefined ? root.shown.viewHue : -1
                 }
                 Label {
                     objectName: "artifactNoText"
                     Layout.fillWidth: true
-                    visible: root.shown.id !== undefined && !root.shown.body
+                    visible: root.shown.id !== undefined && !root.shown.body && !(root.shown.viewBlocks && root.shown.viewBlocks.length > 0)
                     text: qsTr("This kind of artifact has no text to show here.")
                     color: theme.muted
                     font.pixelSize: theme.textLabel

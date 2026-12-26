@@ -2,13 +2,13 @@ import { expect, test } from "vitest";
 import { InMemoryRecurrenceRepository } from "../../api-core/recurrences/testing/in-memory-recurrence.repository";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { CreateRecurrenceUseCase } from "../create-recurrence/create-recurrence.usecase";
 import { listRecurrencesRoute } from "./list-recurrences.route";
 import { ListRecurrencesUseCase } from "./list-recurrences.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const body = {
   frequency: "weekly" as const,
@@ -26,7 +26,6 @@ function setup() {
   const createRecurrence = new CreateRecurrenceUseCase(recurrences, kit.createTask, kit.taskRepository);
   const app = createFastifyInstance();
   registerApiRoutes(app, [listRecurrencesRoute(new ListRecurrencesUseCase(recurrences))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, createRecurrence };

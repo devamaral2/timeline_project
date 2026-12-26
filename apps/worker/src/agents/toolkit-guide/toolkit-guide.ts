@@ -7,11 +7,15 @@ import {
   RunFailedError,
   WorkerShutdownError,
 } from "@repo/agents";
-import { type ComposioToolkitDetails, type ConnectionsGateway, sanitizeHttpUrl } from "@repo/connections";
+import { type ComposioToolkitDetails, composioHttpStatus, sanitizeHttpUrl } from "@repo/connections";
 import type { ComposioToolDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { z } from "zod";
-import { type AgentModelConfig, resolveConfiguredModel, toRunFailure } from "../structured-completion/structured-completion";
+import type { PersonGateways } from "../connections/person-gateways";
+import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { toRunFailure } from "../structured-completion/structured-completion";
 
 /** O tipo de execucao e de job da geracao do guia inicial de um toolkit do Composio. */
 export const TOOLKIT_GUIDE_KIND = "toolkit-guide";
@@ -47,11 +51,9 @@ export const toolkitGuideOutputSchema = z
 
 export type ToolkitGuideCompleteStructured = typeof completeStructured;
 
-export interface ToolkitGuideHandlerOptions {
-  /** Gateway do Composio (via `@repo/connections`). Ausente, a execucao falha de forma definitiva. */
-  gateway?: ConnectionsGateway;
-  /** Configuracao de modelo do worker (`AGENT_LLM_PROVIDER` / `AGENT_LLM_MODEL`). */
-  agent?: AgentModelConfig;
+export interface ToolkitGuideHandlerOptions extends PersonRunOptions {
+  /** O gateway do Composio (via `@repo/connections`) com a chave de quem abriu o servico. */
+  gateways: PersonGateways;
   /** Orcamento da chamada ao modelo. */
   timeoutMs?: number;
   /** Substituicao para testes de integracao sem chamar um LLM real. */
@@ -168,6 +170,40 @@ function normalizeGuideContent(
   };
 }
 
+const NO_PERSON_KEY = "Não foi possível gerar o guia: falta a chave do Composio de quem o pediu. Salve-a em Conexões e atualize o guia.";
+
+/**
+ * O servico e as ferramentas dele, lidos com a chave de quem abriu o servico. A chave so vive aqui: o que o modelo le depois e o
+ * que o Composio devolveu, mascarado.
+ */
+async function readToolkit(
+  options: Pick<ToolkitGuideHandlerOptions, "openKeys" | "gateways">,
+  userId: string,
+  slug: string,
+  signal: AbortSignal,
+): Promise<{ toolkit: ComposioToolkitDetails; tools: ComposioToolDto[] }> {
+  const keys = options.openKeys({ userId });
+  try {
+    const key = await keys.get("composio");
+    if (!key) throw new RunFailedError(NO_PERSON_KEY, false);
+    const gateway = options.gateways(userId, key);
+    const toolkit = await gateway.getToolkit(slug);
+    if (!toolkit) throw new RunFailedError(`Serviço "${slug}" não encontrado no Composio.`, false);
+    throwIfAborted(signal);
+    const tools = await gateway.listTools(toolkit.slug);
+    throwIfAborted(signal);
+    return { toolkit: keys.mask.deep(toolkit), tools: keys.mask.deep(tools) };
+  } catch (error) {
+    if (composioHttpStatus(error) === 401) {
+      const refusal = await keys.refused("composio");
+      if (refusal) throw refusal;
+    }
+    throw keys.mask.error(error);
+  } finally {
+    keys.dispose();
+  }
+}
+
 /**
  * Handler `toolkit-guide` do worker: consulta metadados e ferramentas reais do servico no Composio,
  * gera um guia inicial em portugues via `completeStructured` e grava o resultado em `composio_toolkit_guides`.
@@ -196,37 +232,32 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
 
     try {
       throwIfAborted(signal);
-      if (!options.gateway) {
-        throw new RunFailedError("Composio não configurado neste ambiente (falta COMPOSIO_API_KEY).", false);
-      }
+      const { toolkit, tools } = await readToolkit(options, run.userId, slug, signal);
 
-      const toolkit = await options.gateway.getToolkit(slug);
-      if (!toolkit) {
-        throw new RunFailedError(`Serviço "${slug}" não encontrado no Composio.`, false);
-      }
-
-      throwIfAborted(signal);
-      const tools = await options.gateway.listTools(toolkit.slug);
-      throwIfAborted(signal);
-
-      const model = await resolveConfiguredModel(options.agent ?? {});
-
-      let generated: Awaited<ReturnType<typeof completeStructured<typeof toolkitGuideOutputSchema>>>;
-      try {
-        generated = await runStructured({
-          model,
-          system: GUIDE_SYSTEM_PROMPT,
-          messages: [{ role: "user", content: buildToolkitGuidePrompt(toolkit, tools) }],
-          schema: toolkitGuideOutputSchema,
-          toolName: "deliver_toolkit_guide",
-          toolDescription: "Entrega o guia inicial em português do serviço do Composio.",
-          signal,
-          timeoutMs: options.timeoutMs ?? GUIDE_TIMEOUT_MS,
-          run: { store, runId: run.id, fence },
-        });
-      } catch (error) {
-        throw toRunFailure(error);
-      }
+      // O guia e de todos: e escrito com o modelo de quem abriu o servico (`run.userId`), com a chave dele.
+      const generated = await withPersonModel(options, context, async ({ model, keys, signal: personSignal }) => {
+        // Os metadados e as descricoes das ferramentas sao texto do Composio, de terceiros, e o guia que sai disto e de todos: o texto
+        // passa pela conferencia antes do modelo da pessoa.
+        const prompt = buildToolkitGuidePrompt(toolkit, tools);
+        const tripwire = createJobTripwire(context, { model: checkerModel(options, context.run.userId, keys), mask: keys.mask });
+        const modelSignal = AbortSignal.any([personSignal, tripwire.signal]);
+        await tripwire.require(prompt, { source: "mcp", tool: "toolkit-guide", address: slug }, modelSignal);
+        try {
+          return await runStructured({
+            model,
+            system: GUIDE_SYSTEM_PROMPT,
+            messages: [{ role: "user", content: prompt }],
+            schema: toolkitGuideOutputSchema,
+            toolName: "deliver_toolkit_guide",
+            toolDescription: "Entrega o guia inicial em português do serviço do Composio.",
+            signal: modelSignal,
+            timeoutMs: options.timeoutMs ?? GUIDE_TIMEOUT_MS,
+            run: { store, runId: run.id, fence },
+          });
+        } catch (error) {
+          throw toRunFailure(error);
+        }
+      });
 
       throwIfAborted(signal);
       const heartbeat = await store.jobs.heartbeat(fence);

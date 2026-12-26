@@ -1,5 +1,7 @@
+import { type SanitizedEntry, sanitizeEntry } from "@repo/sanitizer";
 import { z } from "zod";
 import { buildUsageUpdatePayload } from "./cache-metrics";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { RunCancelledError } from "./errors";
 import { thinkingLevelFor, type ModelEffort } from "./model-catalog";
 import type { ResolvedModel } from "./builtin-model";
@@ -56,11 +58,11 @@ export interface RetryPolicy {
 
 /** O log da execucao que recebe a atualizacao `usage` de cada chamada: `store.log` do `AgentsStore`. */
 export interface UsageLog {
-  append(runId: string, entries: { type: string; payload?: unknown }[], fence?: JobFence): Promise<unknown>;
+  append(runId: string, entries: SanitizedEntry[], fence?: JobFence): Promise<unknown>;
 }
 
 export interface CompleteStructuredInput<S extends z.ZodType> {
-  /** O modelo e como chama-lo (`resolveModelSelection`, `resolveBuiltinModel`). */
+  /** O modelo e como chama-lo (`resolveProviderModel`). */
   model: ResolvedModel;
   system: string;
   messages: readonly (UserTurn | Message)[];
@@ -185,6 +187,8 @@ export async function completeStructured<S extends z.ZodType>(
   const instruction = [
     input.system,
     "",
+    CONTENT_RULE,
+    "",
     "# Formato da resposta",
     `Responda chamando a ferramenta "${toolName}" exatamente uma vez, com os argumentos no formato dela, e sem texto fora da chamada.`,
   ].join("\n");
@@ -259,14 +263,14 @@ export async function completeStructured<S extends z.ZodType>(
   }
 }
 
-/** O nivel de raciocinio do esforco pedido, limitado ao que o modelo aceita; `undefined` deixa o raciocinio desligado. */
+/** O nivel de raciocinio efetivo do esforco pedido neste modelo; `undefined` deixa o raciocinio desligado. */
 function reasoningFor(
-  ai: { clampThinkingLevel: (model: Model<Api>, level: ThinkingLevel) => string },
+  ai: { getSupportedThinkingLevels: (model: Model<Api>) => readonly string[] },
   model: Model<Api>,
   effort: ModelEffort | undefined,
 ): ThinkingLevel | undefined {
   if (!effort) return undefined;
-  const level = ai.clampThinkingLevel(model, thinkingLevelFor(effort, model.provider));
+  const level = thinkingLevelFor(effort, ai.getSupportedThinkingLevels(model));
   return level === "off" ? undefined : (level as ThinkingLevel);
 }
 
@@ -302,5 +306,5 @@ async function recordUsage(
     round,
     at: new Date(message.timestamp || Date.now()),
   });
-  await run.store.log.append(run.runId, [{ type: "usage", payload }], run.fence);
+  await run.store.log.append(run.runId, [sanitizeEntry({ type: "usage", payload })], run.fence);
 }

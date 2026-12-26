@@ -2,7 +2,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createTaskThroughApi, readTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 import { todayInTimeline } from "./timeline-day";
 
 const { test } = signedInTest(__filename);
@@ -100,7 +100,7 @@ test("the generated link shows the agenda without a session and without any edit
     // O servidor também recusa escrita do visitante, não só a tela.
     const write = await visitor.page.request.post(webUrl("/api/tasks"), {
       data: { name: "Escrita do visitante" },
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
     });
     expect(write.status()).toBeGreaterThanOrEqual(400);
     expect(write.status()).toBeLessThan(500);

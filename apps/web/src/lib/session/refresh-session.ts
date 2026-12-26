@@ -1,5 +1,7 @@
 "use client";
 
+import { EMPTY_JSON } from "./session-change";
+
 /**
  * `rejected`: o apps/auth recusou o refresh (expirado, revogado ou ausente) e a sessao acabou. `unavailable`: o
  * apps/auth ou a rede falharam, e a sessao segue valendo para a proxima tentativa.
@@ -24,7 +26,7 @@ export async function refreshSession(): Promise<boolean> {
 /** Como `refreshSession`, mas diz por que nao renovou: so a recusa do refresh encerra a sessao. */
 export function refreshSessionOutcome(): Promise<RefreshOutcome> {
   inFlight ??= withRefreshLock(async (): Promise<RefreshOutcome> => {
-    const response = await fetch("/api/session/refresh", { method: "POST", credentials: "same-origin" });
+    const response = await fetch("/api/session/refresh", { method: "POST", credentials: "same-origin", ...EMPTY_JSON });
     if (response.ok) return "renewed";
     return response.status === 401 ? "rejected" : "unavailable";
   })

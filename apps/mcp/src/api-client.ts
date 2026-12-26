@@ -11,32 +11,52 @@ export class ApiError extends Error {
 }
 
 /**
- * Fala com a API como o gateway de autenticacao falaria: a identidade vai nos
- * cabecalhos `x-auth-*`, sempre a do dono. Nenhuma ferramenta escolhe o usuario.
+ * A execucao do agente geral que chama (ADR 0053): quem o token por execucao afirma, mais a chave da chamada de ferramenta
+ * em curso (`idempotency-key: <runId>:<toolCallId>`, posta pelo worker a cada chamada).
+ */
+export interface RunCaller {
+  userId: string;
+  runId: string;
+  /** O projeto da execucao: o padrao do que ela cria sem dizer um. */
+  projectId?: string;
+  idempotencyKey?: string;
+}
+
+/**
+ * Fala com a API sempre pelo auth, com a mesma credencial que recebeu: a chave de acesso da pessoa ou o token por execucao do
+ * auth. E o auth que diz quem e e qual execucao escreve; o MCP nao manda identidade nenhuma. Nenhuma ferramenta escolhe o
+ * usuario.
  */
 export class ApiClient {
   constructor(
-    private readonly config: Pick<McpConfig, "API_SERVICE_URL" | "AUTH_INTERNAL_SERVICE_KEY" | "MCP_OWNER_USER_ID">,
+    private readonly config: Pick<McpConfig, "AUTH_SERVICE_URL">,
     private readonly fetchImpl: typeof fetch = fetch,
     /** Cabecalhos a mais em toda chamada: quem e o modelo que esta usando as ferramentas. */
     private readonly extraHeaders: Readonly<Record<string, string>> = {},
+    /** Presente quando quem chama e uma execucao do agente geral. */
+    readonly run?: RunCaller,
+    /** A credencial que vai adiante, pelo auth: a chave de acesso da pessoa ou o token por execucao do auth. */
+    private readonly relayed: string = "",
   ) {}
 
-  /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou. */
-  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>): ApiClient {
+  /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou e, quando e uma execucao, quem ela e. */
+  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run: RunCaller | undefined, relayed: string): ApiClient {
     const forwarded: Record<string, string> = {};
     for (const name of ["x-braid-model-provider", "x-braid-model"]) {
       const value = headers[name];
       if (typeof value === "string" && value) forwarded[name] = value;
     }
-    return new ApiClient(this.config, this.fetchImpl, forwarded);
+    return new ApiClient(this.config, this.fetchImpl, forwarded, run, relayed);
   }
 
   async post<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
     return this.request<T>("POST", path, { body, idempotencyKey });
   }
 
-  /** Edicao com `expectedRevision` no corpo: repetir a chamada falha por revisao, entao nao precisa de chave. */
+  /**
+   * Edicao com `expectedRevision` no corpo. Do dono, repetir a chamada falha por revisao e nao precisa de chave; a execucao do
+   * servico manda a chave da chamada, e a API a repete como o primeiro resultado (a rota e idempotente).
+   */
   async patch(path: string, body: unknown): Promise<{ ok: true }> {
     await this.request<undefined>("PATCH", path, { body });
     return { ok: true };
@@ -56,6 +76,10 @@ export class ApiClient {
     return this.request<T>("GET", `${path}${suffix}`, {});
   }
 
+  private identity(): Record<string, string> {
+    return { authorization: `Bearer ${this.relayed}` };
+  }
+
   private async request<T>(
     method: "GET" | "POST" | "PUT" | "PATCH",
     path: string,
@@ -63,23 +87,27 @@ export class ApiClient {
   ): Promise<T> {
     const headers: Record<string, string> = {
       ...this.extraHeaders,
-      "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY,
-      "x-auth-user-id": this.config.MCP_OWNER_USER_ID,
+      ...this.identity(),
       // Quem pede e a ferramenta de um agente, nao a tela.
       "x-braid-via": "mcp",
       accept: "application/json",
     };
     if (options.body !== undefined) headers["content-type"] = "application/json";
-    if (options.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
-
-    const response = await this.fetchImpl(`${this.config.API_SERVICE_URL}${path}`, {
+    // A chave da chamada de ferramenta da execucao vale mais que a que o modelo escreveu; a leitura nao leva chave.
+    const key = this.run?.idempotencyKey ?? options.idempotencyKey;
+    if (key && method !== "GET") headers["idempotency-key"] = key;
+    const response = await this.fetchImpl(`${this.config.AUTH_SERVICE_URL}${path}`, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: AbortSignal.timeout(30_000),
     });
     const text = await response.text();
-    if (!response.ok) throw new ApiError(response.status, describeFailure(response.status, text));
+    if (!response.ok) {
+      const message = describeFailure(response.status, text);
+      // A mensagem vai ao modelo: mesmo que a resposta repita a credencial, ela nao vai junto.
+      throw new ApiError(response.status, this.relayed ? message.replaceAll(this.relayed, "[credencial]") : message);
+    }
     return (text ? JSON.parse(text) : undefined) as T;
   }
 }

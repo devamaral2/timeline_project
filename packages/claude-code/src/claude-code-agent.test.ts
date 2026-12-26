@@ -7,7 +7,17 @@ import type { ClaudeAgentSdk } from "./claude-code-sdk";
 
 type Message = Record<string, unknown>;
 
-const SUBSCRIBED: ClaudeCodeStatus = { available: true, subscription: "max", models: [{ id: "default", name: "Padrão" }], commands: [] };
+const SUBSCRIBED: ClaudeCodeStatus = {
+  available: true,
+  subscription: "max",
+  models: [
+    { id: "default", name: "Padrão", efforts: ["low", "medium", "high"], fast: false, ultracode: false },
+    { id: "haiku", name: "Haiku", efforts: ["low", "medium", "high"], fast: false, ultracode: false },
+    { id: "big", name: "Big", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
+    { id: "tiny", name: "Tiny", efforts: [], fast: false, ultracode: false },
+  ],
+  commands: [],
+};
 
 const success = (result: string, extra: Message = {}): Message => ({
   type: "result", subtype: "success", is_error: false, result, num_turns: 2, total_cost_usd: 0.0123,
@@ -74,7 +84,7 @@ test("o turno vira rastro e resposta: pensamento, ferramenta da agenda com o nom
   ]);
   expect(reply.trace.fields).toEqual(expect.arrayContaining([
     { label: "Modelo", value: "claude-haiku-5-5" },
-    { label: "Provedor", value: "Claude Code (assinatura)" },
+    { label: "Provedor", value: "Claude (local)" },
     { label: "Custo estimado (USD)", value: "0.0123" },
   ]));
   expect(traces.length).toBeGreaterThan(0);
@@ -104,6 +114,32 @@ test("com o modelo padrao o claude escolhe o dele; um comando local responde com
   const reply = await agent(sdk).chat(input({ text: "/context", selection: { provider: "claude_code", model: "default", effort: "medium" } }));
   expect(reply.text).toBe("Context Usage\n12%");
   expect((query.mock.calls[0] as unknown as [{ options: Record<string, unknown> }])[0].options).not.toHaveProperty("model");
+});
+
+async function optionsOf(selection: ClaudeCodeTurnInput["selection"]) {
+  const { sdk, query } = fakeSdk([success("ok")]);
+  const reply = await agent(sdk).chat(input({ selection }));
+  return { reply, options: (query.mock.calls[0] as unknown as [{ options: Record<string, unknown> }])[0].options };
+}
+
+test("o nivel, o Modo rapido e o Ultracode escolhidos chegam ao claude, pelas configuracoes da sessao", async () => {
+  const { options } = await optionsOf({ provider: "claude_code", model: "big", effort: "xhigh", fast: true, ultracode: true });
+  expect(options).toMatchObject({ model: "big", effort: "xhigh", settings: { fastMode: true, ultracode: true } });
+});
+
+test("sem as chaves na escolha elas vao desligadas, seja o que for que o dono tenha ligado no claude dele", async () => {
+  const { options } = await optionsOf({ provider: "claude_code", model: "big", effort: "max" });
+  expect(options).toMatchObject({ effort: "max", settings: { fastMode: false, ultracode: false } });
+});
+
+test("o que o modelo nao aceita nao vai: o nivel efetivo, nenhuma chave, e nenhum nivel num modelo sem esforco", async () => {
+  const limited = await optionsOf({ provider: "claude_code", model: "haiku", effort: "max", fast: true, ultracode: true });
+  expect(limited.options).toMatchObject({ effort: "high", settings: { fastMode: false, ultracode: false } });
+  expect(limited.reply.trace.fields).toEqual(expect.arrayContaining([{ label: "Esforço", value: "Alto" }]));
+
+  const none = await optionsOf({ provider: "claude_code", model: "tiny", effort: "medium" });
+  expect(none.options).not.toHaveProperty("effort");
+  expect(none.reply.trace.fields.map((field) => field.label)).not.toContain("Esforço");
 });
 
 test("o turno seguinte retoma a sessao; se ela sumiu, comeca outra em vez de falhar a conversa", async () => {
@@ -176,4 +212,48 @@ test("a recusa de quem observa (o lease perdido) para o turno: o erro dele sobe 
   // Com o sinal ainda de pe (o heartbeat nao notou o lease perdido) e com ele ja abortado: o mesmo erro.
   await expect(turnWith(new AbortController().signal)).rejects.toBe(lost);
   await expect(turnWith(AbortSignal.abort(lost))).rejects.toBe(lost);
+});
+
+/** Toca os ganchos `PreToolUse` que o agente entregou ao SDK, como o `claude` faz antes de rodar uma ferramenta. */
+async function preToolUse(options: unknown, call: { tool_name: string; agent_id?: string }) {
+  const matchers = (options as { hooks?: { PreToolUse?: { hooks: ((input: unknown, id: string, extra: unknown) => Promise<unknown>)[] }[] } }).hooks?.PreToolUse ?? [];
+  const answers = [];
+  for (const matcher of matchers) {
+    for (const hook of matcher.hooks) {
+      answers.push(await hook({ hook_event_name: "PreToolUse", tool_input: {}, ...call }, "toolu_1", { signal: new AbortController().signal }));
+    }
+  }
+  return answers;
+}
+
+test("antes de cada ferramenta, tambem as de subagente, quem observa e avisado e o gancho nao decide permissao", async () => {
+  const seen: string[] = [];
+  let answers: unknown[] = [];
+  const query = vi.fn(({ options }: { options: unknown }) => (async function* () {
+    answers = [...(await preToolUse(options, { tool_name: "WebFetch" })), ...(await preToolUse(options, { tool_name: "Bash", agent_id: "sub-1" }))];
+    yield success("ok");
+  })());
+
+  await agent(async () => ({ query }) as unknown as ClaudeAgentSdk).chat(input({ observer: { toolStarting: (name) => void seen.push(name) } }));
+
+  expect(seen).toEqual(["WebFetch", "Bash"]);
+  // `allow` passaria por cima do modo automatico: a resposta vazia deixa a permissao como estava.
+  expect(answers).toEqual([{}, {}]);
+});
+
+test("se quem observa falha antes da ferramenta, ela e negada e o turno falha com o erro dele", async () => {
+  const lost = new Error("lease perdido");
+  let answers: unknown[] = [];
+  const query = vi.fn(({ options }: { options: unknown }) => (async function* () {
+    answers = await preToolUse(options, { tool_name: "WebFetch" });
+    // O `claude` abortado lanca outra coisa, ou acaba sem dizer nada: o que sobe e o erro de quem observou.
+    yield success("ok");
+  })());
+
+  const run = agent(async () => ({ query }) as unknown as ClaudeAgentSdk).chat(
+    input({ observer: { toolStarting: () => Promise.reject(lost) } }),
+  );
+
+  await expect(run).rejects.toBe(lost);
+  expect(answers).toEqual([{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: expect.any(String) } }]);
 });

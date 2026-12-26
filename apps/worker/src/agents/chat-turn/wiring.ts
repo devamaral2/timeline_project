@@ -1,5 +1,6 @@
 import type { Destination, ProviderTurn } from "./destination";
 import { agentDestination } from "./destinations/agent";
+import { askDestination } from "./destinations/ask";
 import { configDestination } from "./destinations/config";
 import { modelDestination } from "./destinations/model";
 import { queryDestination } from "./destinations/query";
@@ -17,6 +18,7 @@ export const DEFAULT_DESTINATIONS: readonly Destination[] = [
   writeDestination,
   configDestination,
   modelDestination,
+  askDestination,
 ];
 
 export const DEFAULT_PROVIDER_TURNS: readonly ProviderTurn[] = [piProviderTurn, claudeCodeProviderTurn];

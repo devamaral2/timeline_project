@@ -2,20 +2,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import { as } from "../../testing/auth-badges";
 
 /**
  * O treino que o agente lê do relógio, pelo HTTP e com o SQLite de verdade: a primeira gravação cria o projeto Saúde,
  * o artefato e a tarefa de treino ligados; gravar de novo a mesma sessão atualiza os mesmos, sem duplicar.
  */
 
-const GATEWAY_KEY = "workout-gateway-key-0123456789abcdef";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const newUser = () => `workout-user-${randomUUID()}`;
@@ -55,11 +53,7 @@ beforeAll(async () => {
   ctx = await createSqliteTestContext();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   });
 }, 180_000);
 
@@ -194,7 +188,7 @@ describe("POST /api/tasks/workout", () => {
     const user = newUser();
     const route = [[0, 0], [0.001, 0.001]];
     const saved = (await save(user, { ...walk, route })).json as Saved;
-    const visitor = { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": user, "x-auth-access": "shared" };
+    const visitor = as(user, { credential: "share-link" });
     const dataSeenBy = async (headers: Record<string, string>) => {
       type Seen = { id: string; data: { route?: unknown }; artifacts: { artifact: { data: { route?: unknown } } }[] };
       const one = (await call("GET", `/api/artifacts/${saved.artifactId}`, { headers })).json as Seen;

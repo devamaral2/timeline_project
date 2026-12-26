@@ -13,10 +13,13 @@ import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
 import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
+import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.agentEndLabel
 import app.braid.mobile.domain.request.agentEndText
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
+import app.braid.mobile.domain.request.explainedByServer
+import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.request.runningStepLabel
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
@@ -24,7 +27,7 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import app.braid.mobile.ui.aiedit.DraftDictation
-import app.braid.mobile.ui.aiedit.startFailureCode
+import app.braid.mobile.ui.aiedit.startFailureText
 import app.braid.mobile.ui.chat.VoiceUiState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -106,7 +109,10 @@ data class EditBar(
             when {
                 lost -> EDIT_LOST_TEXT
                 isSuccessAgentStatus(followed?.status) -> followed?.message
-                failed -> agentFailureText(followed?.errorCode ?: "internal")
+                // A recusa por dado sensível e o conteúdo barrado trazem o motivo na mensagem do servidor.
+                failed ->
+                    followed?.message?.takeIf { explainedByServer(followed.errorCode) }
+                        ?: agentFailureText(followed?.errorCode ?: "internal")
                 else -> agentEndText(followed?.status)
             }
 
@@ -171,6 +177,9 @@ class AgentFileViewModel
         private val polling = PollingLoop(viewModelScope, readFirst = true)
         private var pollFailures = 0
         private var notifiedId: String? = null
+
+        /** O último pedido enviado: volta ao campo se o worker o recusar por dado sensível. */
+        private var sent = ""
 
         private val dictation =
             DraftDictation(
@@ -277,6 +286,7 @@ class AgentFileViewModel
                 try {
                     val accepted = files.requestEdit(path, message, UUID.randomUUID().toString())
                     pollFailures = 0
+                    sent = message
                     updateEdit { it.copy(sending = false, draft = "") }
                     follow(accepted)
                     syncPolling()
@@ -285,7 +295,7 @@ class AgentFileViewModel
                 } catch (missing: AgentFileNotFoundException) {
                     updateEdit { it.copy(sending = false, notFound = true) }
                 } catch (failure: Exception) {
-                    updateEdit { it.copy(sending = false, error = agentFailureText(startFailureCode(failure))) }
+                    updateEdit { it.copy(sending = false, error = startFailureText(failure)) }
                 }
             }
         }
@@ -313,6 +323,7 @@ class AgentFileViewModel
             updateEdit { it.copy(followed = view) }
             if (!isOpenAgentStatus(view.status) && notifiedId != view.id) {
                 notifiedId = view.id
+                if (view.errorCode == SENSITIVE_DATA_CODE) updateEdit { it.copy(draft = restoreRefused(it.draft, sent)) }
                 loadText()
             }
         }

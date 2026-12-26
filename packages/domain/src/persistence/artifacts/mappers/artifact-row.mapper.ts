@@ -1,9 +1,9 @@
-import { Artifact, artifactModelOf, ArtifactValidationError } from "../../..";
+import { Artifact, artifactModelOf, ArtifactValidationError, type CustomType } from "../../..";
 import type { ArtifactRow } from "../../database/tables";
 
 export type { ArtifactRow };
 
-export function mapArtifactRow(row: ArtifactRow, tags: string[] = []): Artifact {
+export function mapArtifactRow(row: ArtifactRow, tags: string[] = [], customType?: CustomType): Artifact {
   try {
     return Artifact.rehydrate({
       id: row.id,
@@ -18,7 +18,9 @@ export function mapArtifactRow(row: ArtifactRow, tags: string[] = []): Artifact 
       createdByRunId: row.createdByRunId ?? undefined,
       idempotencyKey: row.idempotencyKey ?? undefined,
       bookmarkedAt: row.bookmarkedAt ?? undefined,
+      origin: row.origin,
       model: artifactModelOf(row.model?.provider, row.model?.model),
+      customType,
       revision: row.revision,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

@@ -1,0 +1,54 @@
+# O box do coder, para rodar e provar a imagem na maquina do dono (na producao, o apps/box-controller cria um por usuario: ops/production/box-controller.yaml).
+# Contexto de build: a raiz do monorepo.
+#
+#   AGENT_BOX_OWNER_USER_ID=<id do usuario> AGENT_BOX_AUTH_JWKS_URL=<JWKS do auth> docker compose -f apps/agent-box/compose.yaml up --build
+#   curl http://127.0.0.1:3800/health
+#   docker compose -f apps/agent-box/compose.yaml down        # sem -v: o volume do workspace (e o diario das chamadas) fica
+#
+# So a porta do box e publicada, e so em 127.0.0.1. O dono e o endereco do JWKS entram por variavel de ambiente do compose (nada na
+# imagem): o box confere o token por execucao e a credencial da tela que o auth assina (ADR 0061). Em producao quem cria o box de
+# cada usuario e o apps/box-controller. A pagina Computador do web mostra a tela deste box com a credencial que o auth assina
+# (ADR 0065), conferida pelo mesmo JWKS. Para o desenvolvimento, `node apps/agent-box/scripts/compose-dev.mjs` sobe o box do dono
+# (docs/runbook/agent-box.md).
+name: braid-agent-box
+
+services:
+  agent-box:
+    build:
+      context: ../..
+      dockerfile: apps/agent-box/Dockerfile
+    image: braid-agent-box:dev
+    environment:
+      AGENT_BOX_OWNER_USER_ID: ${AGENT_BOX_OWNER_USER_ID:?defina AGENT_BOX_OWNER_USER_ID, o id do dono do box}
+      AGENT_BOX_AUTH_JWKS_URL: ${AGENT_BOX_AUTH_JWKS_URL:?defina AGENT_BOX_AUTH_JWKS_URL, o endereco do /.well-known/jwks.json do auth}
+      # Uma execucao por projeto: a posse vence depois deste tempo sem chamada (ms), e este e o teto de execucoes com posse.
+      AGENT_BOX_IDLE_MS: ${AGENT_BOX_IDLE_MS:-1800000}
+      AGENT_BOX_MAX_RUNS: ${AGENT_BOX_MAX_RUNS:-4}
+    ports:
+      - "127.0.0.1:${AGENT_BOX_PORT:-3800}:3800"
+    # O auth do `pnpm dev` roda no host; o box o alcanca por este nome (AGENT_BOX_AUTH_JWKS_URL).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Uma pasta por projeto, e o estado do box (`.box/`: diario e posses) fora delas (WORKSPACE_ROOT=/workspace).
+      - workspace:/workspace
+    # O Chromium precisa de mais /dev/shm que os 64 MB padrao.
+    shm_size: 1gb
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    cpus: 2
+    # Teto de processos e threads do conteiner (um comando que se multiplica nao leva a maquina junto). A fumaca roda com este valor e
+    # mostra o pico. No k3s o pod nao tem campo para isto: e o `podPidsLimit` do kubelet (docs/runbook/agent-box.md).
+    pids_limit: 4096
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3800/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  workspace:

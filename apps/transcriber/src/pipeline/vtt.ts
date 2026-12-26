@@ -9,9 +9,20 @@ function toSeconds(hours: string | undefined, minutes: string, seconds: string, 
   return Number(hours ?? 0) * 3600 + Number(minutes) * 60 + Number(seconds) + fraction;
 }
 
+/** Tira as marcas de legenda (`<c.color>`, `<00:01>...`) numa passada linear. */
+function withoutTags(raw: string): string {
+  let out = "";
+  let inTag = false;
+  for (const char of raw) {
+    if (char === "<") inTag = true;
+    else if (char === ">") inTag = false;
+    else if (!inTag) out += char;
+  }
+  return out;
+}
+
 function clean(raw: string): string {
-  return raw
-    .replace(/<[^>]*>/g, "")
+  return withoutTags(raw)
     .replace(/&(?:amp|lt|gt|quot|nbsp|lrm|rlm|#39);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ")
     .trim();

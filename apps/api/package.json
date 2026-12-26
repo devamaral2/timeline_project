@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "node ../../scripts/onepassword/service.mjs api tsx watch src/main.ts",
     "build": "node scripts/build.mjs",
     "start": "node dist/main.js",
     "lint": "biome lint .",
@@ -16,14 +16,17 @@
     "@repo/connections": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
+    "@repo/generative-ui": "workspace:*",
     "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
+    "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
+    "@repo/vault": "workspace:*",
     "@scalar/client-side-rendering": "^0.3.10",
     "fastify": "^5.12.8",
     "ulid": "^3.0.1",
-    "zod": "^4.0.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",

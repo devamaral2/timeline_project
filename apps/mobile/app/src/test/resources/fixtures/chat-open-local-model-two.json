@@ -1,0 +1,57 @@
+{
+  "id": "00000000-0000-4000-8000-000000000101",
+  "kind": "chat",
+  "route": "local",
+  "status": "completed",
+  "title": "Quanto é 2 + 2?",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-12-25T11:58:00.000Z",
+  "updatedAt": "2026-12-25T11:59:00.000Z",
+  "text": "E 3 + 3?",
+  "steps": [],
+  "entities": [],
+  "message": "6.",
+  "turnId": "00000000-0000-4000-8000-000000000102",
+  "localMachine": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "mesa-linux",
+    "online": true
+  },
+  "local": {
+    "program": "local-model",
+    "model": "Bonsai 2 9B"
+  },
+  "turns": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "runId": "run-local-1",
+      "route": "local",
+      "status": "completed",
+      "text": "Quanto é 2 + 2?",
+      "createdAt": "2026-12-25T11:58:00.000Z",
+      "finishedAt": "2026-12-25T11:58:30.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "4."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "runId": "run-local-2",
+      "route": "local",
+      "status": "completed",
+      "text": "E 3 + 3?",
+      "createdAt": "2026-12-25T11:59:00.000Z",
+      "finishedAt": "2026-12-25T11:59:20.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "6."
+    }
+  ]
+}

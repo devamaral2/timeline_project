@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 // The Agenda mode of the left bar: today's blocks, oldest first, the one
 // running now marked. A block that is a chat task (or was made by one) opens
@@ -27,10 +26,10 @@ Item {
         ScrollBar.vertical: ScrollBar {
         }
 
-        ColumnLayout {
+        // A positioner, not a layout: see ListDrawer.qml.
+        Column {
             id: column
             width: flick.width
-            spacing: 0
 
             Repeater {
                 model: agenda.rows
@@ -38,7 +37,7 @@ Item {
                 AgendaRow {
                     required property var modelData
                     required property int index
-                    Layout.fillWidth: true
+                    width: column.width
                     row: modelData
                     divider: index < agenda.rows.length - 1
                 }
@@ -46,8 +45,10 @@ Item {
             Text {
                 objectName: "agendaRefreshFailed"
                 visible: agenda.failed
-                Layout.fillWidth: true
-                Layout.margins: 12
+                x: 12
+                width: column.width - 24
+                topPadding: 12
+                bottomPadding: 12
                 text: qsTr("Could not refresh the agenda")
                 color: theme.muted
                 font.pixelSize: theme.textBody

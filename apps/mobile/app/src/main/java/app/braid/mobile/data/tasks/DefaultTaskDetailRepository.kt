@@ -28,7 +28,7 @@ class DefaultTaskDetailRepository
             try {
                 api.task(id).toDomain()
             } catch (failure: HttpException) {
-                // A tarefa de outro usuário responde 403 e a que não existe 404: a tela diz só que não há tarefa.
+                // A tarefa de outro usuário responde como a que não existe (404): a tela diz só que não há tarefa.
                 if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) throw TaskNotFoundException(failure)
                 throw failure
             }

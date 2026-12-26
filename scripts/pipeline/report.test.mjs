@@ -1,5 +1,5 @@
 // O relator do deploy (report.mjs) contra uma API falsa em `node:http`, na porta 0. Nenhum teste toca a rede de
-// verdade nem o 1Password: o ambiente dos processos filhos descarta as variaveis OP_* e DEPLOY_REPORT_*.
+// verdade nem o 1Password: o ambiente dos processos filhos passa por `withoutReportSecrets`.
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -11,6 +11,8 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   createDeployReporter,
+  isLinkedWorktree,
+  productionGatewayUrl,
   readReportTarget,
   redact,
   reportsRun,
@@ -145,26 +147,91 @@ test("o destino remoto exige https: http so vale em loopback", () => {
 
 test("sem o par configurado ha um unico aviso e nenhum destino", async () => {
   const warnings = [];
-  const target = await resolveReportTarget({ env: {}, warn: (message) => warnings.push(message) });
+  const target = await resolveReportTarget({ env: {}, linkedWorktree: false, warn: (message) => warnings.push(message) });
   assert.equal(target, null);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /DEPLOY_REPORT_API_URL/);
+  assert.match(warnings[0], /DEPLOY_REPORT_DEVICE_KEY/);
+  assert.match(warnings[0], /pipeline_prod/);
+  assert.match(warnings[0], /PIPELINE_OP_SERVICE_ACCOUNT_TOKEN/);
 });
 
-test("so um dos dois avisa configuracao incompleta", async () => {
+test("o endereco sem a chave avisa configuracao incompleta", async () => {
   const warnings = [];
   const target = await resolveReportTarget({
+    linkedWorktree: false,
     env: { DEPLOY_REPORT_API_URL: "https://x.test" },
     warn: (message) => warnings.push(message),
   });
   assert.equal(target, null);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /incompleta/);
   assert.match(warnings[0], /DEPLOY_REPORT_DEVICE_KEY/);
+});
+
+test("uma chave dada no ambiente sem o endereco nao vai a producao", async () => {
+  const warnings = [];
+  const target = await resolveReportTarget({
+    linkedWorktree: false,
+    env: { DEPLOY_REPORT_DEVICE_KEY: KEY, PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_pipeline", PIPELINE_OP_ENVIRONMENT_ID: "env" },
+    warn: (message) => warnings.push(message),
+    loadEnvironment: async () => assert.fail("a chave do ambiente nao consulta o 1Password"),
+  });
+  assert.equal(target, null);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /incompleta: falta DEPLOY_REPORT_API_URL/);
+});
+
+test("uma worktree nao le a chave de producao nem envia a um endereco que nao seja local", async () => {
+  const pair = { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_pipeline", PIPELINE_OP_ENVIRONMENT_ID: "env" };
+  const outside = [
+    pair,
+    { ...pair, DEPLOY_REPORT_API_URL: "http://127.0.0.1:3102" },
+    { DEPLOY_REPORT_DEVICE_KEY: KEY, DEPLOY_REPORT_API_URL: productionGatewayUrl() },
+  ];
+  for (const env of outside) {
+    const warnings = [];
+    const target = await resolveReportTarget({
+      env,
+      linkedWorktree: true,
+      warn: (message) => warnings.push(message),
+      loadEnvironment: async () => assert.fail("uma worktree nao le a chave de producao"),
+    });
+    assert.equal(target, null);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /worktree/);
+  }
+  const local = await resolveReportTarget({
+    env: { DEPLOY_REPORT_DEVICE_KEY: KEY, DEPLOY_REPORT_API_URL: "http://127.0.0.1:3102" },
+    linkedWorktree: true,
+    warn: () => assert.fail("nao devia avisar"),
+  });
+  assert.equal(local.url, "http://127.0.0.1:3102");
+});
+
+test("a worktree ligada e a que tem o `.git` em arquivo", () => {
+  const { dir, done } = scratch();
+  try {
+    assert.equal(isLinkedWorktree(dir), false);
+    writeFileSync(join(dir, ".git"), "gitdir: /algum/lugar\n");
+    assert.equal(isLinkedWorktree(dir), true);
+  } finally {
+    done();
+  }
+});
+
+test("a chave do 1Password liga a producao no endereco versionado, sem endereco no Environment", async () => {
+  assert.equal(productionGatewayUrl(), "https://auth.braidapp.site");
+  const target = await resolveReportTarget({
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_pipeline", PIPELINE_OP_ENVIRONMENT_ID: "env" },
+    warn: () => assert.fail("nao devia avisar"),
+    loadEnvironment: async () => ({ env: { DEPLOY_REPORT_DEVICE_KEY: KEY }, environment: "pipeline_prod" }),
+  });
+  assert.deepEqual(target, { url: "https://auth.braidapp.site", key: KEY, secrets: [KEY] });
 });
 
 test("o ambiente resolve sem consultar o 1Password", async () => {
   const target = await resolveReportTarget({
+    linkedWorktree: false,
     env: { DEPLOY_REPORT_API_URL: "http://127.0.0.1:3002", DEPLOY_REPORT_DEVICE_KEY: KEY },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async () => assert.fail("nao devia chamar o 1Password"),
@@ -175,7 +242,8 @@ test("o ambiente resolve sem consultar o 1Password", async () => {
 test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runtime", async () => {
   let asked;
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async (source) => {
       asked = source;
@@ -186,9 +254,22 @@ test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runti
   assert.deepEqual(target, { url: "https://auth.example.test", key: KEY, secrets: [KEY] });
 });
 
+test("o par antigo do 1Password nao liga o relato: sem o par do pipeline, o deploy segue sem ele e o aviso diz o par a definir (#461)", async () => {
+  const warnings = [];
+  const target = await resolveReportTarget({
+    linkedWorktree: false,
+    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    warn: (message) => warnings.push(message),
+    loadEnvironment: async () => assert.fail("nao devia chamar o 1Password"),
+  });
+  assert.equal(target, null);
+  assert.match(warnings.join("\n"), /PIPELINE_OP_SERVICE_ACCOUNT_TOKEN, PIPELINE_OP_ENVIRONMENT_ID/);
+});
+
 test("os valores de segredo que o 1Password carregou (e so os do escopo) viram segredos a esconder no log", async () => {
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async () => ({
       env: {
@@ -207,7 +288,8 @@ test("os valores de segredo que o 1Password carregou (e so os do escopo) viram s
 test("1Password fora do ar desliga o relato com aviso e sem derrubar", async () => {
   const warnings = [];
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => {
       throw new Error("[1Password] caiu");
@@ -222,7 +304,8 @@ test("clone sem dependencias instaladas: o aviso diz para instalar e que o relat
   const warnings = [];
   const missing = Object.assign(new Error("Cannot find package '@1password/sdk' imported from /clone/scripts/onepassword/loader.mjs"), { code: "ERR_MODULE_NOT_FOUND" });
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => {
       throw missing;
@@ -236,7 +319,8 @@ test("clone sem dependencias instaladas: o aviso diz para instalar e que o relat
   // Pelo ambiente o carregador nem e importado.
   let loads = 0;
   const direct = await resolveReportTarget({
-    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     loadEnvironment: async () => {
       loads++;
       throw missing;
@@ -251,7 +335,8 @@ test("1Password que nao responde estoura o prazo duro e desliga o relato", async
   let lingering = false;
   const started = Date.now();
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: () => new Promise(() => {}),
     deadlineMs: 40,
@@ -269,7 +354,8 @@ test("1Password que nao responde estoura o prazo duro e desliga o relato", async
 test("o 1Password sem o par no Environment avisa uma vez", async () => {
   const warnings = [];
   const target = await resolveReportTarget({
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => ({ env: {} }),
   });
@@ -285,8 +371,18 @@ test("as etapas do pipeline nao herdam o 1Password nem a chave do relato", () =>
     OP_ENVIRONMENT_ID: "env",
     DEPLOY_REPORT_API_URL: "https://x.test",
     DEPLOY_REPORT_DEVICE_KEY: KEY,
+    PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_pipeline",
+    PIPELINE_OP_ENVIRONMENT_ID: "env",
+    TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN: "ops_transcriber",
+    TRANSCRIBER_OP_ENVIRONMENT_ID: "env",
+    TRANSCRIBER_DEVICE_KEY: KEY,
+    TRANSCRIBER_API_URL: "https://x.test",
+    HF_TOKEN: "hf",
+    AUTH_OP_SERVICE_ACCOUNT_TOKEN: "ops_auth",
+    WORKER_OP_ENVIRONMENT_ID: "env",
+    BRAID_PIPELINE_DIR: "/clone",
   };
-  assert.deepEqual(withoutReportSecrets(env), { PATH: "/usr/bin", HOME: "/home/x" });
+  assert.deepEqual(withoutReportSecrets(env), { PATH: "/usr/bin", HOME: "/home/x", BRAID_PIPELINE_DIR: "/clone" });
   assert.equal(env.OP_SERVICE_ACCOUNT_TOKEN, "ops_token");
 });
 
@@ -810,6 +906,35 @@ test("uma chave plantada nunca chega a API, nem em nota, mensagem ou conclusao",
   }
 });
 
+test("um erro enorme nao impede o relato: o texto livre vai cortado, ja sem o segredo, e cabe no corpo da API", async () => {
+  // Os tetos da API: 20 mil caracteres por campo e 64 KiB no corpo do estado (o gateway responde 413 acima disso).
+  const api = await fakeApi((request, res) => reply(res, request.raw.length > 64 * 1024 ? 413 : 200));
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api);
+    const huge = `Command failed: pnpm build\n${"erro ".repeat(40_000)}`;
+    const run = newState(dir, { message: `assunto ${"m".repeat(100_000)}`, onChange: reporter.observe });
+    run.stepStarted("deploy");
+    // O corte cai no meio da chave plantada: ela e trocada antes de o texto ser cortado.
+    run.stepFinished("deploy", { ok: false, note: `${"n".repeat(1_995)}${KEY}${huge}` });
+    run.finish("failed", huge);
+    await reporter.drain();
+    const last = api.requests.at(-1).body;
+    assert.equal(last.status, "failed");
+    assert.ok(api.requests.at(-1).raw.length < 64 * 1024);
+    for (const text of [last.message, last.conclusion, last.sessions[1].steps[0].note]) {
+      assert.equal(text.length, 2_000);
+      assert.ok(text.endsWith("…"));
+    }
+    assert.ok(last.conclusion.startsWith("Command failed: pnpm build\n"));
+    assert.ok(!api.requests.some((request) => request.raw.includes("bdk_")));
+    assert.deepEqual(warnings, []);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
 test("a redacao so age nos campos de texto livre: status e identidades do protocolo ficam como estao", async () => {
   const api = await fakeApi();
   const { dir, done } = scratch();
@@ -839,11 +964,7 @@ test("a redacao so age nos campos de texto livre: status e identidades do protoc
 // ---------------------------------------------------------------- processos filhos
 
 function cleanEnv(extra = {}) {
-  const env = {};
-  for (const [name, value] of Object.entries(process.env)) {
-    if (!/^(OP_|DEPLOY_REPORT_)/.test(name)) env[name] = value;
-  }
-  return { ...env, ...extra };
+  return { ...withoutReportSecrets(process.env), ...extra };
 }
 
 function runChild(script, env) {

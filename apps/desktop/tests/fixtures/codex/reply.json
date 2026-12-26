@@ -1,0 +1,57 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000a1",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "thought": "vou cumprimentar"
+        },
+        {
+          "agent_text": "Ola, mundo",
+          "chunks": [
+            "Ola, ",
+            "mundo"
+          ]
+        },
+        {
+          "tokens": {
+            "total": {
+              "totalTokens": 120,
+              "inputTokens": 100,
+              "cachedInputTokens": 10,
+              "outputTokens": 20
+            },
+            "last": {
+              "totalTokens": 120,
+              "inputTokens": 100,
+              "cachedInputTokens": 10,
+              "outputTokens": 20
+            },
+            "modelContextWindow": 200000
+          }
+        }
+      ]
+    }
+  ]
+}

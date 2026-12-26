@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.request
 
 import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
@@ -19,6 +20,7 @@ enum class TraceKind(
     Tool("tool"),
     Message("message"),
     Answer("answer"),
+    Compaction("compaction"),
     ;
 
     companion object {
@@ -82,6 +84,8 @@ data class AgentTrace(
     val durationMs: Double?,
     val fields: List<TraceField>,
     val entries: List<TraceEntry>,
+    /** Na conversa local, o programa do computador que respondeu. */
+    val local: LocalResponder? = null,
 )
 
 /** As linhas de uma consulta, já como texto de célula. */
@@ -149,6 +153,14 @@ data class RequestEntity(
     val operation: RequestOperation,
 )
 
+/** A tarefa agendada que o agente criou ou alterou no pedido: o cartão da resposta. */
+data class RequestScheduledTask(
+    val id: String,
+    val name: String,
+    /** Só roda depois que a pessoa a ativa (ADR 0081). */
+    val awaitingActivation: Boolean,
+)
+
 /** O pedido ao agente (`RequestDto`): o que o detalhe da tarefa de agente lê. */
 data class AgentRequest(
     val id: String,
@@ -182,6 +194,14 @@ data class AgentRequest(
     val situation: TaskSituation? = null,
     /** Só na conversa (`chat`): os turnos em ordem; `text`, `status` e o resto espelham o último. */
     val turns: List<RequestTurn> = emptyList(),
+    /** Só na conversa: o turno que o topo do pedido espelha. */
+    val turnId: String? = null,
+    /** A pergunta do Roteador em que o turno parou: as respostas prontas. */
+    val options: List<TurnOption> = emptyList(),
+    /** Só na vista de um turno ([asTurn]): a execução que o rodou, quem atendeu e quem respondeu. */
+    val runId: String? = null,
+    val agent: TurnAgent? = null,
+    val answeredBy: TurnResponder? = null,
     /**
      * Só na conversa (`chat`): "Pular revisão", que nasce ligada. Ligada, o turno que termina bem deixa a situação `reviewed`
      * (Finalizadas); desligada, e num turno que falhou ou foi interrompido, `to_review` (Para agora). Ausente no contrato vale ligada (conversas antigas, outros pedidos).
@@ -189,6 +209,13 @@ data class AgentRequest(
     val skipReview: Boolean = true,
     /** Só na conversa (`chat`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e [skipReview] fica desligado. */
     val bookmarked: Boolean = false,
+    val scheduledTasks: List<RequestScheduledTask> = emptyList(),
+    /** Na conversa local, o programa do computador que respondeu o último turno. */
+    val local: LocalResponder? = null,
+    /** Só com o turno do modelo do computador aberto (ADR 0093): o texto parcial da resposta até agora. */
+    val draft: String? = null,
+    /** Na conversa `local-model`: o computador que guarda o histórico dela; ausente quando a API já não o conhece. */
+    val localMachine: LocalMachine? = null,
 ) {
     /**
      * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
@@ -225,8 +252,24 @@ data class RequestTurn(
     val trace: AgentTrace? = null,
     /** Quem respondeu o turno; nulo quando nenhum modelo respondeu ou o turno ainda não tem destino. */
     val answeredBy: TurnResponder? = null,
+    /** O agente da pessoa que atendeu; nulo quando foi a Conversa ou um destino do app. */
+    val agent: TurnAgent? = null,
+    /** Só no turno em que o Roteador perguntou (a pergunta está em [message]). */
+    val options: List<TurnOption> = emptyList(),
+    /** Só no turno que nasceu de uma opção tocada: a pergunta que ele responde, para "Tentar de novo" mandá-la de volta. */
+    val answerTo: AnswerTo? = null,
     /** Consumo, cache e economia acumulados no turno. */
     val cache: TurnCacheSummary? = null,
+    val scheduledTasks: List<RequestScheduledTask> = emptyList(),
+    /** Só no turno aberto do modelo do computador (ADR 0093): o texto parcial da resposta até agora. */
+    val draft: String? = null,
+)
+
+/** O computador a quem pertence a conversa do modelo local: ela continua se ele está ligado e só se lê se não (`LocalMachineDto`). */
+data class LocalMachine(
+    val id: String,
+    val name: String,
+    val online: Boolean,
 )
 
 enum class CacheTtlKind(
@@ -261,10 +304,31 @@ data class TurnCacheSummary(
     val ttlKind: CacheTtlKind? = null,
 )
 
-/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */
+/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele e o esforço. */
 data class TurnResponder(
     val provider: ModelProvider,
     val model: String? = null,
+    val effort: ModelEffort? = null,
+)
+
+/** O agente da pessoa que atendeu um turno (spec #509): o nome e o ícone que tinha quando foi escolhido. */
+data class TurnAgent(
+    val id: String,
+    val name: String,
+    val icon: String,
+)
+
+/** Uma resposta pronta da pergunta do Roteador: o que fazer e quem atende (nulo é a Conversa). */
+data class TurnOption(
+    val id: String,
+    val text: String,
+    val agent: TurnAgent? = null,
+)
+
+/** A opção tocada: a execução que perguntou (`RequestTurn.runId`) e o id da opção. */
+data class AnswerTo(
+    val runId: String,
+    val optionId: String,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */
@@ -284,7 +348,7 @@ sealed interface PreviousRequest {
 }
 
 interface AgentRequestRepository {
-    /** O pedido pelo id. Não existe ou é de outro usuário (404 e 403) sobe como [RequestNotFoundException]. */
+    /** O pedido pelo id. Não existe ou é de outro usuário (o mesmo 404) sobe como [RequestNotFoundException]. */
     suspend fun request(id: String): AgentRequest
 
     /**
@@ -356,7 +420,7 @@ class LocalChatCancelException(
 
 const val FOOD_CANCEL_TEXT = "Este pedido calcula um alimento: apague o alimento para parar o cálculo."
 
-const val LOCAL_CANCEL_TEXT = "Esta conversa roda no Claude Code do computador: só se cancela por lá."
+const val LOCAL_CANCEL_TEXT = "Esta conversa roda no computador: só se cancela por lá."
 
 /** Um 409 sem o motivo conhecido (corpo vazio ou de outra mensagem): não se afirma o que não se sabe. */
 const val CANCEL_REFUSED_TEXT = "Este pedido não pode ser cancelado agora."

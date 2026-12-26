@@ -26,7 +26,7 @@ if (!Number.isInteger(webPort) || webPort <= 0 || !linkFile) {
   process.exit(2);
 }
 if (!password) {
-  console.error("ADMIN_PASSWORD precisa vir do 1Password (rode via scripts/onepassword/exec.mjs).");
+  console.error("ADMIN_PASSWORD precisa vir do Environment auth_dev do 1Password (rode via scripts/onepassword/exec.mjs).");
   process.exit(1);
 }
 
@@ -47,9 +47,11 @@ const server = createServer(async (req, res) => {
   clearTimeout(expiry);
   res.on("finish", () => process.exit(0));
   try {
-    const login = await fetch(`http://127.0.0.1:${webPort}/api/session/login`, {
+    // O web so aceita mudanca de sessao de quem se apresenta como o proprio app (ADR 0083).
+    const web = `http://127.0.0.1:${webPort}`;
+    const login = await fetch(`${web}/api/session/login`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", origin: web },
       body: JSON.stringify({ email: ADMIN_EMAIL, password }),
     });
     if (!login.ok) {

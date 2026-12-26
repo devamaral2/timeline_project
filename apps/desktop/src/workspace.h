@@ -52,6 +52,8 @@ class Workspace : public QObject {
     // Ticket 285: the new chat flow (the icon of the left bar, the "+" of the tabs, Alt+T) is on
     // screen (its state is `newChat`).
     Q_PROPERTY(bool newChatOpen READ newChatOpen WRITE setNewChatOpen NOTIFY newChatOpenChanged)
+    // The screen of the models of this computer (ticket #531): download, check and delete them.
+    Q_PROPERTY(bool modelsOpen READ modelsOpen WRITE setModelsOpen NOTIFY modelsOpenChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
@@ -89,7 +91,9 @@ public:
     bool openFolderOpen() const { return m_openFolderOpen; }
     void setOpenFolderOpen(bool value);
     bool newChatOpen() const { return m_newChatOpen; }
+    bool modelsOpen() const { return m_modelsOpen; }
     void setNewChatOpen(bool value);
+    void setModelsOpen(bool value);
     bool windowActive() const { return m_windowActive; }
     void setWindowActive(bool value);
 
@@ -179,6 +183,7 @@ signals:
     void previousTabRequested();
     void openFolderOpenChanged();
     void newChatOpenChanged();
+    void modelsOpenChanged();
     void chatRunStarted(const QString &key, const QString &title, const Project &project);
     void chatRunIdentified(const QString &key, const QString &id);
     void chatRunFailed(const QString &key);
@@ -207,4 +212,5 @@ private:
     QString m_activeClaudeTitle;
     bool m_openFolderOpen = false;
     bool m_newChatOpen = false;
+    bool m_modelsOpen = false;
 };

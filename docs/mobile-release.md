@@ -116,6 +116,10 @@ Crie estes Secrets no repositório, usando o mesmo item do 1Password:
   `MOBILE_AUTH_BASE_URL`), não a do serviço da API; veja "Qual URL usar" abaixo
 - `MOBILE_AUTH_BASE_URL`: URL HTTPS real do auth de produção
 
+O endereço do MCP que a tela "Chaves de acesso" copia sai do de autenticação: `https://auth.<domínio>` vira
+`https://api.<domínio>/mcp`, o `MCP_PUBLIC_URL` do web. Só numa instalação que publique o MCP em outro endereço,
+passe `MOBILE_MCP_PUBLIC_URL` no ambiente do `assembleRelease`.
+
 Quando uma alteração do mobile chegar à `main`, o job `mobile-release` decodifica
 o keystore apenas no diretório temporário do runner, executa `assembleRelease` e
 publica o APK assinado como artifact `braid-mobile-release`. Nenhum APK é
@@ -124,15 +128,18 @@ publicado automaticamente na Play Store.
 ## Qual URL usar
 
 O app manda o bearer do usuário em toda chamada, e quem valida esse bearer é o
-gateway Auth, que repassa `/api/*` à API com `x-auth-gateway-key` e
-`x-auth-user-id`. A API (`api.<domínio>`) só aceita esses dois headers: com o
-bearer do app ela responde 401. Por isso `MOBILE_API_BASE_URL` aponta para o
-mesmo host do Auth (`https://auth.<domínio>`).
+gateway Auth, que repassa `/api/*` à API com o crachá curto que assina em cada pedido (a API só
+confia nesse crachá, ADR 0070). A API interna não aceita o bearer do app e responde 401 a tudo. Por isso
+`MOBILE_API_BASE_URL` aponta para o mesmo host do Auth (`https://auth.<domínio>`).
+
+Antes do build o `release.sh` lê `/.well-known/jwks.json` desse endereço, que o Auth publica sem credencial: 200 passa,
+401 é a API interna (recusa) e 421 é um nome que o Auth não atende (`AUTH_PUBLIC_HOSTS`, ADR 0083; recusa). Qualquer
+outra resposta só avisa.
 
 Em 2026-12-01 o Ingress de produção do host `api.` passou a apontar para o
 serviço certo (antes ia para o Auth, e o app só funcionava por isso). Os APKs
 feitos com `MOBILE_API_BASE_URL=https://api.…` pararam de conectar; o
-`release.sh` agora recusa esse host (confere o `/openapi.json` dele).
+`release.sh` recusa o endereço da API interna (ele responde 401).
 
 ## Build local assinado
 

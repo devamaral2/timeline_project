@@ -1,0 +1,97 @@
+{
+  "plain": {
+    "eyebrow": "MCP",
+    "title": "Chaves de acesso",
+    "intro": "Uma chave de acesso liga o seu agente (Claude Code, Codex ou outro) a este app. Com ela, o agente lê e altera as suas tarefas, notas e projetos como se fosse você. Guarde a chave como uma senha.",
+    "settingsHint": "Ligar o seu agente a este app pelo MCP",
+    "loading": "Carregando chaves…",
+    "empty": "Você ainda não tem nenhuma chave. Crie a primeira para ligar o seu agente.",
+    "listFailure": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
+    "retry": "Tentar de novo",
+    "sessionExpired": "Sua sessão venceu. Entre de novo para ver as suas chaves.",
+    "signInAgain": "Entrar de novo",
+    "newKeyTitle": "Sua chave nova",
+    "newKeyWarning": "Copie agora: esta chave não será mostrada de novo.",
+    "newKeyField": "Chave nova",
+    "copyKey": "Copiar chave",
+    "keyCopied": "Chave copiada",
+    "dismissKey": "Já guardei a chave",
+    "setupTitle": "Configuração pronta",
+    "setupWithKey": "Escolha o seu agente e copie. A chave nova já vai dentro.",
+    "setupWithoutKey": "Escolha o seu agente, copie e troque COLE_SUA_CHAVE_AQUI pela chave que você guardou.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailure": "Não foi possível copiar. Selecione o texto e copie à mão.",
+    "createTitle": "Criar chave",
+    "nameField": "Nome da chave",
+    "namePlaceholder": "Por exemplo: meu notebook",
+    "nameRequired": "Dê um nome para a chave.",
+    "validityField": "Validade",
+    "create": "Criar chave",
+    "creating": "Criando…",
+    "createFailure": "Não foi possível criar a chave. Confira a internet e tente de novo.",
+    "listTitle": "Suas chaves",
+    "revoke": "Revogar",
+    "revokeNow": "Revogar agora",
+    "revoking": "Revogando…",
+    "cancel": "Cancelar",
+    "revokeFailure": "Não foi possível revogar a chave. Ela continua valendo: tente de novo."
+  },
+  "nameMaxLength": 80,
+  "lastFour": [
+    {
+      "args": [
+        "Ab12"
+      ],
+      "result": "termina em Ab12"
+    }
+  ],
+  "copySetupLabel": [
+    {
+      "args": [
+        "Codex"
+      ],
+      "result": "Copiar configuração do Codex"
+    }
+  ],
+  "setupCopied": [
+    {
+      "args": [
+        "Codex"
+      ],
+      "result": "Configuração do Codex copiada"
+    }
+  ],
+  "creationLimit": [
+    {
+      "args": [
+        "15 minutos"
+      ],
+      "result": "Você criou chaves demais em pouco tempo. Espere 15 minutos e tente de novo."
+    }
+  ],
+  "revokeLabel": [
+    {
+      "args": [
+        "meu notebook"
+      ],
+      "result": "Revogar meu notebook"
+    }
+  ],
+  "revokeConfirmation": [
+    {
+      "args": [
+        "meu notebook"
+      ],
+      "result": "Revogar “meu notebook”? O agente que usa esta chave para de funcionar na hora. Não dá para desfazer."
+    }
+  ],
+  "revoked": [
+    {
+      "args": [
+        "meu notebook"
+      ],
+      "result": "Chave meu notebook revogada"
+    }
+  ]
+}

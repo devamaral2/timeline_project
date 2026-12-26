@@ -7,6 +7,7 @@ export type AuditAction =
   | "session.issued" | "session.refreshed" | "session.revoked" | "session.revoked_all" | "token.reuse_detected"
   | "password.changed" | "key.created" | "key.rotated" | "key.retired" | "cleanup.completed"
   | "device_key.issued" | "device_key.revoked"
+  | "access_key.created" | "access_key.revoked"
   | "share_link.created" | "share_link.revoked";
 export type AuditMetadataValue = string | number | boolean | null | readonly AuditMetadataValue[] | { readonly [key: string]: AuditMetadataValue };
 export interface AuditEventInput {

@@ -19,14 +19,10 @@
   --motion-core-away: 50ms;
   --motion-close-enter: 30ms;
   --motion-close-enter-delay: 18ms;
-  --motion-sheet-open: 120ms;
-  --motion-sheet-close: 75ms;
   --motion-scrim-open: 95ms;
-  --motion-scrim-close: 55ms;
-  --motion-sheet-block: 95ms;
-  --motion-sheet-block-delay: 25ms;
-  --motion-sheet-block-step: 15ms;
   --motion-sheet-toggle: 50ms;
+  --motion-agent-menu: 45ms;
+  --motion-icon-draw: 155ms;
   --motion-drawer-grow: 105ms;
   --motion-drawer-shrink: 75ms;
   --motion-drawer-row-in: 50ms;

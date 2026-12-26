@@ -6,7 +6,9 @@ import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } f
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { connectModel } from "./connect-model";
+import { AGENT_PROVIDER } from "./model-mocks.mjs";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * Varredura de páginas: cada `page.tsx` do web abre sem erro de página, sem `console.error` e sem requisição para
@@ -53,7 +55,13 @@ interface PageCase {
   expectedUnauthorized?: string[];
   /** Como `expectedUnauthorized`, para o 404 de uma página que existe para dizer que o recurso não foi encontrado. */
   expectedNotFound?: string[];
+  /** Como `expectedUnauthorized`, para o 409 de uma página que existe para dizer o que falta à pessoa. */
+  expectedConflict?: string[];
 }
+
+// A varredura usa uma pessoa sem provedor ligado (a tela do vault exige o estado vazio): para ela o modo modelo não
+// existe, e a lista de modelos, pedida pela tarefa e pela nota, responde 404 (#479).
+const NO_MODEL = ["/api/requests/model/options"];
 
 const CASES: PageCase[] = [
   {
@@ -101,6 +109,7 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/tarefas/${seed.taskId}`,
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.taskName })).toBeVisible(),
+    expectedNotFound: NO_MODEL,
   },
   {
     route: "/[userId]/tarefas/[taskId]/editar",
@@ -183,18 +192,47 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    route: "/[userId]/vault",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/vault`,
+    // O dono da varredura não tem chave: a consulta abre no estado vazio.
+    ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/agentes",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/agentes`,
+    ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Agentes" })).toBeVisible(),
+    // Sem provedor ligado a tela pede o seletor de modelos, como a tarefa e a nota.
+    expectedNotFound: NO_MODEL,
+  },
+  {
+    route: "/[userId]/provedores",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/provedores`,
+    // O dono da varredura não tem serviço ligado: a página abre com os serviços do catálogo (o padrão pode estar sem chave).
+    ready: (page) => expect(page.getByRole("list", { name: "Para ligar" }).getByRole("listitem").first()).toBeVisible(),
+  },
+  {
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,
-    // O e2e não tem chave do Composio: a tela mostra o aviso, sem chamar o serviço.
-    ready: (page) => expect(page.getByText("O Composio não está configurado neste servidor")).toBeVisible(),
+    // O dono da varredura não tem chave do Composio: a tela pede a chave ali mesmo, sem chamar o serviço.
+    ready: (page) => expect(page.getByText("Falta a sua chave do Composio.", { exact: false })).toBeVisible(),
   },
   {
     route: "/[userId]/conexoes/[slug]",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes/gmail`,
-    ready: (page) => expect(page.getByText("Serviço não encontrado ou Composio não configurado neste servidor.")).toBeVisible(),
-    expectedNotFound: ["/api/ai/connections/toolkits/gmail"],
+    ready: (page) => expect(page.getByText("Falta a sua chave do Composio.", { exact: false })).toBeVisible(),
+    expectedConflict: ["/api/ai/connections/toolkits/gmail"],
+  },
+  {
+    route: "/[userId]/computador",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/computador`,
+    // A tela ao vivo é de computer-screen.e2e. Aqui o box é o local (AGENT_LOCAL_BOX_URL) e não responde por quem varre.
+    ready: (page) => expect(page.getByRole("region", { name: "Tela do computador" }).getByRole("status")).toContainText("Não há computador disponível: no modo local"),
   },
   {
     route: "/[userId]/notas/nova",
@@ -207,6 +245,7 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/notas/${seed.noteId}`,
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.noteName })).toBeVisible(),
+    expectedNotFound: NO_MODEL,
   },
   {
     route: "/[userId]/notas/[noteId]/editar",
@@ -217,7 +256,9 @@ const CASES: PageCase[] = [
 ];
 
 /** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
-const EXCEPTIONS: Record<string, string> = {};
+const EXCEPTIONS: Record<string, string> = {
+  "/[userId]/chaves-de-acesso": "a tela saiu e o endereço antigo só responde 404 (access-keys.e2e)",
+};
 
 /**
  * Um dado só de cada tipo por usuário, criado pela API na primeira página que precisa. A chave é o usuário: com a ordem
@@ -243,11 +284,14 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const noteName = `Nota da varredura ${stamp}`;
     const noteId = await createNoteThroughApi(page, noteName, "Texto da nota para a varredura.");
     const runPrompt = `Execução da varredura ${stamp}`;
-    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+    // A execução usa o modelo de quem a pede (#480). A chave sai em seguida: as telas do vault e dos provedores são vazias.
+    await connectModel(page);
+    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
     // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
     expect((await waitForRun(runId)).status).toBe("succeeded");
+    expect((await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`), { headers: fromApp() })).ok()).toBeTruthy();
     const scheduledName = `Agendada da varredura ${stamp}`;
     const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
       data: {
@@ -256,7 +300,7 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
         projectId,
         schedule: { mode: "repeat", date: "2030-01-01", time: "07:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "0 7 * * *", timeZone: "America/Sao_Paulo" },
       },
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
     });
     expect(scheduled.status()).toBe(201);
     const scheduledId = ((await scheduled.json()) as { taskId: string }).taskId;
@@ -274,10 +318,10 @@ interface Problems {
   inFlight: Set<Request>;
 }
 
-type ExpectedFailures = Pick<PageCase, "expectedUnauthorized" | "expectedNotFound">;
+type ExpectedFailures = Pick<PageCase, "expectedUnauthorized" | "expectedNotFound" | "expectedConflict">;
 
 /** Registra tudo o que uma página faz de errado desde já (antes da navegação). */
-function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound = [] }: ExpectedFailures = {}): Problems {
+function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound = [], expectedConflict = [] }: ExpectedFailures = {}): Problems {
   const problems: Problems = { pageErrors: [], consoleErrors: [], externalRequests: [], inFlight: new Set() };
   const appOrigin = new URL(webUrl()).origin;
   page.on("pageerror", (error) => problems.pageErrors.push(error.message));
@@ -287,7 +331,7 @@ function watchProblems(page: Page, { expectedUnauthorized = [], expectedNotFound
     const expected = (status: number, paths: string[]) =>
       message.text().startsWith(`Failed to load resource: the server responded with a status of ${status}`) &&
       paths.includes(new URL(url || "about:blank").pathname);
-    if (!expected(401, expectedUnauthorized) && !expected(404, expectedNotFound)) problems.consoleErrors.push(`${message.text()} (${url})`);
+    if (!expected(401, expectedUnauthorized) && !expected(404, expectedNotFound) && !expected(409, expectedConflict)) problems.consoleErrors.push(`${message.text()} (${url})`);
   });
   // `blockExternalBrowserRequests` aborta o que sai da origem do app; aqui cada tentativa vira falha do teste.
   page.on("request", (request) => {

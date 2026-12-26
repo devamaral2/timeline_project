@@ -37,9 +37,14 @@ struct ApiReply {
     bool ok() const { return error.ok(); }
 };
 
-// "  localhost:3012/ " -> "http://localhost:3012": what every part of the app
-// compares and stores as the server's address.
+// "  localhost:3012/ " -> "https://localhost:3012": what every part of the app
+// compares and stores as the server's address. Without a scheme it is https.
 QString normaliseBaseUrl(const QString &url);
+
+// Whether a normalised address may be talked to: https anywhere, plain http only
+// on this computer (localhost, 127.0.0.1 or ::1), since it carries the password
+// and the tokens in clear.
+bool serverUrlAllowed(const QString &url);
 
 // A call with no body to give back (logout, a PUT).
 struct Unit {};
@@ -147,6 +152,23 @@ public:
     // 413 a body above the gateway's ceiling; the answer is the task, and the status the API holds of each turn.
     virtual void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
                                  ApiCallback<LocalChatResult> done) = 0;
+
+    // ---- The person's computer (ticket 526, ADR 0090) ----
+
+    // PUT /api/ai/machines/{machineId}: this computer and the programs it can talk to (an upsert: sending
+    // it again is the sign of life, and a removed computer comes back). 400 invalid (a body the API's
+    // contract refuses), 409 `machine_limit_reached` for a new one past the person's limit, 401 no session.
+    virtual void reportMachine(const QString &machineId, const MachineReport &report,
+                               ApiCallback<MachineReportResult> done) = 0;
+
+    // GET /api/ai/machines/{machineId}/orders (ADR 0093): the long poll of the orders the person gave this computer from the web. The
+    // answer ends at the first batch of orders or, with none, after about 25 seconds with an empty list (the app calls again at once).
+    // An order comes again in every poll until `acceptMachineOrder` confirms it. 404: this computer is not the person's (the app
+    // reports it first), 409 and the like: wait and ask again.
+    virtual void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) = 0;
+    // POST /api/ai/machines/{machineId}/orders/{orderId}/accept: the API's "yes", and only then the app runs the order. Asking again
+    // for an order already accepted repeats the "yes". `accepted:false` says why: expired, cancelled, unknown.
+    virtual void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) = 0;
 
     // ---- Project mark (ticket 298, ADR 0034) ----
 

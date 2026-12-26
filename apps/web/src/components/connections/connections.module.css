@@ -129,6 +129,19 @@
 .action[data-danger] { color: var(--destructive); }
 .action[data-confirming="true"] { border-color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, transparent); }
 
+/* Sem a chave do Composio: o aviso, o campo e onde pegar a chave */
+.keySetup { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.keySetup > form { width: 100%; max-width: 52ch; }
+.keySetup > a { text-decoration: none; }
+.keySetup button:disabled { opacity: .6; cursor: default; }
+
+/* Com a chave em uso: o final dela, "Trocar" e "Remover" */
+.keyBlock { display: grid; gap: 14px; padding: 10px 0; border-block: 1px solid var(--hairline); }
+.keyRow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.keyStatus { color: var(--muted); font-size: 13px; line-height: 18px; }
+.keyStatus[data-alert] { color: var(--destructive); }
+.keyBlock > form { max-width: 52ch; }
+
 /* Campo de busca sem caixa: apenas fio inferior */
 .underlineSearch {
   display: flex;

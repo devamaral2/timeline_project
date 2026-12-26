@@ -100,9 +100,9 @@ execução carregam as variáveis pelo 1Password SDK.
 
 Você precisa ter:
 
-- uma Service Account com acesso de leitura ao Environment local;
-- o token dessa Service Account;
-- o identificador do Environment, normalmente `timeline-local`;
+- uma Service Account de leitura para cada Environment de desenvolvimento (`auth_dev`, `api_dev` e `worker_dev`);
+- o token de cada uma;
+- o identificador de cada Environment;
 - acesso às variáveis descritas em `.env.example`.
 
 Se você não tiver esse acesso, pare neste ponto e peça ao responsável pelo
@@ -508,11 +508,17 @@ backend precisa estar rodando no computador, e não dentro do emulador.
 
 ### 6.1 Definir as credenciais do 1Password
 
-No terminal usado para iniciar os serviços, defina as variáveis:
+No terminal usado para iniciar os serviços, defina os pares de acesso do auth,
+da API e do worker (um Environment e uma Service Account de leitura para cada um,
+[1Password](./onepassword.md)):
 
 ```bash
-export OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_LOCAL'
-export OP_ENVIRONMENT_ID='timeline-local'
+export AUTH_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DO_AUTH'
+export AUTH_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_auth_dev'
+export API_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DA_API'
+export API_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_api_dev'
+export WORKER_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DO_WORKER'
+export WORKER_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_worker_dev'
 ```
 
 Não coloque aspas adicionais no valor real além das aspas usadas pelo shell e
@@ -526,11 +532,10 @@ pnpm secrets:check
 
 Resultado esperado:
 
-```text
-[1Password] acesso confirmado ao Environment 'timeline-local'
-```
+O comando mostra, por Environment, os nomes resolvidos e os que faltam, sem os
+valores.
 
-Se aparecer `OP_SERVICE_ACCOUNT_TOKEN não está definido`, exporte o token no
+Se aparecer `o par de acesso de auth_dev não está definido`, exporte os pares no
 mesmo terminal. Se aparecer variável ausente, peça ao responsável pelo
 Environment para completar a configuração; não invente valores para chaves de
 criptografia, banco ou autenticação.
@@ -577,8 +582,8 @@ Salve o arquivo e confirme que ele existe:
 test -f .env.local
 ```
 
-Não adicione `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_KEY_ENCRYPTION_KEY` ou
-outros segredos a esse arquivo: eles vêm do loader do 1Password. A API e o
+Não adicione `AUTH_KEY_ENCRYPTION_KEY` ou outros segredos a esse arquivo: eles
+vêm do loader do 1Password. A API e o
 Auth não usam banco externo.
 
 Se alguma das portas estiver ocupada, escolha outras portas livres e use os
@@ -640,8 +645,8 @@ O script é idempotente: reaproveita o `.env.local` e os bancos que já existem.
 
 ## 8. Subir API e Auth
 
-Mantenha dois terminais abertos na raiz do repositório. Ambos precisam ter as
-variáveis `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` configuradas.
+Mantenha dois terminais abertos na raiz do repositório. Ambos precisam ter os pares
+`AUTH_OP_*`, `API_OP_*` e `WORKER_OP_*` configurados.
 
 ### Terminal A — API
 
@@ -972,20 +977,18 @@ O SDK Platform 37 não está instalado.
 
 Verifique, nesta ordem:
 
-1. Verifique o token sem imprimi-lo:
+1. Verifique os tokens sem imprimi-los:
 
    ```bash
-   if [ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]; then
-     echo "OP_SERVICE_ACCOUNT_TOKEN definido"
-   else
-     echo "OP_SERVICE_ACCOUNT_TOKEN ausente"
-   fi
+   for v in AUTH_OP_SERVICE_ACCOUNT_TOKEN API_OP_SERVICE_ACCOUNT_TOKEN WORKER_OP_SERVICE_ACCOUNT_TOKEN; do
+     if [ -n "${!v:-}" ]; then echo "$v definido"; else echo "$v ausente"; fi
+   done
    ```
 
-   Se estiver ausente, exporte o token novamente.
-2. `echo "$OP_ENVIRONMENT_ID"` retorna o Environment correto.
-3. A Service Account tem acesso ao Environment.
-4. As variáveis obrigatórias de `.env.example` estão preenchidas no 1Password.
+   Se algum estiver ausente, exporte-o novamente.
+2. `AUTH_OP_ENVIRONMENT_ID`, `API_OP_ENVIRONMENT_ID` e `WORKER_OP_ENVIRONMENT_ID` apontam para `auth_dev`, `api_dev` e `worker_dev`.
+3. Cada Service Account tem acesso ao Environment dela.
+4. As variáveis de cada Environment (lista em [1Password](./onepassword.md)) estão preenchidas no 1Password.
 
 Não substitua uma chave ausente por valor aleatório.
 

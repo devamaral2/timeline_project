@@ -1,6 +1,7 @@
 import { LeaseLostError, RunCancelledError } from "@repo/agents";
 import { AgentsStore, type JobFence } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import { SECRET_PLACEHOLDER, SecretMask } from "@repo/runtime";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { TouchedEntity as PortEntity } from "../domain-capability/run-updates-port";
 import { createTurnUpdates } from "./updates";
@@ -48,7 +49,7 @@ test("um dado fora do esquema do tipo e recusado e nada e gravado", async () => 
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal: new AbortController().signal });
 
   await expect(updates.write("progress", { text: "" })).rejects.toThrow();
-  await expect(updates.write("usage", { provider: "faux", model: "m", inputTokens: 1, outputTokens: 1, costUsd: 0 } as never)).rejects.toThrow();
+  await expect(updates.write("usage", { provider: "", model: "m", inputTokens: 1, outputTokens: 1, costUsd: 0 } as never)).rejects.toThrow();
   expect(await logOf(run.id)).toEqual([]);
 });
 
@@ -170,4 +171,21 @@ test("recordTouched (a porta da capability de dominio) registra cada entidade to
 
   expect((await logOf(run.id)).map((entry) => entry.type)).toEqual(["entity.touched"]);
   await expect(updates.recordTouched({ ...input, runId: "outra" })).rejects.toThrow(/outra/);
+});
+
+test("a mascara da execucao tira a chave da atualizacao e do passo antes de gravar", async () => {
+  const { run, fence } = await startRun();
+  const KEY = "ck_chave_de_mentira_0123456789";
+  const mask = new SecretMask();
+  mask.add(KEY);
+  const updates = createTurnUpdates({ store, runId: run.id, fence, signal: new AbortController().signal, mask });
+
+  await updates.write("progress", { text: `Consultando com ${KEY}` });
+  await updates.withStep({ id: "s1", agent: "query", label: `Buscar ${KEY}` }, async (step) => {
+    await step.finish("completed", { result: { columns: ["chave"], rows: [[KEY]], truncated: false } });
+  });
+
+  const stored = JSON.stringify(await logOf(run.id));
+  expect(stored).not.toContain(KEY);
+  expect(stored).toContain(SECRET_PLACEHOLDER);
 });

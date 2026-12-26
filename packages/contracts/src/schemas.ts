@@ -1,4 +1,20 @@
+import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
+import { MODEL_EFFORTS } from "./agent/model.dto";
+import {
+  MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
+  MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
+  MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
+} from "./machines";
+import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
+import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
+import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
+import { artifactViewSchema } from "./artifact-view-schema";
+import { customDataSchema, customTypeRefSchema } from "./custom-artifact-schema";
+
+export { artifactViewSchema } from "./artifact-view-schema";
+export { CUSTOM_ARTIFACT_ICONS } from "./artifacts/custom-artifact";
+export { customArtifactDefinitionSchema, customArtifactIconSchema, customValuesSchema } from "./custom-artifact-schema";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
@@ -15,7 +31,7 @@ const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 export const artifactTypeSchema = z.enum([
   "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
-  "walking_running", "treadmill", "free_training", "skill", "agent", "router",
+  "walking_running", "treadmill", "free_training", "custom", "skill", "agent", "router",
 ]);
 /** Os tipos de texto livre que precisam ser ditos na criacao (sem `type`, o artefato nasce `text`). */
 const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
@@ -222,9 +238,11 @@ const recurrenceRuleShape = {
 export const artifactTaskLinkSchema = z.object({
   taskId: z.string(), relation: taskArtifactRelationSchema, name: z.string(), actor: taskActorSchema, kind: taskKindSchema,
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
-export const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
+/** O id de um provedor: os conhecidos mais os do catalogo publicado no vault (spec #434). */
+export const modelProviderSchema = z.string().min(1).max(64);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
@@ -238,6 +256,10 @@ const artifactBase = {
   createdByRunId: z.string().min(1).max(200).optional(),
   /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta salvo. */
   bookmarkedAt: z.string().optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
+  /** A tela em JSON (ADR 0074): so no artefato aberto e nos de uma tarefa aberta. */
+  view: artifactViewSchema.optional(),
 };
 
 /** `PUT /api/artifacts/:artifactId/bookmark` (`SetArtifactBookmarkInput`). */
@@ -253,6 +275,7 @@ export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("walking_running"), data: walkingRunningDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("treadmill"), data: treadmillDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("free_training"), data: freeTrainingDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("custom"), data: customDataSchema, customType: customTypeRefSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("skill"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("agent"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("router"), data: textDataSchema }).strict(),
@@ -326,12 +349,14 @@ const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
 }).strict();
 
-export const modelEffortSchema = z.enum(["low", "medium", "high", "max"]);
+export const modelEffortSchema = z.enum(MODEL_EFFORTS);
 
 export const modelSelectionSchema = z.object({
   provider: modelProviderSchema,
   model: z.string().min(1).max(200),
   effort: modelEffortSchema,
+  fast: z.boolean().optional(),
+  ultracode: z.boolean().optional(),
 }).strict();
 
 /**
@@ -372,6 +397,8 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   /** A execucao de agente que criou a tarefa; ausente no que uma pessoa ou o servidor criou. */
   createdByRunId: z.string().min(1).max(200).optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
 };
 
 export const taskCardSchema = z.object(taskCardShape).strict();
@@ -416,7 +443,7 @@ export const taskSchema = z.object({
  * compatibilidade do fio: web e Android decodificam estes campos (a marca do tipo e o rotulo da linha) e a tarefa agendada
  * continua sendo uma tarefa do agente; nao dizem mais nada de `app.db`, onde `actor` deixou de existir (0020).
  */
-export const scheduledTaskStatusSchema = z.enum(["preparing", "queued", "running", "completed", "failed"]);
+export const scheduledTaskStatusSchema = z.enum(["awaiting_activation", "preparing", "queued", "running", "completed", "failed"]);
 export const scheduledRunStatusSchema = z.enum(["queued", "running", "completed", "failed", "cancelled", "interrupted"]);
 export const scheduledTaskSchema = z.object({
   id: z.string(), actor: z.literal("agent"), kind: z.literal("cron"), status: scheduledTaskStatusSchema, priority: z.literal("medium"),
@@ -425,6 +452,8 @@ export const scheduledTaskSchema = z.object({
   createdAt: z.string(), updatedAt: z.string(),
   schedule: scheduleSchema,
   nextRunAt: z.string().optional(),
+  /** De onde veio a instrucao (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
   runs: z.array(z.object({
     id: z.string(), status: scheduledRunStatusSchema, attempt: z.number().int().min(1),
     startedAt: z.string().optional(), finishedAt: z.string().optional(),
@@ -586,7 +615,13 @@ export const LOCAL_CHAT_LIMITS = {
   effortChars: 32,
 } as const;
 
-/** O id da sessao do Claude Code (e o do turno): o que cabe num caminho de URL, sem barra. */
+/** Os programas da maquina da pessoa (`LocalProgram`). */
+export const LOCAL_PROGRAMS = ["claude", "opencode", "codex", "local-model"] as const;
+export const localProgramSchema = z.enum(LOCAL_PROGRAMS);
+/** `LocalResponderDto`. */
+const localResponderSchema = z.object({ program: localProgramSchema, model: z.string().optional() }).strict();
+
+/** O id da sessao no programa (e o do turno): o que cabe num caminho de URL, sem barra. */
 export const LOCAL_CHAT_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export const localChatTurnStatusSchema = z.enum(["preparing", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
@@ -609,10 +644,23 @@ export const localChatTurnReportSchema = z.object({
 }).strict();
 
 export const localChatReportSchema = z.object({
+  program: localProgramSchema,
   projectId: z.string().min(1).optional(),
+  machineId: z.string().regex(MACHINE_ID_PATTERN).optional(),
   title: z.string().max(LOCAL_CHAT_LIMITS.titleChars).optional(),
   turns: z.array(localChatTurnReportSchema).min(1).max(LOCAL_CHAT_LIMITS.turnsPerReport),
-}).strict();
+}).strict().superRefine((report, context) => {
+  // O computador que guarda o historico e coisa do modelo do computador: os outros programas nao o dizem (ADR 0093).
+  if (report.program !== "local-model") {
+    if (report.machineId !== undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "only a local model names its computer" });
+    return;
+  }
+  if (report.machineId === undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "machineId is required for a local model" });
+  // O modelo do computador nao tem outro nome: sem ele, a conversa nao teria como ser chamada na tela.
+  report.turns.forEach((turn, index) => {
+    if (!turn.model) context.addIssue({ code: "custom", path: ["turns", index, "model"], message: "model is required for a local model" });
+  });
+});
 
 export const localChatReportResultSchema = z.object({
   taskId: z.string(), created: z.boolean(), turns: z.array(z.object({ id: z.string(), status: localChatTurnStatusSchema }).strict()),
@@ -741,6 +789,7 @@ export const composioToolkitDetailSchema = z.object({
 export const recurrenceSchema = z.object({
   ...recurrenceRuleShape, id: z.string(), template: z.record(z.string(), z.unknown()), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
 /** O que cada ocorrencia copia: a tarefa sem a janela, que vem da regra. */
@@ -782,13 +831,14 @@ export const turnCacheSummarySchema = z.object({
 
 export const agentTraceSchema = z.object({
   route: z.enum(["steps", "model", "local"]),
+  local: localResponderSchema.optional(),
   status: z.enum(["running", "done", "failed"]),
   startedAt: z.string().optional(),
   durationMs: z.number().optional(),
   fields: z.array(agentTraceFieldSchema),
   entries: z.array(z.object({
     id: z.string(),
-    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "answer"]),
+    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "answer"]),
     label: z.string(),
     source: z.string().optional(),
     summary: z.string().optional(),
@@ -811,15 +861,35 @@ export const claudeCommandsSchema = z.object({
   }).strict()),
 }).strict();
 
-export const modelOptionsSchema = z.object({
-  providers: z.array(z.object({
-    id: modelProviderSchema,
+export const freeUsageSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("off") }).strict(),
+  z.object({ status: z.literal("limited"), model: z.string(), used: z.number().int().nonnegative(), limit: z.number().int().positive(), remaining: z.number().int().nonnegative() }).strict(),
+  z.object({ status: z.literal("unlimited"), model: z.string() }).strict(),
+]);
+
+const modelCompanySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  models: z.array(z.object({
+    id: z.string(),
     name: z.string(),
-    models: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
-    defaultModel: z.string(),
+    connections: z.array(z.object({
+      provider: modelProviderSchema,
+      name: z.string(),
+      model: z.string(),
+      efforts: z.array(modelEffortSchema),
+      fast: z.boolean(),
+      ultracode: z.boolean(),
+      providerDefault: z.literal(true).optional(),
+    }).strict()),
   }).strict()),
-  efforts: z.array(modelEffortSchema),
+}).strict();
+
+export const modelOptionsSchema = z.object({
+  companies: z.array(modelCompanySchema),
   default: modelSelectionSchema,
+  unavailableDefault: modelSelectionSchema.optional(),
+  free: freeUsageSchema.optional(),
 }).strict();
 
 /** `RequestQueryResult`: as linhas de uma consulta, limitadas pelo servidor. */
@@ -850,9 +920,21 @@ export const requestEditEntityTypeSchema = z.enum([
   "task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact",
 ]);
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
-const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
+const requestErrorCodeSchema = z.enum([
+  "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
+  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
+]);
+
+/** O agente da pessoa como um turno o mostra (`TurnAgentDto`). */
+const turnAgentSchema = z.object({ id: z.string(), name: z.string(), icon: z.enum(PERSON_AGENT_ICONS) }).strict();
+/** Uma opcao da pergunta do Roteador (`TurnOptionDto`); sem `agent`, quem atende e a Conversa. */
+export const turnOptionSchema = z.object({ id: z.string().min(1), text: z.string().min(1), agent: turnAgentSchema.optional() }).strict();
+/** A opcao tocada (`AnswerToInput`): a execucao que perguntou e o id da opcao. */
+export const answerToSchema = z.object({ runId: z.string().min(1).max(128), optionId: z.string().min(1).max(8) }).strict();
 
 /** Um turno da conversa (`RequestTurnDto`). */
+const requestScheduledTaskSchema = z.object({ id: z.string(), name: z.string(), awaitingActivation: z.boolean() }).strict();
+
 const requestTurnSchema = z.object({
   id: z.string(),
   runId: z.string().optional(),
@@ -863,11 +945,16 @@ const requestTurnSchema = z.object({
   finishedAt: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
+  draft: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
-  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
+  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional(), effort: modelEffortSchema.optional() }).strict().optional(),
+  agent: turnAgentSchema.optional(),
+  options: z.array(turnOptionSchema).optional(),
+  answerTo: answerToSchema.optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 
@@ -885,14 +972,19 @@ export const requestSchema = z.object({
   text: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
+  draft: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
+  options: z.array(turnOptionSchema).optional(),
   cache: turnCacheSummarySchema.optional(),
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   localSessionId: z.string().optional(),
+  localMachine: z.object({ id: z.string().regex(MACHINE_ID_PATTERN), name: z.string(), online: z.boolean() }).strict().optional(),
+  local: localResponderSchema.optional(),
   skipReview: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
   turns: z.array(requestTurnSchema).optional(),
@@ -911,8 +1003,10 @@ export const agentRunMetaSchema = z.object({
   url: z.string().optional(),
   scheduledTaskId: z.string().optional(),
   attempt: z.number().int().min(0).optional(),
-  /** A pergunta em que o agente parou (ADR 0046): so o texto sai; o id da chamada fica no banco. */
-  askUser: z.object({ question: z.string() }).optional(),
+  /** A pergunta em que a execucao parou (ADR 0046), com as opcoes da do Roteador; o id da chamada do agente fica no banco. */
+  askUser: z.object({ question: z.string(), options: z.array(turnOptionSchema).optional() }).optional(),
+  /** No turno da conversa local, o programa da maquina que respondeu. */
+  program: localProgramSchema.optional(),
 });
 
 /** `AgentRunDto`. */
@@ -966,6 +1060,7 @@ export const threadLastRunSchema = z.object({
 export const threadScheduleSchema = z.object({
   mode: z.enum(["once", "repeat", "cron"]),
   nextRunAt: z.string().nullable(),
+  awaitingActivation: z.boolean(),
 }).strict();
 
 /** `ThreadScheduleDetailDto`. */
@@ -984,6 +1079,7 @@ export const threadSchema = z.object({
   projectId: z.string(),
   situation: threadSituationSchema,
   schedule: threadScheduleSchema.nullable(),
+  local: localResponderSchema.optional(),
   status: agentRunStatusSchema.nullable(),
   phase: z.string().nullable(),
   lastRun: threadLastRunSchema.nullable(),
@@ -1044,6 +1140,7 @@ export const contractSchemas = {
   threadPage: threadPageSchema,
   setThreadSituationInput: setThreadSituationInputSchema,
   modelOptions: modelOptionsSchema,
+  freeUsage: freeUsageSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,
   projectInfo: projectInfoSchema,
@@ -1077,3 +1174,240 @@ export const contractSchemas = {
   requestStatus: requestStatusSchema,
   requestKind: requestKindSchema,
 } as const;
+
+/**
+ * A chave como a pessoa a cola no vault (ADR 0066). So texto ASCII visivel: ela vai num cabecalho HTTP. O corpo nao aceita
+ * mais nada: a pessoa vem do auth e o endereco do servico e do codigo.
+ */
+export const saveVaultKeyInputSchema = z
+  .object({ value: z.string().trim().min(VAULT_KEY_MIN_LENGTH).max(VAULT_KEY_MAX_LENGTH).regex(/^[\x21-\x7e]+$/) })
+  .strict();
+
+const vaultKeySchema = z
+  .object({
+    lastFour: z.string().nullable(),
+    status: z.enum(VAULT_KEY_STATUSES),
+    checkFailed: z.boolean(),
+    savedAt: z.string(),
+    checkedAt: z.string().nullable(),
+  })
+  .strict();
+
+export const vaultEntrySchema = z
+  .object({ name: z.enum(VAULT_KEY_NAMES), current: vaultKeySchema.nullable(), candidate: vaultKeySchema.nullable() })
+  .strict();
+
+export const vaultSchema = z.object({ ready: z.boolean(), keys: z.array(vaultEntrySchema) }).strict();
+
+/** O que o `PUT` devolve: o nome e de um servico ou o id de um provedor do catalogo. */
+export const savedVaultEntrySchema = vaultEntrySchema.extend({ name: z.string() });
+
+const providerModelSchema = z
+  .object({ id: z.string(), name: z.string(), efforts: z.array(modelEffortSchema) })
+  .strict();
+
+export const providersSchema = z
+  .object({
+    published: z.boolean(),
+    ready: z.boolean(),
+    providers: z.array(
+      z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          defaultModel: z.string(),
+          models: z.array(providerModelSchema),
+          connected: z.boolean(),
+          current: vaultKeySchema.nullable(),
+          candidate: vaultKeySchema.nullable(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+
+export const defaultModelStatusSchema = z.enum(["unset", "ready", "missing_key", "retired"]);
+
+/** `GET`/`PUT /api/ai/default-model`: o modelo padrao da pessoa e o seu estado agora. */
+export const defaultModelSchema = z
+  .object({ default: modelSelectionSchema.nullable(), status: defaultModelStatusSchema })
+  .strict();
+
+export const routerModelSelectionSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
+
+/** `GET`/`PUT`/`DELETE /api/ai/router-model`: o modelo do roteador da pessoa e o seu estado agora (#481). */
+export const routerModelSchema = z
+  .object({
+    model: routerModelSelectionSchema.nullable(),
+    status: z.enum(["app", "ready", "missing_key", "refused", "retired"]),
+    providers: z.array(z.string()),
+  })
+  .strict();
+
+/** As maquinas da pessoa (`/api/ai/machines`, ticket #526): fechadas, para credencial, caminho e usuario nao terem onde entrar. */
+const machineProgramReportSchema = z
+  .object({
+    program: z.enum(MACHINE_PROGRAMS),
+    state: z.enum(MACHINE_PROGRAM_STATES),
+    version: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN).nullable(),
+  })
+  .strict()
+  .refine((entry) => entry.state !== "missing" || entry.version === null, { message: "a program that is not installed has no version" });
+
+const machineName = z.string().min(1).max(MAX_MACHINE_NAME).regex(MACHINE_NAME_PATTERN).refine((name) => name === name.trim(), { message: "no spaces at the ends" });
+
+/** Os modelos que a maquina roda (ticket #532): fechados; nem caminho, nem endereco, nem hash tem onde entrar. */
+const machineModelShape = {
+  id: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+  name: machineName,
+  company: machineName,
+  companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+  bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES),
+  fit: z.enum(MACHINE_MODEL_FITS),
+  state: z.enum(MACHINE_MODEL_STATES),
+  downloadedBytes: z.number().int().min(0).max(MAX_MACHINE_MODEL_BYTES).nullable(),
+  failure: z.enum(MACHINE_MODEL_FAILURES).nullable(),
+};
+const modelRules = (model: { bytes: number; state: string; downloadedBytes: number | null; failure: string | null }) =>
+  (model.state === "downloading" ? model.downloadedBytes !== null && model.downloadedBytes <= model.bytes : model.downloadedBytes === null)
+  && (model.failure === null || model.state === "available");
+const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on a model that is not downloaded" };
+const uniqueIds = (models: readonly { id: string }[]) => new Set(models.map(({ id }) => id)).size === models.length;
+
+const machineModelReportSchema = z.object(machineModelShape).strict().refine(modelRules, MODEL_RULES_MESSAGE);
+const machineRequestIdSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const machineModelDtoSchema = z
+  .object({
+    ...machineModelShape,
+    request: z.object({ id: machineRequestIdSchema, action: z.enum(MACHINE_REQUEST_ACTIONS), requestedAt: z.string() }).strict().nullable(),
+  })
+  .strict()
+  .refine(modelRules, MODEL_RULES_MESSAGE);
+
+const machineShape = {
+  name: machineName,
+  os: z.enum(MACHINE_OSES),
+  appVersion: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN),
+  programs: z
+    .array(machineProgramReportSchema)
+    .max(MACHINE_PROGRAMS.length)
+    .refine((programs) => new Set(programs.map(({ program }) => program)).size === programs.length, { message: "a program is told once" }),
+};
+
+export const machineReportSchema = z
+  .object({
+    ...machineShape,
+    models: z.array(machineModelReportSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
+    handledRequestId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();
+
+export const machineDtoSchema = z
+  .object({
+    id: z.string().regex(MACHINE_ID_PATTERN),
+    ...machineShape,
+    models: z.array(machineModelDtoSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
+    online: z.boolean(),
+    lastSeenAt: z.string(),
+  })
+  .strict();
+
+/** O catalogo que o app sabe baixar (`local-models.json`), como a API o entrega: so o que a tela mostra. */
+const machineCatalogModelSchema = z
+  .object({ id: z.string().regex(MACHINE_MODEL_ID_PATTERN), name: machineName, company: machineName, companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN), bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES) })
+  .strict();
+export const machinesSchema = z
+  .object({ machines: z.array(machineDtoSchema), catalog: z.array(machineCatalogModelSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is listed once" }) })
+  .strict();
+export const machineReportResultSchema = z
+  .object({
+    machine: machineDtoSchema,
+    requests: z
+      .array(z.object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict())
+      .max(MAX_MACHINE_MODELS),
+  })
+  .strict();
+
+/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e o do proprio computador, nunca um arquivo ou endereco. */
+export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
+export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
+
+/** `POST /api/ai/machines/:machineId/turns` (ADR 0093): a mensagem, de um modelo pronto, a um computador ligado. */
+export const machineTurnInputSchema = z
+  .object({
+    id: z.string().regex(MACHINE_TURN_ID_PATTERN),
+    modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+    message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
+    projectId: z.string().min(1).max(128).optional(),
+    sessionId: z.string().min(1).max(128).optional(),
+    allowSensitive: z.boolean().optional(),
+  })
+  .strict();
+export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
+
+/** Uma ordem ao app do computador, como cada frame do long poll a leva. */
+export const machineOrderSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      id: machineRequestIdSchema,
+      kind: z.literal("turn"),
+      turnId: z.string().regex(MACHINE_TURN_ID_PATTERN),
+      sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN),
+      modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+      message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
+      projectId: z.string().min(1).max(128),
+      resume: z.boolean(),
+    })
+    .strict(),
+  z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
+]);
+export const machineOrderAcceptanceSchema = z.union([
+  z.object({ accepted: z.literal(true) }).strict(),
+  z.object({ accepted: z.literal(false), reason: z.enum(MACHINE_ORDER_REFUSALS) }).strict(),
+]);
+
+/** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
+const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);
+const personAgentKindSchema = z.enum(PERSON_AGENT_KINDS);
+const personAgentOriginSchema = z.enum(PERSON_AGENT_ORIGINS);
+const personAgentAccessSchema = z.enum(["organizador", "researcher", "coder"]);
+const personAgentTemplateShape = {
+  name: z.string(),
+  icon: personAgentIconSchema,
+  when: z.string(),
+  how: z.string(),
+  access: personAgentAccessSchema.nullable(),
+};
+
+export const personAgentSchema = z
+  .object({
+    id: z.string(),
+    kind: personAgentKindSchema,
+    origin: personAgentOriginSchema.nullable(),
+    ...personAgentTemplateShape,
+    model: modelSelectionSchema.nullable(),
+  })
+  .strict();
+
+export const personAgentsSchema = z
+  .object({
+    router: routerModelSchema,
+    agents: z.array(personAgentSchema),
+    removed: z.array(z.object({ origin: personAgentOriginSchema, kind: personAgentKindSchema, ...personAgentTemplateShape }).strict()),
+    examples: z.array(z.object(personAgentTemplateShape).strict()),
+  })
+  .strict();
+
+export const createPersonAgentInputSchema = z
+  .object({
+    origin: personAgentOriginSchema.optional(),
+    name: z.string(),
+    icon: personAgentIconSchema,
+    when: z.string().optional(),
+    how: z.string().optional(),
+    access: personAgentAccessSchema.optional(),
+    model: modelSelectionSchema.nullable().optional(),
+  })
+  .strict();
+
+export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();

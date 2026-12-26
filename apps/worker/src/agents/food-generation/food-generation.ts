@@ -3,10 +3,12 @@ import {
   type JobContext,
   type JobHandler,
   LeaseLostError,
+  type ReserveUsage,
   RunCancelledError,
   RunFailedError,
   WorkerShutdownError,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   artifactModelOf,
@@ -20,7 +22,9 @@ import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { parseFoodDescription } from "@repo/voice";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { type AgentModelConfig, resolveConfiguredModel, structuredCompletionFor } from "../structured-completion/structured-completion";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { structuredCompletionFor } from "../structured-completion/structured-completion";
 
 /** O tipo de execucao e de job da geracao dos nutrientes de um alimento: e por ele que o worker acha este handler. */
 export const FOOD_GENERATION_KIND = "food-generation";
@@ -28,11 +32,11 @@ export const FOOD_GENERATION_KIND = "food-generation";
 /** O orcamento da chamada ao modelo que estima a refeicao (com as repeticoes do runtime): a receita e mais longa que um comando. */
 const ESTIMATE_TIMEOUT_MS = 120_000;
 
-export interface FoodGenerationHandlerOptions {
+export interface FoodGenerationHandlerOptions extends PersonRunOptions {
   /** O `app.db`: o alimento pendente mora nele. */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente do worker (o mesmo do agente geral). */
-  agent?: AgentModelConfig;
+  /** Quem pagaria um pedido da pessoa: para o alimento criado sem pedido ao agente. Sem valor, ele nao usa o gratis. */
+  reserve?: ReserveUsage | undefined;
   timeoutMs?: number;
 }
 
@@ -62,6 +66,26 @@ function isFinal(error: unknown, context: JobContext): boolean {
 }
 
 /**
+ * O calculo nao conta como pedido (spec #436): segue a credencial do pedido que criou o alimento. Sem pedido, usa o padrao da
+ * pessoa e, sem chave, o gratis enquanto houver saldo, sem gastar. O registro coberto e o que autoriza a chave do app.
+ */
+async function coverFreeFood(reserve: ReserveUsage | undefined, { store, run }: JobContext, createdByRunId: string | undefined): Promise<void> {
+  if (await store.usage.get(run.id)) return;
+  const origin = createdByRunId ? await store.usage.get(createdByRunId) : undefined;
+  let paid: { credential: "free" | "admin"; provider: string | null | undefined; model: string | null | undefined } | undefined;
+  if (origin) {
+    // O pedido do administrador (#492) cobre o calculo como o gratis, e o worker confere o papel de novo antes de o usar.
+    if ((origin.credential === "free" || origin.credential === "admin") && origin.userId === run.userId) paid = { credential: origin.credential, provider: origin.provider, model: origin.model };
+  } else {
+    const usage = await reserve?.({ userId: run.userId });
+    if (usage?.credential === "admin") paid = { credential: "admin", provider: usage.provider, model: usage.model };
+    else if (usage?.credential === "free" && (await store.usage.freeUsed(run.userId)) < usage.limit) paid = usage;
+  }
+  if (!paid?.provider || !paid.model) return;
+  await store.usage.cover({ runId: run.id, userId: run.userId, kind: run.kind, provider: paid.provider, model: paid.model, credential: paid.credential });
+}
+
+/**
  * O handler da geracao dos nutrientes (`food-generation`): le o alimento que nasceu pendente (conferindo dono, tipo, revisao,
  * descricao e nome), pede ao modelo os itens com calorias e a receita da descricao que o usuario escreveu, soma os totais e
  * grava o resultado no artefato so se ele ainda e o que foi pedido (`finishFoodGeneration`: a escrita confere tudo de novo
@@ -75,10 +99,6 @@ function isFinal(error: unknown, context: JobContext): boolean {
 export function createFoodGenerationHandler(options: FoodGenerationHandlerOptions): JobHandler {
   const foods = new SqliteArtifactRepository(options.appDatabase);
 
-  async function finish(payload: FoodGenerationPayload, data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) {
-    return foods.finishFoodGeneration(payload, data, model);
-  }
-
   return async (context) => {
     const { store, run, fence, signal } = context;
     const parsed = parseAgentRunPayload(FOOD_GENERATION_KIND, run.payload);
@@ -88,6 +108,10 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     const request = parsed.data as { artifactId: string; expectedRevision: number; name: string; description: string };
     const payload: FoodGenerationPayload = { ...request, userId: run.userId };
     const done = (outcome: FinalOutcome): FoodGenerationResult => ({ outcome, artifactId: payload.artifactId });
+    // Os nutrientes que o modelo calcula herdam a classe da execucao (ADR 0082).
+    const origins = runOriginPort(store.runs, run.id, run.userId);
+    const finish = async (data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) =>
+      foods.finishFoodGeneration(payload, data, model, await origins.current());
     // O alimento tocado fica ligado a execucao; repetir a chamada (a retomada) nao acrescenta outra atualizacao.
     const recordTouched = () =>
       storeRunUpdates({ store, runId: run.id, fence }).recordTouched({
@@ -113,21 +137,28 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
     if (artifact.revision !== payload.expectedRevision || data?.generation?.status !== "pending" || data.description !== payload.description || artifact.name !== payload.name) {
       // Ninguem espera nada deste alimento: o resultado diz que foi pulado, e nao se gasta uma chamada ao modelo.
-      await finish(payload, null);
+      await finish(null);
       return done("skipped");
     }
 
     try {
-      const model = await resolveConfiguredModel(options.agent ?? {});
-      const complete = structuredCompletionFor({
-        model,
-        store,
-        runId: run.id,
-        fence,
-        signal,
-        timeoutMs: options.timeoutMs ?? ESTIMATE_TIMEOUT_MS,
+      // A descricao e o que a pessoa escreveu (ou o que o agente tirou do que ela disse): confere antes de qualquer chamada, a que
+      // renova credencial inclusive. A falha definitiva fecha o alimento como `failed`, que ela edita; pendente ele a travaria.
+      refuseSensitiveData(payload.description, payload.name);
+      // A descricao de um alimento `tool` vai ao modelo: a execucao passa a `tool` antes.
+      if (artifact.origin === "tool") await origins.markOutsideRead();
+      await coverFreeFood(options.reserve, context, artifact.createdByRunId);
+      const estimate = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
+        const complete = structuredCompletionFor({
+          model,
+          store,
+          runId: run.id,
+          fence,
+          signal: modelSignal,
+          timeoutMs: options.timeoutMs ?? ESTIMATE_TIMEOUT_MS,
+        });
+        return parseFoodDescription(payload.description, { complete });
       });
-      const estimate = await parseFoodDescription(payload.description, { complete });
       const items: FoodItem[] = estimate.items.map((item) => ({
         id: randomUUID(),
         name: item.food,
@@ -150,13 +181,13 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
       );
       if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new RunCancelledError();
 
-      const applied = await finish(payload, generated, artifactModelOf(estimate.modelProvider, estimate.modelName));
+      const applied = await finish(generated, artifactModelOf(estimate.modelProvider, estimate.modelName));
       if (!applied) return done("skipped");
       await recordTouched();
       return done("completed");
     } catch (error) {
       // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.
-      if (isFinal(error, context)) await finish(payload, failedFoodData(payload.description)).catch(() => undefined);
+      if (isFinal(error, context)) await finish(failedFoodData(payload.description)).catch(() => undefined);
       throw error;
     }
   };

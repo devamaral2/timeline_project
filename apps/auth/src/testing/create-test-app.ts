@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { startAuth, type AuthCore } from "../composition-root";
 import { AccessDeniedError, AuthenticationFailedError, ConflictError, NotFoundError, RateLimitedError, RequiredDependencyUnavailableError, SemanticInputError } from "../common/errors";
+import type { Clock } from "../common/clock";
 import { RecordingAuthLogger } from "../common/logger";
 import { getRuntimeEnv, type EnvSource } from "../config/env";
 import type { PwnedPasswordsGateway } from "../auth-core/password/pwned-passwords.gateway";
@@ -60,8 +61,12 @@ export interface TestApp {
   url: string;
   /** O grafo do processo, para os testes de startup acionarem a chave. */
   core: AuthCore;
+  /** A porta interna (ADR 0061), quando o teste a pede. */
+  internalUrl?: string;
   /** O socket do Fastify, usado pelos testes de upgrade e teardown. */
   server: Server;
+  /** O registro real das rotas da porta publica, para a matriz de isolamento. */
+  routes: readonly string[];
   logger: RecordingAuthLogger;
   close(): Promise<void>;
 }
@@ -81,6 +86,10 @@ export interface TestAppOptions {
    * teste de startup desliga para observar o processo ainda sem chave.
    */
   ensureSigningKey?: boolean;
+  /** Liga a porta interna (0 pede uma efêmera). */
+  internalPort?: number;
+  clock?: Clock;
+  screenRecheckMs?: number;
 }
 
 function testEnv(overrides: EnvSource = {}) {
@@ -88,11 +97,8 @@ function testEnv(overrides: EnvSource = {}) {
     NODE_ENV: "test",
     // Um arquivo SQLite proprio por app de teste: o padrao (`.data/auth.sqlite`) e o banco de desenvolvimento.
     AUTH_DATABASE_PATH: join(mkdtempSync(join(tmpdir(), "auth-app-")), "auth.sqlite"),
-    AUTH_ISSUER: "https://auth.example.test",
-    AUTH_PUBLIC_URL: "https://auth.example.test",
     AUTH_WEB_APP_URL: "https://web.example.test",
     AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-    AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",
     ...overrides,
   });
 }
@@ -107,10 +113,13 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
   const runtime = await startAuth(testEnv(overrides), {
     port: 0,
     host: "127.0.0.1",
+    ...(options.internalPort === undefined ? {} : { internalPort: options.internalPort }),
     ensureSigningKey: options.ensureSigningKey ?? false,
+    ...(options.screenRecheckMs ? { screenRecheckMs: options.screenRecheckMs } : {}),
     overrides: {
       pwnedPasswords: options.pwnedPasswords ?? { isCompromised: async () => false },
       deviceKeys: options.deviceKeys,
+      clock: options.clock,
     },
     logger,
     routes: errorProbes(),
@@ -118,8 +127,10 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
 
   return {
     url: runtime.url,
+    internalUrl: runtime.internalUrl,
     core: runtime.core,
     server: runtime.http.server,
+    routes: runtime.http.routes,
     logger,
     close: () => runtime.close(),
   };

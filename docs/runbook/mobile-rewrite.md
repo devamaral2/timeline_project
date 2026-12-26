@@ -127,7 +127,7 @@ Limpe cada referência (levantadas com `git grep -n "apps/mobile\|@repo/mobile\|
 | `package.json` (raiz) | Remover o script `dev:mobile`. Ele volta na Fase 1 apontando para o Gradle. |
 | `vitest.workspace.ts` | Remover o projeto `mobile`. |
 | `turbo.json` | Remover `MOBILE_GOOGLE_WEB_CLIENT_ID` e `METRO_PORT` do `globalEnv`. `MOBILE_API_URL` também sai: o Kotlin lê do `local.properties`/`BuildConfig`, não do turbo. |
-| `.env.example`, `env.tmpl`, `scripts/onepassword/loader.mjs` | Remover `MOBILE_API_URL`, `MOBILE_AUTH_URL` e `MOBILE_GOOGLE_WEB_CLIENT_ID`. |
+| `.env.example`, `scripts/onepassword/loader.mjs` | Remover `MOBILE_API_URL`, `MOBILE_AUTH_URL` e `MOBILE_GOOGLE_WEB_CLIENT_ID`. |
 | `scripts/worktree/provision-env.sh` | Remover o bloco que reescreve `MOBILE_API_URL`. |
 | `.dockerignore` | Trocar `apps/mobile/android` e `apps/mobile/ios` por `apps/mobile` inteiro (o Docker nunca precisa do app). |
 | `README.md` | Remover a seção do Expo e deixar um ponteiro: "app Android em reescrita — ver `docs/runbook/mobile-rewrite.md`". |

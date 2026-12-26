@@ -1,0 +1,171 @@
+{
+  "sendAnyway": "Enviar mesmo assim",
+  "text": [
+    {
+      "args": [
+        "private_key"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave privada), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "api_key"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave de acesso), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "url_credentials"
+      ],
+      "result": "Você está compartilhando um dado sensível (um endereço com senha), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "card"
+      ],
+      "result": "Você está compartilhando um dado sensível (um número de cartão), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "cpf"
+      ],
+      "result": "Você está compartilhando um dado sensível (um CPF), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "password"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma senha), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "pin"
+      ],
+      "result": "Você está compartilhando um dado sensível (um PIN), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    },
+    {
+      "args": [
+        "verification_code"
+      ],
+      "result": "Você está compartilhando um dado sensível (um código de verificação), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    }
+  ],
+  "savedText": [
+    {
+      "args": [
+        "private_key"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave privada), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "api_key"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave de acesso), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "url_credentials"
+      ],
+      "result": "Você está compartilhando um dado sensível (um endereço com senha), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "card"
+      ],
+      "result": "Você está compartilhando um dado sensível (um número de cartão), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "cpf"
+      ],
+      "result": "Você está compartilhando um dado sensível (um CPF), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "password"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma senha), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "pin"
+      ],
+      "result": "Você está compartilhando um dado sensível (um PIN), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "verification_code"
+      ],
+      "result": "Você está compartilhando um dado sensível (um código de verificação), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    }
+  ],
+  "runText": [
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (private_key)"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave privada), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (api_key)"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma chave de acesso), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (url_credentials)"
+      ],
+      "result": "Você está compartilhando um dado sensível (um endereço com senha), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (card)"
+      ],
+      "result": "Você está compartilhando um dado sensível (um número de cartão), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (cpf)"
+      ],
+      "result": "Você está compartilhando um dado sensível (um CPF), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (password)"
+      ],
+      "result": "Você está compartilhando um dado sensível (uma senha), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (pin)"
+      ],
+      "result": "Você está compartilhando um dado sensível (um PIN), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (verification_code)"
+      ],
+      "result": "Você está compartilhando um dado sensível (um código de verificação), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "sensitive_data: the request carries a sensitive value (other)"
+      ],
+      "result": "Você está compartilhando um dado sensível, e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        "internal: boom (password)"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ]
+}

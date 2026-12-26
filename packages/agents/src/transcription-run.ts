@@ -1,5 +1,6 @@
 import type { AgentsStore } from "./agents-store";
 import type { AgentRun } from "./records";
+import type { UsageReservation } from "./usage-repository";
 
 /**
  * A execucao do pedido de transcricao de um video do YouTube (spec #39, ADR 0029, #354). Quem a abre e a API (a rota e a
@@ -41,16 +42,34 @@ export async function isTranscriptionPending(store: AgentsStore, userId: string,
   return format !== undefined && isOpen(format);
 }
 
+/** A mensagem de conversa que e so o link deste video: ela e o pedido de transcricao, nao um pedido a mais. */
+async function isOnlyTheLink(store: AgentsStore, userId: string, runId: string, videoId: string): Promise<boolean> {
+  const run = await store.runs.get(runId, userId);
+  if (run?.kind !== "chat-turn") return false;
+  const text = (run.payload as { text?: unknown } | null)?.text;
+  const link = typeof text === "string" ? text.trim() : "";
+  return /^\S*(youtube\.com|youtu\.be)\/\S*$/i.test(link) && link.includes(videoId);
+}
+
+/** O pedido de transcricao que vai nascer. */
+export interface TranscriptionToOpen {
+  url: string;
+  videoId: string;
+  day: string;
+  /** Quem paga (spec #436): a vaga gratis e tomada com a execucao, e a que ja existe nao gasta outra. */
+  usage?: UsageReservation;
+  /** A execucao que pediu, quando foi um agente. */
+  originRunId?: string | undefined;
+}
+
 /**
  * A execucao do video no dia: a que ainda espera (a mesma, `created: false`) ou a nova. A identidade e `dia:video:n`: o
  * mesmo video no mesmo dia, depois de terminado, e o `n` seguinte. Nasce em `placing`, com o job que ninguem reserva
  * ate `markTranscriptionPlaced`.
  */
-export async function openTranscriptionRun(
-  store: AgentsStore,
-  userId: string,
-  input: { url: string; videoId: string; day: string },
-): Promise<{ run: AgentRun; created: boolean }> {
+export async function openTranscriptionRun(store: AgentsStore, userId: string, input: TranscriptionToOpen): Promise<{ run: AgentRun; created: boolean }> {
+  const { usage, originRunId } = input;
+  const covers = originRunId !== undefined && (await isOnlyTheLink(store, userId, originRunId, input.videoId)) ? originRunId : undefined;
   for (let sequence = 1; sequence <= KEY_SEQUENCE_MAX; sequence++) {
     const externalKey = `${input.day}:${input.videoId}:${sequence}`;
     const existing = await store.runs.findByExternalKey(userId, TRANSCRIPTION_RUN_KIND, externalKey);
@@ -63,6 +82,11 @@ export async function openTranscriptionRun(
         payload: { url: input.url },
         meta: { day: input.day, videoId: input.videoId },
         maxAttempts: TRANSCRIPTION_MAX_ATTEMPTS,
+        // O servico local reserva por HTTP e o lease vencido e o unico sinal de que ele sumiu: o pedido continua valendo so
+        // `TRANSCRIPTION_MAX_ATTEMPTS` reservas, contando as que o lease devolveu (a ultima delas falha o pedido).
+        maxInterruptions: TRANSCRIPTION_MAX_ATTEMPTS - 1,
+        ...(usage ? { usage } : {}),
+        ...(covers !== undefined ? { usageCovers: covers } : {}),
       });
       return { run: enqueued.run, created: enqueued.created };
     }

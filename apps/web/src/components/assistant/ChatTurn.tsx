@@ -1,14 +1,16 @@
 "use client";
 
-import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun } from "@repo/contracts";
+import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
 import Link from "next/link";
 import { useEffect } from "react";
 import { RunProcess, processCount } from "@/components/agent-runs/RunProcess";
+import { ComputerNotice } from "@/components/computer/ComputerNotice";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { answerOf, askedOf, liveText, runPhase } from "@/lib/agent-runs/run-extras";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
-import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import styles from "./assistant.module.css";
 
 /** O que a conversa precisa saber de cada turno: onde ele está, o detalhe (a situação) e quantas linhas o processo tem. */
@@ -60,7 +62,8 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
   const active = status !== null && isOpenAgentRun(status);
   const answer = answerOf(timeline);
   const phase = detail ? runPhase(detail) : null;
-  const failure = status === "failed" ? (timeline.finished?.error ?? detail?.error ?? "A execução falhou.") : null;
+  const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail?.error ?? "A execução falhou.") : null;
+  const failure = agentRunErrorText(rawFailure) ?? rawFailure;
   const asked = detail ? askedOf(detail, timeline) : "";
   const tasks = detail?.tasks ?? [];
   const artifacts = detail?.artifacts ?? [];
@@ -77,6 +80,8 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
         </p>
       ) : null}
       {active && (answer || timeline.pending) && timeline.progress ? <p className={styles.progress}>{timeline.progress}</p> : null}
+      {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
+      {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
       {failure ? <p role="alert" className={styles.failure}>{failure}</p> : null}
       {status === "cancelled" && !answer ? <p className={styles.aside}>Execução interrompida.</p> : null}
       {tasks.length + artifacts.length > 0 ? (
@@ -91,13 +96,13 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
             </li>
           ))}
           {artifacts.map((artifact) => {
-            const Icon = noteTypeIcon(artifactVisualType(artifact.type));
+            const Icon = noteTypeIcon(artifactVisualType(artifact));
             return (
               <li key={artifact.id}>
                 <Link href={`/${userId}/notas/${artifact.id}`} className={styles.entity}>
                   <Icon width={17} height={17} aria-hidden />
                   <span className={styles.entityName}>{artifact.name}</span>
-                  <span className={styles.entityKind}>{artifactTypeLabel(artifact.type)}</span>
+                  <span className={styles.entityKind}>{artifactTypeName(artifact)}</span>
                 </Link>
               </li>
             );

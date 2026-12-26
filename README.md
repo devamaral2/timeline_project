@@ -14,7 +14,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `apps/worker` | Segundo processo do contêiner da API: executa as execuções de agente (`agents`) e os jobs sem IA (`domain`), uma pasta por funcionalidade. | Node, pi-ai, SQLite |
 | `apps/auth` | Identidade: convite, login, sessão e permissões, e proxy de autenticação na frente da API (porta 3002). | Fastify, SQLite |
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
-| `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
+| `apps/desktop` | App desktop para Linux Mint 22 e Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
 | `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
 | `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp, whisper.cpp, pyannote |
 | `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |
@@ -24,6 +24,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `packages/agents` | O runtime de agentes e o `agents.db` (execuções, atualizações, jobs, conversas, agendamentos). | TypeScript, pi-ai, SQLite |
 | `packages/routing` | O roteamento JEV (sim ou não por destino), puro, com portas injetadas. | TypeScript |
 | `packages/voice` | Da frase falada ao comando, puro. | TypeScript |
+| `packages/sanitizer` | Recusa e mascara dado sensível por padrões, sem modelo nem rede. | TypeScript |
 | `packages/agent-files` | A pasta de skills e agentes em markdown (`AGENT_FILES_DIR`), com backup antes de escrever. | TypeScript |
 | `packages/claude-code` | O Claude Code da assinatura, usado pela API (opções) e pelo worker (turno `claude_code`). | TypeScript |
 | `packages/sqlite` | Cliente SQLite dividido entre API e auth: template `sql`, codecs, escritor único e migrador (`@repo/sqlite`). | TypeScript |
@@ -58,6 +59,7 @@ Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `us
 
 ### Regras de escrita
 
+- Para ligar o seu agente (Claude Code, Codex ou outro) ao MCP com a chave de acesso, veja `docs/runbook/mcp.md`.
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
 - Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há uma exceção. Um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa. Para conferir a revisão do artefato, edite-o direto em `PATCH /api/artifacts/:artifactId`.
 - Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma execução `food-generation` que calcula os nutrientes no worker. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
@@ -84,7 +86,7 @@ O texto de cada agente e as skills vivem em markdown na pasta `AGENT_FILES_DIR`,
 
 ## Desenvolvimento local
 
-O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso a um Environment do 1Password. O Docker é opcional, porque API, worker e auth usam arquivos SQLite.
+O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso aos Environments de desenvolvimento do 1Password. O Docker é opcional, porque API, worker e auth usam arquivos SQLite.
 
 1. Ative o pnpm e instale as dependências:
 
@@ -93,7 +95,7 @@ corepack enable pnpm
 pnpm install
 ```
 
-2. Exporte `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell. As variáveis do `.env.example` são resolvidas no 1Password; o passo a passo está em `docs/runbook/onepassword.md`. `pnpm secrets:check` confere se estão todas lá.
+2. Crie no 1Password os Environments `auth_dev` (o do auth), `api_dev` (o da API) e `worker_dev` (o do worker), cada um com a própria Service Account de leitura, e exporte no shell `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`, `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN` e `WORKER_OP_ENVIRONMENT_ID`. O par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`), do Environment único antigo, não vale mais. Só segredo vem do 1Password; o resto usa o valor do `.env.example`. O passo a passo está em [`docs/runbook/onepassword.md`](docs/runbook/onepassword.md). `pnpm secrets:check` mostra, por Environment, os nomes resolvidos e os que faltam.
 3. Suba os serviços:
 
 ```bash
@@ -107,8 +109,8 @@ pnpm dev:mcp      # só o servidor MCP
 | Serviço | Endereço | Documentação interativa |
 | --- | --- | --- |
 | Web | `http://localhost:3000` | — |
-| API | `http://127.0.0.1:3001` | `/docs` (OpenAPI em `/openapi.json`) |
-| Auth | `http://127.0.0.1:3002` | `/docs` (OpenAPI em `/openapi.json`) |
+| API | `http://127.0.0.1:3001` | só com o crachá do auth: leia o OpenAPI dela pelo Auth (`/docs`) |
+| Auth | `http://127.0.0.1:3002` | `/docs` (OpenAPI em `/openapi.json`); em produção nenhum dos dois existe |
 
 Numa worktree isolada as portas podem mudar; o `.env.local` da worktree é a fonte de verdade. Worktrees são criadas com `pnpm worktree:new`. Os bancos ficam em `.data/api.sqlite` e `.data/auth.sqlite` na raiz de cada worktree.
 
@@ -155,9 +157,10 @@ Com `--drive`, o release envia `braid-<versão>.apk` e `braid-latest.apk` para a
 ## Testes e build
 
 ```bash
+pnpm gate                      # a bateria inteira (tudo abaixo); obrigatória antes do push
+pnpm test:related <arquivos>   # só os testes unitários que esses arquivos alcançam
 pnpm test                      # testes unitários (Vitest, todos os projetos)
-pnpm run --silent test:ai      # os mesmos, um teste por linha e resumo no fim
-pnpm run --silent test:ai -- --project api   # só um projeto
+pnpm run --silent test:ai --project api   # só um projeto, um teste por linha
 pnpm test:integration          # testes de integração
 pnpm test:e2e                  # Playwright
 pnpm --filter @repo/mobile test   # testes do Android (Gradle)
@@ -166,7 +169,7 @@ pnpm turbo run typecheck
 pnpm lint
 ```
 
-O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Actions só confere lint, tipos, build e o APK de debug, e nenhum teste roda lá. O roteiro está em `docs/runbook/pipeline-local.md`.
+O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Actions só confere lint, tipos, build e o APK de debug, e nenhum teste roda lá. O roteiro está em `docs/runbook/pipeline-local.md`; a bateria de entrega, a fila de testes entre worktrees e o teto de memória dos agentes, em `docs/runbook/bateria-e-fila.md`.
 
 ## Documentação
 

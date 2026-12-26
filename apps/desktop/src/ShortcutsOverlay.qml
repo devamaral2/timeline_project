@@ -44,7 +44,7 @@ Rectangle {
         width: Math.min(Math.round(500 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
-        radius: Math.min(14, theme.radius)
+        radius: theme.corners[14]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -69,6 +69,7 @@ Rectangle {
                     text: qsTr("Keyboard shortcuts")
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
+                    font.family: theme.display
                 }
                 IconButton {
                     objectName: "shortcutsClose"
@@ -105,7 +106,7 @@ Rectangle {
                     Rectangle {
                         implicitWidth: keys.implicitWidth + 16
                         implicitHeight: 22
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
                         border.width: 1
                         border.color: theme.border

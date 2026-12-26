@@ -10,20 +10,20 @@ import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 import { SCHEDULE } from "../testing/scheduled-api-kit";
+import { as } from "../testing/auth-badges";
 
 /**
  * As threads pelo Fastify, com `app.db` e `agents.db` de verdade (ADR 0045): toda acao de IA abre ou entra numa thread e tem
  * projeto, a situacao e da thread (com as duas rotas antigas como compatibilidade), e a thread de outro usuario nao existe.
  */
 
-const GATEWAY_KEY = "threads-gateway-key-with-32-characters";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let store: AgentsStore;
 let dir: string;
 
 const newUser = () => `threads-user-${randomUUID()}`;
-const session = (userId: string) => ({ "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": userId, "x-auth-session-id": `session-${userId}` });
+const session = (userId: string) => ({ ...as(userId), "x-auth-session-id": `session-${userId}` });
 
 async function call<T = unknown>(method: string, path: string, userId: string, body?: unknown): Promise<{ status: number; json: T }> {
   const headers: Record<string, string> = { ...session(userId) };
@@ -39,7 +39,7 @@ beforeAll(async () => {
   const agentsPath = join(dir, "agents.sqlite");
   store = new AgentsStore(openAgentsDatabase(agentsPath));
   app = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, API_HOST: "0.0.0.0", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "" },
+    { API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" },
     { agentsDatabasePath: agentsPath },
   );
 }, 180_000);

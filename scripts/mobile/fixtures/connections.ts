@@ -12,6 +12,7 @@ import {
   startComposioConnectionInputSchema,
   startComposioConnectionResultSchema,
 } from "../../../packages/contracts/src/schemas";
+import { COMPOSIO_KEY_TEXTS, COMPOSIO_KEY_URL } from "@/lib/connections/key-texts";
 
 const GMAIL = { slug: "gmail", name: "Gmail", logo: "https://logos.composio.dev/api/gmail", description: "E-mail do Google" };
 const NOTION = { slug: "notion", name: "Notion", logo: null, description: null };
@@ -121,6 +122,7 @@ const GMAIL_BASE_DETAIL = {
 
 export function connectionsFixtures(): Record<string, unknown> {
   const fixtures: Record<string, unknown> = {
+    "connections-key-texts": { ...COMPOSIO_KEY_TEXTS, url: COMPOSIO_KEY_URL },
     "connections-list": composioConnectionsSchema.parse({ configured: true, connections: [GMAIL_ACCOUNT, NOTION_ACCOUNT] }),
     "connections-list-reconnected": composioConnectionsSchema.parse({
       configured: true,

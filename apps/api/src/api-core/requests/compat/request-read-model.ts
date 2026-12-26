@@ -51,11 +51,16 @@ function turnDto(view: TurnView): RequestTurnDto {
     ...(view.finishedAt ? { finishedAt: view.finishedAt.toISOString() } : {}),
     steps: view.steps,
     entities: view.entities,
+    ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
     ...(view.message ? { message: view.message } : {}),
+    ...(view.draft ? { draft: view.draft } : {}),
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
     ...(view.trace ? { trace: view.trace } : {}),
     ...(view.answeredBy ? { answeredBy: view.answeredBy } : {}),
+    ...(view.agent ? { agent: view.agent } : {}),
+    ...(view.options ? { options: view.options } : {}),
+    ...(view.answerTo ? { answerTo: view.answerTo } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }
@@ -68,10 +73,13 @@ function mirrorOf(view: TurnView) {
     ...(view.text ? { text: view.text } : {}),
     steps: view.steps,
     entities: view.entities,
+    ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
     ...(view.message ? { message: view.message } : {}),
+    ...(view.draft ? { draft: view.draft } : {}),
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
     ...(view.trace ? { trace: view.trace } : {}),
+    ...(view.options ? { options: view.options } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }
@@ -129,8 +137,13 @@ export class RequestReadModel {
 
   private async viewOf(run: CompatRun, withTrace: boolean): Promise<TurnView | undefined> {
     const maxEntries = withTrace ? DETAIL_UPDATE_LIMIT : LIST_UPDATE_LIMIT;
-    const [updates, agent] = await Promise.all([this.source.readUpdates(run.userId, run.id, { maxEntries }), this.agentOf(run)]);
-    return buildTurn({ run, updates, ...(agent ? { agent } : {}), withTrace }, this.app);
+    // O cartao das tarefas agendadas e do detalhe: a lista de pedidos nao o mostra.
+    const [updates, agent, scheduledTasks] = await Promise.all([
+      this.source.readUpdates(run.userId, run.id, { maxEntries }),
+      this.agentOf(run),
+      withTrace ? this.source.scheduledTasksCreatedBy(run.userId, run.id) : undefined,
+    ]);
+    return buildTurn({ run, updates, ...(agent ? { agent } : {}), ...(scheduledTasks ? { scheduledTasks } : {}), withTrace }, this.app);
   }
 
   private async conversationDto(conversation: CompatConversation, detailed: boolean): Promise<RequestDto> {
@@ -144,8 +157,10 @@ export class RequestReadModel {
     const route = last?.route ?? (conversation.kind === "local" ? "local" : "model");
     const status = last?.status ?? "queued";
     const situation = situationOf(status, conversation.threadSituation);
-    const localSessionId = conversation.kind === "local" ? conversation.externalKey ?? meta.localSessionId : undefined;
+    const localSessionId = conversation.kind === "local" ? meta.localSessionId : undefined;
     const model = meta.model ?? last?.model;
+    // O computador que guarda o historico da conversa `local-model`: so com ele a conversa pode ser continuada do web (ADR 0093).
+    const localMachine = last?.local?.program === "local-model" && meta.machineId ? await this.app.machine(conversation.userId, meta.machineId) : undefined;
     // O titulo provisorio nasce da primeira mensagem; a lista, que so le o ultimo turno, usa o texto dele.
     const firstText = views[0]?.text ?? "";
     const updatedAt = last && last.run.updatedAt > conversation.updatedAt ? last.run.updatedAt : conversation.updatedAt;
@@ -159,6 +174,8 @@ export class RequestReadModel {
       ...(meta.sessionId ? { sessionId: meta.sessionId } : {}),
       ...(last ? { turnId: last.id } : {}),
       ...(localSessionId ? { localSessionId } : {}),
+      ...(last?.local ? { local: last.local } : {}),
+      ...(localMachine ? { localMachine } : {}),
       skipReview: conversation.threadSituation !== "awaiting_review" && conversation.threadSituation !== "reserved",
       bookmarked: conversation.threadSituation === "reserved",
       createdAt: conversation.createdAt.toISOString(),

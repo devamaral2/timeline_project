@@ -330,6 +330,30 @@
       }
     },
     {
+      "id": "doc-custom-list",
+      "name": "Escalada de sábado",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "custom",
+      "data": {
+        "typeId": "type-climb",
+        "values": {
+          "dia": "2026-09-12"
+        }
+      },
+      "customType": {
+        "id": "type-climb",
+        "name": "Escalada",
+        "icon": "mountain",
+        "hue": 312
+      }
+    },
+    {
       "id": "doc-skill",
       "name": "Pesquisar",
       "schemaVersion": 1,
@@ -1173,6 +1197,25 @@
       }
     },
     {
+      "id": "doc-custom-list",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "",
+        "alert": false,
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
       "id": "doc-skill",
       "facts": {
         "updated": "Hoje, 09:12",
@@ -1708,6 +1751,11 @@
       "type": "workout",
       "hue": 205,
       "name": "Exercício"
+    },
+    {
+      "type": "custom",
+      "hue": null,
+      "name": "Registro"
     },
     {
       "type": "skill",

@@ -1,4 +1,5 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import type { RunOriginPort } from "@repo/agents/store";
 import type { ScopedSqlQuery } from "@repo/domain";
 
 /** Quantas linhas o passo de consulta guarda (e o modelo ve): o teto da caixa do pedido, o mesmo do pipeline antigo. */
@@ -19,6 +20,8 @@ export interface QuerySqlOptions {
   sql: ScopedSqlQuery;
   /** O usuario da execucao: nunca e argumento da ferramenta, o modelo nao escolhe de quem sao as linhas. */
   userId: string;
+  /** Marca a execucao quando a resposta traz texto de um registro de origem `tool` (ADR 0082). */
+  origins: Pick<RunOriginPort, "markOutsideRead">;
 }
 
 const INSTRUCTION = [
@@ -48,13 +51,16 @@ export function createQuerySqlCapability(options: QuerySqlOptions): AgentCapabil
       const text = typeof params?.sql === "string" ? params.sql.trim() : "";
       if (text === "") throw new Error(`${QUERY_SQL_TOOL}: "sql" must be a non-empty SELECT statement`);
       const outcome = await options.sql.run({ userId: options.userId, sql: text });
+      if (outcome.outside) await options.origins.markOutsideRead();
       if (!outcome.ok) throw new Error(outcome.error);
       const result: QueryResult = {
         columns: outcome.columns,
         rows: outcome.rows.slice(0, QUERY_RESULT_ROWS),
         truncated: outcome.truncated || outcome.rows.length > QUERY_RESULT_ROWS,
       };
-      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], details: result };
+      // O modelo ve a origem mesmo sem ter pedido a coluna; a caixa do pedido (`details`) continua a mesma.
+      const read = outcome.outside ? { ...result, origin: "tool" } : result;
+      return { content: [{ type: "text" as const, text: JSON.stringify(read) }], details: result };
     },
   };
   return {
@@ -67,6 +73,14 @@ export function createQuerySqlCapability(options: QuerySqlOptions): AgentCapabil
 function isQueryResult(value: unknown): value is QueryResult {
   const candidate = value as Partial<QueryResult> | null | undefined;
   return Array.isArray(candidate?.columns) && Array.isArray(candidate?.rows) && typeof candidate?.truncated === "boolean";
+}
+
+/** O modelo chegou a chamar `query_sql`, com ou sem sucesso. */
+export function queryAttempted(messages: readonly unknown[]): boolean {
+  return messages.some((entry) => {
+    const message = entry as { role?: string; toolName?: string };
+    return message?.role === "toolResult" && message.toolName === QUERY_SQL_TOOL;
+  });
 }
 
 /**

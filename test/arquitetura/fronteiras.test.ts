@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,16 +11,30 @@ describe("fronteiras do monorepo", () => {
     expect(violacoes(repositorio)).toEqual([]);
   });
 
+  it("so o worker importa a entrada de abrir do vault, em qualquer app ou pacote que venha a existir", () => {
+    const areas = ["apps", "packages"].flatMap((raizDe) => readdirSync(join(repositorio, raizDe)).map((nome) => `${raizDe}/${nome}`));
+    const abre = /["'`](@repo\/vault\/open|[^"'`]*vault\/src\/open)(\.[cm]?[jt]s)?["'`]/;
+    const quemImporta = areas
+      .filter((area) => area !== "packages/vault")
+      .filter((area) => codigoDe(repositorio, area).some((arquivo) => abre.test(readFileSync(join(repositorio, arquivo), "utf8"))));
+
+    expect(quemImporta).toEqual(["apps/worker"]);
+  });
+
   it("le o codigo que ja existe: um caminho errado nao passa calado", () => {
     expect(codigoDe(repositorio, "apps/api").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/contracts").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/sanitizer").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/vault").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/generative-ui").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/agent-box").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
@@ -53,11 +67,19 @@ describe("regras de fronteira", () => {
     ["packages/agents", "@repo/domain"],
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],
+    ["apps/worker", "@repo/agent-box"],
+    ["packages/agents", "@repo/agent-box"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
 
     expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`, `${area}/src/b.ts -> ${proibido}/sub/caminho`]);
+  });
+
+  it("packages/generative-ui importa do repositorio so os contratos e as datas", () => {
+    escrever("packages/generative-ui/src/a.ts", `import { a } from "@repo/contracts"; import { b } from "@repo/timeline"; import { c } from "@repo/theme"; import { d } from "@repo/sanitizer";`);
+
+    expect(atravessadas()).toEqual(["packages/generative-ui/src/a.ts -> @repo/theme", "packages/generative-ui/src/a.ts -> @repo/sanitizer"]);
   });
 
   it.each([
@@ -154,6 +176,36 @@ describe("regras de fronteira", () => {
     });
   });
 
+  describe("packages/sanitizer (so padroes sobre texto, #446)", () => {
+    it.each([
+      "@repo/domain",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/contracts",
+      "@repo/sqlite",
+      "@repo/routing",
+      "@repo/worker",
+      "node:fs",
+      "node:https",
+      "http",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@anthropic-ai/sdk",
+      "openai",
+    ])("nao importa %s", (proibido) => {
+      escrever("packages/sanitizer/src/a.ts", `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`packages/sanitizer/src/a.ts -> ${proibido}`]);
+    });
+
+    it("importa o proprio codigo, e os testes dele leem arquivos", () => {
+      escrever("packages/sanitizer/src/a.ts", `import "./b";`);
+      escrever("packages/sanitizer/src/a.test.ts", `import { readFileSync } from "node:fs";`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
   describe("packages/claude-code (so o Agent SDK, os contratos e o runtime)", () => {
     const area = "packages/claude-code";
 
@@ -218,6 +270,74 @@ describe("regras de fronteira", () => {
     escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);
+  });
+
+  describe("apps/agent-box (so executa ferramentas: nada de @repo/agents, do dominio, do pi nem de outro app)", () => {
+    const area = "apps/agent-box";
+
+    it.each([
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/agents/store/testing",
+      "@repo/agents/testing",
+      "@repo/agents/catalog",
+      "@repo/agents/runtime",
+      "@repo/agents/runtime/testing",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-agent-core",
+      "@earendil-works/pi-codemode",
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@repo/api",
+      "@repo/worker",
+      "@repo/mcp",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each([
+      "../../worker/src/agents/index",
+      "../../api/src/main",
+      "../../mcp/src/main",
+      "../../../packages/domain/src/index",
+      "../../../packages/sqlite/src/index",
+      "../../../packages/agents/src/store",
+    ])("nao importa %s pelo caminho relativo", (caminho) => {
+      escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/agents": "workspace:*", "@repo/domain": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/agents`, `${area}/package.json -> @repo/domain`]);
+    });
+
+    it("aceita o que e dele: o SDK do MCP, o token por execucao de @repo/runtime, o zod e o node", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyAuthRunToken } from "@repo/runtime/auth-run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.6.7" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it("o worker e o box (os testes de costura) falam por HTTP e MCP, nao pelo codigo um do outro", () => {
+      escrever("apps/worker/src/a.ts", `import { x } from "../../agent-box/src/server";`);
+      escrever("apps/worker/src/agents/general-agent/a.ts", `import { y } from "../../../../agent-box/src/workspace/bash";`);
+
+      expect(atravessadas()).toEqual([
+        "apps/worker/src/a.ts -> ../../agent-box/src/server",
+        "apps/worker/src/agents/general-agent/a.ts -> ../../../../agent-box/src/workspace/bash",
+      ]);
+    });
   });
 
   describe("packages/connections (so @repo/contracts e @composio/core)", () => {
@@ -360,6 +480,116 @@ describe("regras de fronteira", () => {
       escrever("apps/api/src/a.ts", `import { s } from "@repo/agent-files";`);
       escrever("apps/worker/src/a.ts", `import { s } from "@repo/agent-files";`);
       escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/agent-files": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  describe("packages/vault (a cifra: sem banco, sem rede, sem dominio, sem agentes, sem pi)", () => {
+    const area = "packages/vault";
+
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "@repo/runtime",
+      "@repo/contracts",
+      "@repo/api",
+      "@repo/worker",
+      "@earendil-works/pi-ai",
+      "node:sqlite",
+      "better-sqlite3",
+      "node:net",
+      "net",
+      "node:http",
+      "http",
+      "node:https",
+      "node:http2",
+      "node:tls",
+      "node:dgram",
+      "node:dns/promises",
+      "undici",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["fetch(url)", "new WebSocket(url)"])("nao fala com a rede pelos globais (%s)", (expressao) => {
+      escrever(`${area}/src/a.ts`, `export const x = (url: string) => ${expressao};`);
+
+      expect(violacoes(raiz)).toHaveLength(1);
+    });
+
+    it("aceita o node de cifra e de arquivos", () => {
+      escrever(`${area}/src/a.ts`, `import { randomBytes } from "node:crypto";\nimport { writeFileSync } from "node:fs";\nconst v = process.env.VAULT_PRIVATE_KEY;`);
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it.each(["./open", "./hpke-open", "./keygen"])("a entrada de cifrar nao alcanca %s, nem por outro arquivo", (abre) => {
+      escrever(`${area}/src/seal.ts`, `import { a } from "./meio";`);
+      escrever(`${area}/src/meio.ts`, `export * from "${abre}";`);
+      escrever(`${area}/src/${abre.slice(2)}.ts`, "export const a = 1;");
+
+      expect(atravessadas()).toEqual([`${area}/src/seal.ts -> ${area}/src/${abre.slice(2)}.ts`]);
+    });
+  });
+
+  it.each([
+    ["./open.js", "packages/vault/src/open.ts", "packages/vault/src/open.ts"],
+    ["./keygen", "packages/vault/src/keygen/index.ts", "packages/vault/src/keygen.ts"],
+  ])("a entrada de cifrar nao alcanca a de abrir escrita como %s", (especificador, arquivo, alvo) => {
+    escrever("packages/vault/src/seal.ts", `import { a } from "${especificador}";`);
+    escrever(arquivo, "export const a = 1;");
+
+    expect(atravessadas()).toEqual([`packages/vault/src/seal.ts -> ${alvo}`]);
+  });
+
+  describe("quem usa o vault", () => {
+    it("a API so importa a entrada de cifrar", () => {
+      const proibidos = ["@repo/vault", "@repo/vault/open", "@repo/vault/keygen", "../../../packages/vault/src/open", "../../../packages/vault/src/seal"];
+      proibidos.forEach((proibido, i) => escrever(`apps/api/src/a${i}.ts`, `import { x } from "${proibido}";`));
+      escrever("apps/api/src/b.ts", `import { sealSecret } from "@repo/vault/seal";`);
+
+      expect(atravessadas()).toEqual(proibidos.map((proibido, i) => `apps/api/src/a${i}.ts -> ${proibido}`));
+    });
+
+    it.each(["packages/domain", "packages/runtime", "packages/contracts", "apps/web", "apps/auth", "apps/mcp", "apps/agent-box"])(
+      "%s nao usa o vault",
+      (area) => {
+        escrever(`${area}/src/a.ts`, `import { x } from "@repo/vault/seal";`);
+
+        expect(atravessadas()).toEqual([`${area}/src/a.ts -> @repo/vault/seal`]);
+      },
+    );
+
+    it("o worker abre, e a API cifra e declara o pacote", () => {
+      escrever("apps/worker/src/a.ts", `import { openSecret } from "@repo/vault/open";\nconst v = process.env.VAULT_PRIVATE_KEY;`);
+      escrever("apps/api/src/a.ts", `import { sealSecret } from "@repo/vault/seal";`);
+      escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/vault": "workspace:*" } }));
+      escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/vault": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+
+    it.each([
+      "process.env.VAULT_PRIVATE_KEY",
+      'process.env["VAULT_PRIVATE_KEY"]',
+      "const { VAULT_PRIVATE_KEY: chave } = env",
+      "z.object({ VAULT_PRIVATE_KEY: z.string() })",
+      "const nome = `${prefixo}VAULT_PRIVATE_KEY`",
+    ])("a API nao le VAULT_PRIVATE_KEY (%s)", (codigo) => {
+      escrever("apps/api/src/a.ts", `${codigo};`);
+
+      expect(atravessadas()).toEqual(["apps/api/src/a.ts -> VAULT_PRIVATE_KEY"]);
+    });
+
+    it("um comentario ou um teste da API pode citar o nome, e a publica pode ser lida", () => {
+      escrever("apps/api/src/a.ts", `// VAULT_PRIVATE_KEY fica so no worker\nconst v = process.env.VAULT_PUBLIC_KEY;`);
+      escrever("apps/api/src/a.test.ts", `const semPrivada = { VAULT_PRIVATE_KEY: undefined };`);
 
       expect(violacoes(raiz)).toEqual([]);
     });

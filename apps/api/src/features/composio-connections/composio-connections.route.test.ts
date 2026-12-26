@@ -4,7 +4,7 @@ import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from
 import type { ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
   getComposioToolkitDetailRoute,
@@ -21,9 +21,10 @@ import {
   SearchComposioToolkitsUseCase,
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
+import type { PersonConnections } from "./person-connections";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };
@@ -53,16 +54,14 @@ const githubDetail: ComposioToolkitDetails = {
 };
 
 class FakeComposio implements ConnectionsGateway {
-  accounts = new Map<string, ComposioAccount[]>([
-    ["auth-user-1", [
-      { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
-      { id: "ca_gmail_old", toolkitSlug: "gmail", status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
-      { id: "ca_gmail", toolkitSlug: "gmail", status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_abandoned", toolkitSlug: "notion", status: "INITIATED", alias: null, createdAt: "2026-12-03T00:00:00Z" },
-      { id: "ca_gmail_abandoned", toolkitSlug: "gmail", status: "INITIATED", alias: null, createdAt: "2026-12-04T00:00:00Z" },
-    ]],
-    ["other-user", [{ id: "ca_other", toolkitSlug: "gmail", status: "ACTIVE", alias: null, createdAt: "2026-12-02T00:00:00Z" }]],
-  ]);
+  /** As contas do projeto da chave; a `ca_other` da outra pessoa vive em outro projeto. */
+  accounts: ComposioAccount[] = [
+    { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_gmail_old", toolkitSlug: "gmail", status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkitSlug: "gmail", status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_abandoned", toolkitSlug: "notion", status: "INITIATED", alias: null, createdAt: "2026-12-03T00:00:00Z" },
+    { id: "ca_gmail_abandoned", toolkitSlug: "gmail", status: "INITIATED", alias: null, createdAt: "2026-12-04T00:00:00Z" },
+  ];
   searches: Array<{ query: string; limit: number }> = [];
   started: Array<{ userId: string; toolkit: string; callbackUrl?: string }> = [];
   deleted: string[] = [];
@@ -120,8 +119,8 @@ class FakeComposio implements ConnectionsGateway {
   listTools(slug: string) {
     return Promise.resolve(this.toolsByToolkit.get(slug.trim().toLowerCase()) ?? []);
   }
-  listAccounts(userId: string) {
-    return Promise.resolve(this.accounts.get(userId) ?? []);
+  listAccounts() {
+    return Promise.resolve(this.accounts);
   }
   startConnection(userId: string, toolkit: string, callbackUrl?: string) {
     this.started.push({ userId, toolkit, callbackUrl });
@@ -140,15 +139,16 @@ afterEach(() => {
 });
 
 function appWith(gateway: ConnectionsGateway | undefined, agents?: AgentsStore) {
+  const connections: PersonConnections = { forUser: async () => gateway };
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(gateway)),
-    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(gateway)),
-    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(gateway, agents)),
-    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(gateway, agents)),
-    startComposioConnectionRoute(new StartComposioConnectionUseCase(gateway)),
-    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(gateway)),
-  ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+    listComposioConnectionsRoute(new ListComposioConnectionsUseCase(connections)),
+    searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(connections)),
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents)),
+    startComposioConnectionRoute(new StartComposioConnectionUseCase(connections)),
+    deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(connections)),
+  ], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -161,15 +161,15 @@ test("GET /api/ai/connections lists the user's accounts with the service name, w
   expect(JSON.parse(response.body)).toEqual({
     configured: true,
     connections: [
-      { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
-      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
   });
   await app.close();
 });
 
-test("without the Composio key the list says it is not configured and the other routes answer 404", async () => {
+test("without the person's Composio key the list says it is not configured and the other routes answer 409", async () => {
   const app = appWith(undefined);
 
   const list = await app.inject({ method: "GET", url: "/api/ai/connections", headers: session });
@@ -179,7 +179,7 @@ test("without the Composio key the list says it is not configured and the other 
   const remove = await app.inject({ method: "DELETE", url: "/api/ai/connections/ca_gmail", headers: session });
 
   expect(JSON.parse(list.body)).toEqual({ configured: false, connections: [] });
-  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([404, 404, 404, 404]);
+  expect([search.statusCode, detail.statusCode, start.statusCode, remove.statusCode]).toEqual([409, 409, 409, 409]);
   await app.close();
 });
 
@@ -263,8 +263,8 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     toolsCount: 14,
     docs: gmailDetail.docs,
     accounts: [
-      { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
     chatSupport: { status: "enabled", command: "/email", label: "Ativo no chat via /email" },
     tools: [
@@ -318,7 +318,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     toolsCount: 28,
     docs: githubDetail.docs,
     accounts: [
-      { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
     ],
     chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
     tools: [],
@@ -371,7 +371,7 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
   const second = await app.inject({
     method: "GET",
     url: "/api/ai/connections/toolkits/gmail",
-    headers: { ...session, "x-auth-user-id": "other-user" },
+    headers: as("other-user"),
   });
   expect(second.statusCode).toBe(200);
   expect(JSON.parse(second.body).guide.status).toBe("generating");
@@ -475,7 +475,7 @@ test("refresh accepts 3 per service in 7 days and answers 429 with the next date
   await app.close();
 });
 
-test("failed guide returns error and recovers on refresh; missing toolkit or unconfigured Composio returns 404", async () => {
+test("failed guide returns error and recovers on refresh; missing toolkit returns 404 and a person without a key 409", async () => {
   tempAgents = openTempAgentsStore();
   const agents = tempAgents.store;
   const app = appWith(new FakeComposio(), agents);
@@ -515,7 +515,7 @@ test("failed guide returns error and recovers on refresh; missing toolkit or unc
     url: "/api/ai/connections/toolkits/gmail/guide/refresh",
     headers: session,
   });
-  expect(unconfigured.statusCode).toBe(404);
+  expect(unconfigured.statusCode).toBe(409);
   await unconfiguredApp.close();
 });
 
@@ -582,4 +582,40 @@ test("atomic enqueue sets run_id before job claim and GET reconciles stale gener
   expect((await agents.toolkitGuides.get("gmail"))?.runId).toBe(claimedRefresh.runId);
 
   await app.close();
+});
+
+test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfileira, nao o atualiza nem o deixa falho para os outros", async () => {
+  tempAgents = openTempAgentsStore();
+  const agents = tempAgents.store;
+  const gateway = new FakeComposio();
+  const connections: PersonConnections = { forUser: async () => gateway };
+  const problem = { code: "model_key_missing", message: "Falta a chave do provedor Groq." };
+  const modelProblem = async (userId: string) => (userId === "auth-user-1" ? problem : undefined);
+  const app = createFastifyInstance();
+  registerApiRoutes(app, [
+    getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
+    refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
+  ], { idempotencyStore: new InMemoryIdempotencyStore() });
+  const other = as("other-user");
+  const open = async (headers: Record<string, string>) =>
+    JSON.parse((await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers })).body).guide;
+
+  expect(await open(session)).toMatchObject({ status: "failed", error: problem.message, content: null });
+  expect(await agents.toolkitGuides.get("gmail")).toBeUndefined();
+
+  const refused = await app.inject({ method: "POST", url: "/api/ai/connections/toolkits/gmail/guide/refresh", headers: session });
+  expect(refused.statusCode).toBe(400);
+  expect(JSON.parse(refused.body)).toMatchObject({ error: problem.message, code: problem.code });
+  expect(await agents.runs.list("auth-user-1", { kind: "toolkit-guide" })).toHaveLength(0);
+
+  expect((await open(other)).status).toBe("generating");
+  expect(await agents.runs.list("other-user", { kind: "toolkit-guide" })).toHaveLength(1);
+
+  // A chave de quem abriu caiu entre o pedido e o worker: o erro dele nao aparece para os demais.
+  const guide = await agents.toolkitGuides.get("gmail");
+  await agents.toolkitGuides.markFailed("gmail", { error: "model_key_refused: O provedor Groq recusou a sua chave.", runId: guide?.runId ?? undefined });
+  const shown = await open(session);
+  expect(shown.status).toBe("failed");
+  expect(shown.error).not.toContain("Groq");
+  expect(shown.error).not.toContain("model_");
 });

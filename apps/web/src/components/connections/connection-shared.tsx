@@ -1,8 +1,14 @@
 "use client";
 
 import type { ComposioConnectionStatus, ComposioToolkitDto } from "@repo/contracts";
+import { ApiRequestError } from "@/lib/api/client-request";
 
 export const CONNECTION_FAILURE = "Não foi possível falar com o servidor. Tente novamente.";
+
+/** A API responde 409 nas rotas de Conexões quando quem pede não tem uma chave do Composio utilizável. */
+export function isKeyMissing(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.kind === "conflict";
+}
 
 export const CONNECTION_STATUS_LABEL: Record<ComposioConnectionStatus, string> = {
   ACTIVE: "Conectada",

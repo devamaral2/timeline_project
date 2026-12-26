@@ -1,5 +1,15 @@
+import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
+  saveVaultKeyInputSchema,
+  savedVaultEntrySchema,
+  vaultSchema,
+  providersSchema,
+  defaultModelSchema,
+  freeUsageSchema,
+  routerModelSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdateSchema,
@@ -71,6 +81,7 @@ import {
 import {
   conversationSkipReviewResultSchema, setConversationSkipReviewBody,
 } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
+import { applyAgentChangesBody, applyAgentChangesResult } from "../features/apply-agent-changes/apply-agent-changes.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -93,6 +104,28 @@ const agentFileSchema = z.object({
 
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
+  SaveVaultKeyInput: saveVaultKeyInputSchema,
+  VaultEntry: savedVaultEntrySchema,
+  Vault: vaultSchema,
+  Providers: providersSchema,
+  FreeUsage: freeUsageSchema,
+  DefaultModel: defaultModelSchema,
+  SetDefaultModelInput: modelSelectionSchema,
+  RouterModel: routerModelSchema,
+  SetRouterModelInput: routerModelSelectionSchema,
+  Machines: machinesSchema,
+  MachineReport: machineReportSchema,
+  MachineReportResult: machineReportResultSchema,
+  MachineModelRequest: machineModelRequestSchema,
+  MachineRequestResult: machineRequestResultSchema,
+  MachineTurnInput: machineTurnInputSchema,
+  MachineTurnAccepted: machineTurnAcceptedSchema,
+  MachineOrder: machineOrderSchema,
+  MachineOrderAcceptance: machineOrderAcceptanceSchema,
+  PersonAgents: personAgentsSchema,
+  PersonAgent: personAgentSchema,
+  CreatePersonAgentInput: createPersonAgentInputSchema,
+  UpdatePersonAgentInput: updatePersonAgentInputSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -100,6 +133,8 @@ export const documentedSchemas = {
   UpdateTaskInput: updateTaskInputSchema.omit({ taskId: true }),
   SetTaskSituationInput: setTaskSituationInputSchema,
   CreatedTask: z.object({ taskId: z.string() }),
+  ApplyAgentChangesInput: applyAgentChangesBody,
+  ApplyAgentChangesResult: applyAgentChangesResult,
   StartedScheduledRun: z.object({ runId: z.string() }),
   CreateScheduledTaskInput: createScheduledTaskInputSchema,
   UpdateScheduledTaskInput: updateScheduledTaskInputSchema,
@@ -127,6 +162,7 @@ export const documentedSchemas = {
   DeployStepLogRead: deployStepLogReadSchema,
   TagSuggestion: tagSuggestionSchema,
   PlaceSuggestion: placeSuggestionSchema,
+  ComputerScreenState: computerScreenStateSchema,
   ComposioConnections: composioConnectionsSchema,
   ComposioToolkit: composioToolkitSchema,
   ComposioToolkitDetail: composioToolkitDetailSchema,
@@ -186,7 +222,11 @@ export const documentedTags = [
   { name: "Tarefas", description: "A agenda, a lista de tarefas e cada tarefa de pessoa." },
   { name: "Tags", description: "Sugestão de tags já usadas." },
   { name: "Locais", description: "Busca de locais para o campo de local da tarefa." },
+  { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
+  { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
+  { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
+  { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
   { name: "Séries", description: "Regras de repetição e o que cada ocorrência copia." },
@@ -199,7 +239,7 @@ export const documentedTags = [
     name: "Relato de deploy",
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
-  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só quem administra acessa." },
   { name: "Execuções de agente", description: "Abrir, acompanhar em tempo real (SSE com replay por cursor), detalhar e cancelar execuções do runtime de agentes (`agent_runs`)." },
 ] as const;
 
@@ -251,9 +291,9 @@ const invalid = "Entrada inválida; `error` diz o campo.";
 const stale = "`expectedRevision` não é mais a revisão atual: alguém editou antes.";
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
-const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const modelOff = "O modo modelo está desligado para esta pessoa: nenhum provedor ligado com uma chave dela no Vault.";
 const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
-const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
+const ownerOnly = "Só quem tem o papel `admin` acessa; os demais recebem 403.";
 
 /** Uma entrada por rota, na forma `METODO /caminho` do documento OpenAPI. */
 export const documentedOperations: Record<string, OperationDoc> = {
@@ -294,10 +334,20 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/tasks": {
     tag: "Tarefas",
     summary: "Cria uma tarefa",
-    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`.",
+    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. A execução do agente que cria (a que o crachá do auth diz, a partir do token da execução) vira `createdByRunId`.",
     body: "CreateTaskInput",
     success: { status: 201, description: "A tarefa foi criada.", schema: "CreatedTask" },
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
+    idempotent: true,
+  },
+  "POST /api/agent/changes": {
+    tag: "Tarefas",
+    summary: "Grava um lote de tarefas e artefatos, tudo ou nada",
+    description:
+      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). A execução do agente que escreve é a que o crachá do auth diz, a partir do token da execução.",
+    body: "ApplyAgentChangesInput",
+    success: { status: 200, description: "O lote está gravado; a resposta diz os ids e a frase pronta.", schema: "ApplyAgentChangesResult" },
+    errors: { 400: invalid, 404: "Tarefa, artefato, série ou projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
     idempotent: true,
   },
   "POST /api/tasks/daily-reading": {
@@ -313,10 +363,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o resumo do WhatsApp na Leitura diária do dia",
     description:
-      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o agente, pelo MCP, por iniciativa dele.",
+      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo resultado. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "WhatsAppSummaryInput",
     success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
-    errors: { 400: invalid },
+    errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
+    idempotent: true,
   },
   "POST /api/tasks/sleep-night": {
     tag: "Tarefas",
@@ -420,10 +471,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PATCH /api/tasks/{taskId}": {
     tag: "Tarefas",
     summary: "Edita uma tarefa",
-    description: "Envie só os campos que mudam, mais o `expectedRevision` lida da tarefa. `null` em `status` ou numa data apaga o valor; `null` em `projectId` devolve a tarefa a `diario`.",
+    description: "Envie só os campos que mudam, mais o `expectedRevision` lida da tarefa. `null` em `status` ou numa data apaga o valor; `null` em `projectId` devolve a tarefa a `diario`. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateTaskInput",
     success: { status: 204, description: "A tarefa foi editada." },
-    errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -442,6 +494,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As tags que começam com o texto.", schema: "TagSuggestion", list: true },
   },
 
+  "GET /api/computer/screen": {
+    tag: "Computador",
+    summary: "Como está a tela do próprio computador",
+    description: "Só a sessão: nem o link da agenda nem uma chave entram. Ver a tela é um WebSocket no mesmo caminho, só de leitura, aberto com um bilhete de uso único que o auth entrega em `POST /api/computer/screen-ticket`.",
+    success: { status: 200, description: "Pronta, ligando ou indisponível, com o motivo.", schema: "ComputerScreenState" },
+  },
+
   "GET /api/places": {
     tag: "Locais",
     summary: "Busca locais por texto",
@@ -456,7 +515,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/connections": {
     tag: "Conexões",
     summary: "Lista as contas conectadas no Composio",
-    description: "As contas de serviços externos que o usuário ligou no Composio, com o `user_id` igual ao id dele no app. Sem `COMPOSIO_API_KEY` no ambiente, `configured` é `false` e a lista vem vazia.",
+    description: "As contas de serviços externos que o usuário ligou no Composio, com o `user_id` igual ao id dele no app. Sem a chave do Composio da pessoa no Vault, `configured` é `false` e a lista vem vazia; as demais rotas respondem 409.",
     success: { status: 200, description: "As contas do usuário.", schema: "ComposioConnections" },
   },
 
@@ -507,6 +566,206 @@ export const documentedOperations: Record<string, OperationDoc> = {
     errors: { 404: "Conta não encontrada ou Composio não configurado." },
   },
 
+  "GET /api/ai/vault": {
+    tag: "Vault",
+    summary: "Lista as chaves que a pessoa guardou",
+    description: "Um item por serviço da lista fixa, com a chave em vigor (`current`) e a nova ainda não aceita (`candidate`). Nenhum campo traz a chave: só os 4 últimos caracteres. `ready` é `false` quando o par do vault não está configurado. Só sessão: chave de acesso e chamada interna recebem 403.",
+    success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
+  },
+
+  "GET /api/ai/providers": {
+    tag: "Vault",
+    summary: "Lista os provedores de modelos que a pessoa pode ligar",
+    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
+    success: { status: 200, description: "Os provedores.", schema: "Providers" },
+  },
+
+  "GET /api/ai/free-usage": {
+    tag: "Vault",
+    summary: "Lê o uso grátis da pessoa",
+    description: "Os pedidos grátis que a pessoa já usou do total único que o app oferece, e quantos restam (`limited`); `unlimited` para quem administra o app (o papel vem do auth, nunca do cliente); `off` quando este ambiente não tem o uso grátis. Só sessão.",
+    success: { status: 200, description: "O uso grátis.", schema: "FreeUsage" },
+  },
+
+  "GET /api/ai/default-model": {
+    tag: "Vault",
+    summary: "Lê o modelo padrão da pessoa",
+    description: "O modelo que as conversas e as tarefas da pessoa usam quando ela não escolhe outro, com o estado dele agora: `unset` (nenhum), `ready`, `missing_key` (sem chave aceita no provedor) ou `retired` (o modelo saiu do catálogo). O primeiro provedor ligado vira o padrão. Só sessão.",
+    success: { status: 200, description: "O padrão.", schema: "DefaultModel" },
+  },
+
+  "PUT /api/ai/default-model": {
+    tag: "Vault",
+    summary: "Escolhe o modelo padrão da pessoa",
+    description: "Grava o provedor, o modelo e o esforço. O provedor precisa ter uma chave aceita no vault e o modelo estar no catálogo publicado. Só sessão.",
+    body: "SetDefaultModelInput",
+    success: { status: 200, description: "O padrão gravado.", schema: "DefaultModel" },
+    errors: {
+      400: "Corpo inválido, provedor sem chave (`code: model_key_missing` ou `model_key_refused`), modelo fora do catálogo (`code: model_retired`) ou esforço que o modelo não tem (`code: invalid_input`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "GET /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Lê o modelo do roteador da pessoa",
+    description: "O modelo que a pessoa escolheu para o roteador e o caminho rápido do banco, com o estado dele agora: `app` (sem escolha, vale o do app), `ready`, `missing_key` (chave apagada), `refused` (chave recusada) ou `retired` (o modelo saiu do catálogo). Nos três últimos, os pedidos vão direto ao agente geral. `providers` diz quais provedores podem atender. Só sessão.",
+    success: { status: 200, description: "A escolha.", schema: "RouterModel" },
+  },
+
+  "PUT /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Escolhe o modelo do roteador da pessoa",
+    description: "Grava o provedor e o modelo. Só o OpenRouter entra, porque é o único em que o app exige, em cada pedido, que nada seja guardado nem usado para treino; a pessoa precisa ter a chave aceita no vault e o modelo estar no catálogo publicado. Só sessão.",
+    body: "SetRouterModelInput",
+    success: { status: 200, description: "A escolha gravada.", schema: "RouterModel" },
+    errors: {
+      400: "Corpo inválido, outro provedor (`code: model_privacy_unsupported`), provedor sem chave (`code: model_key_missing` ou `model_key_refused`) ou modelo fora do catálogo (`code: model_retired`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "DELETE /api/ai/router-model": {
+    tag: "Vault",
+    summary: "Volta o roteador ao modelo do app",
+    description: "Apaga a escolha da pessoa. Só sessão.",
+    success: { status: 200, description: "Sem escolha.", schema: "RouterModel" },
+  },
+
+  "GET /api/ai/machines": {
+    tag: "Computadores da pessoa",
+    summary: "Lista os computadores da pessoa",
+    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. A resposta traz também `catalog`: os modelos que o app sabe instalar (`id`, nome, empresa e tamanho), os mesmos de qualquer computador e na ordem do app, para a tela listá-los antes de existir computador (só nome e tamanho: endereço, revisão e hash do arquivo ficam no app). Só sessão.",
+    success: { status: 200, description: "Os computadores e o catálogo de modelos que o app instala.", schema: "Machines" },
+  },
+
+  "PUT /api/ai/machines/{machineId}": {
+    tag: "Computadores da pessoa",
+    summary: "O app do computador relata a máquina",
+    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão), `models` (obrigatório, pode ser vazio, até 24, sem repetir o `id`) e `handledRequestId` (o maior número de pedido de longe que o app já tratou, 0 se nenhum). Campo a mais é recusado e o formato sem `models` também. A resposta traz `requests`: os pedidos de baixar ou parar que o app deve cumprir (os não confirmados que ainda valem, por 24 h), que voltam a cada relato até o app confirmar com `handledRequestId`. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
+    body: "MachineReport",
+    success: { status: 200, description: "O computador como ficou guardado.", schema: "MachineReportResult" },
+    errors: {
+      400: "Corpo inválido ou id que não é um UUID.",
+      409: "A pessoa já tem o máximo de computadores e este é novo (`code: machine_limit_reached`).",
+    },
+  },
+
+  "PUT /api/ai/machines/{machineId}/models/{modelId}/request": {
+    tag: "Computadores da pessoa",
+    summary: "Pede de longe que o computador baixe um modelo ou pare o download",
+    description: "A pessoa grava um desejo, um por modelo (o último vale): `{ action: \"download\" | \"stop\" }`. O modelo é o `id` que o próprio app relatou; não há como mandar endereço, arquivo ou caminho, nem instalar programa, apagar ou escolher o modelo. O app lê o pedido na resposta do próximo relato e confirma com `handledRequestId`; o resultado é o estado do modelo no relato seguinte (baixando, pronto, parado ou parado com a `failure`). Repetir o mesmo pedido devolve o mesmo, sem número novo; baixar o que já está pronto ou baixando e parar o que não baixa não grava nada. Sem o app lendo por 24 h o pedido vence. Só sessão.",
+    body: "MachineModelRequest",
+    success: { status: 200, description: "O computador como ficou, com o pedido no modelo.", schema: "MachineRequestResult" },
+    errors: {
+      400: "Corpo inválido, id de computador que não é um UUID ou id de modelo fora do formato.",
+      404: "O computador não existe para esta pessoa, ou ele não relatou esse modelo (`code: model_not_on_machine`).",
+      409: "O modelo não cabe nesse computador (`code: model_does_not_fit`).",
+    },
+  },
+
+  "POST /api/ai/machines/{machineId}/turns": {
+    tag: "Computadores da pessoa",
+    summary: "Manda uma mensagem a um modelo do computador",
+    description: "A pessoa escolhe, no web, um modelo `ready` de um computador ligado e escreve (ADR 0093). O corpo é fechado: `id` (UUID que o cliente sorteia: a chave de idempotência, o id do turno e, na conversa nova, o id da sessão no computador), `modelId`, `message` (sem os segredos conhecidos, como no relato), `projectId` (só na primeira mensagem; sem ele vale o projeto padrão das ações de IA da pessoa (`Geral`)) e `sessionId` (o id da conversa que esta continua; só o computador que guarda o histórico dela a continua). A API cria a conversa `local` (programa `local-model`, com o computador guardado nela) e o turno aberto em `preparing`, grava a ordem para o app e responde com o id da conversa, que o web abre com `GET /api/requests/{requestId}`: o turno vira `running` e o texto vai aparecendo em `draft` quando o computador aceita e começa. Reenviar o mesmo `id` devolve a mesma resposta (`created: false`), mesmo depois de o app aceitar, e nunca roda o turno duas vezes; o mesmo `id` com outro conteúdo é recusado. A API nunca roda, baixa nem carrega modelo. Só sessão.",
+    body: "MachineTurnInput",
+    success: { status: 200, description: "A conversa e o turno aceitos.", schema: "MachineTurnAccepted" },
+    errors: {
+      400: `${invalid} Ou o id do computador não é um UUID.`,
+      404: "O computador não existe para esta pessoa, ou a conversa não existe, é de outro usuário ou não é de um modelo do computador.",
+      409: "`code: machine_offline` (sem sinal há mais de 3 minutos), `model_not_ready` (o computador não relatou o modelo `ready`), `conversation_elsewhere` (a conversa é de outro computador), `turn_open` (a conversa ainda responde) ou `turn_id_reused` (o `id` serviu a outra mensagem).",
+    },
+  },
+
+  "GET /api/ai/machines/{machineId}/orders": {
+    tag: "Computadores da pessoa",
+    summary: "O app espera as ordens da pessoa (long poll)",
+    description:
+      "Só do app do computador, com a sessão da pessoa (ADR 0093). Responde `text/event-stream` e acaba sozinho: na primeira leva de ordens (um frame `data:` por ordem, com `id` o número dela) ou em cerca de 25 s sem nenhuma, quando o app chama de novo. Um app por computador escuta de cada vez: o poll novo encerra o anterior. Comentários `: keep-alive` mantêm a conexão viva. A ordem entregue volta no poll seguinte até o app aceitá-la; ordem de turno vence em 120 s. O poll não conta nos 10 streams por pessoa e não renova o sinal de vida do computador (quem faz isso é o relato `PUT /api/ai/machines/{machineId}`).",
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn` ou `stop`).", schema: "MachineOrder", contentType: "text/event-stream" },
+    errors: { 400: "O id do computador não é um UUID.", 404: "O computador não existe para esta pessoa." },
+  },
+
+  "POST /api/ai/machines/{machineId}/orders/{orderId}/accept": {
+    tag: "Computadores da pessoa",
+    summary: "O app aceita a ordem, o \"sim\" que a API dá uma vez só",
+    description: "O app só roda a ordem depois de `accepted: true`. A passagem de `pending` para aceita é atômica e só vale dentro da validade (120 s): ordem vencida ou cancelada responde `accepted: false` com o motivo (`expired`, `cancelled` ou `unknown`) e nunca roda; a API fecha o turno que ela abriu como falho, com o texto do motivo. Aceitar de novo a mesma ordem, do mesmo computador, repete o \"sim\". Só sessão.",
+    success: { status: 200, description: "Se o app pode rodar a ordem.", schema: "MachineOrderAcceptance" },
+    errors: { 400: "O id do computador não é um UUID ou o número da ordem não é válido." },
+  },
+
+  "DELETE /api/ai/machines/{machineId}": {
+    tag: "Computadores da pessoa",
+    summary: "Remove um computador da lista",
+    description: "Só a dona remove, e remover é esquecer: se o app daquele computador continua aberto, o próximo sinal o põe de volta na lista. Só sessão.",
+    success: { status: 204, description: "Removido." },
+    errors: { 404: "O computador não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/agents": {
+    tag: "Agentes da pessoa",
+    summary: "Lista os agentes da pessoa",
+    description: "Os agentes na ordem da tela (quem recebe pedidos e depois o Verificador e o Subagente), os prontos que ela removeu, os exemplos cujo nome ela ainda não usa e o Roteador com o modelo dele, que se escolhe em `/api/ai/router-model`. Os cinco prontos nascem na primeira leitura. Só sessão.",
+    success: { status: 200, description: "Os agentes.", schema: "PersonAgents" },
+  },
+
+  "POST /api/ai/agents": {
+    tag: "Agentes da pessoa",
+    summary: "Cria um agente ou traz de volta um pronto removido",
+    description: "Sem `origin` nasce um agente que recebe pedidos; com ele volta o pronto removido. O nome tem até 30 caracteres e é único sem contar maiúsculas, acentos e espaços nas pontas; \"Conversa\" e \"Roteador\" são do app. \"Quando usar\" (até 200) é obrigatório para quem recebe pedidos, \"Como trabalhar\" vai até 2.000, e há no máximo 30 que recebem pedidos. O modelo precisa dar para usar agora; o do Verificador, só do OpenRouter. Os textos passam pelo sanitizador. Só sessão.",
+    body: "CreatePersonAgentInput",
+    success: { status: 201, description: "O agente criado.", schema: "PersonAgent" },
+    errors: {
+      400: "Corpo inválido, dado sensível (`code: sensitive_data`), texto recusado (`code: agent_name_required`, `agent_name_too_long`, `agent_when_required`, `agent_when_too_long` ou `agent_how_too_long`) ou modelo que não dá para usar (`code: model_key_missing`, `model_key_refused`, `model_retired`, `model_privacy_unsupported` ou `invalid_input`).",
+      409: "Nome já usado (`code: agent_name_taken`), limite de agentes (`code: agent_limit_reached`) ou pronto que a pessoa já tem (`code: agent_origin_in_use`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "PATCH /api/ai/agents/{agentId}": {
+    tag: "Agentes da pessoa",
+    summary: "Edita um agente",
+    description: "Muda só o que vier; `model: null` volta a seguir a conversa. O campo que não vale para o tipo do agente é ignorado: o Verificador só muda nome, ícone e modelo, e o Subagente também o \"Como trabalhar\". As regras de texto e de modelo são as da criação, e o modelo só é conferido quando muda. Só sessão.",
+    body: "UpdatePersonAgentInput",
+    success: { status: 200, description: "O agente como ficou.", schema: "PersonAgent" },
+    errors: {
+      400: "Corpo inválido, dado sensível, texto recusado ou modelo que não dá para usar, com os mesmos `code` da criação.",
+      404: "O agente não existe para esta pessoa.",
+      409: "Nome já usado (`code: agent_name_taken`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "DELETE /api/ai/agents/{agentId}": {
+    tag: "Agentes da pessoa",
+    summary: "Remove um agente",
+    description: "O criado pela pessoa é apagado. O que vem com o app fica fora da lista, sem o modelo, e só volta quando ela o recria. Só sessão.",
+    success: { status: 204, description: "Removido." },
+    errors: { 404: "O agente não existe para esta pessoa." },
+  },
+
+  "PUT /api/ai/vault/{name}": {
+    tag: "Vault",
+    summary: "Salva uma chave",
+    description: "A API cifra a chave, grava e deixa na fila para o worker conferir. A anterior continua valendo até a nova ser aceita. Só sessão.",
+    body: "SaveVaultKeyInput",
+    success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
+    errors: {
+      400: invalid,
+      404: "Nome fora da lista de serviços e dos provedores do catálogo.",
+      429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
+      503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
+    },
+  },
+
+  "DELETE /api/ai/vault/{name}": {
+    tag: "Vault",
+    summary: "Apaga uma chave",
+    description: "Remove a chave em vigor e a que esperava conferência. Só sessão.",
+    success: { status: 204, description: "A chave foi apagada, ou já não havia." },
+    errors: { 404: "Nome fora da lista de serviços e dos provedores do catálogo, sem chave salva." },
+  },
+
   "GET /api/artifacts": {
     tag: "Artefatos",
     summary: "Lista artefatos",
@@ -526,7 +785,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/artifacts": {
     tag: "Artefatos",
     summary: "Cria um artefato",
-    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`.",
+    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. A execução do agente que cria (a que o crachá do auth diz, a partir do token da execução) vira `createdByRunId`.",
     body: "CreateArtifactRequest",
     success: { status: 201, description: "O artefato foi criado.", schema: "CreatedArtifact" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
@@ -536,17 +795,19 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Artefatos",
     summary: "Lê um artefato",
     description:
-      "O artefato de Sono traz também `previousNight` (`{ date, data }` ou nulo), calculada na hora e nunca guardada: a noite do mesmo dono com a maior `date` anterior à desta, até 7 dias antes. Noite sem `date` tem `previousNight` nulo. As listas não trazem o campo.",
+      "O artefato de Sono traz também `previousNight` (`{ date, data }` ou nulo), calculada na hora e nunca guardada: a noite do mesmo dono com a maior `date` anterior à desta, até 7 dias antes. Noite sem `date` tem `previousNight` nulo. As listas não trazem o campo. `view` é a tela do artefato em blocos (ADR 0074), dos tipos que têm uma: também só vem na leitura. O `ETag` é o resumo do corpo inteiro.",
     success: { status: 200, description: "O artefato, com as tarefas em que aparece.", schema: "Artifact" },
     errors: { 404: "Artefato não encontrado." },
+    conditional: true,
   },
   "PATCH /api/artifacts/{artifactId}": {
     tag: "Artefatos",
     summary: "Edita um artefato",
-    description: "Envie `expectedRevision` e o que muda. `data` só vem junto com `type` e substitui o conteúdo inteiro.",
+    description: "Envie `expectedRevision` e o que muda. `data` só vem junto com `type` e substitui o conteúdo inteiro. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateArtifactRequest",
     success: { status: 204, description: "O artefato foi editado." },
-    errors: { 400: invalid, 404: "Artefato não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Artefato não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "PUT /api/artifacts/{artifactId}/bookmark": {
     tag: "Artefatos",
@@ -572,10 +833,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/projects": {
     tag: "Projetos",
     summary: "Cria um projeto",
-    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos).",
+    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos). Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo projeto em vez do 409 (a retomada de uma execução do agente repete a chamada).",
     body: "CreateProjectInput",
     success: { status: 201, description: "O projeto foi criado.", schema: "Project" },
-    errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome." },
+    errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome (ou a chave de idempotência está em uso por uma chamada em andamento).", 422: idempotencyReuse },
+    idempotent: true,
   },
 
   "GET /api/projects/mark-catalog": {
@@ -629,10 +891,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PATCH /api/recurrences/{recurrenceId}": {
     tag: "Séries",
     summary: "Edita uma série",
-    description: "Envie `expectedRevision` e os campos da regra que mudam. `template`, se vier, substitui o template inteiro.",
+    description: "Envie `expectedRevision` e os campos da regra que mudam. `template`, se vier, substitui o template inteiro. Com `Idempotency-Key`, repetir a chamada que já deu certo responde 204 de novo, sem editar outra vez (a retomada de uma execução do agente repete a chamada com a revisão que leu).",
     body: "UpdateRecurrenceInput",
     success: { status: 204, description: "A série foi editada." },
-    errors: { 400: invalid, 404: "Série ou projeto do modelo não encontrado.", 409: stale },
+    errors: { 400: invalid, 404: "Série ou projeto do modelo não encontrado.", 409: stale, 422: idempotencyReuse },
+    idempotent: true,
   },
   "DELETE /api/recurrences/{recurrenceId}": {
     tag: "Séries",
@@ -659,22 +922,22 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
-    summary: "Lista os provedores e modelos do modo modelo",
-    description: "Os provedores com chave neste servidor, os modelos que cada um oferece, os níveis de esforço e a escolha padrão (ADR 0019).",
+    summary: "Lista os modelos do modo modelo, por empresa",
+    description: "Os modelos que os provedores da pessoa oferecem, por empresa, cada um com as conexões e o que se pode escolher nelas, e a escolha padrão (ADR 0019). O modelo grátis do app entra pela conexão `free` enquanto a pessoa tem saldo (sempre, para o administrador, com os outros modelos do OpenRouter), e `free` diz quanto resta.",
     success: { status: 200, description: "As opções do seletor.", schema: "ModelOptions" },
     errors: { 404: modelOff },
   },
   "GET /api/requests/model/claude-code/commands": {
     tag: "Pedidos ao agente",
     summary: "Lista os comandos / do Claude Code da assinatura",
-    description: "Os comandos que o `claude` desta máquina anuncia (nativos, skills e comandos do usuário, do projeto e dos plugins), sem os que só funcionam no terminal dele (ADR 0037). Só o dono desta máquina (`MCP_OWNER_USER_ID`) os vê.",
+    description: "Os comandos que o `claude` desta máquina anuncia (nativos, skills e comandos do usuário, do projeto e dos plugins), sem os que só funcionam no terminal dele (ADR 0037). Só o dono desta máquina os vê: o usuário que o auth devolve para a chave de acesso que a máquina guarda (ADR 0037).",
     success: { status: 200, description: "Os comandos.", schema: "ClaudeCommands" },
     errors: { 404: "O Claude Code da assinatura não está ligado neste servidor, o `claude` não tem login, ou quem pede não é o dono desta máquina." },
   },
   "POST /api/requests/model": {
     tag: "Pedidos ao agente",
     summary: "Manda uma mensagem ao modelo escolhido",
-    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
+    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, cada pessoa fala com o próprio modelo; no Claude Code, quem não é o dono da máquina recebe 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o dono, o usuário que o auth devolve para a chave de acesso que a máquina guarda, o usa, sempre; sem a chave, com a chave recusada ou com o auth fora do ar ele não liga.",
     body: "StartModelRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
     errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é uma conversa deste usuário.`, 503: agentRuntimeOff },
@@ -705,10 +968,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cria uma tarefa agendada",
     description:
-      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A tarefa nasce aguardando a primeira execução. Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
+      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A criada pela sessão da pessoa nasce aguardando a primeira execução; a criada por agente (chave de acesso ou token de execução) nasce em `awaiting_activation`, sem próxima execução, até a pessoa ativá-la (ADR 0081). Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
     body: "CreateScheduledTaskInput",
     success: { status: 201, description: "A tarefa agendada foi criada.", schema: "CreatedTask" },
-    errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
+    errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas (ou, na criação por agente, 20 aguardando ativação), ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
   },
   "GET /api/requests/scheduled/{taskId}": {
@@ -743,16 +1006,24 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",
     description:
-      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo. Só a sessão da pessoa; na que aguarda ativação, roda uma vez sem ativar.",
     success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
+  },
+  "POST /api/requests/scheduled/{taskId}/activation": {
+    tag: "Pedidos ao agente",
+    summary: "Ativa uma tarefa agendada que aguarda ativação",
+    description:
+      "A tarefa agendada que um agente cria (chave de acesso, token de execução ou o chat) ou edita fica com o status `awaiting_activation`: não roda, não tem próxima execução e não conta no teto de ativas. Só a sessão da pessoa a ativa: o próximo horário conta de agora e o teto de ativas vale aqui. A que já está ativa fica como está. Não tem corpo.",
+    success: { status: 204, description: "A tarefa agendada está ativa." },
+    errors: { 400: "O agendamento não tem mais vez nenhuma (por exemplo, o horário da de uma única vez já passou).", 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há o máximo de tarefas agendadas ativas." },
   },
   "PUT /api/requests/local/{sessionId}": {
     tag: "Pedidos ao agente",
     summary: "Relata a conversa com o Claude Code local",
     description:
-      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+      "O desktop relata a conversa com um programa da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). O corpo diz qual foi o programa (`program`, obrigatório: `claude`, `opencode`, `codex` ou `local-model`), e a identidade da conversa é o usuário, o programa e o id da sessão nele (`sessionId`); no `local-model` cada turno traz também o `model` e o corpo traz `machineId` (o computador que guarda o histórico, o mesmo `id` de `PUT /api/ai/machines/{machineId}`; obrigatório nele, recusado nos demais, guardado na criação e nunca trocado), e um turno aberto pode levar em `answer` o texto escrito até agora, que o pedido mostra em `draft` (o fim troca o rascunho pela resposta). A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela, salvo o turno de um modelo do computador que o web pediu (ADR 0093). O corpo aceita até 512 KiB (teto no gateway de autenticação).",
     body: "LocalChatReport",
     success: { status: 200, description: "A conversa local (`taskId` é o id dela), se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
     errors: {
@@ -790,9 +1061,9 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cancela um pedido",
     description:
-      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela.",
+      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela. A exceção é o turno de um modelo do computador (`local-model`) que o web pediu por `POST /api/ai/machines/{machineId}/turns`: a API o fecha na hora como `cancelled`, com o texto já escrito, e manda a ordem de parar ao computador, que interrompe o `llama-server` desse turno.",
     success: { status: 200, description: "O pedido, já cancelado, com o cancelamento pedido (`Cancelando`) ou no estado final em que estava.", schema: "Request" },
-    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
+    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local cujo turno não foi pedido pelo web, que só o desktop cancela." },
   },
 
   "GET /api/ai/config": {

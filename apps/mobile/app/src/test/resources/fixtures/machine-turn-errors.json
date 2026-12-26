@@ -1,0 +1,103 @@
+{
+  "codes": [
+    "machine_offline",
+    "model_not_ready",
+    "conversation_elsewhere",
+    "turn_open",
+    "turn_id_reused",
+    "no_turn_to_stop"
+  ],
+  "messages": {
+    "machine_offline": "Esse computador está desligado. Abra o app dele e tente de novo.",
+    "model_not_ready": "Esse modelo não está baixado nesse computador.",
+    "conversation_elsewhere": "Essa conversa só continua no computador em que ela começou.",
+    "turn_open": "Essa conversa ainda está respondendo. Espere o fim ou pare a resposta.",
+    "turn_id_reused": "Esse envio já foi usado para outra mensagem.",
+    "no_turn_to_stop": "Não há resposta em andamento para parar."
+  },
+  "texts": [
+    {
+      "name": "not_found",
+      "status": 404,
+      "text": "Esse computador não está mais na sua lista."
+    },
+    {
+      "name": "machine_offline",
+      "status": 409,
+      "code": "machine_offline",
+      "text": "Esse computador está desligado. Abra o app dele e tente de novo."
+    },
+    {
+      "name": "model_not_ready",
+      "status": 409,
+      "code": "model_not_ready",
+      "text": "Esse modelo não está baixado nesse computador."
+    },
+    {
+      "name": "conversation_elsewhere",
+      "status": 409,
+      "code": "conversation_elsewhere",
+      "text": "Essa conversa só continua no computador em que ela começou."
+    },
+    {
+      "name": "turn_open",
+      "status": 409,
+      "code": "turn_open",
+      "text": "Essa conversa ainda está respondendo. Espere o fim ou pare a resposta."
+    },
+    {
+      "name": "turn_id_reused",
+      "status": 409,
+      "code": "turn_id_reused",
+      "text": "Esse envio já foi usado para outra mensagem."
+    },
+    {
+      "name": "no_turn_to_stop",
+      "status": 409,
+      "code": "no_turn_to_stop",
+      "text": "Não há resposta em andamento para parar."
+    },
+    {
+      "name": "invalid_input",
+      "status": 400,
+      "text": null
+    },
+    {
+      "name": "sensitive_data",
+      "status": 400,
+      "code": "sensitive_data",
+      "text": null
+    },
+    {
+      "name": "unavailable",
+      "status": 503,
+      "text": null
+    }
+  ],
+  "bodies": [
+    {
+      "code": "machine_offline",
+      "error": "Esse computador está desligado. Abra o app dele e tente de novo."
+    },
+    {
+      "code": "model_not_ready",
+      "error": "Esse modelo não está baixado nesse computador."
+    },
+    {
+      "code": "conversation_elsewhere",
+      "error": "Essa conversa só continua no computador em que ela começou."
+    },
+    {
+      "code": "turn_open",
+      "error": "Essa conversa ainda está respondendo. Espere o fim ou pare a resposta."
+    },
+    {
+      "code": "turn_id_reused",
+      "error": "Esse envio já foi usado para outra mensagem."
+    },
+    {
+      "code": "no_turn_to_stop",
+      "error": "Não há resposta em andamento para parar."
+    }
+  ]
+}

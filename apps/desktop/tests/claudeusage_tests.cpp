@@ -175,7 +175,7 @@ private slots:
     }
 
     void unknownShapesAreSkippedWithoutAWord() {
-        QTest::failOnWarning();
+        QTest::failOnWarning(QRegularExpression(".*"));
         ClaudeConversation conversation;
         conversation.applyLine(QJsonObject{{"type", "assistant"}, {"message", QJsonObject{{"model", "m"}, {"usage", "text"}}}});
         conversation.applyLine(QJsonObject{{"type", "assistant"}, {"message", QJsonObject{{"model", "m"}, {"usage", QJsonObject{{"input_tokens", "x"}}}}}});

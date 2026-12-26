@@ -86,7 +86,7 @@ export interface FakeApi {
    * A próxima chamada a este caminho (exato, sem query) responde com `status`
    * (e o `code`, se houver), sem executar a rota. Serve para testar 403, 400 e 5xx.
    */
-  failNext(method: FakeMethod, pathname: string, status: number, code?: string): void;
+  failNext(method: FakeMethod, pathname: string, status: number, code?: string, userText?: string): void;
 }
 
 /** A mesma regra da API real (`IDEMPOTENCY_KEY_FORMAT`). */
@@ -103,7 +103,7 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
   const tables = new Map<string, Map<string, unknown>>();
   const counters = new Map<string, number>();
   const idempotent = new Map<string, { hash: string; result: FakeResult }>();
-  const failures: { method: FakeMethod; pathname: string; status: number; code?: string }[] = [];
+  const failures: { method: FakeMethod; pathname: string; status: number; code?: string; userText?: string }[] = [];
   const calls: FakeCall[] = [];
 
   const store: FakeStore = {
@@ -145,8 +145,8 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
 
     const failure = failures.findIndex((f) => f.method === method && f.pathname === url.pathname);
     if (failure !== -1) {
-      const [{ status, code }] = failures.splice(failure, 1);
-      throw new ApiError(status, `${method} ${path} -> ${status}`, code);
+      const [{ status, code, userText }] = failures.splice(failure, 1);
+      throw new ApiError(status, `${method} ${path} -> ${status}`, code, userText);
     }
 
     if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY_FORMAT.test(idempotencyKey)) {
@@ -192,8 +192,8 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
     return wire;
   }
 
-  function failNext(method: FakeMethod, pathname: string, status: number, code?: string): void {
-    failures.push({ method, pathname, status, code });
+  function failNext(method: FakeMethod, pathname: string, status: number, code?: string, userText?: string): void {
+    failures.push({ method, pathname, status, code, userText });
   }
 
   return { authedFetch, calls, store, failNext };

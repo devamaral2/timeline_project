@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatPolling
@@ -15,6 +17,9 @@ import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,10 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -60,7 +62,7 @@ class ChatVoiceTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -78,7 +80,7 @@ class ChatVoiceTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(): ChatViewModel {
@@ -97,13 +99,15 @@ class ChatVoiceTest {
             ChatPolling(),
             models,
             transcription,
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             speech,
             microphone,
+            personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
     }
 
-    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState = state.first(predicate)
 
     private fun bodyOf(request: RecordedRequest): JsonObject = Json.parseToJsonElement(request.body.clone().readUtf8()).jsonObject
 
@@ -328,6 +332,24 @@ class ChatVoiceTest {
             assertEquals(listOf("/nota ideias"), edits)
             pass(5_000)
             assertEquals(1, speech.starts)
+        }
+
+    @Test
+    fun `what the voice puts beyond the limit is not sent alone and falls whole into the field`() =
+        runTest {
+            val chat = newViewModel()
+            val edits = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { chat.promptEdits.collect { edits += it } }
+            val typed = "a".repeat(11_990)
+            chat.syncDraft(typed)
+            chat.open()
+
+            speech.hear("e mais esta frase que nao cabe" to true)
+            pass(1_800)
+
+            assertTrue(posts().isEmpty())
+            // O campo é quem corta e avisa: recebe o texto inteiro.
+            assertEquals(listOf("$typed e mais esta frase que nao cabe"), edits)
         }
 
     // endregion

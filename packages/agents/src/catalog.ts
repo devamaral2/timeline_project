@@ -3,3 +3,7 @@
  * opcoes do seletor sem carregar o runtime dos agentes.
  */
 export * from "./model-catalog";
+export * from "./model-decision";
+export * from "./free-usage";
+export * from "./router-model";
+export * from "./usage-reservation";

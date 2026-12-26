@@ -4,19 +4,25 @@ import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.LOCAL_MODEL_PROGRAM
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
-import app.braid.mobile.domain.chat.conversationModelText
 import app.braid.mobile.domain.chat.toggledReviewChoice
+import app.braid.mobile.domain.machines.LocalModelChoice
+import app.braid.mobile.domain.machines.MachinesRepository
+import app.braid.mobile.domain.machines.localTargetByName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.explainedByServer
+import app.braid.mobile.domain.request.isTurnAnswered
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.isOpenAgentStatus
-import app.braid.mobile.domain.task.isSuccessAgentStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.update
@@ -30,6 +36,7 @@ internal class ChatConversations(
     private val store: ChatStore,
     private val follower: ChatFollower,
     private val repository: ChatRepository,
+    private val machines: MachinesRepository,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = store.mutableState
@@ -41,6 +48,7 @@ internal class ChatConversations(
     private var epoch by store::epoch
     private var openingId by store::openingId
     private var fixed by store::fixed
+    private var local by store::local
     private var recovering by store::recovering
 
     /** Da conversa da tela, a execução de cada turno (`RequestTurn.runId` para o `id`): o pedido sobre a conversa já aberta acha o turno sem reler. */
@@ -73,44 +81,105 @@ internal class ChatConversations(
         val sent = epoch
         openingId = id
         scope.launch {
-            val view =
-                try {
-                    repository.request(id)
-                } catch (failure: ChatRequestException) {
-                    if (epoch != sent || openingId != id) return@launch
-                    openingId = null
-                    val code =
-                        if (failure.failure ==
-                            ChatFailureCode.SessionExpired
-                        ) {
-                            failure.failure
-                        } else {
-                            ChatFailureCode.ConnectionFailed
-                        }
-                    store.commit {
-                        it.copy(
-                            messages =
-                                it.messages +
-                                    ChatMessage.Error(
-                                        "open-$id-error",
-                                        chatFailureText(code),
-                                        "",
-                                        id,
-                                        reuseMessageId = false,
-                                    ),
-                        )
+            if (load(id, sent) && wantsTarget) requestOpenTarget(runId, focus)
+        }
+    }
+
+    /** Lê a conversa e a põe na tela; `false` quando a leitura falhou (com o aviso) ou a tela já é de outra. */
+    private suspend fun load(
+        id: String,
+        sent: Int,
+    ): Boolean {
+        val view =
+            try {
+                repository.request(id)
+            } catch (failure: ChatRequestException) {
+                if (epoch != sent || openingId != id) return false
+                openingId = null
+                val code =
+                    if (failure.failure ==
+                        ChatFailureCode.SessionExpired
+                    ) {
+                        failure.failure
+                    } else {
+                        ChatFailureCode.ConnectionFailed
                     }
-                    return@launch
+                store.commit {
+                    it.copy(
+                        messages =
+                            it.messages +
+                                ChatMessage.Error(
+                                    "open-$id-error",
+                                    chatFailureText(code),
+                                    "",
+                                    id,
+                                    reuseMessageId = false,
+                                    failureCode = code,
+                                ),
+                    )
                 }
-            // Outro "+" ou outra conversa pedida no meio da leitura: esta já não é a da tela.
-            if (epoch != sent || openingId != id) return@launch
-            leaveScreen()
-            // A conversa que o chat acompanhava por trás passa a ser a da tela.
-            background -= id
-            mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
-            sessionId = id
-            showConversation(id, view)
-            if (wantsTarget) requestOpenTarget(runId, focus)
+                return false
+            }
+        // A conversa com o modelo de um computador ligado continua daqui, nesse computador e nesse modelo (ADR 0093). A leitura dos
+        // computadores fica antes da guarda abaixo, que vale para as duas.
+        val target = continuableTarget(view)
+        // Outro "+" ou outra conversa pedida no meio da leitura: esta já não é a da tela.
+        if (epoch != sent || openingId != id) return false
+        leaveScreen()
+        // A conversa que o chat acompanhava por trás passa a ser a da tela.
+        background -= id
+        mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
+        sessionId = id
+        showConversation(id, view, target)
+        return true
+    }
+
+    /**
+     * O modelo em que a conversa local continua: o do último turno, pronto no computador ligado que a guarda (`continuableTarget`
+     * do web); nulo quando ela só se lê (outro programa, computador desconhecido ou desligado, modelo que já não está pronto).
+     */
+    private suspend fun continuableTarget(view: AgentRequest): LocalModelChoice? {
+        if (view.conversationTurns().firstOrNull()?.route != RequestRoute.Local) return null
+        val machine = view.localMachine?.takeIf { view.local?.program == LOCAL_MODEL_PROGRAM && it.online } ?: return null
+        return try {
+            localTargetByName(machines.list().machines, machine.id, view.local?.model)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * A pergunta já tinha sido respondida (409): a tentativa [messageId] sai, a conversa [id] é lida de novo, com o que foi
+     * respondido, e o chat diz o que aconteceu.
+     */
+    fun reloadAnswered(
+        messageId: String,
+        id: String,
+    ) {
+        following -= messageId
+        store.commit {
+            it.copy(
+                pending = if (it.pending?.id == messageId) null else it.pending,
+                messages = it.messages.filter { message -> message.id != messageId },
+            )
+        }
+        val sent = epoch
+        openingId = id
+        scope.launch {
+            load(id, sent)
+            if (sessionId != id) return@launch
+            val notice =
+                ChatMessage.Error(
+                    "$messageId-error",
+                    ReplyTexts.ANSWERED,
+                    "",
+                    messageId,
+                    reuseMessageId = false,
+                    failureCode = ChatFailureCode.Conflict,
+                )
+            store.commit { it.copy(messages = it.messages + notice) }
         }
     }
 
@@ -133,6 +202,7 @@ internal class ChatConversations(
     fun showConversation(
         id: String,
         view: AgentRequest,
+        target: LocalModelChoice? = null,
     ) {
         val turns = view.conversationTurns()
         turnOfRun.clear()
@@ -141,45 +211,79 @@ internal class ChatConversations(
         val opened = mutableListOf<ChatMessage>()
         for (turn in turns) {
             val agent = ChatAgent.of(turn.route)
-            val open = isOpenAgentStatus(turn.status)
-            val success = isSuccessAgentStatus(turn.status)
+            val open = isTurnRunning(turn.status, turn.message)
+            // A resposta do agente, ou a pergunta em que ele parou (a vez é da pessoa).
+            val success = isTurnAnswered(turn.status, turn.message)
             val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
             val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
-            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped)
+            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, answerTo = turn.answerTo)
             if (agent == null) opened += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
             if (success &&
                 agent != null
             ) {
-                opened += ChatMessage.Assistant("${turn.id}-answer", turn.message.orEmpty(), model = view.model)
+                opened +=
+                    ChatMessage.Assistant(
+                        "${turn.id}-answer",
+                        turn.message.orEmpty(),
+                        model = answererOf(turn.answeredBy, view.model),
+                        project = view.project,
+                        local = view.local.takeIf { turn.route == RequestRoute.Local },
+                        scheduledTasks = turn.scheduledTasks,
+                    )
             }
             if (code != null) {
-                val notice = if (agent != null && turn.errorCode == "unavailable") turn.message else null
+                val agentOff = agent != null && turn.errorCode == "unavailable"
+                // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+                val computerReason = turn.route == RequestRoute.Local && !turn.message.isNullOrBlank()
+                val notice = if (agentOff || computerReason || explainedByServer(turn.errorCode)) turn.message else null
                 opened +=
-                    ChatMessage.Error("${turn.id}-error", notice ?: chatFailureText(code), turn.text, turn.id, reuseMessageId = false)
+                    ChatMessage.Error(
+                        "${turn.id}-error",
+                        notice ?: chatFailureText(code),
+                        turn.text,
+                        turn.id,
+                        reuseMessageId = false,
+                        failureCode = code,
+                    )
             }
         }
-        val tail = turns.lastOrNull()?.takeIf { isOpenAgentStatus(it.status) }
+        val tail = turns.lastOrNull()?.takeIf { isTurnRunning(it.status, it.message) }
         // O chat local só se lê: a rota do primeiro turno é a da conversa inteira, e não é um modo em que se escreve.
         val local = mode == ChatAgent.Local
         val shownMode = if (local) null else mode
         fixed = FixedConversation(id, shownMode, view.model)
+        store.local = target?.let { LocalConversation(id, it.machineId, it.modelId, it.name) }
+        // O seletor mostra o modelo da conversa aberta (ou o padrão, numa conversa sem escolha); o do computador vem depois,
+        // porque mostrar a conversa volta o seletor ao modelo da lista.
+        store.models.showConversation(view.model)
+        if (target != null) store.models.chooseLocal(target)
         store.commit {
             it.copy(
                 messages = opened,
+                // A conversa relida diz o que ainda aguarda.
+                activations = emptyMap(),
                 turns =
                     turns.map { turn ->
                         ChatTurn(
                             turn.id,
                             turn.text,
                             ChatAgent.of(turn.route)?.route ?: RequestRoute.Steps,
-                            isOpenAgentStatus(turn.status),
+                            isTurnRunning(turn.status, turn.message),
                             turn.trace,
                             turn.cache,
                         )
                     },
                 agentMode = shownMode,
                 taskId = id,
-                conversation = OpenedConversation(id, view.title, view.model, local),
+                conversation =
+                    OpenedConversation(
+                        id,
+                        view.title,
+                        view.model,
+                        local,
+                        view.local,
+                        machine = if (target != null) view.localMachine?.let { ConversationMachine(it.id, it.name) } else null,
+                    ),
                 conversationModel = view.model,
                 conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,
@@ -200,16 +304,6 @@ internal class ChatConversations(
             follower.applyView(tail.id, view.asTurn(tail))
             scope.launch { follower.followRequest(tail.id, id) }
         }
-    }
-
-    /**
-     * `/model` numa conversa que já começou: o modelo é o do primeiro turno e não muda, então o chat diz qual é, em vez de
-     * abrir a folha da escolha (que só vale para uma conversa nova).
-     */
-    fun showConversationModel() {
-        val model = fixed?.model ?: return
-        val text = conversationModelText(mutableState.value.model.options, model)
-        store.commit { it.copy(messages = it.messages + ChatMessage.Assistant("${newMessageId()}-model-notice", text)) }
     }
 
     /** Um toque nos ícones de situação: a escolha nova já aparece e a gravação desfaz se falhar (ver [ChatViewModel.toggleReview]). */
@@ -257,11 +351,15 @@ internal class ChatConversations(
         sessionId = null
         openingId = null
         fixed = null
+        local = null
+        // O seletor volta ao padrão da pessoa: o modelo da conversa que saiu não vai para a próxima.
+        store.models.reset()
         turnOfRun.clear()
         store.commit {
             it.copy(
                 openTarget = null,
                 messages = emptyList(),
+                activations = emptyMap(),
                 turns = emptyList(),
                 pending = null,
                 agentMode = null,

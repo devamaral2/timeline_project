@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { readArtifactThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
@@ -104,15 +104,16 @@ test("another user can neither edit nor delete an artifact of the owner, and not
   const artifactId = await createNoteThroughForm(page, owner.id, name, body);
   const before = await readArtifactThroughApi(page, artifactId);
 
-  // Pela API, com a sessão do outro usuário: o artefato do dono responde 403 (proibido) à leitura, à edição e à exclusão.
+  // Pela API, com a sessão do outro usuário: o artefato do dono responde 404, como o que não existe, à leitura, à edição e à exclusão.
   const read = await otherPage.request.get(webUrl(`/api/artifacts/${artifactId}`));
-  expect(read.status()).toBe(403);
+  expect(read.status()).toBe(404);
   const edit = await otherPage.request.patch(webUrl(`/api/artifacts/${artifactId}`), {
+    headers: fromApp(),
     data: { expectedRevision: before.revision, name: "Invadido", type: "text", data: { body: "Invadido pelo outro usuário." } },
   });
-  expect(edit.status()).toBe(403);
-  const remove = await otherPage.request.delete(webUrl(`/api/artifacts/${artifactId}`));
-  expect(remove.status()).toBe(403);
+  expect(edit.status()).toBe(404);
+  const remove = await otherPage.request.delete(webUrl(`/api/artifacts/${artifactId}`), { headers: fromApp() });
+  expect(remove.status()).toBe(404);
 
   // Pela interface: a leitura e a edição, abertas pelo outro usuário, não mostram nada do artefato nem oferecem ação.
   await otherPage.goto(webUrl(`/${other.id}/notas/${artifactId}`));

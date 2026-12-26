@@ -51,7 +51,8 @@ export const GATE_GROUP_TITLES = ["Verificações", "Unit e build", "Integraçã
  * @param {{ mobileTests: boolean }} plan
  * @param {{ workers: number, scriptsDir: string }} options `workers` limita os workers do vitest (cada um
  *   chega a 2-4 GB); `scriptsDir` e onde estao os scripts do pipeline (o clone de trabalho e da origin/main e
- *   ainda nao os tem), e os passos rodam com o clone como pasta de trabalho.
+ *   ainda nao os tem), e os passos rodam com o clone como pasta de trabalho. As etapas pesadas entram na fila da
+ *   maquina (scripts/gate/slot.sh), a mesma dos agentes: os scripts do package.json ja passam por ela, o build passa aqui.
  */
 export function gateGroups(plan, { workers, scriptsDir }) {
   const pnpm = (name, ...args) => ({ name, command: "pnpm", args });
@@ -70,7 +71,7 @@ export function gateGroups(plan, { workers, scriptsDir }) {
         command: "pnpm",
         args: ["run", "--silent", "test:unit:log", `--maxWorkers=${workers}`, "--minWorkers=1"],
       },
-      pnpm("build", "exec", "turbo", "run", "build", "--filter=!@repo/mobile"),
+      { name: "build", command: "bash", args: [`${scriptsDir}/../gate/slot.sh`, "pnpm", "exec", "turbo", "run", "build", "--filter=!@repo/mobile"] },
     ],
     [pnpm("integration", "run", "--silent", "test:integration:log")],
     [pnpm("e2e", "run", "--silent", "test:e2e")],

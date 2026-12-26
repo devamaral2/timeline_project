@@ -1,10 +1,14 @@
-import { LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
+import { AgentWorker, LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import type { MachineOwner } from "@repo/runtime/machine-owner";
 import { type ClaudeCodeChat, ClaudeCodeError, type ClaudeCodeReply, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import type { AgentWorkspace } from "@repo/domain";
 import { type SqliteDatabase, sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fixedModels } from "../../model-choice/testing";
+import { createChatTurnHandler } from "../chat-turn";
 import { createTurnContext } from "../context";
 import type { ChatTurnPayload, ProviderTurnRequest, TurnContext } from "../destination";
 import { createProviderRegistry } from "../registry";
@@ -16,7 +20,10 @@ import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OFF_MESSAGE, CLAUDE_CODE_O
  * se repete).
  */
 const OWNER = "dono";
-const ENV = { MCP_OWNER_USER_ID: OWNER, BRAID_CLAUDE_CODE: "on" };
+const KEY = "bak_chave-do-dono-da-maquina";
+const ENV = { BRAID_OWNER_ACCESS_KEY: KEY, BRAID_CLAUDE_CODE: "on" };
+/** O auth de mentira: diz de quem e a chave da maquina (ou de ninguem, quando a recusa). */
+const ownedBy = (userId: string | undefined): MachineOwner => ({ resolve: async () => userId });
 const CHOICE = { provider: "claude_code", model: "haiku", effort: "low" } as const;
 const REQUEST = (prompt: string): ProviderTurnRequest => ({ choice: CHOICE, prompt, history: [{ role: "user", text: "ignorado" }] });
 
@@ -47,6 +54,8 @@ async function turn(text: string, options: { conversationId?: string; turnId?: s
     workspace: {} as AgentWorkspace,
     appDatabase: {} as SqliteDatabase,
     providers: createProviderRegistry([]),
+    models: fixedModels({}),
+    decision: await fixedModels({}).decide(userId, CHOICE),
   });
   return { ctx, run: enqueued.run, job, controller };
 }
@@ -68,9 +77,10 @@ const reply = (text: string, extra: Partial<ClaudeCodeReply> = {}): ClaudeCodeRe
 function fakeClaude(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeReply>) {
   const chat = vi.fn(script);
   const configs: Parameters<NonNullable<Parameters<typeof createClaudeCodeProviderTurn>[0]>["createAgent"] & {}>[0][] = [];
-  const provider = (env: Record<string, string | undefined> = ENV) =>
+  const provider = (env: Record<string, string | undefined> = ENV, owner: MachineOwner = ownedBy(OWNER)) =>
     createClaudeCodeProviderTurn({
       env: () => env,
+      owner,
       now: () => new Date("2026-12-12T15:00:00.000Z"),
       createAgent: (config) => {
         configs.push(config);
@@ -81,6 +91,37 @@ function fakeClaude(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeRe
 }
 
 describe("o turno", () => {
+  test("o nivel, o Modo rapido e o Ultracode escolhidos chegam ao Claude Code", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const { ctx } = await turn("oi");
+    const choice = { provider: "claude_code", model: "haiku", effort: "xhigh", fast: true, ultracode: true } as const;
+
+    await claude.provider().run(ctx, { ...REQUEST("oi"), choice });
+
+    expect(claude.chat.mock.calls[0]?.[0].selection).toEqual(choice);
+  });
+
+  test("o que o pedido gravado escolheu atravessa o worker ate o Claude Code", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const model = { provider: "claude_code", model: "haiku", effort: "xhigh", fast: true, ultracode: true } as const;
+    const { run } = await store.enqueueRun({ userId: OWNER, kind: "chat-turn", payload: { text: "oi", route: "model", model } });
+    const handler = createChatTurnHandler({
+      workspace: {} as AgentWorkspace,
+      appDatabase: {} as SqliteDatabase,
+      models: fixedModels({}),
+      providers: [claude.provider()],
+      resolveDestination: () => "model",
+    });
+    const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
+
+    await worker.tick();
+    await worker.idle();
+    await worker.shutdown();
+
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+    expect(claude.chat.mock.calls[0]?.[0].selection).toEqual(model);
+  });
+
   test("o Claude Code recebe a mensagem como foi escrita, sem historico; o log ganha o rastro, o consumo e quem respondeu, e o resultado e o texto", async () => {
     const claude = fakeClaude(async (input) => {
       await input.onSession?.("sess-1");
@@ -201,27 +242,50 @@ test("a entrada do consumo soma o cache lido e gravado, como no ramo do pi", asy
   });
 });
 
+test("um tipo de artefato pedido no claude_code: o turno responde sem erro, com as telas no prompt e sem as ferramentas de tipos", async () => {
+  const claude = fakeClaude(async () => reply("Por aqui eu não crio tipos."));
+  const { ctx } = await turn("cria um tipo de artefato para as minhas escaladas");
+
+  const outcome = await claude.provider().run(ctx, REQUEST("cria um tipo de artefato para as minhas escaladas"));
+
+  expect(outcome).toEqual({ text: "Por aqui eu não crio tipos." });
+  expect(claude.configs[0]?.system).toContain("# Telas na resposta");
+  expect(claude.configs[0]?.system).not.toContain("create_custom_type");
+});
+
 describe("a agenda (MCP)", () => {
-  test("com a URL, o token e o dono, o Claude Code ve a agenda pelo MCP e o prompt diz que ela existe", async () => {
+  test("com o emissor do auth, o Claude Code ve a agenda por um repasse local com o token da execucao", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
+    const leased: unknown[] = [];
+    const provider = createClaudeCodeProviderTurn({
+      owner: ownedBy(OWNER),
+      env: () => ({ ...ENV, AUTH_INTERNAL_URL: "http://auth-internal:3700", AUTH_SERVICE_URL: "http://auth.test:3002" }),
+      now: () => new Date("2026-12-12T15:00:00.000Z"),
+      createIssuer: () => ({
+        lease: (request) => {
+          leased.push(request);
+          const refused = new AbortController();
+          return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() };
+        },
+      }),
+      createAgent: (config) => {
+        claude.configs.push(config);
+        return { owner: config.owner, chat: claude.chat } satisfies ClaudeCodeChat;
+      },
+    });
 
-    await claude.provider({ ...ENV, MCP_URL: "http://mcp.local/mcp", MCP_TOKEN: "t".repeat(32) }).run(ctx, REQUEST("oi"));
+    await provider.run(ctx, REQUEST("oi"));
 
-    expect(claude.configs[0]).toMatchObject({ owner: OWNER, agenda: { url: "http://mcp.local/mcp", token: "t".repeat(32) } });
+    expect(leased).toEqual([{ userId: OWNER, runId: ctx.run.id, projectId: null, role: "organizador", destination: "app-mcp" }]);
+    expect(claude.configs[0]?.agenda?.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
+    expect(claude.configs[0]?.agenda?.token).toBeTruthy();
+    expect(claude.configs[0]?.agenda?.token).not.toBe("token-da-execucao");
     expect(claude.configs[0]?.system).toContain("Você tem ferramentas que leem, criam e editam");
+    expect(claude.configs[0]?.system).toContain(CONTENT_RULE);
   });
 
-  test("sem a URL, o MCP e o do loopback na porta da worktree (como a API faz)", async () => {
-    const claude = fakeClaude(async () => reply("ok"));
-    const { ctx } = await turn("oi");
-
-    await claude.provider({ ...ENV, MCP_PORT: "3917", MCP_TOKEN: "t".repeat(32) }).run(ctx, REQUEST("oi"));
-
-    expect(claude.configs[0]?.agenda).toEqual({ url: "http://127.0.0.1:3917/mcp", token: "t".repeat(32) });
-  });
-
-  test("sem o token, ele nao ve a agenda e o prompt avisa", async () => {
+  test("sem o emissor do auth, ele nao ve a agenda e o prompt avisa", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
 
@@ -229,14 +293,16 @@ describe("a agenda (MCP)", () => {
 
     expect(claude.configs[0]?.agenda).toBeUndefined();
     expect(claude.configs[0]?.system).toContain("Neste ambiente você não tem acesso à agenda");
+    expect(claude.configs[0]?.system).toContain(CONTENT_RULE);
   });
 });
 
 describe("quem pode e quando", () => {
   test.each([
     ["o provedor desligado (BRAID_CLAUDE_CODE=off)", { ...ENV, BRAID_CLAUDE_CODE: "off" }],
-    ["sem o dono configurado", { BRAID_CLAUDE_CODE: "on" }],
-    ["fora de desenvolvimento sem BRAID_CLAUDE_CODE", { MCP_OWNER_USER_ID: OWNER, NODE_ENV: "production" }],
+    ["sem a chave de acesso do dono", { BRAID_CLAUDE_CODE: "on" }],
+    ["uma chave que nao e de acesso", { BRAID_CLAUDE_CODE: "on", BRAID_OWNER_ACCESS_KEY: "bdk_dispositivo" }],
+    ["fora de desenvolvimento sem BRAID_CLAUDE_CODE", { BRAID_OWNER_ACCESS_KEY: KEY, NODE_ENV: "production" }],
   ])("%s: o turno falha sem nova tentativa e o claude nem abre", async (_name, env) => {
     const claude = fakeClaude(async () => reply("nao devia"));
     const { ctx, run } = await turn("oi");
@@ -249,11 +315,45 @@ describe("quem pode e quando", () => {
     expect(await types(run.id)).toEqual([]);
   });
 
+  test("a chave recusada pelo auth (revogada, vencida) ou o auth fora do ar desligam: o dono de antes tambem fica sem, e a chave nao vai a erro nem a log", async () => {
+    const claude = fakeClaude(async () => reply("nao devia"));
+    const { ctx, run } = await turn("oi");
+
+    const failure = await claude.provider(ENV, ownedBy(undefined)).run(ctx, REQUEST("oi")).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(RunFailedError);
+    expect(failure).toMatchObject({ message: CLAUDE_CODE_OFF_MESSAGE, retryable: false });
+    expect(JSON.stringify([(failure as Error).message, (failure as Error).stack, await log(run.id)])).not.toContain(KEY);
+    expect(claude.chat).not.toHaveBeenCalled();
+    expect(await types(run.id)).toEqual([]);
+  });
+
+  test("o dono e o que o auth diz agora, a cada turno: a mesma maquina muda de dono sem reiniciar", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    let current: string | undefined = OWNER;
+    const owner: MachineOwner = { resolve: async () => current };
+
+    await expect(claude.provider(ENV, owner).run((await turn("um")).ctx, REQUEST("um"))).resolves.toEqual({ text: "ok" });
+    current = "outra-pessoa";
+    const failure = await claude.provider(ENV, owner).run((await turn("dois")).ctx, REQUEST("dois")).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ message: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
+  });
+
+  test("a chave do dono nao chega ao agente: so o dono e o resto do ambiente", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const { ctx } = await turn("oi");
+
+    await claude.provider().run(ctx, REQUEST("oi"));
+
+    expect(claude.configs[0]?.owner).toBe(OWNER);
+    expect(JSON.stringify(claude.configs[0]?.env?.())).not.toContain(KEY);
+  });
+
   test("so em desenvolvimento ele liga sozinho", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
 
-    await expect(claude.provider({ MCP_OWNER_USER_ID: OWNER, NODE_ENV: "development" }).run(ctx, REQUEST("oi"))).resolves.toEqual({ text: "ok" });
+    await expect(claude.provider({ BRAID_OWNER_ACCESS_KEY: KEY, NODE_ENV: "development" }).run(ctx, REQUEST("oi"))).resolves.toEqual({ text: "ok" });
   });
 
   test("o turno de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {
@@ -306,6 +406,8 @@ async function claim(runId: string): Promise<TurnContext> {
     workspace: {} as AgentWorkspace,
     appDatabase: {} as SqliteDatabase,
     providers: createProviderRegistry([]),
+    models: fixedModels({}),
+    decision: await fixedModels({}).decide(OWNER, CHOICE),
   });
 }
 
@@ -351,5 +453,42 @@ describe("o fim", () => {
 
     expect(failure).toBeInstanceOf(LeaseLostError);
     expect(await types(run.id)).toEqual(["answered.by"]);
+  });
+});
+
+describe("a origem (ADR 0082)", () => {
+  test.each([
+    ["mcp__braid__list_agenda_tasks", "model"],
+    ["mcp__braid__create_task", "model"],
+    ["ToolSearch", "model"],
+    ["TodoWrite", "model"],
+    ["Agent", "model"],
+    ["WebFetch", "tool"],
+    ["Bash", "tool"],
+    ["Read", "tool"],
+    ["mcp__braid__search_places", "tool"],
+    ["mcp__claude_ai_Gmail__get_thread", "tool"],
+    ["mcp__outro__list_tasks", "tool"],
+    ["FerramentaNova", "tool"],
+  ])("antes de %s rodar, a execucao fica '%s'", async (name, origin) => {
+    let seen: string | undefined;
+    const { ctx, run } = await turn("oi");
+    const claude = fakeClaude(async (input) => {
+      await input.observer?.toolStarting?.(name);
+      seen = await store.runs.originOf(run.id, OWNER);
+      return reply("ok");
+    });
+    const provider = createClaudeCodeProviderTurn({
+      owner: ownedBy(OWNER),
+      env: () => ({ ...ENV, AUTH_INTERNAL_URL: "http://auth-internal:3700" }),
+      createIssuer: () => ({
+        lease: () => ({ token: async () => "token-da-execucao", refused: new AbortController().signal, close: () => undefined }),
+      }),
+      createAgent: (config) => ({ owner: config.owner, chat: claude.chat }) satisfies ClaudeCodeChat,
+    });
+
+    await provider.run(ctx, REQUEST("oi"));
+
+    expect(seen).toBe(origin);
   });
 });

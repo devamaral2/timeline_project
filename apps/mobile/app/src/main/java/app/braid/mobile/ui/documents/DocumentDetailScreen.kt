@@ -60,7 +60,7 @@ import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactTaskLink
-import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.artifact.artifactTypeName
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.PENDING_MEAL_EDIT_TEXT
@@ -81,6 +81,8 @@ fun DocumentDetailPage(
     onEdit: (String) -> Unit,
     onDeleted: () -> Unit,
     onOpenProject: (String) -> Unit,
+    /** O atalho do `/model` sem provedor, na barra de edição: a tela "Provedores". */
+    onOpenModels: () -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -103,7 +105,7 @@ fun DocumentDetailPage(
         onConfirmDelete = viewModel::confirmDelete,
         footer =
             (state as? DocumentDetailUiState.Ready)?.editType?.let { type ->
-                { EditFooter(state as DocumentDetailUiState.Ready, type, onEdited = viewModel::refresh) }
+                { EditFooter(state as DocumentDetailUiState.Ready, type, onEdited = viewModel::refresh, onOpenModels = onOpenModels) }
             },
     )
 }
@@ -114,6 +116,7 @@ private fun EditFooter(
     ready: DocumentDetailUiState.Ready,
     type: EditEntityType,
     onEdited: () -> Unit,
+    onOpenModels: () -> Unit,
 ) {
     val artifact = ready.artifact
     EntityEditBar(
@@ -121,6 +124,7 @@ private fun EditFooter(
         entityId = artifact.id,
         onEdited = onEdited,
         disabledReason = if (ready.pendingMeal) PENDING_MEAL_EDIT_TEXT else null,
+        onOpenModels = onOpenModels,
     )
 }
 
@@ -330,9 +334,9 @@ private fun ReadyContent(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // O tipo: a cápsula de 20dp e o rótulo em português, em Sans, na primeira linha.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ArtifactTypeCapsule(artifact.typeCode)
+            ArtifactTypeCapsule(artifact)
             Text(
-                text = artifactTypeLabel(artifact.type),
+                text = artifactTypeName(artifact),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

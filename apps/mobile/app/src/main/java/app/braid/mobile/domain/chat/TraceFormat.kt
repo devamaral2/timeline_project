@@ -68,7 +68,8 @@ enum class TraceLane(
 private fun laneOf(kind: TraceKind): TraceLane =
     when (kind) {
         TraceKind.Request, TraceKind.Answer -> TraceLane.Talk
-        TraceKind.Routing, TraceKind.Thought, TraceKind.Agent, TraceKind.Round, TraceKind.Message -> TraceLane.Model
+        TraceKind.Routing, TraceKind.Thought, TraceKind.Agent, TraceKind.Round, TraceKind.Message, TraceKind.Compaction ->
+            TraceLane.Model
         TraceKind.Tool -> TraceLane.Tool
     }
 

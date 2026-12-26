@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 import {
   documentedOperations,
   documentedSchemas,
@@ -73,7 +74,7 @@ function responsesOf(doc: OperationDoc): JsonObject {
   if (doc.conditional) responses["304"] = { description: "A cópia do app é a atual; sem corpo." };
   for (const [code, text] of Object.entries(doc.errors ?? {})) responses[code] = errorResponse(text);
   responses["401"] = errorResponse("Falta a chave do gateway ou o usuário.");
-  responses["403"] = errorResponse("A chave do gateway não confere, ou o recurso é de outro usuário.");
+  responses["403"] = errorResponse("A credencial não alcança esta rota, ou falta permissão à pessoa. O recurso de outro usuário responde 404, como o que não existe.");
   return responses;
 }
 
@@ -133,19 +134,19 @@ export function apiOpenApiDocument(operations: readonly ApiRouteOperation[]): Ap
     info: {
       title: "Braid API",
       description:
-        "Backend de tarefas, artefatos, séries e pedidos ao agente. Só o gateway Auth chega aqui, com os dois headers abaixo.",
+        "Backend de tarefas, artefatos, séries e pedidos ao agente. Só o gateway Auth chega aqui, com o crachá abaixo em cada pedido.",
       version: "1.0.0",
     },
     paths,
     components: {
-      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha a chave interna e o usuario ja validado.
+      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha a pessoa ja validada com o cracha que assina em cada
+      // pedido (ADR 0070). Em producao este documento nao e servido (#545).
       securitySchemes: {
-        "gateway-key": { type: "apiKey", in: "header", name: "x-auth-gateway-key" },
-        "user-id": { type: "apiKey", in: "header", name: "x-auth-user-id" },
+        badge: { type: "apiKey", in: "header", name: BADGE_HEADER, description: "O cracha curto que o auth assina em cada pedido: pessoa, credencial, papel, metodo e caminho." },
       },
       schemas,
     },
-    security: [{ "gateway-key": [], "user-id": [] }],
+    security: [{ badge: [] }],
     tags: documentedTags.map((tag) => ({ ...tag })),
   };
 }

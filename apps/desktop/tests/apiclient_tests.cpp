@@ -343,6 +343,7 @@ private slots:
         turn.status = "running";
         turn.startedAt = "2026-12-06T10:00:00.000Z";
         LocalChatReport report;
+        report.program = "claude";
         report.projectId = "01PROJ";
         report.turns << turn;
         std::optional<ApiReply<LocalChatResult>> answer;
@@ -356,7 +357,8 @@ private slots:
         QCOMPARE(sent.method, QByteArray("PUT"));
         QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
         QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
-                 (QJsonObject{{"projectId", "01PROJ"},
+                 (QJsonObject{{"program", "claude"},
+                              {"projectId", "01PROJ"},
                               {"turns", QJsonArray{QJsonObject{{"id", "turn-1"},
                                                                {"message", "oi"},
                                                                {"status", "running"},
@@ -377,7 +379,7 @@ private slots:
         client.reportLocalChat("5e55a10e-0288", report, [&](const ApiReply<LocalChatResult> &r) { answer = r; });
         QTRY_VERIFY(answer.has_value());
         const QJsonObject body = QJsonDocument::fromJson(server.requests().last().body).object();
-        QCOMPARE(body.keys(), (QStringList{"title", "turns"}));
+        QCOMPARE(body.keys(), (QStringList{"program", "title", "turns"}));
         QCOMPARE(body.value("turns").toArray().first().toObject(),
                  (QJsonObject{{"id", "turn-1"},
                               {"message", "oi"},
@@ -391,13 +393,201 @@ private slots:
                               {"finishedAt", "2026-12-06T10:00:05.000Z"}}));
     }
 
+    // Ticket 526: the machine goes under its id, with the strict body of the contract (a program that is
+    // not installed has a null version) and the machine the API holds comes back.
+    void reportingTheMachinePutsItUnderItsIdAndReadsTheMachine() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) {
+            return HttpStub::Response{
+                200, R"({"machine":{"id":"0b7e6a3c-1111-4222-8333-944455556666","online":true,"lastSeenAt":"2026-12-24T10:00:00.000Z"}})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        MachineReport report;
+        report.name = "desktop";
+        report.os = "linux";
+        report.appVersion = "0.1.0";
+        report.programs << MachineProgramReport{"claude", "ready", "2.1.337"} << MachineProgramReport{"codex", "missing", {}};
+        std::optional<ApiReply<MachineReportResult>> answer;
+        client.reportMachine("0b7e6a3c-1111-4222-8333-944455556666", report,
+                             [&](const ApiReply<MachineReportResult> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QCOMPARE(answer->value.machineId, QString("0b7e6a3c-1111-4222-8333-944455556666"));
+        QVERIFY(answer->value.online);
+        const HttpStub::Request sent = server.requestsTo("/api/ai/machines/0b7e6a3c-1111-4222-8333-944455556666").value(0);
+        QCOMPARE(sent.method, QByteArray("PUT"));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
+                 (QJsonObject{{"name", "desktop"},
+                              {"os", "linux"},
+                              {"appVersion", "0.1.0"},
+                              {"programs", QJsonArray{QJsonObject{{"program", "claude"}, {"state", "ready"}, {"version", "2.1.337"}},
+                                                      QJsonObject{{"program", "codex"}, {"state", "missing"}, {"version", QJsonValue::Null}}}},
+                              {"models", QJsonArray{}},
+                              {"handledRequestId", 0}}));
+    }
+
+    // ADR 0093: the orders of the web come as a `text/event-stream` (comments, `id:` and `data:` lines); the app reads each frame and
+    // the empty answer of a wait that ended with no order.
+    void theOrdersOfTheWebAreReadFromTheEventStream() {
+        HttpStub server;
+        QByteArray body;
+        server.setHandler([&body](const HttpStub::Request &) {
+            return HttpStub::Response{200, body, {{"content-type", "text/event-stream"}}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        body = ": keep-alive\n\n"
+               "id: 7\ndata: {\"id\":7,\"kind\":\"turn\",\"turnId\":\"t1\",\"sessionId\":\"s1\",\"modelId\":\"bonsai-2-9b\","
+               "\"message\":\"oi\",\"projectId\":\"p1\",\"resume\":true}\n\n"
+               "id: 8\ndata: {\"id\":8,\"kind\":\"stop\",\"turnId\":\"t1\",\"sessionId\":\"s1\"}\n\n";
+        std::optional<ApiReply<QList<MachineOrder>>> answer;
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QCOMPARE(answer->value.size(), 2);
+        QCOMPARE(answer->value.at(0).id, qint64(7));
+        QCOMPARE(answer->value.at(0).kind, QString("turn"));
+        QCOMPARE(answer->value.at(0).message, QString("oi"));
+        QCOMPARE(answer->value.at(0).modelId, QString("bonsai-2-9b"));
+        QVERIFY(answer->value.at(0).resume);
+        QCOMPARE(answer->value.at(1).kind, QString("stop"));
+        const HttpStub::Request sent = server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders").value(0);
+        QCOMPARE(sent.method, QByteArray("GET"));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        body = ": keep-alive\n\n";
+        answer.reset();
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QVERIFY(answer->value.isEmpty());
+    }
+
+    void theYesToAnOrderIsAskedWithAPostAndIsReadWithItsReason() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            return request.path.endsWith("/orders/7/accept") ? HttpStub::Response{200, R"({"accepted":true})", {}}
+                                                             : HttpStub::Response{200, R"({"accepted":false,"reason":"expired"})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        std::optional<ApiReply<MachineOrderAcceptance>> yes;
+        std::optional<ApiReply<MachineOrderAcceptance>> no;
+        client.acceptMachineOrder(machine, 7, [&](const ApiReply<MachineOrderAcceptance> &r) { yes = r; });
+        client.acceptMachineOrder(machine, 8, [&](const ApiReply<MachineOrderAcceptance> &r) { no = r; });
+        QTRY_VERIFY(yes.has_value() && no.has_value());
+        QVERIFY(yes->ok() && yes->value.accepted);
+        QVERIFY(no->ok() && !no->value.accepted);
+        QCOMPARE(no->value.reason, QString("expired"));
+        QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
+    }
+
+    // Ticket 532: the bodies `packages/contracts` checks against the API's own schemas are the ones this app writes and reads.
+    void theMachineReportIsTheContractsOwnExample() {
+        auto fixture = [](const QString &name) {
+            QFile file(QStringLiteral(CANDEIA_CONTRACT_FIXTURES) + '/' + name);
+            return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+        };
+        MachineReport report;
+        report.name = "estacao";
+        report.os = "linux";
+        report.appVersion = "0.5.0";
+        report.programs << MachineProgramReport{"opencode", "ready", "2.6.3"} << MachineProgramReport{"claude", "missing", {}};
+        report.models << MachineModelReport{"gemma-4-e2b", "Gemma 4 E2B", "Google", "google", 2600000000, "good", "ready", -1, {}}
+                      << MachineModelReport{"gemma-4-e4b", "Gemma 4 E4B", "Google", "google", 5200000000, "good", "downloading", 2600000000, {}}
+                      << MachineModelReport{"qwen-3-4b", "Qwen 3 4B", "Alibaba", "alibaba", 2500000000, "slow", "available", -1, "no_space"}
+                      << MachineModelReport{"llama-4-scout", "Llama 4 Scout", "Meta", "meta", 60000000000, "no", "available", -1, {}};
+        report.handledRequestId = 6;
+        const QJsonObject body = fixture("machine-report.json");
+        QVERIFY(!body.isEmpty());
+        QCOMPARE(report.toJson(), body);
+
+        const MachineReportResult answer = MachineReportResult::fromJson(fixture("machine-report-result.json"));
+        QVERIFY(!answer.machineId.isEmpty());
+        QCOMPARE(answer.requests.size(), 2);
+        QCOMPARE(answer.requests[0].id, qint64(7));
+        QCOMPARE(answer.requests[0].modelId, QString("qwen-3-4b"));
+        QCOMPARE(answer.requests[0].action, QString("download"));
+        QCOMPARE(answer.requests[1].id, qint64(8));
+        QCOMPARE(answer.requests[1].action, QString("stop"));
+    }
+
     void theBaseUrlIsNormalised() {
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));
         client.setBaseUrl("  localhost:3012 ");
-        QCOMPARE(client.baseUrl(), QString("http://localhost:3012"));
+        QCOMPARE(client.baseUrl(), QString("https://localhost:3012"));
         client.setBaseUrl("https://auth.example.com//");
         QCOMPARE(client.baseUrl(), QString("https://auth.example.com"));
+    }
+
+    // http carries the password and the tokens in clear: it stays on this computer.
+    void onlyHttpsOrHttpOnThisComputerIsAServer_data() {
+        QTest::addColumn<QString>("address");
+        QTest::addColumn<bool>("allowed");
+        const auto row = [](const char *address, bool allowed) { QTest::newRow(address) << QString(address) << allowed; };
+        row("https://auth.example.com", true);
+        row("https://192.168.0.10:3002", true);
+        row("auth.example.com", true);
+        row("localhost:3012", true);
+        row("http://localhost:3012", true);
+        row("HTTP://LocalHost:3012", true);
+        row("http://127.0.0.1:3002", true);
+        row("http://[::1]:3002", true);
+        row("http://auth.example.com", false);
+        row("http://192.168.0.10:3002", false);
+        row("http://0.0.0.0:3002", false);
+        row("http://127.0.0.2:3002", false);
+        row("http://localhost.example.com", false);
+        row("http://127.0.0.1.example.com", false);
+        row("http://127.0.0.1@example.com", false);
+        row("http://localhost@example.com", false);
+        row("http://fake.invalid", false);
+        row("ftp://localhost", false);
+        row("file:///etc/passwd", false);
+        row("https://", false);
+        row("http://", false);
+        row("", false);
+    }
+
+    void onlyHttpsOrHttpOnThisComputerIsAServer() {
+        QFETCH(QString, address);
+        QFETCH(bool, allowed);
+        QCOMPARE(serverUrlAllowed(normaliseBaseUrl(address)), allowed);
+    }
+
+    // The last door: whatever set the address, nothing is sent to a refused one. 0.0.0.0 reaches the
+    // stub on this machine, so a request would be seen.
+    void nothingIsSentToAServerThatIsRefused() {
+        HttpStub server;
+        QString address = server.url();
+        address.replace("127.0.0.1", "0.0.0.0");
+        HttpApiClient client(address);
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("me@x.io", "secret", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QVERIFY(!reply.has_value()); // still answered later, never from inside the call
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Network);
+        QCOMPARE(server.requests().size(), 0);
+    }
+
+    // A redirect could take the password (or the bearer) to another server, in clear.
+    void aRedirectToAnotherOriginIsNotFollowed() {
+        HttpStub elsewhere;
+        HttpStub server;
+        server.setHandler([&](const HttpStub::Request &request) {
+            return HttpStub::Response{307, {}, {{"Location", (elsewhere.url() + request.path).toUtf8()}}};
+        });
+        HttpApiClient client(server.url());
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("me@x.io", "secret", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(!reply->ok());
+        QCOMPARE(server.requests().size(), 1);
+        QCOMPARE(elsewhere.requests().size(), 0);
     }
 };
 

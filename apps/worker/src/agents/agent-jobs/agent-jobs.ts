@@ -1,4 +1,5 @@
-import { AgentWorker, type JobHandler } from "@repo/agents";
+import { rmSync, writeFileSync } from "node:fs";
+import { AgentWorker, type AgentWorkerOptions, type JobHandler } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import type { LogSink } from "@repo/runtime";
 import type { WorkerFeature } from "../../runtime/worker-runtime";
@@ -13,6 +14,13 @@ export interface AgentJobsOptions {
   pollMs?: number;
   /** Quantos jobs rodam ao mesmo tempo neste processo. */
   concurrency?: number;
+  /** O aviso de cada execucao que parou (ADR 0087); o desligamento espera por ele. */
+  onRunStopped?: AgentWorkerOptions["onRunStopped"];
+  /**
+   * O sinal de vida do laco (`WORKER_ALIVE_FILE`): o arquivo que cada rodada completa renova. O worker nao escuta porta; a
+   * sonda do pod olha a idade dele (`ops/production/apps.template.yaml`). Sem valor, nada e escrito.
+   */
+  aliveFile?: string;
 }
 
 export const DEFAULT_AGENT_POLL_MS = 500;
@@ -27,6 +35,7 @@ export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature
     store: options.store,
     handlers: options.handlers,
     concurrency: options.concurrency,
+    ...(options.onRunStopped ? { onRunStopped: options.onRunStopped } : {}),
     log: (message, error) =>
       options.logger.warn(error === undefined ? message : `${message}: ${error instanceof Error ? error.message : String(error)}`),
   });
@@ -34,12 +43,22 @@ export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature
   let timer: ReturnType<typeof setInterval> | undefined;
   let ticking: Promise<void> | undefined;
 
+  // So depois de a rodada terminar: uma que trava (ou falha sempre) deixa o arquivo envelhecer, com o timer ainda de pe.
+  const markAlive = (): void => {
+    if (!options.aliveFile) return;
+    try {
+      writeFileSync(options.aliveFile, "");
+    } catch (error) {
+      options.logger.warn(`o sinal de vida nao foi escrito: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
   // Um `tick` por vez; um que falha (o banco ocupado alem do busy_timeout) so e avisado, o seguinte repete.
   const tick = (): void => {
     ticking ??= worker
       .tick()
       .then(
-        () => undefined,
+        () => markAlive(),
         (error: unknown) => options.logger.warn(`agent jobs tick failed: ${error instanceof Error ? error.message : String(error)}`),
       )
       .finally(() => {
@@ -50,6 +69,7 @@ export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature
   return {
     name: "agent-jobs",
     start() {
+      if (options.aliveFile) rmSync(options.aliveFile, { force: true });
       // Sem `unref`: este timer e o que mantem o processo do worker de pe (a varredura do dominio e `unref`).
       timer = setInterval(tick, pollMs);
       tick();

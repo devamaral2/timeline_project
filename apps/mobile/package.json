@@ -3,10 +3,14 @@
   "version": "0.1.13",
   "private": true,
   "scripts": {
-    "android": "./gradlew installDebug && adb shell am start -n app.braid.mobile/.MainActivity",
-    "lint": "./gradlew ktlintCheck lintDebug",
-    "test": "tsx --tsconfig ../../scripts/mobile/tsconfig.json ../../scripts/mobile/generate-fixtures.ts && ./gradlew testDebugUnitTest",
-    "build": "./gradlew assembleDebug",
-    "generate:theme": "tsx ../../scripts/mobile/generate-theme.ts"
+    "android": "bash ../../scripts/gate/slot.sh ./gradlew installDebug && adb shell am start -n app.braid.mobile/.MainActivity",
+    "lint": "bash ../../scripts/gate/slot.sh ./gradlew ktlintCheck lintDebug",
+    "test": "tsx --tsconfig ../../scripts/mobile/tsconfig.json ../../scripts/mobile/generate-fixtures.ts && bash ../../scripts/gate/slot.sh ./gradlew testDebugUnitTest",
+    "build": "bash ../../scripts/gate/slot.sh ./gradlew assembleDebug",
+    "generate:theme": "tsx ../../scripts/mobile/generate-theme.ts",
+    "generate:marks": "tsx --tsconfig ../../scripts/mobile/tsconfig.json ../../scripts/mobile/generate-marks.ts"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
   }
 }

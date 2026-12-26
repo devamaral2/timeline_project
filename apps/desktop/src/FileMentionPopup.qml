@@ -13,7 +13,7 @@ Rectangle {
     visible: fileMentions.visible
     width: Math.round(380 * theme.textScale)
     height: Math.min(list.contentHeight, 8 * 28) + head.implicitHeight + 20
-    radius: Math.min(8, theme.radius)
+    radius: theme.corners[8]
     color: theme.surface
     border.width: 1
     border.color: theme.border
@@ -70,7 +70,7 @@ Rectangle {
                 objectName: "mentionOption_" + index
                 width: list.width
                 height: 28
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: index === fileMentions.current || optionHover.hovered ? theme.surfaceAlt : "transparent"
 
                 RowLayout {

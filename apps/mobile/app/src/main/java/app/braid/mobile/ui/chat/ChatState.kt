@@ -1,22 +1,31 @@
 package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.agentrun.RunConversation
 import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ClaudeCommand
-import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.isClaudeCode
+import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.TurnCacheSummary
+import app.braid.mobile.domain.request.TurnResponder
+import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.ui.taskedit.ScheduledActivation
 
 /** Uma linha da conversa. */
 sealed interface ChatMessage {
@@ -26,6 +35,10 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
+        /** A mensagem é o toque numa opção da pergunta do Roteador (spec #509). */
+        val answerTo: AnswerTo? = null,
+        /** A pessoa leu o aviso de dado sensível e enviou mesmo assim; o reenvio depois de uma falha leva o mesmo. */
+        val allowSensitive: Boolean = false,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -33,13 +46,20 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val entities: List<RequestEntity> = emptyList(),
-        /** A escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodapé dela. */
-        val model: ModelSelection? = null,
+        /** Quem respondeu (modo modelo): a conversa a encabeça como "Conversa" e o diz no rodapé dela. */
+        val model: TurnResponder? = null,
+        /** O projeto da conversa, ao lado de quem respondeu. */
+        val project: Project? = null,
+        /** No chat local, o programa do computador que respondeu. */
+        val local: LocalResponder? = null,
+        /** As tarefas agendadas que a resposta criou ou alterou. */
+        val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     ) : ChatMessage
 
     /**
      * [messageId] é o id da mensagem que falhou (o que a API guarda como `clientMessageId`); [reuseMessageId] diz se "Tentar
-     * de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.
+     * de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo. Com [failureCode] de dado
+     * sensível, reenviar é "Enviar mesmo assim".
      */
     data class Error(
         override val id: String,
@@ -47,6 +67,8 @@ sealed interface ChatMessage {
         val retryText: String,
         val messageId: String,
         val reuseMessageId: Boolean,
+        /** Por que falhou; os erros do modelo da pessoa levam o atalho para Configurações. */
+        val failureCode: ChatFailureCode? = null,
     ) : ChatMessage
 
     /** A caixa de processo: [request] é nulo até o servidor responder o primeiro estado. */
@@ -101,6 +123,19 @@ data class OpenedConversation(
     val model: ModelSelection? = null,
     /** O chat local (rota `local`, ADR 0032): a conversa só se lê aqui; o campo fica desligado e só a situação muda. */
     val local: Boolean = false,
+    /** No chat local, o programa do computador que respondeu. */
+    val responder: LocalResponder? = null,
+    /**
+     * Na conversa com o modelo de um computador ligado (ADR 0093): o computador que guarda o histórico dela. Com ele a conversa
+     * continua pelo app; sem ele (desligado, removido, outro programa) só se lê.
+     */
+    val machine: ConversationMachine? = null,
+)
+
+/** O computador da conversa `local-model` que continua: [name] é o que o chat mostra (o web guarda o do modelo escolhido). */
+data class ConversationMachine(
+    val id: String,
+    val name: String,
 )
 
 /**
@@ -138,8 +173,18 @@ data class ConversationRoute(
     val agent: ChatAgent?,
 )
 
+/** O log da execução do turno da mensagem [messageId], lido para o computador; [active] enquanto o turno anda. */
+data class ChatRun(
+    val messageId: String,
+    val runId: String,
+    val conversation: RunConversation = RunConversation.Empty,
+    val active: Boolean = true,
+)
+
 data class ChatUiState(
     val open: Boolean = false,
+    /** O turno que o chat acompanha ou acabou de acompanhar, para o aviso do computador e o atalho da tela. */
+    val run: ChatRun? = null,
     val messages: List<ChatMessage> = emptyList(),
     val pending: ChatPending? = null,
     val turns: List<ChatTurn> = emptyList(),
@@ -167,10 +212,7 @@ data class ChatUiState(
     val taskId: String? = null,
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,
-    /**
-     * O modelo que a conversa da tela fixou no primeiro turno (o seletor só vale para a primeira mensagem de uma conversa
-     * nova); nulo enquanto não há conversa.
-     */
+    /** O modelo que o servidor gravou na conversa da tela (o do último pedido); nulo enquanto não há conversa. */
     val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
     /**
@@ -180,6 +222,8 @@ data class ChatUiState(
     val review: TaskSituation? = null,
     /** Um toque nos ícones está sendo gravado: o ícone já mostra a escolha nova e uma vista atrasada não a desfaz. */
     val savingReview: Boolean = false,
+    /** O "Ativar" dos cartões de tarefa agendada, pelo id da tarefa: em voo, aceito ou recusado. */
+    val activations: Map<String, ScheduledActivation> = emptyMap(),
     /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
     val claudeCommands: List<ClaudeCommand> = emptyList(),
     /**
@@ -191,11 +235,39 @@ data class ChatUiState(
     val conversationRoute: ConversationRoute? = null,
     /** O pedido de abrir a conversa num turno e/ou com o foco no campo; a tela o cumpre uma vez e o consome. */
     val openTarget: ChatOpenTarget? = null,
+    /** O texto recusado por dado sensível, para voltar ao campo; a tela o põe lá uma vez e o consome. */
+    val refusedText: String? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
-    /** O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. */
-    val readOnly: Boolean get() = conversation?.local == true
+    /** As perguntas do Roteador na conversa (spec #509), pelo id da caixa de processo de cada uma. */
+    val questions: Map<String, QuestionState> by lazy { questionsOf(this) }
+
+    /** Há uma pergunta do Roteador esperando: o campo convida a responder escrevendo. */
+    val asking: Boolean get() = questions.values.any { it.waiting }
+
+    /** A linha de status diz "Escolhendo o agente..." em vez do passo do pedido. */
+    val choosing: Boolean get() = !voice.listening && pending != null && choosingAgent(messages, pending.id)
+
+    /**
+     * O [run] só vale enquanto a mensagem dele é a última da pessoa na conversa da tela (o "+" e outra conversa o escondem), e
+     * anda enquanto o turno dela roda.
+     */
+    val shownRun: ChatRun?
+        get() {
+            val last = messages.lastOrNull { it is ChatMessage.User }?.id
+            val shown = run?.takeIf { it.messageId == last } ?: return null
+            return shown.copy(active = shown.active && turns.any { it.id == shown.messageId && it.running })
+        }
+
+    /**
+     * O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. A conversa com o modelo de
+     * um computador ligado (ADR 0093) continua pelo app: só ela sai daqui.
+     */
+    val readOnly: Boolean get() = conversation?.local == true && conversation.machine == null
+
+    /** A conversa que continua no computador da pessoa: só texto, sem arquivos nem ferramentas. */
+    val localContinues: Boolean get() = conversation?.local == true && conversation.machine != null
 
     /** A seta do campo vira o quadrado que cancela o pedido em curso; o chat local só se cancela no computador dele (a API responde 409). */
     val canCancel: Boolean get() = pending?.requestId != null && !readOnly
@@ -216,7 +288,7 @@ data class ChatUiState(
         get() {
             val fixed = conversation?.model
             return when {
-                readOnly -> LOCAL_ROUTE_NAME
+                readOnly -> localName(conversation?.responder)
                 agentMode == null -> "Assistente"
                 agentMode == ChatAgent.Model && fixed != null -> modelName(model.options, fixed)
                 else -> agentMode.title
@@ -224,22 +296,21 @@ data class ChatUiState(
         }
 
     /**
-     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
-     * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota abre uma conversa nova
-     * com o seletor. A barra "/" oferece também os comandos dele. No painel do assistente
-     * ([agendaAssistantOnly]), nunca.
+     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do assistente
+     * segue nele fora de um modo, e nas demais rotas vale o que o seletor mostra (o modelo da conversa, ou o que a pessoa
+     * trocou nela). A barra "/" oferece também os comandos dele. No painel do assistente ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
         get() {
             // O chat local só se lê: não há próxima mensagem.
             if (readOnly || agendaAssistantOnly) return false
+            // Um modelo do computador responde pelo computador, não pelo Claude Code.
+            if (model.local != null || localContinues) return false
             val route = conversationRoute
             // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
             if (route != null && route.agent == null && agentMode == null) return false
-            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o assistente no modo
-            // modelo) abre outra conversa, com o seletor, como faz o envio.
-            val selection = if (route?.agent == ChatAgent.Model) conversationModel else model.selection
-            return isClaudeCode(selection)
+            // O seletor mostra o modelo da conversa e a troca feita nela: é ele que o envio leva.
+            return isClaudeCode(model.selection)
         }
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
@@ -250,4 +321,19 @@ data class ChatUiState(
      * pedido) e no modo modelo.
      */
     val picker: ModelPicker? get() = model.picker
+}
+
+/**
+ * O campo depois de "Tentar de novo" ou "Enviar mesmo assim" no erro [errorId]. Enviada mesmo assim, a mensagem recusada sai do
+ * campo, para onde [restored] tinha voltado, se a pessoa não mexeu nela.
+ */
+internal fun fieldAfterRetry(
+    field: String,
+    restored: String?,
+    messages: List<ChatMessage>,
+    errorId: String,
+): String {
+    val error = messages.lastOrNull() as? ChatMessage.Error
+    val sentAnyway = error?.id == errorId && error.failureCode == ChatFailureCode.SensitiveData
+    return if (sentAnyway && restored != null && field == keepChatText(restored)) "" else field
 }

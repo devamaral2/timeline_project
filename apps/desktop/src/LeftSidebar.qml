@@ -178,7 +178,7 @@ Rectangle {
                 Rectangle {
                     implicitWidth: 8
                     implicitHeight: 8
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.brand
                 }
                 Label {
@@ -195,6 +195,14 @@ Rectangle {
                     font.family: theme.mono
                     elide: Text.ElideRight
                     Layout.maximumWidth: Math.round(100 * theme.textScale)
+                }
+                IconButton {
+                    objectName: "sidebarModels"
+                    icon: "models"
+                    iconSize: 14
+                    outlined: false
+                    tip: qsTr("Models on this computer")
+                    onClicked: workspace.modelsOpen = true
                 }
             }
         }

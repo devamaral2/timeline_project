@@ -11,7 +11,7 @@ export type {
   ChatOpenOptions, ChatOpenTarget,
 } from "./chat-types";
 export type { ChatFailureCode } from "./chat-failures";
-export { agentEndLabel, agentEndText, agentFailureText, endCode, startFailureCode } from "./chat-failures";
+export { agentEndLabel, agentEndText, agentFailureText, endCode, failedRequestText, startFailureCode, startFailureText } from "./chat-failures";
 
 interface UseAgentChatOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
@@ -41,8 +41,8 @@ export function useAgentChat({
 }: UseAgentChatOptions) {
   const session = useChatSession(onEntitiesChanged);
   const following = useChatFollowing(session, processPollMs);
-  const { send, retry } = useChatSending(session, following, { userId, context });
-  const { openConversation, startNewConversation, showConversationModel, recover, toggleReview } = useChatConversation(session, following, userId);
+  const { openConversation, startNewConversation, recover, toggleReview } = useChatConversation(session, following, userId);
+  const { send, answer, retry } = useChatSending(session, following, { userId, context, openConversation });
 
   return {
     messages: session.messages,
@@ -55,8 +55,12 @@ export function useAgentChat({
     taskId: session.taskId,
     /** A conversa aberta pelo detalhe da tarefa, ou `null`. */
     conversation: session.conversation,
-    /** O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. */
-    readOnly: session.conversation?.local === true,
+    /**
+     * O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. A conversa com o modelo de um
+     * computador ligado (ADR 0093) continua pelo web: so ela sai daqui.
+     */
+    readOnly: session.conversation?.local === true && session.conversation.machine === undefined,
+    localResponder: session.conversation?.responder,
     openConversation,
     /** O que a tela cumpre uma vez depois de abrir a conversa (rolar ate o turno e destaca-lo, focar o campo), ou `null`. */
     openTarget: session.openTarget,
@@ -69,8 +73,6 @@ export function useAgentChat({
     /** O modelo que a conversa da tela fixou no primeiro turno (o seletor so vale para a primeira mensagem), ou `undefined`. */
     conversationModel: session.conversationModel,
     conversationRoute: session.conversationRoute,
-    /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */
-    showConversationModel,
     ready: Boolean(userId),
     /** Quem esta no chat; `null` sem sessao. O que se le por conta (os comandos do Claude Code) usa este id. */
     userId: userId ?? null,
@@ -83,7 +85,11 @@ export function useAgentChat({
      */
     model: session.model,
     send,
+    /** Toca numa opção da pergunta do Roteador. */
+    answer,
     retry,
+    /** A mensagem que a recusa por dado sensivel devolveu (ela nao foi aceita): o campo a mostra de novo. */
+    refused: session.refused,
     cancel: following.cancel,
     startNewConversation,
   };

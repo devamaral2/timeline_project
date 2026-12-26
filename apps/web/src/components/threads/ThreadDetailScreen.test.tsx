@@ -42,7 +42,7 @@ function install(seed: Record<string, unknown[]> = {}) {
         threadFixture({ id: "loose-1", kind: "run", title: "Pesquisa solta", projectId: "p-casa" }),
         threadFixture({
           id: "once-1", kind: "routine", title: "Voos de março", projectId: "p-casa",
-          schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+          schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
         }),
       ],
       scheduled: [scheduledFixture({ id: "routine-1", name: "Backup semanal", schedule: FAKE_ROUTINE_RULE })],
@@ -108,12 +108,20 @@ test("a situacao se troca pelo seletor (PUT na thread), e escolher a que ja esta
   pick("Aguardando revisão");
   expect(putCalls()).toEqual([]);
 
+  // O nome do seletor muda na hora, mas ele fica desabilitado ate o servidor responder: so entao se escolhe de novo. A gravacao
+  // demora um pouco aqui para a ordem nao depender da carga da maquina.
+  const answer = api.authedFetch;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "PUT") await new Promise((resolve) => setTimeout(resolve, 150));
+    return answer(path, init);
+  });
+  const settled = (name: string) => waitFor(() => expect(screen.getByRole("button", { name: new RegExp(`^Situação: ${name}\\.`) })).toBeEnabled());
   openSituation("Aguardando revisão");
   pick("Reservadas");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeInTheDocument());
+  await settled("Reservadas");
   openSituation("Reservadas");
   pick("Finalizadas");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument());
+  await settled("Finalizadas");
 
   expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([
     ["/api/threads/t1/situation", { situation: "reserved" }],
@@ -126,7 +134,9 @@ test("a decisao que o servidor recusa volta ao que era e avisa", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
-  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  // A recusa e so da gravacao: um `mockImplementationOnce` ficaria com a primeira chamada da tela, e a releitura dos projetos
+  // (que parte depois de a thread chegar) pode ser ela.
+  api.failNext("PUT", "/api/threads/t1/situation", 500);
   openSituation("Reservadas");
   pick("Finalizadas");
 
@@ -257,7 +267,7 @@ test("a rotina tem a marca fixa Rotina no lugar do seletor, a seta da conversa e
     "agent-threads": [
       threadFixture({
         id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa",
-        schedule: { mode: "repeat", nextRunAt: NEXT_RUN, rule: FAKE_ROUTINE_RULE, description: "Faça o backup", agentName: "Arquivista" },
+        schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: FAKE_ROUTINE_RULE, description: "Faça o backup", agentName: "Arquivista" },
       }),
     ],
   });
@@ -458,7 +468,7 @@ test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async ()
   await screen.findByRole("heading", { name: "Backup semanal" });
 
   fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
-  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  api.failNext("DELETE", "/api/requests/scheduled/routine-1", 500);
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
 
   expect(await within(screen.getByRole("alertdialog")).findByRole("alert")).toHaveTextContent("Não foi possível cancelar a rotina. Tente de novo.");

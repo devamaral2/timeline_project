@@ -3,6 +3,7 @@
  * validadas pelo contrato, e as saídas das funções puras do web (`task-artifact-draft.ts`, `mealCaloriesKcal`,
  * `buildTaskPatch`). O Kotlin confere as suas versões contra elas, caso a caso.
  */
+import { withArtifactView } from "@repo/generative-ui/view";
 import { artifactSchema, taskSchema, updateTaskInputSchema } from "../../../packages/contracts/src/schemas";
 import {
   addDraftArtifact,
@@ -74,7 +75,8 @@ const trainingDoc = artifact({
 });
 
 function link(artifactValue: ReturnType<typeof artifact>, relation: string, fromRecurrence = false) {
-  return { relation, fromRecurrence, artifact: artifactValue };
+  // A tarefa aberta traz cada artefato já com a tela dele.
+  return { relation, fromRecurrence, artifact: withArtifactView(artifactValue) };
 }
 
 function task(input: Record<string, unknown> & { id: string; name: string }) {

@@ -216,6 +216,9 @@ RequestDto requestOfTask(const TaskItem &task) {
     request.project = {task.projectId, task.projectName, task.personal, task.projectGlyph, task.projectHue};
     request.createdAt = task.startedAt;
     request.model.provider = task.modelProvider;
+    // The server always says which program answered a local chat; a seeded one that does not say is the usual Claude.
+    if (task.local)
+        request.localProgram = task.localProgram.isEmpty() ? QStringLiteral("claude") : task.localProgram;
     return request;
 }
 
@@ -403,9 +406,14 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
     };
     if (report.turns.isEmpty() || report.turns.size() > 8)
         return refuse(ApiError::Invalid, 400, "1 to 8 turns");
+    if (report.program.isEmpty())
+        return refuse(ApiError::Invalid, 400, "program is required");
+    // The API's rule (ADR 0093): the program `local-model` says which computer it is, no other program does.
+    if ((report.program == QLatin1String("local-model")) != !report.machineId.isEmpty())
+        return refuse(ApiError::Invalid, 400, "machineId is for the program local-model, and required there");
     RequestDto *chat = nullptr;
     for (RequestDto &existing : m_requests)
-        if (existing.route == "local" && existing.localSessionId == sessionId)
+        if (existing.route == "local" && existing.localProgram == report.program && existing.localSessionId == sessionId)
             chat = &existing;
     if (!chat) {
         if (report.projectId.isEmpty())
@@ -420,6 +428,7 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
         created.id = QStringLiteral("01FAKELOCAL%1").arg(++m_localCount, 6, 10, QChar('0'));
         created.kind = "chat";
         created.route = "local";
+        created.localProgram = report.program;
         created.localSessionId = sessionId;
         created.project = project;
         // The name the person gave, else the server's own title of the first message.
@@ -481,6 +490,68 @@ void FakeApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
                              });
 }
 
+void FakeApiClient::reportMachine(const QString &machineId, const MachineReport &report, ApiCallback<MachineReportResult> done) {
+    m_machineReports << MachineCall{machineId, report};
+    answer<MachineReportResult>("reportMachine", {{"machineId", machineId}, {"body", report.toJson().toVariantMap()}},
+                                std::move(done), [this, machineId, handled = report.handledRequestId] {
+                                    m_machineRequests.removeIf([handled](const MachineModelRequest &request) { return request.id <= handled; });
+                                    return MachineReportResult{machineId, true, m_machineRequests};
+                                });
+}
+
+qint64 FakeApiClient::pushOrder(MachineOrder order) {
+    order.id = ++m_lastOrderId;
+    m_orders << order;
+    m_orderStates.insert(order.id, QStringLiteral("pending"));
+    return order.id;
+}
+
+void FakeApiClient::setOrderState(qint64 id, const QString &state) {
+    if (m_orderStates.contains(id) && m_orderStates.value(id) == QLatin1String("pending"))
+        m_orderStates.insert(id, state);
+}
+
+QList<MachineOrder> FakeApiClient::pendingOrders() const {
+    QList<MachineOrder> pending;
+    for (const MachineOrder &order : m_orders)
+        if (m_orderStates.value(order.id) == QLatin1String("pending"))
+            pending << order;
+    return pending;
+}
+
+void FakeApiClient::pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) {
+    m_calls << Call{"pollMachineOrders", {{"machineId", machineId}}};
+    if (const auto error = takeFailure("pollMachineOrders")) {
+        ApiReply<QList<MachineOrder>> reply;
+        reply.error = *error;
+        deliver([done = std::move(done), reply] { done(reply); });
+        return;
+    }
+    if (const QList<MachineOrder> pending = pendingOrders(); !pending.isEmpty()) {
+        ApiReply<QList<MachineOrder>> reply;
+        reply.value = pending;
+        deliver([done = std::move(done), reply] { done(reply); });
+        return;
+    }
+    // Nothing yet: the real server holds the call; an order that comes meanwhile is answered by the first look after the wait.
+    QTimer::singleShot(m_orderWaitMs, this, [this, done = std::move(done)] {
+        ApiReply<QList<MachineOrder>> reply;
+        reply.value = pendingOrders();
+        deliver([done, reply] { done(reply); });
+    });
+}
+
+void FakeApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) {
+    answer<MachineOrderAcceptance>("acceptMachineOrder", {{"machineId", machineId}, {"orderId", orderId}}, std::move(done), [this, orderId] {
+        const QString state = m_orderStates.value(orderId, QStringLiteral("unknown"));
+        if (state == QLatin1String("pending"))
+            m_orderStates.insert(orderId, QStringLiteral("accepted"));
+        if (state == QLatin1String("pending") || state == QLatin1String("accepted"))
+            return MachineOrderAcceptance{true, {}};
+        return MachineOrderAcceptance{false, state};
+    });
+}
+
 QStringList FakeApiClient::localTurnStatuses(const QString &sessionId) const {
     QStringList statuses;
     for (const RequestDto &chat : m_requests)
@@ -499,14 +570,18 @@ QStringList FakeApiClient::localTurnTexts(const QString &sessionId) const {
     return texts;
 }
 
-void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns) {
+void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns,
+                                  const QString &program) {
     bool known = false;
     for (const Project &candidate : std::as_const(m_projects))
         known = known || candidate.id == project.id;
     if (!known)
         m_projects << project;
     LocalChatReport report;
+    report.program = program;
     report.projectId = project.id;
+    if (program == QLatin1String("local-model"))
+        report.machineId = QStringLiteral("00000000-0000-4000-8000-0000000000bb"); // another computer of the person, say
     report.turns = turns;
     ApiError error;
     applyLocalReport(sessionId, report, &error);

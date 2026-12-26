@@ -2,9 +2,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ModelOptionsDto, RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
+import { pick } from "@/test/pick-model";
 import { nextTurnIsClaudeCode } from "./claude-commands";
-import { MODEL_SELECTION_KEY } from "./model-selection";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
 
@@ -29,7 +29,6 @@ const ids = () => [...requests().keys()];
 const posts = (path: string) => api.calls.filter((call) => call.method === "POST" && call.pathname === path);
 const modelPosts = () => posts("/api/requests/model");
 const optionsCalls = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/requests/model/options");
-const stored = () => JSON.parse(window.localStorage.getItem(MODEL_SELECTION_KEY) ?? "null");
 
 function setup() {
   const onEntitiesChanged = vi.fn();
@@ -132,31 +131,38 @@ test("/modelo sozinho so liga o modo; as mensagens seguintes vao ao modelo, na m
   expect(result.current.agentMode).toBeNull();
 });
 
-test("/openai e /openrouter ja escolhem o provedor, com o modelo padrao dele, e a escolha fica no aparelho", async () => {
+test("/openai e /openrouter ja escolhem o provedor e o modelo, e trocar numa conversa nao muda o padrao", async () => {
   const { result } = setup();
   await enter(result, "/openai");
   expect(result.current.model.selection).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "medium" });
   expect(result.current.messages.at(-1)).toMatchObject({ text: expect.stringContaining("GPT 6.2 Sol (OpenAI)") });
-  expect(stored().current).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "medium" });
 
   await ask(result, "oi");
   expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "openai", model: "gpt-6.2-sol", effort: "medium" } });
-  advanceRequest(api, ids()[0] as string, { status: "completed", message: "Oi." });
+  const first = ids()[0] as string;
+  advanceRequest(api, first, { status: "completed", message: "Oi." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
   await ask(result, "/openrouter e agora?");
-  // O comando muda a escolha do aparelho (vale para a proxima conversa nova), mas o turno segue com o modelo da conversa.
-  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", model: { provider: "openai", model: "gpt-6.2-sol", effort: "medium" } });
+  // O comando troca o modelo desta conversa; o turno ja vai com ele e o padrao da pessoa nao muda.
+  expect(modelPosts()[1]?.body).toMatchObject({
+    text: "e agora?", sessionId: first, model: { provider: "openrouter", model: "google/gemini-4-neon", effort: "medium" },
+  });
   expect(result.current.model.selection).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
-  expect(stored().current).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
+  expect(result.current.conversationModel).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
+
+  act(() => result.current.startNewConversation());
+  await waitFor(() => expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" }));
 });
 
-test("/modelo mantem a escolha salva; /claude troca so o provedor e retoma o modelo que ele tinha", async () => {
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "openai", model: "gpt-6.2-mini", effort: "high" },
-    models: { openai: "gpt-6.2-mini", anthropic: "claude-opus-5-5" },
-  }));
+test("/modelo mantem a escolha atual; /claude troca so o provedor e retoma o modelo que ele tinha", async () => {
   const { result } = setup();
+  await act(() => result.current.model.load());
+  act(() => pick(result.current.model, { model: "claude-opus-5-5" }));
+  act(() => pick(result.current.model, { effort: "high" }));
+  act(() => result.current.model.chooseProvider("openai"));
+  act(() => pick(result.current.model, { model: "gpt-6.2-mini" }));
+
   await enter(result, "/modelo");
   expect(result.current.model.selection).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "high" });
 
@@ -165,7 +171,7 @@ test("/modelo mantem a escolha salva; /claude troca so o provedor e retoma o mod
 });
 
 test("provedor sem chave neste ambiente: o chat avisa, nao entra no modo e nao envia", async () => {
-  serve("on", modelOptionsFixture({ providers: [modelOptionsFixture().providers[0] as never] }));
+  serve("on", modelOptionsFixture({ providers: [PROVIDERS_FIXTURE[0]!] }));
   const { result } = setup();
 
   act(() => { result.current.send("/openai oi"); });
@@ -190,47 +196,37 @@ test("sem nenhum provedor (opcoes 404): o chat avisa e sai do modo", async () =>
   await waitFor(() => expect(result.current.pending).toBeNull());
   expect(optionsCalls()).toHaveLength(1);
   expect(modelPosts()).toHaveLength(0);
-  expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "O modo modelo está desligado neste ambiente." });
+  expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat." });
   expect(result.current.agentMode).toBeNull();
   expect(onEntitiesChanged).not.toHaveBeenCalled();
 });
 
-test("a escolha guardada vale contra as opcoes: provedor desconhecido volta ao padrao, modelo desconhecido ao padrao do provedor", async () => {
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "openai", model: "gpt-antigo", effort: "max" },
-    models: {},
-  }));
+test("as opcoes mandam na escolha: o provedor que saiu das opcoes volta ao padrao do servidor", async () => {
   const first = setup();
-  await enter(first.result, "/modelo");
-  expect(first.result.current.model.selection).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "max" });
+  await act(() => first.result.current.model.load());
+  act(() => first.result.current.model.chooseProvider("openai"));
+  expect(first.result.current.model.selection).toMatchObject({ provider: "openai" });
   first.unmount();
 
   // Outra visita a pagina: as opcoes sao lidas de novo, agora so com a Anthropic.
   resetModelSelectionStore();
-  serve("on", modelOptionsFixture({ providers: [modelOptionsFixture().providers[0] as never] }));
+  serve("on", modelOptionsFixture({ providers: [PROVIDERS_FIXTURE[0]!] }));
   const second = setup();
   await enter(second.result, "/modelo");
   expect(second.result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
 });
 
-test("trocar o provedor, o modelo e o esforco vale na hora, vai no proximo pedido e fica no aparelho", async () => {
+test("trocar o provedor, o modelo e o esforco vale na hora e vai no proximo pedido", async () => {
   const { result } = setup();
   await enter(result, "/modelo");
 
-  act(() => result.current.model.chooseModel("claude-opus-5-5"));
-  act(() => result.current.model.chooseEffort("max"));
+  act(() => pick(result.current.model, { model: "claude-opus-5-5" }));
+  act(() => pick(result.current.model, { effort: "max" }));
   act(() => result.current.model.chooseProvider("openai"));
-  act(() => result.current.model.chooseModel("gpt-6.2-mini"));
+  act(() => pick(result.current.model, { model: "gpt-6.2-mini" }));
   act(() => result.current.model.chooseProvider("anthropic"));
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-opus-5-5", effort: "max" });
-  expect(stored()).toEqual({
-    current: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" },
-    models: { anthropic: "claude-opus-5-5", openai: "gpt-6.2-mini" },
-  });
 
-  // Um modelo fora da lista do provedor atual nao entra.
-  act(() => result.current.model.chooseModel("gpt-6.2-sol"));
-  expect(result.current.model.selection?.model).toBe("claude-opus-5-5");
 
   await ask(result, "oi");
   expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" } });
@@ -242,7 +238,7 @@ test("sem armazenamento no aparelho a conversa segue com a escolha padrao", asyn
   const { result } = setup();
 
   await enter(result, "/modelo");
-  act(() => result.current.model.chooseEffort("high"));
+  act(() => pick(result.current.model, { effort: "high" }));
 
   expect(result.current.agentMode).toBe("model");
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
@@ -284,7 +280,7 @@ test("no assistente da agenda o pedido leva a escolha que o campo mostra, sem pr
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
 
   act(() => result.current.model.chooseProvider("openai"));
-  act(() => result.current.model.chooseEffort("high"));
+  act(() => pick(result.current.model, { effort: "high" }));
   const id = await ask(result, "o que tenho amanhã?");
 
   expect(modelPosts()).toHaveLength(0);
@@ -297,16 +293,12 @@ test("no assistente da agenda o pedido leva a escolha que o campo mostra, sem pr
   expect(requests().get(id)).toMatchObject({ route: "steps", model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } });
 });
 
-test("a primeira mensagem ja leva a escolha, mesmo que o campo ainda nao tenha lido as opcoes", async () => {
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" },
-    models: {},
-  }));
+test("a primeira mensagem ja leva o padrao do servidor, mesmo que o campo ainda nao tenha lido as opcoes", async () => {
   const { result } = setup();
   await ask(result, "o que tenho amanhã?");
 
-  expect(posts("/api/requests")[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" } });
-  expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-opus-5-5", effort: "max" });
+  expect(posts("/api/requests")[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } });
+  expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
 });
 
 test("sem nenhum provedor neste ambiente o pedido do assistente vai sem escolha e as opcoes sao pedidas uma vez so", async () => {
@@ -330,7 +322,7 @@ test("a troca feita num campo aparece em todo campo da pagina", async () => {
   const other = setup();
   await act(() => chat.result.current.model.load());
 
-  act(() => chat.result.current.model.chooseEffort("max"));
+  act(() => pick(chat.result.current.model, { effort: "max" }));
 
   expect(other.result.current.model.selection).toMatchObject({ effort: "max" });
 });
@@ -358,10 +350,11 @@ test("uma conversa com o modelo que ficou aberta no servidor vai para a faixa ao
   expect(result.current.messages).toEqual([]);
 });
 
-// O modelo e da conversa (o do primeiro turno): o seletor so vale para a primeira mensagem de uma conversa nova.
+// Trocar o modelo numa conversa vale dali em diante e não muda o padrão da pessoa; outra conversa abre no padrão.
 const FIRST = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
+const SECOND = { provider: "anthropic", model: "claude-opus-5-5", effort: "max" } as const;
 
-test("no modo modelo, os turnos seguintes mandam o modelo da conversa, nao o que o seletor mostra agora", async () => {
+test("trocar o modelo numa conversa vale dali em diante sem mudar o padrao, e a conversa nova abre no padrao", async () => {
   const { result } = setup();
   await enter(result, "/modelo");
   const first = await ask(result, "oi");
@@ -369,16 +362,25 @@ test("no modo modelo, os turnos seguintes mandam o modelo da conversa, nao o que
   advanceRequest(api, first, { status: "completed", message: "Oi!" });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  act(() => result.current.model.chooseModel("claude-opus-5-5"));
-  act(() => result.current.model.chooseEffort("max"));
-  await ask(result, "e amanhã?");
+  act(() => pick(result.current.model, { model: "claude-opus-5-5" }));
+  act(() => pick(result.current.model, { effort: "max" }));
+  const second = await ask(result, "e amanhã?");
 
-  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
-  expect(result.current.conversationModel).toEqual(FIRST);
-  expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-opus-5-5", effort: "max" });
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: SECOND });
+  expect(result.current.conversationModel).toEqual(SECOND);
+  expect(result.current.model.selection).toEqual(SECOND);
+  advanceRequest(api, second, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.startNewConversation());
+  expect(result.current.conversationModel).toBeUndefined();
+  await waitFor(() => expect(result.current.model.selection).toEqual(FIRST));
+  const third = await ask(result, "/modelo outra conversa");
+  expect(modelPosts()[2]?.body).toMatchObject({ text: "outra conversa", model: FIRST });
+  expect(modelPosts()[2]?.body).not.toHaveProperty("sessionId");
 });
 
-test("no assistente da agenda, os turnos seguintes mandam o modelo da conversa", async () => {
+test("no assistente da agenda, trocar o provedor e o modelo numa conversa vale nela e nao muda o padrao", async () => {
   const { result } = setup();
   await act(() => result.current.model.load());
   const first = await ask(result, "o que tenho hoje?");
@@ -386,9 +388,22 @@ test("no assistente da agenda, os turnos seguintes mandam o modelo da conversa",
   await waitFor(() => expect(result.current.pending).toBeNull());
 
   act(() => result.current.model.chooseProvider("openai"));
-  await ask(result, "e amanhã?");
+  act(() => pick(result.current.model, { model: "gpt-6.2-mini" }));
+  const second = await ask(result, "e amanhã?");
 
-  expect(posts("/api/requests")[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
+  expect(posts("/api/requests")[1]?.body).toMatchObject({
+    text: "e amanhã?", sessionId: first, model: { provider: "openai", model: "gpt-6.2-mini", effort: "medium" },
+  });
+  advanceRequest(api, second, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  expect(result.current.conversationModel).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "medium" });
+
+  act(() => result.current.startNewConversation());
+  await waitFor(() => expect(result.current.model.selection).toEqual(FIRST));
+  const third = await ask(result, "outra");
+  expect(posts("/api/requests")[2]?.body).toMatchObject({ text: "outra", model: FIRST });
+  expect(posts("/api/requests")[2]?.body).not.toHaveProperty("sessionId");
+  advanceRequest(api, third, { status: "completed", message: "Nada." });
 });
 
 test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o seletor tambem", async () => {
@@ -397,7 +412,7 @@ test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o 
   const first = await ask(result, "primeira");
   advanceRequest(api, first, { status: "completed", message: "Ok." });
   await waitFor(() => expect(result.current.pending).toBeNull());
-  act(() => result.current.model.chooseEffort("high"));
+  act(() => pick(result.current.model, { effort: "high" }));
 
   // /claude e outra rota: a mensagem abre outra conversa, que fixa o que o seletor mostra.
   const second = await ask(result, "/claude segunda");
@@ -408,33 +423,18 @@ test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o 
 
   act(() => result.current.startNewConversation());
   expect(result.current.conversationModel).toBeUndefined();
-  act(() => result.current.model.chooseEffort("low"));
+  await waitFor(() => expect(result.current.model.selection).toEqual(FIRST));
+  act(() => pick(result.current.model, { effort: "low" }));
   await ask(result, "/modelo terceira");
   expect(modelPosts()[1]?.body).toMatchObject({ model: { effort: "low" } });
   expect(modelPosts()[1]?.body).not.toHaveProperty("sessionId");
 });
 
-test("showConversationModel diz qual modelo a conversa usa e que outro so numa conversa nova", async () => {
-  const { result } = setup();
-  await enter(result, "/modelo");
-  const first = await ask(result, "oi");
-  advanceRequest(api, first, { status: "completed", message: "Oi!" });
-  await waitFor(() => expect(result.current.pending).toBeNull());
-
-  act(() => result.current.showConversationModel());
-
-  expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: expect.stringContaining("Sonnet 5.5") });
-  expect(result.current.messages.at(-1)).toMatchObject({ text: expect.stringContaining("conversa nova") });
-});
-
 test("com a assinatura do Claude escolhida, a mensagem fora de modo vai ao Claude Code pela rota do modelo, com o comando /", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "claude_code", model: "default", effort: "medium" },
-    models: {},
-  }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
+  act(() => { result.current.model.chooseProvider("claude_code"); });
 
   const id = await ask(result, "/context");
   expect(modelPosts()[0]?.body).toEqual({
@@ -455,7 +455,7 @@ test("com a assinatura do Claude escolhida, a mensagem fora de modo vai ao Claud
 });
 
 test("a conversa do assistente da agenda segue nele mesmo depois de trocar para a assinatura do Claude", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
 
@@ -469,28 +469,27 @@ test("a conversa do assistente da agenda segue nele mesmo depois de trocar para 
   expect(modelPosts()).toHaveLength(0);
 });
 
-test("deixado o modo com /app, a conversa do modelo decide a rota e vai no pedido, mesmo com a assinatura no seletor", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+test("deixado o modo com /app, com a assinatura do Claude no seletor, a mensagem seguinte vai pelo Claude Code", async () => {
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
+  act(() => { result.current.model.chooseProvider("claude_code"); });
 
-  const first = await ask(result, "/claude o que tenho hoje?");
+  const first = await ask(result, "/modelo o que tenho hoje?");
   advanceRequest(api, first, { status: "completed", message: "Nada." });
   await waitFor(() => expect(result.current.pending).toBeNull());
   await enter(result, "/app");
-  act(() => { result.current.model.chooseProvider("claude_code"); });
   await ask(result, "e amanhã?");
 
-  // Uma so escolha: a do modelo da conversa, para a rota e para o pedido (nao o Claude Code do seletor).
-  expect(modelPosts()).toHaveLength(1);
-  expect(posts("/api/requests")[0]?.body).toMatchObject({ text: "e amanhã?", model: { provider: "anthropic" } });
+  expect(modelPosts()).toHaveLength(2);
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: { provider: "claude_code", model: "default" } });
+  expect(posts("/api/requests")).toHaveLength(0);
 });
 
 test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as opcoes", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "claude_code", model: "haiku", effort: "low" },
-    models: {},
+  serve("on", modelOptionsFixture({
+    providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER],
+    default: { provider: "claude_code", model: "haiku", effort: "low" },
   }));
   const { result } = setup();
 
@@ -501,13 +500,10 @@ test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as 
 });
 
 test("a conversa guarda a rota do primeiro turno, e o modo modelo com a assinatura do Claude oferece os comandos do seletor", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "claude_code", model: "default", effort: "medium" },
-    models: {},
-  }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
+  act(() => { result.current.model.chooseProvider("claude_code"); });
   const next = () => nextTurnIsClaudeCode({
     agentMode: result.current.agentMode,
     route: result.current.conversationRoute,

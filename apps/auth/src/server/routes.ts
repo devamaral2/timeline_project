@@ -29,24 +29,26 @@ export interface AuthRoute {
   readonly status?: number;
   /**
    * Teto do corpo desta operação. O Fastify aplica o limite durante o parser
-   * da rota, antes de qualquer hook de autenticação, como o Express fazia.
+   * da rota, que só roda depois de quem chama ter sido conferido.
    */
   readonly bodyLimit?: number;
   /** Política de autenticação: bearer de sessão ou bearer + superadministrador. */
   readonly authentication?: AuthRouteAuthentication;
+  /**
+   * A conferência de quem chama nas rotas que não usam a sessão dos guards (o proxy). Como eles, roda no `onRequest`:
+   * quem não se identificou é recusado antes de o corpo ser lido.
+   */
+  readonly identify?: (request: FastifyRequest) => Promise<void>;
   readonly handler: (
     request: FastifyRequest,
     reply: FastifyReply,
   ) => unknown | Promise<unknown>;
 }
 
-function preHandlersOf(
-  route: AuthRoute,
-  guards: AuthGuards,
-): ((request: FastifyRequest) => Promise<void>)[] | undefined {
+function onRequestOf(route: AuthRoute, guards: AuthGuards): ((request: FastifyRequest) => Promise<void>)[] | undefined {
   if (route.authentication === "bearer") return [guards.bearer];
   if (route.authentication === "bearer-super-admin") return [guards.bearer, guards.superAdmin];
-  return undefined;
+  return route.identify ? [route.identify] : undefined;
 }
 
 /**
@@ -63,11 +65,12 @@ export function registerAuthRoutes(
     const method = route.method === "ALL"
       ? [...ALL_METHODS]
       : typeof route.method === "string" ? route.method : [...route.method];
+    const onRequest = onRequestOf(route, guards);
     fastify.route({
       method,
       url: route.path,
       bodyLimit: route.bodyLimit,
-      preHandler: preHandlersOf(route, guards),
+      ...(onRequest ? { onRequest } : {}),
       handler: async (request, reply) => {
         if (route.status !== undefined) reply.code(route.status);
         const result = await route.handler(request, reply);

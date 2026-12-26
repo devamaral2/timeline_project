@@ -14,22 +14,29 @@ mark_open_app_pending() {
 
 # Quem chama um hook pode entregar um ambiente reduzido (o app desktop do Claude
 # so passa PATH e variaveis CLAUDE*): completa o PATH e busca o acesso ao
-# 1Password no arquivo que a sessao grafica usa. So essas duas variaveis saem de
-# la; nada e impresso.
+# 1Password no arquivo que a sessao grafica usa. So os pares de acesso saem de
+# la, um por servico (AUTH_, WORKER_, ...): o par sem prefixo (o Environment
+# antigo) nao vale mais (#461) e nao e exportado. O que ja esta no ambiente
+# vence; nada e impresso. A preparacao exige o par completo de auth_dev; o
+# carregador diz depois o que mais faltar.
 load_hook_environment() {
   command -v pnpm >/dev/null 2>&1 || export PATH="$HOME/.local/share/mise/shims:$PATH"
   local file="${BRAID_OP_ENV_FILE:-$HOME/.config/uwsm/env.d/90-secrets}" var value
-  for var in OP_SERVICE_ACCOUNT_TOKEN OP_ENVIRONMENT_ID; do
-    if [ -z "${!var:-}" ] && [ -r "$file" ]; then
+  local access='^[A-Z][A-Z0-9]*_OP_(SERVICE_ACCOUNT_TOKEN|ENVIRONMENT_ID)$'
+  if [ -r "$file" ]; then
+    # shellcheck source=/dev/null
+    for var in $(set +eu; . "$file" >/dev/null 2>&1; compgen -v | grep -E "$access"); do
+      [ -z "${!var:-}" ] || continue
       # shellcheck source=/dev/null
       value="$(set +eu; . "$file" >/dev/null 2>&1; printf '%s' "${!var}")"
       [ -z "$value" ] || export "$var=$value"
-    fi
-    if [ -z "${!var:-}" ]; then
-      echo "$var ausente: defina no ambiente ou em $file (BRAID_OP_ENV_FILE troca o arquivo)." >&2
-      return 1
-    fi
-  done
+    done
+  fi
+  if [ -n "${AUTH_OP_SERVICE_ACCOUNT_TOKEN:-}" ] && [ -n "${AUTH_OP_ENVIRONMENT_ID:-}" ]; then
+    return 0
+  fi
+  echo "Falta o par de acesso de auth_dev ao 1Password: defina AUTH_OP_SERVICE_ACCOUNT_TOKEN e AUTH_OP_ENVIRONMENT_ID (e os de api_dev e worker_dev: API_OP_SERVICE_ACCOUNT_TOKEN, API_OP_ENVIRONMENT_ID, WORKER_OP_SERVICE_ACCOUNT_TOKEN e WORKER_OP_ENVIRONMENT_ID) no ambiente ou em $file (BRAID_OP_ENV_FILE troca o arquivo). O par sem prefixo, do Environment antigo, nao vale mais." >&2
+  return 1
 }
 
 # Pasta dos logs e da trava, comum a todas as worktrees do repo.

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidPill
+import app.braid.mobile.ui.chat.ModelSettingsLink
 import app.braid.mobile.ui.taskedit.AddButton
 import app.braid.mobile.ui.taskedit.FormField
 
@@ -31,6 +32,8 @@ class AddVideoActions(
     val onHide: () -> Unit,
     val onType: (String) -> Unit,
     val onSubmit: () -> Unit,
+    /** O atalho do pedido recusado pelo uso grátis: a página "Provedores". */
+    val onOpenModels: () -> Unit = {},
 )
 
 private const val LINK_LABEL = "Link do vídeo do YouTube"
@@ -66,6 +69,7 @@ fun AddVideo(
                     lineHeight = 20.sp,
                 )
             }
+            if (state.freeRefused) ModelSettingsLink(actions.onOpenModels)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BraidPill(text = "Pedir transcrição", onClick = { if (!state.busy) actions.onSubmit() }, brandDot = true)
                 BraidPill(text = "Cancelar", onClick = actions.onHide)

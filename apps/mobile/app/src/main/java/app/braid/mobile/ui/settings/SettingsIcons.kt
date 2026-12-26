@@ -2,6 +2,7 @@ package app.braid.mobile.ui.settings
 
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.core.designsystem.svgRect
 
 /** Os ícones da tela de configurações: os mesmos SVG do web (lucide), na grade de 24. */
 internal object SettingsIcons {
@@ -36,6 +37,52 @@ internal object SettingsIcons {
             SvgPart("M19 10v2a7 7 0 0 1-14 0v-2"),
             SvgPart("M12 19v3"),
         )
+
+    /** `KeyRound` do lucide. */
+    val key =
+        listOf(
+            SvgPart(
+                "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1" +
+                    "a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+            ),
+            SvgPart(svgCircle(16.5f, 7.5f, 0.5f), fill = true),
+        )
+
+    /** `Sparkles` do lucide. */
+    val bot =
+        listOf(
+            SvgPart("M12 8V4H8"),
+            SvgPart(svgRect(4f, 8f, 16f, 12f, 2f)),
+            SvgPart("M2 14h2"),
+            SvgPart("M20 14h2"),
+            SvgPart("M15 13v2"),
+            SvgPart("M9 13v2"),
+        )
+    val sparkles =
+        listOf(
+            SvgPart(
+                "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051" +
+                    "a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051" +
+                    "a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+            ),
+            SvgPart("M20 2v4"),
+            SvgPart("M22 4h-4"),
+            SvgPart(svgCircle(4f, 20f, 2f)),
+        )
+    val vault =
+        listOf(
+            SvgPart(svgRect(3f, 3f, 18f, 18f, 2f)),
+            SvgPart(svgCircle(7.5f, 7.5f, 0.5f), fill = true),
+            SvgPart("m7.9 7.9 2.7 2.7"),
+            SvgPart(svgCircle(16.5f, 7.5f, 0.5f), fill = true),
+            SvgPart("m13.4 10.6 2.7-2.7"),
+            SvgPart(svgCircle(7.5f, 16.5f, 0.5f), fill = true),
+            SvgPart("m7.9 16.1 2.7-2.7"),
+            SvgPart(svgCircle(16.5f, 16.5f, 0.5f), fill = true),
+            SvgPart("m13.4 13.4 2.7 2.7"),
+            SvgPart(svgCircle(12f, 12f, 2f)),
+        )
+    val monitor = listOf(SvgPart(svgRect(2f, 3f, 20f, 14f, 2f)), SvgPart("M8 21h8"), SvgPart("M12 17v4"))
     val plug =
         listOf(
             SvgPart("M12 22v-5"),

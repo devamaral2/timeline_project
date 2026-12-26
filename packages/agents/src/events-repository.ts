@@ -1,8 +1,11 @@
+import { sanitizeForRecord } from "@repo/sanitizer";
 import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
 import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
+import type { CompactionTrigger } from "./loop-update";
 import type { StoreContext } from "./store-context";
-import { eventsTable } from "./tables";
+import { eventsInsertTable, eventsTable, runsTable } from "./tables";
+import { agentOrigin, runOriginIn } from "./origin";
 
 const projection = eventsTable.select();
 const decoder = rowDecoder(eventsTable.columns);
@@ -39,8 +42,64 @@ export async function appendInTransaction(
     payload: entry.payload ?? null,
     createdAt: at,
   }));
-  await tx.execute(eventsTable.insert(rows));
+  // Cada linha guarda a classe que a execucao tinha quando ela foi gravada (ADR 0082).
+  const origin = agentOrigin(await runOriginIn(tx, runId));
+  await tx.execute(eventsInsertTable.insert(rows.map((row) => ({ ...row, origin }))));
   return rows.map((row) => ({ ...row }));
+}
+
+type LoggedMessage = { role?: string; toolName?: string; productNotice?: boolean; content?: unknown; details?: unknown };
+
+/** A retencao de uma execucao, na transacao de quem chama; devolve quantos resultados sairam. */
+async function removeOutsideContentOfRun(tx: Tx, runId: string, purge: OutsideContentPurge, at: Date): Promise<number> {
+  const rows = await tx.all(
+    sql`SELECT seq AS "seq", type AS "type", payload AS "payload" FROM agent_run_events
+      WHERE run_id = ${runId} AND type IN ('message', 'compaction') ORDER BY seq`,
+    rowDecoder({ seq: eventsTable.columns.seq, type: eventsTable.columns.type, payload: eventsTable.columns.payload }),
+  );
+  const rewrite = (seq: number, payload: unknown) =>
+    tx.execute(sql`UPDATE agent_run_events SET payload = ${sql.json(sanitizeForRecord(payload))} WHERE run_id = ${runId} AND seq = ${seq}`);
+  let removed = 0;
+  for (const row of rows) {
+    if (row.type !== "message") continue;
+    const payload = row.payload as { message?: LoggedMessage };
+    const message = payload.message;
+    // O aviso do sistema (`productNotice`) e texto nosso, nao conteudo de fora.
+    if (message?.role !== "toolResult" || message.productNotice || !purge.fromOutside(message.toolName ?? "")) continue;
+    const { details: _details, ...kept } = message;
+    await rewrite(row.seq, { ...payload, message: { ...kept, content: [{ type: "text", text: purge.mark }] } });
+    removed += 1;
+  }
+  if (removed > 0) {
+    // O resumo da compactacao pode repetir o que saiu.
+    for (const row of rows) {
+      if (row.type === "compaction") await rewrite(row.seq, { ...(row.payload as object), summary: purge.mark });
+    }
+  }
+  await tx.execute(sql`UPDATE agent_runs SET outside_content_removed_at = ${at} WHERE id = ${runId}`);
+  return removed;
+}
+
+/** A linha `compaction` do log. */
+export interface LoggedCompaction {
+  seq: number;
+  summary: string;
+  firstKeptSeq: number;
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: CompactionTrigger;
+}
+
+/** O que a retencao tira do registro (`removeOutsideContent`). */
+export interface OutsideContentPurge {
+  /** Execucoes encerradas antes disto. */
+  finishedBefore: Date;
+  /** A ferramenta trouxe conteudo de fora: o resultado dela sai. */
+  fromOutside: (toolName: string) => boolean;
+  /** O texto que fica no lugar. */
+  mark: string;
+  /** Quantas execucoes por chamada. */
+  limit: number;
 }
 
 export interface ReadEventsOptions {
@@ -68,6 +127,27 @@ export class RunEventsRepository {
   }
 
   /**
+   * Troca pela marca o que as ferramentas trouxeram de fora nas execucoes encerradas ha tempo (spec #534), ate `limit` por
+   * chamada e uma transacao por execucao. A linha fica, com a chamada, o nome e o erro; o conteudo e os `details` saem, e o
+   * resumo de compactacao de uma execucao que tinha conteudo de fora tambem. As mensagens da conversa e o gasto nao mudam. A
+   * aberta, inclusive a `awaiting_user`, nao e tocada: a retomada le a transcricao. Cada execucao passa uma vez so.
+   */
+  async removeOutsideContent(purge: OutsideContentPurge): Promise<{ runs: number; results: number }> {
+    const { database, now } = this.context;
+    const due = await database.all(
+      sql`SELECT id AS "id" FROM agent_runs
+        WHERE outside_content_removed_at IS NULL AND status IN ('succeeded', 'failed', 'cancelled') AND finished_at < ${purge.finishedBefore}
+        ORDER BY finished_at LIMIT ${purge.limit}`,
+      rowDecoder({ id: runsTable.columns.id }),
+    );
+    let results = 0;
+    for (const { id } of due) {
+      results += await database.transaction((tx) => removeOutsideContentOfRun(tx, id, purge, now()));
+    }
+    return { runs: due.length, results };
+  }
+
+  /**
    * A transcricao que a execucao gravou, em ordem: as mensagens do pi (sistema, usuario, assistente, resultado de
    * ferramenta) das linhas de tipo `message`. E o que uma nova tentativa le para retomar de onde parou.
    */
@@ -77,6 +157,18 @@ export class RunEventsRepository {
       rowDecoder({ payload: eventsTable.columns.payload }),
     );
     return rows.map((row) => (row.payload as { message: unknown }).message);
+  }
+
+  /**
+   * A ultima compactacao que a execucao gravou: o resumo e a posicao (na transcricao) da primeira mensagem que ficou fora dele.
+   * A retomada monta o contexto do modelo a partir dela.
+   */
+  async lastCompaction(runId: string): Promise<LoggedCompaction | undefined> {
+    const row = await this.context.database.get(
+      sql`SELECT payload AS "payload" FROM agent_run_events WHERE run_id = ${runId} AND type = 'compaction' ORDER BY seq DESC LIMIT 1`,
+      rowDecoder({ payload: eventsTable.columns.payload }),
+    );
+    return row ? (row.payload as LoggedCompaction) : undefined;
   }
 
   async read(runId: string, options: ReadEventsOptions = {}): Promise<AgentRunEvent[]> {

@@ -3,12 +3,12 @@ import { InMemoryRecurrenceRepository } from "../../api-core/recurrences/testing
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Recurrence } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { getRecurrenceRoute } from "./get-recurrence.route";
 import { GetRecurrenceUseCase } from "./get-recurrence.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const rule = {
   frequency: "weekly" as const,
@@ -29,7 +29,6 @@ async function setup(recurrencesToSeed: Recurrence[]) {
   for (const stored of recurrencesToSeed) await repository.save(stored);
   const app = createFastifyInstance();
   registerApiRoutes(app, [getRecurrenceRoute(new GetRecurrenceUseCase(repository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
@@ -52,7 +51,7 @@ test("GET /api/recurrences/:recurrenceId devolve a serie do dono, com o template
   await app.close();
 });
 
-test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const theirs = recurrence("someone-else");
   const app = await setup([theirs]);
 
@@ -61,6 +60,6 @@ test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e 403 qu
   expect(JSON.parse(missing.body)).toEqual({ error: "Recurrence not found" });
 
   const other = await app.inject({ method: "GET", url: `/api/recurrences/${theirs.id}`, headers: session });
-  expect(other.statusCode).toBe(403);
+  expect(other.statusCode).toBe(404);
   await app.close();
 });

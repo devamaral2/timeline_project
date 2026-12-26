@@ -93,7 +93,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Math.min(6, theme.radius)
+            radius: theme.corners[6]
             color: theme.bg
             border.width: 1
             border.color: theme.border
@@ -167,14 +167,14 @@ Item {
 
             Label {
                 text: terminal.running ? ">" : "$"
-                color: theme.brand
+                color: theme.brandText
                 font.family: theme.mono
                 font.pixelSize: theme.textLabel
             }
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 30
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: "transparent"
                 border.width: 1
                 border.color: input.activeFocus ? theme.brand : theme.input

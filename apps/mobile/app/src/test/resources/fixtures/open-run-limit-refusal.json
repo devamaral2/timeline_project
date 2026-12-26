@@ -1,0 +1,5 @@
+{
+  "error": "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.",
+  "code": "open_run_limit",
+  "limit": 10
+}

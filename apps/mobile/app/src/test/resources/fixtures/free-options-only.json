@@ -1,0 +1,42 @@
+{
+  "companies": [
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "free/~deepseek/deepseek-flash-latest",
+          "name": "DeepSeek Flash Latest",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "~deepseek/deepseek-flash-latest",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false,
+              "providerDefault": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "default": {
+    "provider": "free",
+    "model": "~deepseek/deepseek-flash-latest",
+    "effort": "medium"
+  },
+  "free": {
+    "status": "limited",
+    "model": "~deepseek/deepseek-flash-latest",
+    "used": 3,
+    "limit": 10,
+    "remaining": 7
+  }
+}

@@ -27,8 +27,8 @@ export interface ComposioToolkitDetails {
 }
 
 /**
- * O Composio visto pela API: o catalogo de servicos, as contas de um usuario e o Connect Link. O `userId` e o id do
- * usuario no app; a chave do projeto Composio (`COMPOSIO_API_KEY`) nunca sai do servidor.
+ * O Composio visto pelo app: o catalogo de servicos, as contas do projeto e o Connect Link. O `userId` e o id do usuario no
+ * app; a chave do projeto Composio e a de cada pessoa, guardada no vault, e so o worker a abre (#476).
  */
 export interface ConnectionsGateway {
   /** O catalogo, filtrado pelo texto quando ha, mais usados primeiro. */
@@ -39,7 +39,8 @@ export interface ConnectionsGateway {
   getToolkit(slug: string): Promise<ComposioToolkitDetails | null>;
   /** Lista as ferramentas disponiveis de um toolkit ordenadas por disponibilidade no chat, acesso e slug. */
   listTools(slug: string): Promise<ComposioToolDto[]>;
-  listAccounts(userId: string): Promise<ComposioAccount[]>;
+  /** As contas do projeto da chave, ligadas pelo app ou no painel do Composio. */
+  listAccounts(): Promise<ComposioAccount[]>;
   /** Abre o Connect Link do servico para o usuario e devolve o endereco. */
   startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<string>;
   deleteAccount(accountId: string): Promise<void>;

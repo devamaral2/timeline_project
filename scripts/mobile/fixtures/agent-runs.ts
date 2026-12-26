@@ -16,6 +16,7 @@ import { agentRunStatusName } from "../../../apps/web/src/lib/agent-runs/run-lis
 import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "../../../apps/web/src/lib/agent-runs/run-situation-options";
 import { runStatusView } from "../../../apps/web/src/lib/agent-runs/run-status";
 import { runExcerpt } from "../../../apps/web/src/lib/threads/thread-detail";
+import { promptInjectionMessage } from "../../../packages/contracts/src/agent/prompt-injection";
 import { activeThreads, awaitsReply, filterThreads, groupOf, isThreadActive, isThreadRunning, runCountLabel, swipeTarget, THREAD_CHOICES, THREAD_GROUP_TITLES, THREAD_GROUPS, threadFacetDefs, threadTitle } from "../../../apps/web/src/lib/threads/thread-groups";
 import { facetViews } from "../../../apps/web/src/lib/filters/facets";
 import { ACAI_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
@@ -180,6 +181,51 @@ const fullLog = updatesPage([
   { seq: 9, type: "message", data: { role: "assistant", text: "Três treinos nesta semana." } },
   { seq: 10, type: "message", data: { role: "system", text: "ignorada" } },
   { seq: 11, type: "text", data: { delta: "Mais um detalhe" } },
+  // Do servico do agente (ADR 0050): nenhum cliente os mostra, e a conversa passa por eles sem mudar (o rascunho fica).
+  { seq: 12, type: "capability.unavailable", data: { name: "mcp:exa", reason: "not_connected" } },
+  { seq: 13, type: "mcp.connected", data: { server: "context7", tools: 2 } },
+  // Os papeis do agente geral (ADR 0051): o papel entra na decisao da roteadora e `role.applied` conta quando ele nao coube.
+  { seq: 14, type: "role.applied", data: { requested: "coder", applied: "researcher", reason: "no_workspace" } },
+  {
+    seq: 15,
+    type: "routing.decision",
+    data: {
+      destination: "agent",
+      confidence: 0.9,
+      answers: { web: { choice: "yes", confidence: 0.95, probability: 0.97 }, code: { choice: "no", confidence: 0.9, probability: 0.95 } },
+      latencyMs: 410,
+      model: "jev-1",
+      source: "jev",
+      role: "researcher",
+      roleSource: "jev",
+    },
+  },
+  // A roteadora de hoje (#452): o log dela abre como os das anteriores.
+  {
+    seq: 16,
+    type: "routing.decision",
+    data: {
+      destination: "agent",
+      confidence: 1,
+      answers: {},
+      latencyMs: 620,
+      model: "modelo-do-roteador",
+      source: "router",
+      role: "organizador",
+      roleSource: "router",
+      label: "agente_1",
+      agent: { id: "agente-1", name: "Revisor", icon: "glasses", role: "organizador", how: "Aponte o que mudar.", model: null },
+    },
+  },
+  // A conferencia de conteudo (#449): o conteudo retido e o barrado entram no log e a conversa passa por eles sem mudar.
+  { seq: 17, type: "content.withheld", data: { source: "web", tool: "web_read", address: "https://exemplo.test/a", reason: "timeout" } },
+  { seq: 18, type: "content.blocked", data: { source: "terminal", tool: "bash" } },
+  // Uma execucao antiga, roteada pelo modelo local que saiu (#458): o log dela continua abrindo.
+  {
+    seq: 19,
+    type: "routing.decision",
+    data: { destination: "agent", confidence: 1, answers: {}, latencyMs: 2500, model: "modelo-antigo", source: "bonsai", role: "researcher", roleSource: "bonsai" },
+  },
 ]);
 const conversationOf = (log: ReturnType<typeof updatesPage>) => {
   const timeline = applyUpdates(emptyTimeline(), log.items);
@@ -196,10 +242,13 @@ const conversationOf = (log: ReturnType<typeof updatesPage>) => {
  */
 const excerptRuns = [
   run({ id: "excerpt-answer", kind: "chat-turn", result: { text: "\n\nTrês treinos nesta semana.\nMais um detalhe" } }),
+  run({ id: "excerpt-screen", kind: "chat-turn", result: { text: '```openui-lang\nroot = Panel([Text("tela")])\n```\n\nO texto depois da tela.' } }),
   run({ id: "excerpt-blank", kind: "chat-turn", result: { text: "   " } }),
   run({ id: "excerpt-plain", kind: "chat-turn", result: "texto solto" }),
   run({ id: "excerpt-null", kind: "chat-turn" }),
   run({ id: "excerpt-failed", kind: "chat-turn", status: "failed", error: "Sem resposta\ndo modelo" }),
+  run({ id: "excerpt-injection", kind: "chat-turn", status: "failed", error: promptInjectionMessage({ source: "web", tool: "web_fetch" }) }),
+  run({ id: "excerpt-sensitive", kind: "chat-turn", status: "failed", error: "sensitive_data: the request carries a sensitive value (cpf)" }),
   run({ id: "excerpt-asking", kind: "chat-turn", status: "awaiting_user", finishedAt: null, meta: { askUser: { question: "Em qual projeto:\n Casa ou Trabalho?" } } }),
   run({ id: "excerpt-asking-empty", kind: "chat-turn", status: "awaiting_user", finishedAt: null }),
   run({ id: "excerpt-running", kind: "chat-turn", status: "running", finishedAt: null, result: { text: "ainda não" } }),
@@ -215,7 +264,7 @@ const windowCases = [
 ];
 const numberCases = [{ runCount: 3, loaded: 3, index: 1 }, { runCount: 250, loaded: 200, index: 0 }, { runCount: 250, loaded: 200, index: 199 }];
 const kindCases = [
-  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"] }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
+  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"], local: { program: "claude" } }, { kind: "local", runKinds: ["local-chat-turn"], local: { program: "local-model", model: "qwen3-8b" } }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
 ] as const;
 
 const derivedThread = (item: (typeof threads)[number]) => ({
@@ -263,7 +312,7 @@ const derivedStatus = (item: ReturnType<typeof run>) => {
 /** O gesto de deslizar (web `swipeTarget`): para cada situacao, o que a direita e a esquerda fazem na thread comum, e na que tem agendamento. */
 const SWIPE_SITUATIONS = ["awaiting_review", "reserved", "finished", "routines"] as const;
 const swipeCases = SWIPE_SITUATIONS.flatMap((situation) =>
-  [null, { mode: "repeat" as const, nextRunAt: null }].map((schedule) => ({
+  [null, { mode: "repeat" as const, nextRunAt: null, awaitingActivation: false }].map((schedule) => ({
     situation,
     scheduled: schedule !== null,
     right: swipeTarget({ situation, schedule }, "right")?.situation ?? null,
@@ -331,9 +380,14 @@ export function agentRunFixtures(): Record<string, unknown> {
       pageSize: CONVERSATION_PAGE_SIZE,
       windows: windowCases.map((input) => ({ ...input, start: conversationStart(input) })),
       numbers: numberCases.map((input) => ({ ...input, number: blockNumber(input) })),
-      kinds: kindCases.map(({ kind, runKinds }) => ({ kind, runKinds, label: threadKindLabel(kind, runKinds.map((runKind) => ({ kind: runKind }))), reads: opensReading(kind) })),
+      kinds: kindCases.map((item) => {
+        const local = "local" in item ? item.local : undefined;
+        return { kind: item.kind, runKinds: item.runKinds, ...(local ? { local } : {}), label: threadKindLabel(item.kind, item.runKinds.map((runKind) => ({ kind: runKind })), local), reads: opensReading(item.kind) };
+      }),
     },
     "agent-runs-list": runs,
+    /** A conversa local: a thread diz que programa do computador respondeu. */
+    "thread-detail-local": threadDetailSchema.parse({ ...threadOf({ id: "thread-local", kind: "local", title: "Revisar o PR", situation: "awaiting_review", updatedAt: at("12:00:00") }, null, 0), local: { program: "opencode", model: "openai/gpt-x" }, runs: [] }),
     "agent-runs-empty": [],
     "agent-run-deploy": detailDeploy,
     "agent-run-scheduled": detailScheduled,

@@ -13,6 +13,14 @@
       "types": "./dist/catalog.d.ts",
       "default": "./dist/catalog.js"
     },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
+    "./runtime/testing": {
+      "types": "./dist/runtime-testing.d.ts",
+      "default": "./dist/runtime-testing.js"
+    },
     "./store": {
       "types": "./dist/store.d.ts",
       "default": "./dist/store.js"
@@ -40,9 +48,11 @@
   "dependencies": {
     "@earendil-works/pi-agent-core": "1.9.1",
     "@earendil-works/pi-ai": "1.9.1",
+    "@repo/runtime": "workspace:*",
+    "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "ulid": "^3.0.2",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",

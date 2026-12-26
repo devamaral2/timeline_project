@@ -57,17 +57,27 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.chat.ChatFailureCode
+import app.braid.mobile.domain.chat.ModelSettingsTarget
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.chatEntityText
+import app.braid.mobile.domain.chat.modelSettingsTarget
+import app.braid.mobile.domain.chat.replierOf
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
+import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
+import app.braid.mobile.domain.request.SENSITIVE_DATA_SEND_ANYWAY
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.isTurnAnswered
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
-import app.braid.mobile.domain.task.isSuccessAgentStatus
 import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.taskedit.ScheduledActivation
 
 /** Para onde leva cada registro que a resposta tocou; `null` quando a tela de destino ainda não existe, e a linha é só texto. */
 class ChatEntityLinks(
@@ -75,6 +85,12 @@ class ChatEntityLinks(
     val openDocument: ((String) -> Unit)? = null,
     /** A lista de Execuções, que são threads (o link do topo do chat, no lugar do antigo "Ver conversa"; ADR 0045). */
     val openThreads: (() -> Unit)? = null,
+    /** A thread de uma tarefa agendada (o id é o da tarefa), pelo cartão dela. */
+    val openThread: ((String) -> Unit)? = null,
+    /** A tela do computador, pelo atalho da conversa. */
+    val openComputer: (() -> Unit)? = null,
+    /** "Provedores" ou "Agentes", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
+    val openModels: ((ModelSettingsTarget) -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null
@@ -156,11 +172,13 @@ internal fun Modifier.bleed(by: Dp): Modifier =
         layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
     }
 
-/** O pedido que não deu certo: o motivo e, se houver texto, "Tentar de novo" sem perdê-lo. */
+/** O pedido que não deu certo: o motivo e, se houver texto, "Tentar de novo" sem perdê-lo ("Enviar mesmo assim" no dado sensível). */
 @Composable
 internal fun ErrorBubble(
     message: ChatMessage.Error,
     onRetry: (() -> Unit)?,
+    /** O atalho para "Provedores" ou "Agentes", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
+    onOpenModels: ((ModelSettingsTarget) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -170,6 +188,9 @@ internal fun ErrorBubble(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
+        val code = message.failureCode
+        if (onOpenModels != null && code?.modelSettings == true) ModelSettingsLink({ onOpenModels(modelSettingsTarget(code.code)) })
+        val sensitive = code == ChatFailureCode.SensitiveData
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(
                 Modifier
@@ -179,13 +200,18 @@ internal fun ErrorBubble(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SvgIcon(
-                    ChatIcons.retry,
+                    if (sensitive) ChatIcons.send else ChatIcons.retry,
                     size = 14.dp,
                     color = scheme.onBackground,
                     strokeWidth = 2f,
                     modifier = Modifier.clearAndSetSemantics {},
                 )
-                Text(text = "Tentar de novo", color = scheme.onBackground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (sensitive) SENSITIVE_DATA_SEND_ANYWAY else "Tentar de novo",
+                    color = scheme.onBackground,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -272,9 +298,9 @@ internal fun EntityRows(
     }
 }
 
-/** A resposta escrita de um pedido por passos: só quando ele termina bem. */
+/** A resposta escrita de um pedido por passos: quando ele termina bem, ou a pergunta em que o agente parou (ADR 0046). */
 internal fun processText(request: AgentRequest): String? =
-    request.message?.takeIf { isSuccessAgentStatus(request.status) && it.isNotEmpty() }
+    request.message?.takeIf { isTurnAnswered(request.status, request.message) && it.isNotEmpty() }
 
 /**
  * Se um pedido por passos deixa algo na conversa. Enquanto roda, nada: o passo atual vai na linha de status do campo e os
@@ -282,8 +308,11 @@ internal fun processText(request: AgentRequest): String? =
  * que ele gravou (um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar).
  */
 internal fun processAnswerShows(request: AgentRequest?): Boolean {
-    if (request == null || isOpenAgentStatus(request.status)) return false
-    return processText(request) != null || request.steps.any { it.result != null } || request.entities.isNotEmpty()
+    if (request == null || isTurnRunning(request.status, request.message)) return false
+    return processText(request) != null ||
+        request.steps.any { it.result != null } ||
+        request.entities.isNotEmpty() ||
+        request.scheduledTasks.isNotEmpty()
 }
 
 /** O que entra na conversa: os passos do Hermes e do modelo e o pedido por passos sem nada para ler ficam na aba "Processo". */
@@ -334,15 +363,37 @@ internal fun ProcessAnswer(
     links: ChatEntityLinks,
     onOpenEntity: () -> Unit,
     onChoose: ((String) -> Unit)? = null,
+    activations: Map<String, ScheduledActivation> = emptyMap(),
+    onActivate: (String) -> Unit = {},
+    /** A pergunta do Roteador que este turno é, com o que já foi respondido. */
+    question: QuestionState? = null,
+    /** Toca numa opção da pergunta, pelo id dela. */
+    onAnswer: ((String) -> Unit)? = null,
+    companies: List<ModelCompany> = emptyList(),
+    /** A resposta acaba de chegar: o ícone de quem respondeu se desenha. */
+    fresh: Boolean = false,
 ) {
     val query = request.steps.firstOrNull { it.result != null }?.result
     val text = processText(request)
+    val answered = isTurnAnswered(request.status, request.message)
+    val options = if (answered) request.options else emptyList()
     Column(Modifier.fillMaxWidth()) {
+        if (answered && (text != null || query != null)) ReplyHeader(replierOf(options, request.agent), request.project, draw = fresh)
         if (text != null || query != null) {
-            if (text != null) ChatAnswer(text, onChoose = onChoose)
+            if (options.isNotEmpty()) {
+                RouterQuestion(text.orEmpty(), options, question?.reply, onAnswer.takeIf { question?.tappable == true })
+            } else if (text != null) {
+                ChatAnswer(text, onChoose = onChoose)
+            }
             if (query != null) QueryRows(query, Modifier.padding(top = if (text != null) 8.dp else 0.dp))
         }
         EntityRows(request.entities, links, onOpenEntity)
+        ScheduledTaskCards(request.scheduledTasks, activations, links, onOpenEntity, onActivate)
+        if (options.isNotEmpty()) {
+            if (question?.waiting == true) ReplyFooter(ReplyTexts.AWAITING)
+        } else if (answered) {
+            request.answeredBy?.let { replyFooter(companies, it) }?.let { ReplyFooter(it) }
+        }
     }
 }
 

@@ -11,6 +11,8 @@ import { PostgresRbacRepository } from "./auth-core/persistence/postgres-rbac.re
 import { PostgresSessionRepository } from "./auth-core/persistence/postgres-session.repository";
 import { PostgresUserRepository } from "./auth-core/persistence/postgres-user.repository";
 import { AuthorizationService } from "./auth-core/security/authorization.service";
+import { AccessKeyRepository } from "./auth-core/persistence/access-key.repository";
+import { AuthenticateAccessKeyUseCase, ManageAccessKeysUseCase } from "./features/access-keys/usecases/access-keys.usecases";
 import { ShareLinkRepository } from "./auth-core/persistence/share-link.repository";
 import { ManageShareLinkUseCase, ResolveShareLinkUseCase } from "./features/share-link/usecases/share-link.usecases";
 import { PostgresSigningKeyRepository } from "./auth-core/security/postgres-signing-key.repository";
@@ -19,11 +21,20 @@ import { Clock, SystemClock } from "./common/clock";
 import { ConsoleAuthLogger, type AuthLogger } from "./common/logger";
 import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-generator";
 import type { RuntimeEnv } from "./config/env";
+import { bindStoredSigningKeys } from "./bootstrap/signing-key-binding";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
+import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
+import { RunRevocations } from "./features/run-token/run-revocations";
+import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
+import { SECURITY_POLICY } from "./config/security-policy";
+import { readFile } from "node:fs/promises";
+import { createWorkerCredentialVerifier, type WorkerCredentialVerifier } from "./auth-core/security/worker-credential";
+import { createAuthInternalServer, type AuthInternalServer } from "./server/internal-server";
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
 import { PostgresRateLimiter } from "./features/login-with-password/services/rate-limit/postgres-rate-limiter";
+import { deriveRateLimitKey } from "./features/login-with-password/services/rate-limit/rate-limit-key";
 import { PostgresLoginRepository } from "./features/login-with-password/postgres-login.repository";
 import { RefreshTokenUseCase } from "./features/refresh-token/usecases/refresh-token.usecase";
 import { LogoutUseCase } from "./features/logout/usecases/logout.usecase";
@@ -32,8 +43,18 @@ import { CurrentUserUseCase } from "./features/current-user/usecases/current-use
 import { InspectInviteUseCase } from "./features/inspect-invite/usecases/inspect-invite.usecase";
 import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-invite.usecase";
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
-import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
+import { ScreenUpgradeProxy } from "./http/api-proxy/screen-upgrade-proxy";
+import { IssueScreenCredentialUseCase } from "./features/computer-screen/issue-screen-credential.usecase";
+import { IssueBadgeUseCase } from "./features/gateway-badge/issue-badge.usecase";
+import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
+import { hostFilter } from "./common/public-hosts";
+import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
+import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
+import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
+import { UserComputerRepository } from "./features/user-box/user-computers.repository";
+import { ComputerUseRepository } from "./features/user-box/computer-uses.repository";
+import { keepAwakeWhileOpen } from "./features/computer-power/computer-power";
 import type { AuthRoute } from "./server/routes";
 
 /**
@@ -68,17 +89,27 @@ export interface AuthCore {
   readonly createInvite: CreateInviteUseCase;
   readonly manageShareLink: ManageShareLinkUseCase;
   readonly resolveShareLink: ResolveShareLinkUseCase;
+  readonly manageAccessKeys: ManageAccessKeysUseCase;
+  readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
+  readonly issueRunToken: IssueRunTokenUseCase;
+  readonly runRevocations: RunRevocations;
+  readonly screenTickets: ScreenTickets;
+  readonly issueScreenCredential: IssueScreenCredentialUseCase;
+  readonly issueBadge: IssueBadgeUseCase;
+  readonly signBoxRequest: SignBoxRequestUseCase;
   close(): Promise<void>;
 }
 
 export interface AuthCoreOverrides {
   readonly pwnedPasswords?: PwnedPasswordsGateway;
   readonly deviceKeys?: DeviceKeyRepository;
+  /** O relogio do processo: as suites que atravessam validades o movem. */
+  readonly clock?: Clock;
 }
 
 export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = {}): Promise<AuthCore> {
   const database = openAuthDatabase(env.databasePath);
-  const clock = new SystemClock();
+  const clock = overrides.clock ?? new SystemClock();
   const secrets = new CryptoSecretGenerator();
   const passwordHasher = new ScryptPasswordHasher();
   const pwnedPasswords =
@@ -110,7 +141,10 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   const shareLinkRepository = new ShareLinkRepository(database);
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
-  const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
+  // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
+  const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
+  const accessKeyRepository = new AccessKeyRepository(database);
+  const runRevocations = new RunRevocations(database, clock, SECURITY_POLICY.runTokenTtlSeconds, SECURITY_POLICY.runRevocationRetentionSeconds);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
   // paga exatamente um KDF.
@@ -150,12 +184,13 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         signingKeyService.signAccessToken,
         clock,
         secrets,
+        rateLimiter,
       ),
       logout: new LogoutUseCase(sessionRepository, clock),
       logoutAll: new LogoutAllUseCase(sessionRepository, clock),
       currentUser: new CurrentUserUseCase(authorizationService),
-      inspectInvite: new InspectInviteUseCase(inviteRepository, clock),
-      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock),
+      inspectInvite: new InspectInviteUseCase(inviteRepository, clock, rateLimiter),
+      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock, rateLimiter),
       createInvite: new CreateInviteUseCase(
         inviteRepository,
         clock,
@@ -163,7 +198,15 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         env.webAppUrl,
       ),
       manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
-      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
+      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository, rateLimiter, clock),
+      manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
+      authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
+      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds, runRevocations),
+      runRevocations,
+      screenTickets: new ScreenTickets(clock),
+      issueScreenCredential: new IssueScreenCredentialUseCase(database, signingKeyService, clock),
+      issueBadge: new IssueBadgeUseCase(database, signingKeyService, clock),
+      signBoxRequest: new SignBoxRequestUseCase(database, signingKeyService, clock),
       close: () => database.close(),
     });
   });
@@ -172,25 +215,35 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
 export interface StartAuthOptions {
   /** 0 pede uma porta efêmera, como nos testes HTTP reais. */
   readonly port?: number;
+  /** A porta interna, no lugar de `AUTH_INTERNAL_PORT` (0 pede uma efêmera). Em produção exige a identidade do worker. */
+  readonly internalPort?: number;
   readonly host?: string;
   /** A suíte de startup desliga a garantia para observar o estado sem chave. */
   readonly ensureSigningKey?: boolean;
   readonly overrides?: AuthCoreOverrides;
   readonly logger?: AuthLogger;
+  /** O prazo para receber o pedido inteiro (os testes encurtam). */
+  readonly requestTimeoutMs?: number;
+  /** De quanto em quanto tempo uma tela aberta confere a sessao (os testes encurtam). */
+  readonly screenRecheckMs?: number;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
 
 export interface RunningAuth {
   readonly url: string;
+  /** A porta interna (ADR 0061), quando ligada. */
+  readonly internalUrl?: string;
   readonly core: AuthCore;
   readonly http: AuthHttpServer;
+  /** O ciclo de vida do computador de cada pessoa (ADR 0064); nada sem o box-controller configurado. */
+  readonly computers?: ComputerLifecycle;
   close(): Promise<void>;
 }
 
 /**
  * A ordem do processo é parte do contrato operacional: composição, servidor
- * com as rotas registradas, garantia da chave de assinatura, listener de
+ * com as rotas registradas, recifragem e garantia da chave de assinatura, listener de
  * upgrade, listen. O shutdown desfaz na ordem inversa.
  */
 export async function startAuth(
@@ -199,29 +252,97 @@ export async function startAuth(
 ): Promise<RunningAuth> {
   const core = await composeAuthCore(env, options.overrides);
   const logger = options.logger ?? new ConsoleAuthLogger();
+  // O computador de cada pessoa (ADR 0057 e 0064): o que os gatilhos gravam junto com o usuario sai daqui para o box-controller.
+  const computers = env.boxController
+    ? new ComputerLifecycle({
+        requests: new UserBoxRequestRepository(core.database),
+        computers: new UserComputerRepository(core.database),
+        controller: new HttpBoxControllerClient({ ...env.boxController, sign: (userId, operation) => core.signBoxRequest.execute(userId, operation) }),
+        clock: core.clock,
+        uses: new ComputerUseRepository(core.database),
+        maxAwake: env.maxAwakeComputers,
+        sleepAfterMs: env.computerSleepAfterMs,
+        log: (message) => process.stderr.write(`${message}\n`),
+      })
+    : undefined;
 
+  if (env.publicHostsWarning) {
+    logger.error({ correlationId: "startup", status: 0, error: "public_hosts_not_configured", message: env.publicHostsWarning });
+  }
   const http = createAuthHttpServer({
     dependencies: {
       ...core,
+      computers: () => computers,
       proxy: {
         env: core.env,
         authorization: core.authorizationService,
         signingKeyService: core.signingKeyService,
         deviceKeyAuthenticator: core.authenticateDeviceKey,
+        accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
+        badges: core.issueBadge,
+        runRevocations: core.runRevocations,
+        logger,
+        screenCredential: (userId) => core.issueScreenCredential.execute(userId),
+        clock: core.clock,
       },
     },
     logger,
+    ...(options.requestTimeoutMs ? { requestTimeoutMs: options.requestTimeoutMs } : {}),
+    // Em producao o auth nao se descreve a quem chega (#545).
+    documentation: env.nodeEnv !== "production",
+    ...(env.publicHosts ? { publicHosts: env.publicHosts } : {}),
+    ...(env.trustedProxies ? { trustedProxies: env.trustedProxies } : {}),
     routes: options.routes,
   });
-  const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
+  const screenProxy = new ScreenUpgradeProxy({
+    apiServiceUrl: env.apiServiceUrl,
+    tickets: core.screenTickets,
+    credential: (userId) => core.issueScreenCredential.execute(userId),
+    badges: core.issueBadge,
+    authorize: async ({ userId, sessionId }) => {
+      await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
+    },
+    ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+    acceptsHost: hostFilter(env.publicHosts),
+    opened: (identity) => keepAwakeWhileOpen(() => computers, identity),
+  });
+  // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em
+  // desenvolvimento escuta so a maquina local.
+  const workerIdentity = env.workerCredential;
+  const fetchJwks = async (): Promise<unknown> => {
+    if (!workerIdentity) throw new Error("identidade do worker nao configurada");
+    const headers: Record<string, string> = {};
+    if (workerIdentity.jwksTokenFile) {
+      const token = (await readFile(workerIdentity.jwksTokenFile, "utf8")).trim();
+      if (!token) throw new Error("token do JWKS vazio");
+      headers.authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(workerIdentity.jwksUrl, { headers, signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) throw new Error(`O JWKS respondeu ${response.status}.`);
+    return response.json();
+  };
+  const workerCredential: WorkerCredentialVerifier | undefined = workerIdentity
+    ? createWorkerCredentialVerifier({
+        fetchJwks,
+        issuer: workerIdentity.issuer,
+        namespace: workerIdentity.namespace,
+        serviceAccount: workerIdentity.serviceAccount,
+        now: () => core.clock.now().getTime(),
+      })
+    : undefined;
+  const requestedInternalPort = options.internalPort ?? env.internalPort;
+  const internalPort = env.nodeEnv === "production" && !workerCredential ? undefined : requestedInternalPort;
+  let internal: AuthInternalServer | undefined;
   let closed = false;
 
   const close = async (): Promise<void> => {
     if (closed) return;
     closed = true;
-    upgradeProxy.detach(http.server);
+    await computers?.stop();
+    screenProxy.detach(http.server);
     try {
+      await internal?.close();
       await http.close();
     } finally {
       await core.close();
@@ -229,16 +350,33 @@ export async function startAuth(
   };
 
   try {
+    // Antes de qualquer assinatura e do listen (`bootstrap/signing-key-binding.ts`, que diz quando este passo sai).
+    await bindStoredSigningKeys(core.database, env.keyEncryptionKey);
+
     if (options.ensureSigningKey !== false) {
       await ensureSigningKeyActive(core.signingKeyService);
     }
 
     // O listener de upgrade é instalado antes do listen e removido no close,
     // sem depender de hooks de lifecycle de framework.
-    upgradeProxy.attach(http.server);
+    screenProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);
-    return { url, core, http, close };
+    let internalUrl: string | undefined;
+    if (internalPort !== undefined) {
+      internal = createAuthInternalServer({
+        issueRunToken: core.issueRunToken,
+        runRevocations: core.runRevocations,
+        accessKeys: core.authenticateAccessKey,
+        isAdmin: (userId) => core.authorizationService.isAdmin(userId),
+        computers: () => computers,
+        logger,
+        ...(workerCredential ? { workerCredential } : {}),
+      });
+      internalUrl = await internal.listen(internalPort);
+    }
+    computers?.start();
+    return { url, ...(internalUrl ? { internalUrl } : {}), core, http, close, ...(computers ? { computers } : {}) };
   } catch (error) {
     await close().catch(() => undefined);
     throw error;

@@ -1,0 +1,87 @@
+import { MACHINE_HEARTBEAT_SECONDS, MACHINE_REQUEST_VALID_SECONDS, type MachineModelFailure } from "@repo/contracts";
+
+const minutes = MACHINE_HEARTBEAT_SECONDS / 60;
+const hours = MACHINE_REQUEST_VALID_SECONDS / 3600;
+const MINUTES_TEXT = minutes === 1 ? "1 minuto" : `${minutes} minutos`;
+const HOURS_TEXT = hours === 1 ? "1 hora" : `${hours} horas`;
+
+/**
+ * Os textos dos modelos que o computador roda (spec #524, ticket #532): a linha "Modelos no computador" da página Provedores e o grupo "No seu computador" do seletor. Sem React nem CSS, para o gerador de fixtures do mobile os importar.
+ */
+export const COMPUTER_MODEL_TEXTS = {
+  /** O nome da linha, que a busca também acha. */
+  title: "Modelos no computador",
+  /** Palavras que a busca acha na linha, além do nome dela e dos modelos. */
+  searchWords: "local baixar",
+  /** Sem modelo pronto nem baixando: o que a linha diz ao lado do nome. */
+  badgeIdle: "Baixe e rode no seu computador",
+  badgeOff: "Computador desligado",
+  badgeReady: (count: number, name: string) => (count === 1 ? name : `${count} prontos`),
+  badgeDownloading: (percent: number, count: number) => (count === 1 ? `Baixando ${percent}%` : `Baixando ${count} modelos`),
+
+  /** A nota de cima da linha aberta. */
+  noteInstall: "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
+  noteNoModels: "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso.",
+  noteOne: (machine: string) => `Rodam no ${machine} e não cobram por pedido.`,
+  noteMany: "Rodam nos seus computadores e não cobram por pedido.",
+
+  /** O cabeçalho de cada computador dentro da linha. */
+  machineOn: "ligado",
+  machineOff: (seen: string) => `desligado, ${seen}`,
+  machineHeading: (machine: string, status: string) => `${machine}, ${status}`,
+  /** A lista do catálogo, antes de existir computador com modelos. */
+  catalogModels: "Modelos para baixar",
+  machineModels: (machine: string) => `Modelos no ${machine}`,
+
+  gb: (size: string) => `${size} GB`,
+  fit: { good: "roda bem", slow: "fica lento", no: "não cabe" },
+  statusAvailable: (size: string, fit: string) => `${size} GB, ${fit}`,
+  statusDownloading: (done: string, size: string, percent: number) => `Baixando ${done} de ${size} GB, ${percent}%`,
+  statusReady: (size: string) => `${size} GB, pronto`,
+
+  download: "Baixar",
+  downloadLabel: (name: string, size: string, machine: string | null) => `Baixar o ${name}, ${size} GB${machine ? `, no ${machine}` : ""}`,
+  stopLabel: (name: string, machine: string | null) => `Parar de baixar o ${name}${machine ? ` no ${machine}` : ""}`,
+  cancelLabel: (name: string, machine: string | null) => `Cancelar o pedido de baixar o ${name}${machine ? ` no ${machine}` : ""}`,
+  stop: "Parar",
+  cancelRequest: "Cancelar",
+
+  requestDownloadOn: `Pedido enviado. O computador o lê em até ${MINUTES_TEXT}.`,
+  requestDownloadOff: `Pedido enviado. O computador está desligado: ele o lê quando ligar, e o pedido vale por ${HOURS_TEXT}.`,
+  requestStopOn: `Pedido para parar enviado. O computador o lê em até ${MINUTES_TEXT}.`,
+  requestStopOff: `Pedido para parar enviado. O computador está desligado: ele o lê quando ligar, e o pedido vale por ${HOURS_TEXT}.`,
+
+  failure: {
+    no_space: "Sem espaço no disco do computador. Libere espaço nele e peça de novo.",
+    needs_program:
+      "Falta o programa que roda o modelo, e instalá-lo pede o seu ok no computador. Abra o app lá, baixe o modelo e aprove a instalação.",
+    does_not_fit: "Este modelo não cabe neste computador.",
+    failed: "O download falhou. Confira a internet do computador e peça de novo.",
+  } satisfies Record<MachineModelFailure, string>,
+
+  /** Os avisos do leitor de tela e as falhas do pedido pela API. */
+  requested: (name: string) => `Pedido enviado: baixar o ${name}.`,
+  stopRequested: (name: string) => `Pedido enviado: parar o ${name}.`,
+  requestFailed: "Não foi possível enviar o pedido. Confira a internet e tente de novo.",
+  /** "Baixar" sem nenhum computador que o receba. */
+  requestNeedsApp: "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar.",
+  requestGone: "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.",
+  requestDoesNotFit: "Este modelo não cabe neste computador.",
+
+  /** A aba do seletor de modelo: os modelos que o computador tem e os que ele pode instalar. */
+  pickerTitle: "No seu computador",
+  pickerStrip: "Computador",
+  /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
+  pickerExplanation: "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+  /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
+  pickerChoosable: "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  /** Quando há modelo que ainda não está no computador. */
+  pickerInstall: "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
+  /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
+  pickerNeedsApp: "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
+  pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
+  pickerToInstall: "para baixar",
+  pickerDownloading: (percent: number) => `baixando, ${percent}%`,
+  pickerDetail: (size: string, machine: string | null, off: boolean, state: string | null) =>
+    `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}${state ? `, ${state}` : ""}`,
+} as const;

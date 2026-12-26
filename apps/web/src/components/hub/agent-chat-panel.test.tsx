@@ -1,10 +1,10 @@
+import { sensitiveDataText, promptInjectionText } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto } from "@repo/contracts";
-import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
 import { type FreeWindow, hubOpenEvent } from "./hub-open";
@@ -292,11 +292,12 @@ test("an unknown slash command is just a message", async () => {
 });
 
 test("with the Claude subscription chosen the slash list adds Claude Code commands: Enter or Tab completes, the whole name sends", async () => {
-  const modelOptions = modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] });
+  const modelOptions = modelOptionsFixture({
+    providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER],
+    default: { provider: "claude_code", model: "default", effort: "medium" },
+  });
   api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions }), transcriptionArea] });
   net.authedFetch.mockImplementation(api.authedFetch);
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({ current: { provider: "claude_code", model: "default", effort: "medium" }, models: {} }));
-  onTestFinished(() => window.localStorage.removeItem(MODEL_SELECTION_KEY));
   render(<Harness onCommand={vi.fn()} />);
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
 
@@ -383,11 +384,27 @@ test("com o modo modelo desligado, /modelo avisa e o chat segue no assistente da
   render(<Harness />);
   ask("/modelo oi");
 
-  await waitFor(() => expect(screen.getByText(/O modo modelo está desligado/)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument());
   expect(modelPosts()).toHaveLength(0);
   expect(requestPosts()).toHaveLength(0);
   // O topo do chat volta a dizer "Assistente".
   expect(screen.getByText("Assistente", { selector: "h2" })).toBeInTheDocument();
+});
+
+test.each([
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_no_credit", "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
+] as const)("o erro %s do modelo tem texto proprio e o atalho para Configuracoes", async (code, message) => {
+  render(<Harness />);
+  ask("oi");
+  await answer(1, { status: "failed", errorCode: code, message });
+
+  const log = screen.getByRole("log");
+  await waitFor(() => expect(within(log).getByText(message)).toBeInTheDocument());
+  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", code === "model_retired" ? "/user-1/agentes" : "/user-1/provedores");
+  expect(within(log).queryByText(new RegExp(code))).toBeNull();
 });
 
 /** O microfone do navegador, de mentira: guarda as sessões abertas e deixa o teste dizer o que foi ouvido. */
@@ -774,4 +791,137 @@ test("a faixa tambem aparece na conversa nova depois da primeira mensagem, e a r
   advanceRequest(api, [...requests().keys()][0] as string, { status: "completed", message: "Voos achados." });
   await waitFor(() => expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument());
   expect(within(screen.getByRole("log")).queryByText("Voos achados.")).not.toBeInTheDocument();
+});
+
+test("o agente que para numa pergunta (`waiting` com a mensagem) mostra a pergunta e libera o campo, sem dar a conexão como caída", async () => {
+  render(<Harness />);
+  ask("baixe meu repositório");
+  await answer(1, { status: "waiting", message: "Qual repositório você quer baixar?" });
+
+  await waitFor(() => expect(screen.getByText("Qual repositório você quer baixar?")).toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/A conexão caiu/)).not.toBeInTheDocument();
+
+  ask("timeline_project");
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  expect(requestPosts()[1]?.body).toMatchObject({ text: "timeline_project", sessionId: [...requests().keys()][0] });
+});
+
+const passwordRefusal = sensitiveDataText("password");
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(passwordRefusal)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
+  expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+  expect(requestPosts()[0]?.body).not.toHaveProperty("allowSensitive");
+});
+
+test("avisada do dado sensível, a pessoa envia mesmo assim: vai o mesmo texto com o aceite, e o campo fica vazio", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+  const log = screen.getByRole("log");
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
+
+  fireEvent.click(await within(log).findByRole("button", { name: "Enviar mesmo assim" }));
+
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  expect(requestPosts()[1]?.body).toMatchObject({ text: "minha senha é abacaxi123", allowSensitive: true });
+  expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("");
+  expect(within(log).queryByText(passwordRefusal)).not.toBeInTheDocument();
+});
+
+test("o aceite vale só para aquela mensagem, e o que a pessoa já mudou no campo fica nele", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+  const log = screen.getByRole("log");
+  const input = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  await waitFor(() => expect(input).toHaveValue("minha senha é abacaxi123"));
+  fireEvent.change(input, { target: { value: "outra pergunta" } });
+
+  fireEvent.click(await within(log).findByRole("button", { name: "Enviar mesmo assim" }));
+  await answer(1, { status: "completed", message: "Feito." });
+  await within(log).findByText("Feito.");
+  expect(input).toHaveValue("outra pergunta");
+
+  ask("outra pergunta");
+  await waitFor(() => expect(requestPosts()).toHaveLength(3));
+  expect(requestPosts()[2]?.body).not.toHaveProperty("allowSensitive");
+});
+
+test("o pedido barrado por prompt injection diz de onde o conteudo veio, sem virar link", async () => {
+  const reason = promptInjectionText({ source: "web", tool: "web_fetch", address: "https://exemplo.test/pagina" });
+  render(<Harness />);
+  ask("resuma a página");
+  await answer(1, { status: "failed", errorCode: "prompt_injection", message: reason });
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(reason)).toBeInTheDocument();
+  expect(within(log).queryByRole("link")).not.toBeInTheDocument();
+});
+
+test("a recusa do worker chega com o mesmo texto e devolve o que foi escrito ao campo", async () => {
+  render(<Harness />);
+  ask("o cartão é este");
+  await answer(1, { status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText(sensitiveDataText("card"))).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("o cartão é este"));
+  expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+});
+
+// Os numeros escritos aqui sao os do ticket (#556): o limite e 12.000, e o aviso o diz.
+const CUT = "O texto foi cortado: o limite é de 12.000 caracteres.";
+const field = () => screen.getByRole("textbox", { name: "Mensagem para a IA" });
+/** O que o campo passa a ter quando a pessoa cola ou edita. O jsdom nao corta por `maxLength`: por isso o teste exige que nao haja. */
+const write = (value: string) => fireEvent.change(field(), { target: { value } });
+
+test("colar um texto maior que o limite avisa do corte e guarda no campo o que coube", () => {
+  render(<Harness />);
+  // Com `maxLength` o navegador corta a colagem antes do codigo da tela, sem como avisar.
+  expect(field()).not.toHaveAttribute("maxlength");
+
+  write(`${"a".repeat(12_000)}fim da tabela`);
+
+  expect(field()).toHaveValue("a".repeat(12_000));
+  expect(screen.getByRole("alert")).toHaveTextContent(CUT);
+});
+
+test("o aviso do corte some quando o texto volta a caber", () => {
+  render(<Harness />);
+  write("a".repeat(12_001));
+  expect(screen.getByRole("alert")).toHaveTextContent(CUT);
+
+  write("a".repeat(11_999));
+
+  expect(field()).toHaveValue("a".repeat(11_999));
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
+});
+
+test("enviar manda o que coube, inteiro, e o aviso do corte some", async () => {
+  render(<Harness />);
+  write("a".repeat(12_001));
+
+  fireEvent.keyDown(field(), { key: "Enter" });
+
+  await waitFor(() => expect(requestPosts()).toHaveLength(1));
+  expect(requestPosts()[0]?.body).toMatchObject({ text: "a".repeat(12_000) });
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
+});
+
+test("uma tabela que cabe no limite entra inteira, sem aviso", () => {
+  const table = Array.from({ length: 200 }, (_, index) => `linha ${index + 1};luz de maio;casa;R$ 87,40;paga`).join("\n");
+  render(<Harness />);
+
+  write(table);
+
+  expect(field()).toHaveValue(table);
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
 });

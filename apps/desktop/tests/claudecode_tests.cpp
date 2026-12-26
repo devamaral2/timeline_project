@@ -82,22 +82,29 @@ private slots:
         QVERIFY(!claudeArguments(ClaudeStartOptions()).contains("--permission-mode"));
     }
 
-    void theEnvironmentDropsWhatAClaudeSessionAroundTheAppLeaksIn() {
+    // The same rule as the server (packages/claude-code): only what `claude` needs to run, find its
+    // login and reach the network. test/arquitetura holds the two lists equal.
+    void theEnvironmentHasOnlyWhatIsOnTheList() {
+        const QStringList passes{"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LANGUAGE",
+                                 "TZ", "TMPDIR", "CLAUDE_CONFIG_DIR", "SSH_AUTH_SOCK", "HTTPS_PROXY", "https_proxy",
+                                 "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "LC_ALL", "LC_TIME",
+                                 "XDG_CONFIG_HOME"};
+        const QStringList stays{"XDG_RUNTIME_DIR", "GH_TOKEN", "STRIPE_SECRET_KEY", "AWS_SECRET_ACCESS_KEY", "BRAID_OWNER_ACCESS_KEY",
+                                "NODE_OPTIONS", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY",
+                                "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
+                                "CLAUDE_CODE_MESSAGING_SOCKET", "CANDEIA_URL", "PATHX", "MY_LC_ALL",
+                                "A_KEY_NOBODY_THOUGHT_OF"};
         QProcessEnvironment inherited;
-        inherited.insert("PATH", "/usr/bin");
-        inherited.insert("HOME", "/home/user");
-        inherited.insert("CLAUDE_CODE_ENTRYPOINT", "claude-desktop");
-        inherited.insert("CLAUDE_CODE_MESSAGING_SOCKET", "/tmp/x");
-        inherited.insert("ANTHROPIC_BASE_URL", "http://elsewhere");
-        inherited.insert("CLAUDE_CONFIG_DIR", "/home/user/.config/claude");
+        for (const QString &name : passes + stays)
+            inherited.insert(name, "value of " + name);
         ClaudeStartOptions o;
         o.extraEnv.insert("CANDEIA_X", "1");
         const QProcessEnvironment env = claudeEnvironment(inherited, o);
-        QVERIFY(!env.contains("CLAUDE_CODE_ENTRYPOINT"));
-        QVERIFY(!env.contains("CLAUDE_CODE_MESSAGING_SOCKET"));
-        QVERIFY(!env.contains("ANTHROPIC_BASE_URL"));
-        QCOMPARE(env.value("CLAUDE_CONFIG_DIR"), QString("/home/user/.config/claude")); // where the user's data is
-        QCOMPARE(env.value("PATH"), QString("/usr/bin"));
+        for (const QString &name : passes)
+            QCOMPARE(env.value(name), "value of " + name);
+        for (const QString &name : stays)
+            QVERIFY2(!env.contains(name), qPrintable(name));
+        // What the app itself sets.
         QCOMPARE(env.value("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"), QString("1"));
         QCOMPARE(env.value("CANDEIA_X"), QString("1"));
     }
@@ -214,10 +221,10 @@ private slots:
     void theRealClientStartsTheProgramInTheFolderWithTheArgumentsAndACleanEnvironment() {
         QTemporaryDir dir;
         const QString log = dir.filePath("log.json");
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        qputenv("CANDEIA_CLAUDE", fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_LOG", log}}).toUtf8());
         qputenv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop"); // as when started from a Claude session
         qputenv("ANTHROPIC_BASE_URL", "http://elsewhere");
+        qputenv("GH_TOKEN", "not-a-token");
         {
             ProcessClaudeCode code;
             ClaudeStartOptions o;
@@ -240,6 +247,8 @@ private slots:
             QCOMPARE(QDir(record.value("cwd").toString()).canonicalPath(), QDir(dir.path()).canonicalPath());
             // Nothing of the caller's CLAUDE_* / ANTHROPIC_* came through, only what the app sets.
             QCOMPARE(record.value("env").toArray(), QJsonArray({"CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"}));
+            QVERIFY(record.value("names").toArray().contains("PATH"));
+            QVERIFY(!record.value("names").toArray().contains("GH_TOKEN"));
             QCOMPARE(record.value("emit_state").toString(), QString("1"));
             QSignalSpy finished(process, &ClaudeProcess::finished);
             process->closeInput();
@@ -248,14 +257,14 @@ private slots:
         }
         qunsetenv("CLAUDE_CODE_ENTRYPOINT");
         qunsetenv("ANTHROPIC_BASE_URL");
-        qunsetenv("FAKE_CLAUDE_LOG");
+        qunsetenv("GH_TOKEN");
         qunsetenv("CANDEIA_CLAUDE");
     }
 
     void messagesWrittenBeforeTheProgramIsUpAreDeliveredOnceItIs() {
         QTemporaryDir dir;
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_FIXTURE", CLAUDE_STREAM("a_plain_text").toUtf8());
+        qputenv("CANDEIA_CLAUDE",
+                fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_FIXTURE", CLAUDE_STREAM("a_plain_text")}}).toUtf8());
         ProcessClaudeCode code;
         ClaudeStartOptions o;
         o.cwd = dir.path();
@@ -277,15 +286,14 @@ private slots:
         QSignalSpy finished(process, &ClaudeProcess::finished);
         process->closeInput();
         QTRY_COMPARE(finished.count(), 1);
-        qunsetenv("FAKE_CLAUDE_FIXTURE");
         qunsetenv("CANDEIA_CLAUDE");
     }
 
     void aProgramThatExitsAtOnceReportsItsExitCodeAndStderr() {
         QTemporaryDir dir;
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_EXIT", "1");
-        qputenv("FAKE_CLAUDE_STDERR", "error: bad argument");
+        qputenv("CANDEIA_CLAUDE", fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_EXIT", "1"},
+                                                              {"FAKE_CLAUDE_STDERR", "error: bad argument"}})
+                                      .toUtf8());
         ProcessClaudeCode code;
         ClaudeStartOptions o;
         o.cwd = dir.path();
@@ -297,8 +305,6 @@ private slots:
         QCOMPARE(finished.first().first().toInt(), 1);
         QVERIFY(!process->startFailed());
         QVERIFY(stderrText.contains("bad argument"));
-        qunsetenv("FAKE_CLAUDE_EXIT");
-        qunsetenv("FAKE_CLAUDE_STDERR");
         qunsetenv("CANDEIA_CLAUDE");
     }
 
@@ -328,14 +334,11 @@ private slots:
         ClaudeSetup ready = check(fake);
         QCOMPARE(int(ready.state), int(ClaudeSetup::Ready));
         QCOMPARE(ready.version, QString("2.1.337 (Claude Code)"));
-        qputenv("FAKE_CLAUDE_AUTH", "1");
-        QCOMPARE(int(check(fake).state), int(ClaudeSetup::NotLoggedIn));
-        qunsetenv("FAKE_CLAUDE_AUTH");
+        QTemporaryDir dir;
+        QCOMPARE(int(check(fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_AUTH", "1"}})).state), int(ClaudeSetup::NotLoggedIn));
         QCOMPARE(int(check("/nonexistent/claude").state), int(ClaudeSetup::Missing));
         // A failure that is not an answer is not "signed out": the start shows what is wrong.
-        qputenv("FAKE_CLAUDE_AUTH_BROKEN", "1");
-        QCOMPARE(int(check(fake).state), int(ClaudeSetup::Ready));
-        qunsetenv("FAKE_CLAUDE_AUTH_BROKEN");
+        QCOMPARE(int(check(fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_AUTH_BROKEN", "1"}})).state), int(ClaudeSetup::Ready));
         // A relative override is relative to where the app is, not to where claude runs.
         QCOMPARE(int(check(QDir::current().relativeFilePath(fake)).state), int(ClaudeSetup::Ready));
         QCOMPARE(check(QDir::current().relativeFilePath(fake)).version, QString("2.1.337 (Claude Code)"));
@@ -346,8 +349,6 @@ private slots:
     void claudeNeverInheritsAFolderOfTheAppThatMayBeGone() {
         // Restored even when an assertion returns early: the next tests must not inherit this.
         const auto restore = qScopeGuard([before = QDir::currentPath()] {
-            qunsetenv("FAKE_CLAUDE_AUTH");
-            qunsetenv("FAKE_CLAUDE_LOG");
             qunsetenv("CANDEIA_CLAUDE");
             QDir::setCurrent(before);
         });
@@ -357,13 +358,12 @@ private slots:
         QVERIFY(QDir().mkpath(gone));
         QVERIFY(QDir::setCurrent(gone));
         QVERIFY(QDir().rmdir(gone));
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
         {
             ProcessClaudeCode code;
             for (const bool signedOut : {false, true}) {
-                if (signedOut)
-                    qputenv("FAKE_CLAUDE_AUTH", "1");
+                qputenv("CANDEIA_CLAUDE", fakeClaudeWith(root.path(), {{"FAKE_CLAUDE_LOG", log},
+                                                                       {"FAKE_CLAUDE_AUTH", signedOut ? "1" : "0"}})
+                                              .toUtf8());
                 std::optional<ClaudeSetup> got;
                 code.checkSetup([&](const ClaudeSetup &s) { got = s; });
                 QTRY_VERIFY_WITH_TIMEOUT(got.has_value(), 15000);

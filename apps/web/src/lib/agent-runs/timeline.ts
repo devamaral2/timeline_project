@@ -1,4 +1,6 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
+import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
+import { usesComputerScreen } from "@repo/contracts/computer-screen";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
 export interface MessageEntry {
@@ -76,9 +78,20 @@ export interface RoundEntry {
   cacheTtlSeconds: number | null;
   cacheExpiresAt: string | null;
   cacheTtlKind: CacheTtlKind | null;
+  /** E a primeira chamada depois de uma compactacao: o cache do prompt recomecou. */
+  afterCompaction: boolean;
 }
 
-export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry;
+/** O contexto foi trocado por um resumo (`compaction`): de quantos tokens para quantos. */
+export interface CompactionEntry {
+  kind: "compaction";
+  seq: number;
+  tokensBefore: number;
+  tokensAfter: number;
+  trigger: CompactionTrigger;
+}
+
+export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry | CompactionEntry;
 
 /** Uma tarefa ou artefato que a execucao criou, alterou ou apagou (`entity.touched`). */
 export interface TouchedEntity {
@@ -137,6 +150,12 @@ export type Timeline = {
   touched: TouchedEntity[];
   usage: RunUsage | null;
   answeredBy: AnsweredBy | null;
+  /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
+  usesScreen?: true;
+  /** Uma ferramenta da tela espera a pessoa devolver o controle (`screen.wait`, #438). */
+  waitingScreen?: true;
+  /** O computador que a execucao pediu (`computer.state`), enquanto ha o que dizer: ligando, esperando vaga ou que nao ligou. */
+  computer?: { state: "waking" | "waiting" | "start_failed"; awake?: number; max?: number };
 };
 
 export function emptyTimeline(): Timeline {
@@ -193,7 +212,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, pending: "" };
     case "tool.started": {
       const entry: ToolEntry = { kind: "tool", seq: update.seq, toolCallId: String(data.toolCallId), name: String(data.name), state: "running" };
-      return { ...base, entries: [...state.entries, entry] };
+      return { ...base, ...(usesComputerScreen(entry.name, data.args) ? { usesScreen: true as const } : {}), entries: [...state.entries, entry] };
     }
     case "tool.finished": {
       const toolCallId = String(data.toolCallId);
@@ -201,6 +220,17 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       const known = state.entries.some((entry) => entry.kind === "tool" && entry.toolCallId === toolCallId);
       if (!known) return { ...base, entries: [...state.entries, { kind: "tool", seq: update.seq, toolCallId, name: String(data.name), state: outcome }] };
       return { ...base, entries: state.entries.map((entry) => (entry.kind === "tool" && entry.toolCallId === toolCallId ? { ...entry, state: outcome } : entry)) };
+    }
+    case "screen.wait": {
+      const { waitingScreen: _previous, ...rest } = base;
+      return data.state === "waiting" ? { ...rest, waitingScreen: true } : rest;
+    }
+    case "computer.state": {
+      const { computer: _previous, ...rest } = base;
+      if (data.state !== "waking" && data.state !== "waiting" && data.state !== "start_failed") return rest;
+      const awake = num(data.awake);
+      const max = num(data.max);
+      return { ...rest, computer: { state: data.state, ...(awake === null ? {} : { awake }), ...(max === null ? {} : { max }) } };
     }
     case "title":
       return { ...base, title: text(data.text) ?? state.title };
@@ -222,6 +252,12 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, entries: [...state.entries, entry] };
     }
     case "usage": {
+      if (data.purpose === "compaction") {
+        // A chamada do resumo gasta, mas nao e uma rodada do agente: so o custo soma, sem mexer na conta do cache.
+        const cost = num(data.costUsd);
+        const before = state.usage;
+        return cost === null || !before ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
+      }
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
       const cacheRead = num(data.cacheReadTokens) ?? 0;
@@ -280,16 +316,38 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
         cacheTtlSeconds: ttlSeconds,
         cacheExpiresAt: expiresAt,
         cacheTtlKind: ttlKind,
+        afterCompaction: data.afterCompaction === true,
       };
       return { ...base, entries: [...state.entries, entry], usage };
     }
+    case "compaction": {
+      const tokensBefore = num(data.tokensBefore);
+      const tokensAfter = num(data.tokensAfter);
+      if (tokensBefore === null || tokensAfter === null) return base;
+      // Um gatilho que o contrato nao conhece (um log de outra versao) vale como o automatico.
+      const trigger = compactionTriggerSchema.safeParse(data.trigger).data ?? "auto";
+      return { ...base, entries: [...state.entries, { kind: "compaction", seq: update.seq, tokensBefore, tokensAfter, trigger }] };
+    }
     case "answered.by":
       return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };
-    case "run.finished":
-      return { ...base, pending: "", progress: "", finished: { status: String(data.status), error: typeof data.error === "string" ? data.error : null } };
+    case "run.finished": {
+      // Cancelada enquanto ligava ou esperava, nao ha mais espera para mostrar; que nao ligou segue dito.
+      const { computer, waitingScreen: _ended, ...rest } = base;
+      return {
+        ...rest,
+        ...(computer?.state === "start_failed" ? { computer } : {}),
+        pending: "",
+        progress: "",
+        finished: { status: String(data.status), error: typeof data.error === "string" ? data.error : null },
+      };
+    }
     default: {
       const notice = NOTICES[update.type];
-      return notice ? { ...base, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] } : base;
+      if (!notice) return base;
+      // A retomada repete as chamadas: se a pessoa ainda estiver com a tela, a espera e dita de novo.
+      const { waitingScreen: _previous, ...rest } = base;
+      const kept = update.type === "run.resumed" ? rest : base;
+      return { ...kept, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] };
     }
   }
 }

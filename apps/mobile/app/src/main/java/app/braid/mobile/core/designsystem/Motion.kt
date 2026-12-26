@@ -62,29 +62,17 @@ object Motion {
     /** 70 ms no desenho. */
     const val CLOSE_ENTER_DELAY_MS = 18
 
-    /** 480 ms no desenho. */
-    const val SHEET_OPEN_MS = 120
-
-    /** 300 ms no desenho. */
-    const val SHEET_CLOSE_MS = 75
-
     /** 380 ms no desenho. */
     const val SCRIM_OPEN_MS = 95
 
-    /** 220 ms no desenho. */
-    const val SCRIM_CLOSE_MS = 55
-
-    /** 380 ms no desenho. */
-    const val SHEET_BLOCK_MS = 95
-
-    /** 100 ms no desenho. */
-    const val SHEET_BLOCK_DELAY_MS = 25
-
-    /** 60 ms no desenho. */
-    const val SHEET_BLOCK_STEP_MS = 15
-
     /** 200 ms no desenho. */
     const val SHEET_TOGGLE_MS = 50
+
+    /** 180 ms no desenho. */
+    const val AGENT_MENU_MS = 45
+
+    /** 620 ms no desenho. */
+    const val ICON_DRAW_MS = 155
 
     /** 420 ms no desenho. */
     const val DRAWER_GROW_MS = 105

@@ -48,6 +48,11 @@ public:
     // refuses it, so the CLI never waits for it). `turnId` is the turn that is running,
     // `cwd` shortens the paths the card shows.
     bool ask(const QString &requestId, const QJsonObject &request, const QString &turnId, const QString &cwd);
+    // A permission card for a tool call of a program that is not Claude Code (ADR 0089): `tool` is its display name, `entry` the call as a
+    // trace entry (with the diff of an edit), `description` the program's own words for it. It never offers "always": the app
+    // decides nothing for the person, and a rule that outlives the session is not the app's to write. The reply is
+    // {behavior: allow|deny}; the program's client turns that into its own option.
+    bool askPermission(const QString &requestId, const QString &tool, const TraceEntry &entry, const QString &description, const QString &turnId);
     // The CLI withdrew a request (the turn was interrupted).
     void withdraw(const QString &requestId);
     // The process ended: whatever is still pending will never be answered.

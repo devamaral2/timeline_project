@@ -1,0 +1,10 @@
+{
+  "notOnMachine": {
+    "error": "Esse computador não tem esse modelo na lista dele. Abra o app no computador e tente de novo.",
+    "code": "model_not_on_machine"
+  },
+  "doesNotFit": {
+    "error": "Esse modelo não cabe nesse computador.",
+    "code": "model_does_not_fit"
+  }
+}

@@ -9,7 +9,7 @@
 
 namespace {
 
-const char *kBase = "http://fake.invalid";
+const char *kBase = "https://fake.invalid";
 
 SessionRecord stored(const QString &base = kBase) {
     return {"stored-access", "stored-refresh", "01STORED", "me@x.io", "Me", base};
@@ -168,12 +168,12 @@ private slots:
             Session first(&api, &store, &settings);
             QCOMPARE(first.baseUrl(), QString(Session::kDefaultUrl));
             first.setBaseUrl("  localhost:3012/ ");
-            QCOMPARE(first.baseUrl(), QString("http://localhost:3012"));
-            QCOMPARE(api.baseUrl(), QString("http://localhost:3012"));
+            QCOMPARE(first.baseUrl(), QString("https://localhost:3012"));
+            QCOMPARE(api.baseUrl(), QString("https://localhost:3012"));
         }
         QSettings settings(file, QSettings::IniFormat);
         Session second(&api, &store, &settings);
-        QCOMPARE(second.baseUrl(), QString("http://localhost:3012"));
+        QCOMPARE(second.baseUrl(), QString("https://localhost:3012"));
         Session third(&api, &store, &settings, "https://auth.example.com/");
         QCOMPARE(third.baseUrl(), QString("https://auth.example.com"));
     }
@@ -184,17 +184,62 @@ private slots:
         rig.session.setBaseUrl(kBase);
         rig.session.restore();
         QTRY_COMPARE(rig.session.state(), QString("signedIn"));
-        rig.session.setBaseUrl("http://elsewhere");
+        rig.session.setBaseUrl("https://elsewhere");
         QCOMPARE(rig.session.baseUrl(), QString(kBase));
+    }
+
+    void anAddressInClearOnAnotherMachineIsRefusedAndSaidSo() {
+        Rig rig;
+        rig.session.restore();
+        QTRY_COMPARE(rig.session.state(), QString("signedOut"));
+        QVERIFY(!rig.session.setBaseUrl("http://auth.example.com"));
+        QCOMPARE(rig.session.errorCode(), QString("insecure"));
+        QVERIFY(rig.session.errorMessage().contains("https"));
+        QCOMPARE(rig.session.baseUrl(), QString(kBase));
+        QCOMPARE(rig.api.baseUrl(), QString(kBase));
+        QVERIFY(!rig.settings.contains("server/url"));
+        QVERIFY(rig.session.setBaseUrl("http://127.0.0.1:3002"));
+        QVERIFY(rig.session.errorCode().isEmpty());
+    }
+
+    // CANDEIA_URL and the address remembered from before come in through the constructor: the stored
+    // session is not read for them and no password is sent.
+    void aRefusedAddressFromOutsideTheWindowNeverGetsTheSessionNorThePassword_data() {
+        QTest::addColumn<bool>("remembered");
+        QTest::newRow("CANDEIA_URL") << false;
+        QTest::newRow("remembered") << true;
+    }
+
+    void aRefusedAddressFromOutsideTheWindowNeverGetsTheSessionNorThePassword() {
+        QFETCH(bool, remembered);
+        const QString refused = "http://auth.example.com";
+        QTemporaryDir dir;
+        QSettings settings(dir.filePath("settings.ini"), QSettings::IniFormat);
+        if (remembered)
+            settings.setValue("server/url", refused);
+        FakeApiClient api{kBase};
+        MemorySessionStore store;
+        store.put(stored(refused));
+        api.setAccount({"01USER", "me@x.io", "Me"}, "right");
+        Session session(&api, &store, &settings, remembered ? QString() : refused);
+        QCOMPARE(session.baseUrl(), refused); // shown, so the person sees what is wrong
+        session.restore();
+        QTRY_COMPARE(session.state(), QString("signedOut"));
+        QCOMPARE(session.errorCode(), QString("insecure"));
+        QVERIFY(!api.session().isValid());
+        session.login("me@x.io", "right");
+        QCOMPARE(session.state(), QString("signedOut"));
+        QCOMPARE(session.errorCode(), QString("insecure"));
+        QCOMPARE(api.calls().size(), 0);
     }
 
     void restoreLooksUpTheSessionOfTheChosenServer() {
         Rig rig;
-        rig.store.put(stored("http://other.invalid"));
-        rig.session.setBaseUrl("http://other.invalid");
+        rig.store.put(stored("https://other.invalid"));
+        rig.session.setBaseUrl("https://other.invalid");
         rig.session.restore();
         QTRY_COMPARE(rig.session.state(), QString("signedIn"));
-        QCOMPARE(rig.api.baseUrl(), QString("http://other.invalid"));
+        QCOMPARE(rig.api.baseUrl(), QString("https://other.invalid"));
     }
 };
 

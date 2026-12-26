@@ -1,8 +1,10 @@
 "use client";
 
-import { type AgentRunDto, type ThreadDetailDto, isOpenAgentRun } from "@repo/contracts";
+import { type AgentRunDto, type ThreadDetailDto, agentRunErrorText, isOpenAgentRun } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { RunConversation } from "@/components/agent-runs/RunConversation";
+import { ComputerNotice } from "@/components/computer/ComputerNotice";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
 import { requestHubOpen } from "@/components/hub/hub-open";
@@ -115,7 +117,7 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
       lead={
         <>
           <DetailNav label="Navegação da conversa" back={back} title="Conversa" />
-          <DetailHeading eyebrow={`${threadKindLabel(thread.kind, runs)} · só leitura`} sans>{threadTitle(thread)}</DetailHeading>
+          <DetailHeading eyebrow={`${threadKindLabel(thread.kind, runs, thread.local)} · só leitura`} sans>{threadTitle(thread)}</DetailHeading>
         </>
       }
     >
@@ -129,6 +131,7 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
           <ol className={styles.blocks} aria-label="Execuções da thread">
             {shown.map((run, offset) => (
               <RunBlock
+                userId={userId}
                 key={run.id}
                 run={run}
                 number={blockNumber({ runCount: thread.runCount, loaded: runs.length, index: start + offset })}
@@ -145,7 +148,7 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
 }
 
 /** Um bloco: "Execucao #n · hora", o status e a conversa daquela execucao. A ancora e o id do bloco. */
-function RunBlock({ run, number, now, current, onReady }: { run: AgentRunDto; number: number; now: Date | null; current: boolean; onReady: (runId: string) => void }) {
+function RunBlock({ userId, run, number, now, current, onReady }: { userId: string; run: AgentRunDto; number: number; now: Date | null; current: boolean; onReady: (runId: string) => void }) {
   // Só a execução que o worker dirige (na fila ou rodando) muda o log sozinha; a que aguarda a resposta da pessoa não (ADR 0046).
   const active = isOpenAgentRun(run.status);
   const { timeline, loaded, failed } = useRunTimeline(run.id, run.status, active);
@@ -173,7 +176,9 @@ function RunBlock({ run, number, now, current, onReady }: { run: AgentRunDto; nu
       ) : (
         <>
           <RunConversation timeline={timeline} prompt={run.prompt} />
-          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{run.error}</p> : null}
+          {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
+          {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
+          {run.status === "failed" && run.error ? <p role="alert" className={styles.blockNote}>{agentRunErrorText(run.error) ?? run.error}</p> : null}
           {!active && !answered && run.status !== "failed" ? <p className={styles.blockNote}>Sem resposta textual registrada.</p> : null}
         </>
       )}

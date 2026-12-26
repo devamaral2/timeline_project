@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import styles from "@/components/detail/entity-ai-edit-bar.module.css";
-import { type ModelPickerState, ModelSheet } from "@/components/hub/model-picker";
+import { MODEL_WAITING_TEXTS, type ModelPickerState, ModelSheet } from "@/components/hub/model-picker";
 
 interface HermesComposerProps {
   /** A escolha do modelo do campo (`useModelPicker`). */
@@ -24,6 +24,7 @@ interface HermesComposerProps {
 export function HermesComposer({ model, onSubmit, context, controls, children }: HermesComposerProps) {
   return (
     <>
+      {model.waiting ? <p className={styles.reason} role="status" aria-label="Modelos">{MODEL_WAITING_TEXTS[model.waiting]}</p> : null}
       <form
         className={styles.form}
         aria-label="Pedido ao agente"

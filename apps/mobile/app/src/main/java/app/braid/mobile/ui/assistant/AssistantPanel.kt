@@ -60,6 +60,10 @@ import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
+import app.braid.mobile.domain.request.chatTextCutNotice
+import app.braid.mobile.domain.request.keepChatText
+import app.braid.mobile.domain.request.restoreRefused
+import app.braid.mobile.domain.request.shownChatText
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.ui.chat.BotState
@@ -76,6 +80,7 @@ import app.braid.mobile.ui.chat.HermesSend
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.QueryRows
 import app.braid.mobile.ui.chat.VoiceButton
+import app.braid.mobile.ui.chat.fieldAfterRetry
 import app.braid.mobile.ui.chat.pendingStepLabel
 import app.braid.mobile.ui.chat.processAnswerShows
 import app.braid.mobile.ui.chat.processText
@@ -135,9 +140,17 @@ fun AssistantPanel(
     LaunchedEffect(chat) {
         // A voz escreve no campo (a transcrição, ou o campo limpo quando o que foi dito é enviado).
         chat.promptEdits.collect {
-            text = it
-            chat.syncDraft(it)
+            text = keepChatText(it)
+            chat.syncDraft(text)
         }
+    }
+    var restored by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.refusedText) {
+        val refused = state.refusedText ?: return@LaunchedEffect
+        restored = refused
+        text = keepChatText(restoreRefused(text, refused))
+        chat.syncDraft(text)
+        chat.consumeRefusedText()
     }
     LaunchedEffect(state.voice.askPermission) {
         if (state.voice.askPermission) {
@@ -157,16 +170,20 @@ fun AssistantPanel(
         actions =
             AssistantPanelActions(
                 onText = {
-                    text = it
-                    chat.typed(it)
+                    text = keepChatText(it)
+                    chat.typed(text)
                 },
-                onSubmit = { if (chat.submit(text)) text = "" },
+                onSubmit = { if (chat.submit(shownChatText(text))) text = "" },
                 onCancel = chat::cancel,
                 onVoice = {
                     micDenied = false
                     chat.toggleVoice()
                 },
-                onRetry = chat::retry,
+                onRetry = {
+                    text = fieldAfterRetry(text, restored, state.messages, it)
+                    chat.syncDraft(text)
+                    chat.retry(it)
+                },
                 onClose = onClose,
                 onOpenApp = onOpenApp,
                 onOpenTask = onOpenTask,
@@ -234,10 +251,11 @@ internal fun AssistantPanelContent(
                     onOpenTask = actions.onOpenTask,
                 )
             }
+            chatTextCutNotice(text)?.let { Hint(it) }
             HermesComposer(
                 draft =
                     HermesDraft(
-                        text = text,
+                        text = shownChatText(text),
                         onChange = actions.onText,
                         placeholder = if (answer != null) "Peça outra coisa" else "Diga ou escreva o que precisa",
                         label = "Mensagem para a IA",

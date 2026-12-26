@@ -1,8 +1,9 @@
 import { AgentWorker, type JobHandler } from "@repo/agents";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "../chat-turn";
@@ -12,7 +13,9 @@ import { modelDestination } from "../destinations/model";
 import { createFauxProvider } from "./faux-providers";
 import { runPiTurn } from "./pi-turn";
 import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
-import { EMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
+import { EMAIL_NOT_IN_CLAUDE_CODE, GMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
+import { createPersonModels, modelStateSources } from "../../model-choice/person-models";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O modo modelo (`route: "model"`) e a configuracao rodados pelo laco de verdade do worker, sobre `agents.db` e `app.db` de
@@ -37,6 +40,7 @@ beforeAll(async () => {
     artifacts: new SqliteArtifactRepository(app.db),
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
+    customTypes: new SqliteCustomTypeRepository(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
 }, 60_000);
@@ -59,7 +63,7 @@ function handlerFor(faux: Faux, options: Partial<ChatTurnHandlerOptions> = {}): 
   return createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    agent: { provider: "anthropic", model: "faux-model", resolveModel: faux.resolveModel },
+    models: fixedModels({ provider: "anthropic", model: "faux-model", resolveModel: faux.resolveModel }),
     destinations: [modelDestination, configDestination],
     resolveDestination: (ctx) => (ctx.turn.route === "model" ? "model" : "config"),
     ...options,
@@ -79,8 +83,10 @@ const modelTurn = (provider: ModelProvider, text = "oi", effort: "low" | "medium
   model: { provider, model: "faux-model", effort },
 });
 
-async function runTurn(faux: Faux, payload: ChatTurnPayload, options: Partial<ChatTurnHandlerOptions> = {}): Promise<AgentRun> {
-  const { run } = await store.enqueueRun({ userId: "user-a", projectId: PROJECT, kind: "chat-turn", payload });
+async function runTurn(faux: Faux, payload: ChatTurnPayload, options: Partial<ChatTurnHandlerOptions> = {}, conversationId?: string): Promise<AgentRun> {
+  const { run } = conversationId
+    ? await store.enqueueTurn(conversationId, { userId: "user-a", turnId: `t-${Math.random()}`, payload })
+    : await store.enqueueRun({ userId: "user-a", projectId: PROJECT, kind: "chat-turn", payload });
   const worker = await startWorker(handlerFor(faux, options));
   await worker.idle();
   const done = await store.runs.get(run.id);
@@ -113,13 +119,31 @@ describe("o modo modelo", () => {
     expect(usage[0]?.outputTokens).toBeGreaterThan(0);
     // O prompt fixo e as ferramentas de dominio; quem responde e a mensagem vao junto do pedido. A tarefa agendada (S26) é a ferramenta `create_scheduled_task` da capability de agendamento.
     expect(seen?.text).toContain("Braid");
+    expect(seen?.text).toContain(CONTENT_RULE);
     expect(seen?.tools).toEqual(["apply_changes", "create_artifact", "create_scheduled_task", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task"]);
     expect(seen?.user).toContain(`Você é o modelo faux-model, servido por`);
     expect(seen?.user).toContain("esforço alto");
     expect(seen?.user).toContain("Mensagem:\\noi");
   });
 
-  test("o esforco escolhido vira o nivel de raciocinio do pi: igual ate o alto, e o maximo muda de nome no OpenRouter", async () => {
+  test("um tipo de artefato pedido no modo modelo: o turno responde sem erro, com as telas no prompt e sem as ferramentas de tipos", async () => {
+    const faux = await createFauxProvider("anthropic");
+    let seen: ReturnType<typeof systemSeenBy> | undefined;
+    faux.faux.setResponses([
+      (context) => {
+        seen = systemSeenBy(context);
+        return faux.ai.fauxAssistantMessage("Aqui eu não crio tipos: peça ao assistente do app.");
+      },
+    ]);
+
+    const run = await runTurn(faux, modelTurn("anthropic", "cria um tipo de artefato para as minhas escaladas"));
+
+    expect(run.status).toBe("succeeded");
+    expect(seen?.text).toContain("# Telas na resposta");
+    expect(seen?.tools.filter((name) => /custom/.test(name))).toEqual([]);
+  });
+
+  test("o esforco escolhido vira o mesmo nivel de raciocinio do pi, tambem no OpenRouter", async () => {
     const seen: Record<string, string | undefined> = {};
     for (const [provider, effort] of [["anthropic", "low"], ["openai", "medium"], ["anthropic", "high"], ["anthropic", "max"], ["openrouter", "max"]] as const) {
       const faux = await createFauxProvider(provider);
@@ -136,11 +160,11 @@ describe("o modo modelo", () => {
       "openai/medium": "medium",
       "anthropic/high": "high",
       "anthropic/max": "max",
-      "openrouter/max": "xhigh",
+      "openrouter/max": "max",
     });
   });
 
-  test("um modelo que nao aceita o nivel pedido recebe o mais proximo que ele aceita (o pi limita o esforco)", async () => {
+  test("um modelo que nao aceita o nivel pedido recebe o maior que ele aceita abaixo dele", async () => {
     const faux = await createFauxProvider("anthropic", { topLevels: false });
     let reasoning: string | undefined;
     faux.faux.setResponses([
@@ -197,9 +221,10 @@ describe("o modo modelo", () => {
     await (await startWorker(handlerFor(faux))).idle();
 
     expect((await store.runs.get(second.run.id))?.status).toBe("succeeded");
-    expect(user).toContain("Conversa anterior:");
-    expect(user).toContain("Usuário: meu nome e Rafael");
-    expect(user).toContain("Assistente: Prazer, Rafael.");
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(user).toContain("# Conversa anterior");
+    expect(user).toContain(inJson(frameContent("conversa anterior, pessoa", "meu nome e Rafael")));
+    expect(user).toContain(inJson(frameContent("conversa anterior, agente", "Prazer, Rafael.")));
     expect(user).toContain("Mensagem:\\nqual e meu nome?");
   });
 
@@ -217,15 +242,16 @@ describe("o modo modelo", () => {
     expect(await updatesOf(run.id, "answered.by")).toHaveLength(1);
   });
 
-  test("sem a chave do provedor o turno falha sem nova tentativa, dizendo qual provedor", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "");
-    // Sem `resolveModel`: o worker resolve no catalogo do pi, como em producao, e o provedor nao tem credencial.
+  test("sem a chave do provedor o turno falha sem nova tentativa, com o erro proprio que diz qual provedor", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-do-ambiente-nao-vale");
+    // A porta de producao: o catalogo publicado e o vault, sem chave nenhuma.
+    await store.providerCatalog.publish([{ id: "openai", name: "OpenAI", defaultModel: "gpt-6.2-sol", models: [{ id: "gpt-6.2-sol", name: "GPT", efforts: ["high"] }] }]);
     const faux = await createFauxProvider("openai");
 
-    const run = await runTurn(faux, { ...modelTurn("openai"), model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }, { agent: { provider: "anthropic", model: "claude-opus-5-5" } });
+    const run = await runTurn(faux, { ...modelTurn("openai"), model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }, { models: createPersonModels(modelStateSources(store, app.database)) });
 
     expect(run.status).toBe("failed");
-    expect(run.error).toMatch(/provider "openai" has no credentials/);
+    expect(run.error).toMatch(/^model_key_missing: .*OpenAI/);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect(await updatesOf(run.id, "answered.by")).toEqual([]);
   });
@@ -234,7 +260,7 @@ describe("o modo modelo", () => {
 describe("a configuracao", () => {
   const configTurn: ChatTurnPayload = { text: "quero mudar a configuracao do app", route: "steps" };
 
-  test("vai ao modo modelo com o padrao do ambiente e o esforco padrao, e responde como ele", async () => {
+  test("vai ao modo modelo com o padrao da pessoa, e responde como ele", async () => {
     const faux = await createFauxProvider("openrouter");
     let user = "";
     faux.faux.setResponses([
@@ -244,7 +270,7 @@ describe("a configuracao", () => {
       },
     ]);
 
-    const run = await runTurn(faux, configTurn, { agent: { provider: "openrouter", model: "faux-model", resolveModel: faux.resolveModel } });
+    const run = await runTurn(faux, configTurn, { models: fixedModels({ provider: "openrouter", model: "faux-model", resolveModel: faux.resolveModel }) });
 
     expect(run.status).toBe("succeeded");
     expect(run.result).toEqual({ text: "As configuracoes ficam no menu." });
@@ -252,26 +278,25 @@ describe("a configuracao", () => {
     expect(user).toContain("servido por OpenRouter");
   });
 
-  test("ignora a escolha de modelo do payload: configuracao e do padrao do ambiente", async () => {
+  test("segue a escolha da conversa, senao o padrao da pessoa", async () => {
     const faux = await createFauxProvider("anthropic");
     faux.faux.setResponses([faux.ai.fauxAssistantMessage("ok")]);
 
     const run = await runTurn(faux, { ...configTurn, model: { provider: "openai", model: "gpt-6.2-sol", effort: "max" } });
 
-    expect(await updatesOf(run.id, "answered.by")).toEqual([{ provider: "anthropic", model: "faux-model", effort: "medium" }]);
+    expect(await updatesOf(run.id, "answered.by")).toEqual([{ provider: "openai", model: "gpt-6.2-sol", effort: "max" }]);
   });
 
-  test("sem padrao no ambiente falha sem nova tentativa, e o Claude Code da assinatura nunca e o padrao", async () => {
+  test("sem padrao nem escolha falha sem nova tentativa, e o Claude Code da assinatura nunca vale aqui", async () => {
     const faux = await createFauxProvider("anthropic");
+    const choice = { provider: "claude_code", model: "default", effort: "low" } as const;
 
-    const without = await runTurn(faux, configTurn, { agent: {} });
-    expect(without.status).toBe("failed");
-    expect(without.error).toMatch(/AGENT_LLM_PROVIDER/);
-    expect((await store.jobs.forRun(without.id))?.attempts).toBe(1);
-
-    const subscription = await runTurn(faux, configTurn, { agent: { provider: "claude_code", model: "default" } });
-    expect(subscription.status).toBe("failed");
-    expect(subscription.error).toMatch(/Claude Code/);
+    for (const payload of [configTurn, { ...configTurn, model: choice }]) {
+      const run = await runTurn(faux, payload, { models: fixedModels({}) });
+      expect(run.status).toBe("failed");
+      expect(run.error).toMatch(/^model_key_missing: /);
+      expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+    }
   });
 });
 
@@ -323,6 +348,60 @@ describe("a escolha do provedor", () => {
     expect(run.error).toBe(EMAIL_NOT_IN_CLAUDE_CODE);
     expect(called).toBe(0);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+
+  /** Um `claude_code` de mentira que conta as chamadas. */
+  const countingClaudeCode = () => {
+    const calls: string[] = [];
+    const providers = [
+      {
+        providers: ["claude_code" as const],
+        async run(_ctx: unknown, request: { prompt: string }) {
+          calls.push(request.prompt);
+          return { text: "nao devia" };
+        },
+      },
+      { providers: ["anthropic" as const], run: runPiTurn },
+    ];
+    return { calls, providers: providers as never };
+  };
+  const CLAUDE_CODE = { route: "model" as const, model: { provider: "claude_code" as const, model: "default", effort: "low" as const } };
+
+  test("na conversa com o Gmail o claude_code, que abre a web, nao roda", async () => {
+    const faux = await createFauxProvider("anthropic");
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage("Nenhum email novo.")]);
+    const { calls, providers } = countingClaudeCode();
+    const { conversation } = await store.conversations.create({ userId: "user-a", title: "Com Gmail" });
+    await runTurn(faux, { ...modelTurn("anthropic"), text: "/email ha algum email novo?" }, { providers }, conversation.id);
+
+    const run = await runTurn(faux, { text: "pesquise o preco do dolar", ...CLAUDE_CODE }, { providers }, conversation.id);
+
+    expect(run.status).toBe("failed");
+    expect(run.error).toBe(GMAIL_NOT_IN_CLAUDE_CODE);
+    expect(calls).toEqual([]);
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+
+  test("o modo modelo do pi na conversa com o Gmail nao recebe web nem sub-agente", async () => {
+    const faux = await createFauxProvider("anthropic");
+    let tools: string[] = [];
+    let system = "";
+    faux.faux.setResponses([
+      faux.ai.fauxAssistantMessage("Liguei."),
+      (context: never) => {
+        ({ tools, text: system } = systemSeenBy(context));
+        return faux.ai.fauxAssistantMessage("Nao abro paginas aqui.");
+      },
+    ] as never);
+    const { conversation } = await store.conversations.create({ userId: "user-a", title: "Com Gmail" });
+    await runTurn(faux, { ...modelTurn("anthropic"), text: "/email" }, {}, conversation.id);
+
+    const run = await runTurn(faux, { ...modelTurn("anthropic"), text: "abra o site example.com" }, {}, conversation.id);
+
+    expect(run.status).toBe("succeeded");
+    expect(tools).toContain("search_emails");
+    expect(tools.filter((tool) => ["web_read", "web_search", "run_sub_agent"].includes(tool))).toEqual([]);
+    expect(system).toContain("you cannot open web pages");
   });
 
   test("um provedor que nenhum turno serve falha sem nova tentativa", async () => {

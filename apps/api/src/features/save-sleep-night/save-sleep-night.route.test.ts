@@ -1,11 +1,11 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { SaveSleepNightUseCase } from "./save-sleep-night.usecase";
 import { saveSleepNightRoute } from "./save-sleep-night.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 const night = {
   date: "2026-12-02",
@@ -21,18 +21,17 @@ function setup(result = { taskId: "t1", artifactId: "a1", taskCreated: true, art
   const execute = vi.fn(async () => result);
   const app = createFastifyInstance();
   registerApiRoutes(app, [saveSleepNightRoute({ execute } as unknown as SaveSleepNightUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
   return { app, execute };
 }
 
-async function post(app: ReturnType<typeof setup>["app"], body: unknown, headers: Record<string, string> = {}) {
+async function post(app: ReturnType<typeof setup>["app"], body: unknown, headers: Record<string, string> = {}, identity = session) {
   const response = await app.inject({
     method: "POST",
     url: "/api/tasks/sleep-night",
-    headers: { ...session, "content-type": "application/json", ...headers },
+    headers: { ...identity, "content-type": "application/json", ...headers },
     payload: typeof body === "string" ? body : JSON.stringify(body),
   });
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
@@ -45,16 +44,16 @@ test("POST /api/tasks/sleep-night entrega a noite e a identidade ao caso de uso"
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, undefined);
+  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1", credential: "session" }, undefined, undefined);
   await app.close();
 });
 
 test("os cabeçalhos do modelo viram o modelo que escreveu a noite", async () => {
   const { app, execute } = setup();
 
-  await post(app, night, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" });
+  await post(app, night, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" }, as("owner-1", { credential: "run-token", runId: "run-1" }));
 
-  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1" }, { provider: "openai", model: "gpt-6.2-sol" });
+  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1", credential: "run-token", runId: "run-1", origin: "tool" }, { provider: "openai", model: "gpt-6.2-sol" }, "run-1");
   await app.close();
 });
 

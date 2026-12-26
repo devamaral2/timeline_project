@@ -37,6 +37,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     artifactTypes: artifactTypes as ArtifactType[],
     ...(task.parentId ? { parentTaskId: task.parentId } : {}),
     ...(series ? { recurrence: series } : {}),
+    origin: task.origin,
     revision: task.revision,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),

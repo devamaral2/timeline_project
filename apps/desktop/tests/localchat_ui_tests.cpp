@@ -127,6 +127,7 @@ private slots:
         QTRY_COMPARE(l.held(), QStringList{"running"});
         const FakeApiClient::LocalReport first = l.h.api.localReports().first();
         QCOMPARE(first.sessionId, l.sessionId());
+        QCOMPARE(first.report.program, QString("claude"));
         QCOMPARE(first.report.projectId, kCasa.id);
         QVERIFY(first.report.title.isEmpty()); // no name given: the API titles it
         QCOMPARE(first.report.turns.first().message, QString("arrume o portao"));
@@ -193,9 +194,14 @@ private slots:
     void theAssistantRouteOffersNoServerClaudeInANewChat() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
-                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[
+                 {"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
+                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
+                 {"id":"qwen","name":"Qwen","models":[
+                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QCOMPARE(l.h.chat.route(), QString("steps"));
         QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
@@ -215,9 +221,14 @@ private slots:
     void withoutAFolderTheModelRouteOffersNoServerClaude() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
-                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[
+                 {"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
+                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
+                 {"id":"qwen","name":"Qwen","models":[
+                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
         l.h.chat.chooseRoute("model");
@@ -238,8 +249,9 @@ private slots:
     void aServerWithOnlyItsClaudeHasNoModelRouteHere() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[{"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QTRY_VERIFY(!l.h.chat.routes().at(1).toMap().value("available").toBool()); // "model", once the options are in
         QVERIFY(l.h.chat.modelChoices().isEmpty()); // nothing but its Claude: the assistant picks its own
@@ -432,7 +444,7 @@ private slots:
         l.process()->playThroughResult();
         QTRY_VERIFY(l.h.chat.claudeLive(before) == nullptr);
         QTRY_COMPARE(l.held(), (QStringList{"completed", "completed"}));
-        QVERIFY(!l.h.localChats.hasOpenTurn(before));
+        QVERIFY(!l.h.localChats.hasOpenTurn("claude", before));
         const int sent = l.h.api.callCount("reportLocalChat");
         QTest::qWait(150);
         QCOMPARE(l.h.api.callCount("reportLocalChat"), sent); // no sign of life for a turn that is over
@@ -682,7 +694,7 @@ private slots:
         Local l;
         const QString account = QString::fromLatin1(QUrl::toPercentEncoding(l.h.session.baseUrl() + "|01USER00000000000000000000"));
         l.h.settings.setValue("localChat/outbox/" + account,
-                              QString("[{\"sessionId\":\"%1\",\"projectId\":\"%2\",\"taskId\":\"\",\"turns\":[{\"dirty\":false,"
+                              QString("[{\"program\":\"claude\",\"sessionId\":\"%1\",\"projectId\":\"%2\",\"taskId\":\"\",\"turns\":[{\"dirty\":false,"
                                       "\"turn\":{\"id\":\"turn-1\",\"message\":\"oi\",\"status\":\"running\","
                                       "\"startedAt\":\"2026-12-06T10:00:00.000Z\"}}]}]")
                                   .arg(kSession, kCasa.id));
@@ -738,11 +750,24 @@ private slots:
         QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
         l.h.click(l.h.find("taskRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
-        QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs with"));
+        QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs on"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
         QVERIFY(!l.h.shown("composerInput"));
         QVERIFY(!l.h.shown("composerRoute")); // no server Claude in its place
         QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // The session ids of two programs are two conversations: Claude does not resume another one's.
+    void aChatOfAnotherProgramIsOnlyReadEvenWithAClaudeSessionOfTheSameId() {
+        Local l;
+        l.h.api.seedLocalChat(kSession, kCasa, {doneTurn("turn-1", "oi", "pronto")}, "codex");
+        l.h.claudeFolder.addTranscriptText(kSession, l.repo, savedLine(kSession, l.repo), QDateTime::currentDateTimeUtc().addSecs(-3600));
+        l.start();
+        const QString task = l.h.api.localTaskId(kSession);
+        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
+        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
+        QCOMPARE(l.h.chat.activeKind(), QString("task"));
     }
 
     void withTheProjectFolderGoneTheChatIsOnlyRead() {

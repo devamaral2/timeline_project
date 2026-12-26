@@ -1,0 +1,7 @@
+{
+  "note": "Conversa só de texto, sem arquivos nem ferramentas.",
+  "pickerChoosable": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  "samples": {
+    "pending": "Bonsai 2 9B respondendo no seu computador"
+  }
+}

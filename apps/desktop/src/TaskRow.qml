@@ -125,7 +125,7 @@ Rectangle {
                         visible: parent.kind === "provider"
                         implicitWidth: 13
                         implicitHeight: 13
-                        radius: Math.min(3, theme.radius)
+                        radius: theme.corners[3]
                         color: "transparent"
                         border.width: 1
                         border.color: theme.input
@@ -141,7 +141,7 @@ Rectangle {
                     Text {
                         objectName: "taskRouteLabel"
                         Layout.fillWidth: true
-                        text: parent.kind === "local" ? "Claude (local)"
+                        text: parent.kind === "local" ? chat.programLabel(root.row.program)
                               : parent.kind === "provider" ? root.providerLabel(root.row.provider)
                               : parent.kind === "type" ? root.row.kind : qsTr("Assistant")
                         color: theme.muted

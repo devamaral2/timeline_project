@@ -6,6 +6,8 @@
  * Todo rotulo ja vem escrito pelo servidor: o cliente so desenha.
  */
 
+import type { LocalResponderDto } from "../tasks/local-chat-report";
+
 /**
  * - `request`: o pedido que entrou;
  * - `routing`: a escolha de quais agentes o pedido aciona;
@@ -16,7 +18,7 @@
  * - `round`: uma rodada do modelo (PI), com tokens, cache e economia;
  * - `answer`: a resposta que fechou o pedido.
  */
-export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "answer";
+export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "compaction" | "answer";
 
 export type AgentTraceStatus = "pending" | "running" | "done" | "failed";
 
@@ -55,6 +57,8 @@ export interface AgentTraceEntryDto {
 
 export interface AgentTraceDto {
   route: "steps" | "model" | "local";
+  /** So na rota `local`: o programa da maquina que respondeu e o modelo do turno. */
+  local?: LocalResponderDto;
   status: "running" | "done" | "failed";
   startedAt?: string;
   durationMs?: number;

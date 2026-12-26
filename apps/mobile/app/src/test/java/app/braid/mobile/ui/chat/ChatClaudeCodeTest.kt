@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -10,7 +12,7 @@ import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.StoredModelSelection
-import app.braid.mobile.domain.chat.modelFooter
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -20,15 +22,15 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseModel
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -70,13 +72,9 @@ class ChatClaudeCodeTest {
 
     private val claudeDefault = ModelSelection(ModelProvider.ClaudeCode, "default", ModelEffort.Medium)
 
-    /** O aparelho com a assinatura do Claude já escolhida no seletor. */
-    private fun storeWith(selection: ModelSelection?) =
-        InMemoryModelSelectionStore(selection?.let { StoredModelSelection(it, mapOf(it.provider to it.model)) })
-
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -86,13 +84,13 @@ class ChatClaudeCodeTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
-    private suspend fun newViewModel(
-        store: InMemoryModelSelectionStore = storeWith(claudeDefault),
-        polling: ChatPolling = ChatPolling(),
-    ): ChatViewModel {
+    /** A escolha de modelo do chat montado, por onde o seletor escolhe. */
+    private lateinit var models: ModelSelector
+
+    private suspend fun newViewModel(polling: ChatPolling = ChatPolling()): ChatViewModel {
         graph.sessionRepository.restore()
         val repository = DefaultChatRepository(graph.apis.create(RequestsApi::class.java))
         return ChatViewModel(
@@ -100,14 +98,16 @@ class ChatClaudeCodeTest {
             graph.sessionRepository,
             AppClock { now },
             polling,
-            ModelSelector(repository, store),
+            ModelSelector(repository, InMemoryModelSelectionStore()).also { models = it },
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
+            personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }
 
-    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState = state.first(predicate)
 
     private suspend fun awaitRequests(
         method: String,
@@ -126,8 +126,8 @@ class ChatClaudeCodeTest {
     private fun ChatUiState.answered() =
         pending == null && messages.lastOrNull().let { it is ChatMessage.Assistant && it.id.endsWith("-answer") }
 
-    private fun serveClaude() {
-        backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+    private fun serveClaude(options: String = "chat-model-options-claude-default") {
+        backend.route("GET", optionsPath, fixture(options))
         backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
         backend.route("GET", firstPath, fixture("chat-claude-accepted"), fixture("chat-claude-done"))
     }
@@ -155,7 +155,10 @@ class ChatClaudeCodeTest {
             assertNull(done.agentMode)
             val answer = done.messages.last() as ChatMessage.Assistant
             assertEquals("Contexto: 12% usado.", answer.text)
-            assertEquals("padrão do claude code · médio · claude code", modelFooter(done.model.options, requireNotNull(answer.model)))
+            assertEquals(
+                "padrão do claude code · médio · claude (local)",
+                replyFooter(requireNotNull(done.model.options).companies, requireNotNull(answer.model)),
+            )
 
             chat.send("e agora?")
             chat.until { it.answered() && it.messages.size >= 4 }
@@ -169,9 +172,8 @@ class ChatClaudeCodeTest {
     @Test
     fun `the first message goes to Claude Code even before the chat has read the options`() =
         runTest {
-            serveClaude()
-            val haiku = ModelSelection(ModelProvider.ClaudeCode, "haiku", ModelEffort.Low)
-            val chat = newViewModel(storeWith(haiku))
+            serveClaude(options = "chat-model-options-claude-haiku")
+            val chat = newViewModel()
 
             chat.send("/context")
             chat.until { it.answered() }
@@ -190,13 +192,13 @@ class ChatClaudeCodeTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-request-queued"), fixture("chat-request-done"))
-            val chat = newViewModel(storeWith(null))
+            val chat = newViewModel()
             chat.open()
             chat.until { it.picker != null }
 
             chat.send("o que tenho hoje?")
             chat.until { it.pending == null && it.messages.size == 2 }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             val switched = chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
             // O modelo é o da conversa: a barra "/" não oferece os comandos do Claude Code nela.
             assertFalse(switched.claudeCodeActive)
@@ -212,7 +214,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `the phone assistant panel keeps a message outside a mode on the agenda assistant with the subscription chosen`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-request-queued"), fixture("chat-request-done"))
@@ -237,7 +239,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `the slash bar gets the Claude Code commands with the subscription chosen`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
             val chat = newViewModel()
 
@@ -257,7 +259,7 @@ class ChatClaudeCodeTest {
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
-            val chat = newViewModel(storeWith(null))
+            val chat = newViewModel()
 
             chat.open()
             val ready = chat.until { it.picker != null }
@@ -270,7 +272,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `with the provider off here the commands answer 404 and the list stays empty`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, status(404))
             val chat = newViewModel()
 
@@ -284,7 +286,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `the commands are kept for five minutes and read again after that`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
             val chat = newViewModel()
 
@@ -307,7 +309,7 @@ class ChatClaudeCodeTest {
             val release = CountDownLatch(1)
             backend.route("GET", optionsPath) {
                 release.await(5, TimeUnit.SECONDS)
-                fixture("chat-model-options-claude")
+                fixture("chat-model-options-claude-default")
             }
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-claude-accepted"))
@@ -330,7 +332,7 @@ class ChatClaudeCodeTest {
             val release = CountDownLatch(1)
             backend.route("GET", optionsPath) {
                 release.await(5, TimeUnit.SECONDS)
-                fixture("chat-model-options-claude")
+                fixture("chat-model-options-claude-default")
             }
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
@@ -352,7 +354,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `the commands read by one account are not shown to another, which reads its own`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, fixture("chat-claude-commands"), status(404))
             val chat = newViewModel()
             chat.open()
@@ -374,7 +376,7 @@ class ChatClaudeCodeTest {
         runTest {
             val release = CountDownLatch(1)
             var calls = 0
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath) {
                 calls += 1
                 if (calls == 1) release.await(5, TimeUnit.SECONDS)
@@ -395,22 +397,27 @@ class ChatClaudeCodeTest {
             graph.sessionRepository.restore()
             release.countDown()
             withContext(Dispatchers.Default) { delay(300) }
-            assertEquals(1, backend.requestsTo("GET", commandsPath).size)
+            // A leitura de B, que esperou a vez, não sai com o token dela depois da volta de A (A, que não guardou a primeira,
+            // pode ler de novo: a escolha de cada conta é lida outra vez ao entrar).
+            assertTrue(backend.requestsTo("GET", commandsPath).none { it.getHeader("Authorization") == "Bearer access-b" })
 
             // B volta: nada guardado em nome dela; a leitura sai com o token dela.
             graph.storage.session = bia
             graph.sessionRepository.restore()
             chat.syncDraft("")
             chat.syncDraft("/")
-            awaitRequests("GET", commandsPath, 2)
-            assertEquals("Bearer access-b", backend.requestsTo("GET", commandsPath)[1].getHeader("Authorization"))
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) {
+                    while (backend.requestsTo("GET", commandsPath).none { it.getHeader("Authorization") == "Bearer access-b" }) delay(5)
+                }
+            }
             chat.until { it.claudeCommandsShown.isNotEmpty() }
         }
 
     @Test
     fun `opening the slash bar reads the commands again once the cache is old, and retries after a failure`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("GET", commandsPath, status(500), fixture("chat-claude-commands"))
             val chat = newViewModel()
             chat.open()
@@ -441,7 +448,7 @@ class ChatClaudeCodeTest {
             backend.route("GET", commandsPath, fixture("chat-claude-commands"))
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-request-queued"), fixture("chat-request-done"))
-            val chat = newViewModel(storeWith(null))
+            val chat = newViewModel()
             chat.open()
             awaitRequests("GET", optionsPath, 1)
 
@@ -451,7 +458,7 @@ class ChatClaudeCodeTest {
             chat.close()
             chat.open()
             chat.until { it.picker != null }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             val switched = chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
 
             // A conversa já existe: o seletor não vale para ela, e a mensagem com "/" segue no assistente.
@@ -460,13 +467,13 @@ class ChatClaudeCodeTest {
         }
 
     @Test
-    fun `after leaving the model mode, the conversation's model picks the route and goes in the request`() =
+    fun `after leaving the model mode, the model picked in the conversation picks the route and goes in the request`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
             backend.route("POST", modelPath, fixture("chat-model-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-model-done"))
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
-            val chat = newViewModel(storeWith(null))
+            val chat = newViewModel()
             chat.open()
             chat.until { it.picker != null }
 
@@ -474,17 +481,17 @@ class ChatClaudeCodeTest {
             chat.until { it.pending == null && it.messages.lastOrNull() is ChatMessage.Assistant }
             chat.send("/app")
             chat.until { it.agentMode == null && it.pending == null }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
 
             chat.send("e amanhã?")
-            awaitRequests("POST", requestsPath, 1)
+            awaitRequests("POST", modelPath, 2)
 
-            // Uma só escolha: a do modelo da conversa (Anthropic), para a rota e para o pedido, não o Claude Code do seletor.
-            assertEquals(1, backend.requestsTo("POST", modelPath).size)
-            val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
+            // Trocar o modelo numa conversa vale dali em diante: uma só escolha, a do seletor, decide a rota e vai no pedido.
+            assertEquals(0, backend.requestsTo("POST", requestsPath).size)
+            val body = bodyOf(backend.requestsTo("POST", modelPath)[1])
             assertEquals("e amanhã?", body.string("text"))
-            assertEquals("anthropic", body.selection().string("provider"))
+            assertEquals("claude_code", body.selection().string("provider"))
         }
 
     @Test
@@ -493,7 +500,7 @@ class ChatClaudeCodeTest {
             val release = CountDownLatch(1)
             backend.route("GET", optionsPath) {
                 release.await(5, TimeUnit.SECONDS)
-                fixture("chat-model-options-claude")
+                fixture("chat-model-options-claude-default")
             }
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-claude-accepted"))
@@ -534,7 +541,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `a Claude Code turn is followed past the usual limit, up to its own`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             val running = Array(6) { fixture("chat-claude-accepted") }
             backend.route("GET", firstPath, *running, fixture("chat-claude-done"))
@@ -551,7 +558,7 @@ class ChatClaudeCodeTest {
     @Test
     fun `a Claude Code turn that never ends is given up on at its own limit`() =
         runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude-default"))
             backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
             backend.route("GET", firstPath, fixture("chat-claude-accepted"))
             val chat = newViewModel(polling = ChatPolling(intervalMs = 10, timeoutMs = 30, claudeCodeTimeoutMs = 60))

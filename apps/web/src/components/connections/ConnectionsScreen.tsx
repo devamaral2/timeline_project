@@ -7,10 +7,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { ComposioKeySection } from "./composio-key-section";
+import { ComposioKeySetup } from "./composio-key-setup";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
+  isKeyMissing,
   returnNotice,
   safeHttpUrl,
   ToolkitLogo,
@@ -90,11 +94,16 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     const timer = window.setTimeout(() => {
       searchConnectionToolkits(query).then(
         (found) => { if (!cancelled) { setToolkits(found); setSearchFailed(false); } },
-        () => { if (!cancelled) setSearchFailed(true); },
+        (error) => {
+          if (cancelled) return;
+          // A chave deixou de valer depois da leitura das contas: a carga nova mostra o que falta.
+          if (isKeyMissing(error)) void load();
+          else setSearchFailed(true);
+        },
       );
     }, query ? SEARCH_DELAY_MS : 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, state, catalogRound]);
+  }, [query, state, catalogRound, load]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -125,7 +134,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
         return;
       }
       window.location.assign(targetUrl);
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
       setBusy(null);
     }
@@ -144,12 +154,28 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       setNotice({ ok: true, text: `${connection.toolkit.name} desconectado.` });
       // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
       void load();
-    } catch {
+    } catch (error) {
+      if (isKeyMissing(error)) void load();
       setNotice({ ok: false, text: "Não foi possível desconectar. Tente novamente." });
     } finally {
       setBusy(null);
       setConfirming(null);
     }
+  }
+
+  /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
+  function keyRemoved() {
+    loadIdRef.current += 1;
+    setConnections([]);
+    setToolkits(null);
+    setQuery("");
+    setNotice({ ok: true, text: PROVIDERS_TEXTS.removed("do Composio") });
+    setState("unconfigured");
+  }
+
+  function keyReady() {
+    setNotice(null);
+    void load();
   }
 
   const frame = { leadLabel: "Resumo das conexões", bodyLabel: "Contas conectadas e serviços" };
@@ -179,7 +205,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   if (state !== "ready") {
     return (
       <DetailFrame {...frame} lead={lead}>
-        {state === "unconfigured" ? <DetailMessage>O Composio não está configurado neste servidor: falta a chave do projeto (COMPOSIO_API_KEY).</DetailMessage>
+        {state === "unconfigured" && notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
+        {state === "unconfigured" ? <ComposioKeySetup onReady={keyReady} />
           : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
           : <DetailMessage>Carregando conexões…</DetailMessage>}
       </DetailFrame>
@@ -210,6 +237,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           )}
         </div>
       ) : null}
+
+      {readOnly ? null : <ComposioKeySection onChanged={() => void refresh()} onRemoved={keyRemoved} />}
 
       <DetailSection title="Conectadas" count={connections.length} labelId="conexoes-conectadas">
         {connections.length === 0 ? <p className={styles.empty}>Nenhuma conta ligada ainda.</p> : (

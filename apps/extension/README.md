@@ -16,6 +16,10 @@ pnpm --filter @repo/extension run build
    salve e aceite o pedido de permissão do Chrome.
 4. Entre no app nesse mesmo navegador, se ainda não entrou.
 
+O `key` do `manifest.json` fixa o id da extensão, e é por ele que o web a reconhece para renovar a sessão
+([ADR 0083](../../docs/adr/0083-sessao-endereco-real-e-limites.md)). Se ele mudar, a origem em
+`apps/web/src/lib/session/session-guard.ts` muda junto (um teste confere).
+
 Depois de mudar o código, rode o build de novo (ou `pnpm --filter @repo/extension run watch`) e
 clique em recarregar no cartão da extensão.
 

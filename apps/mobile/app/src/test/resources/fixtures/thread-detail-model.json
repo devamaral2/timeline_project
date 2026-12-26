@@ -37,6 +37,27 @@
     },
     {
       "run": {
+        "id": "excerpt-screen",
+        "kind": "chat-turn",
+        "status": "succeeded",
+        "prompt": "",
+        "projectId": null,
+        "result": {
+          "text": "```openui-lang\nroot = Panel([Text(\"tela\")])\n```\n\nO texto depois da tela."
+        },
+        "error": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-screen",
+        "meta": {}
+      },
+      "excerpt": "O texto depois da tela."
+    },
+    {
+      "run": {
         "id": "excerpt-blank",
         "kind": "chat-turn",
         "status": "succeeded",
@@ -112,6 +133,44 @@
         "meta": {}
       },
       "excerpt": "Sem resposta do modelo"
+    },
+    {
+      "run": {
+        "id": "excerpt-injection",
+        "kind": "chat-turn",
+        "status": "failed",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente.",
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-injection",
+        "meta": {}
+      },
+      "excerpt": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "run": {
+        "id": "excerpt-sensitive",
+        "kind": "chat-turn",
+        "status": "failed",
+        "prompt": "",
+        "projectId": null,
+        "result": null,
+        "error": "sensitive_data: the request carries a sensitive value (cpf)",
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "startedAt": "2026-12-04T13:00:05.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z",
+        "phase": null,
+        "conversationId": null,
+        "threadId": "thread-excerpt-sensitive",
+        "meta": {}
+      },
+      "excerpt": "Você está compartilhando um dado sensível (um CPF), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
     },
     {
       "run": {

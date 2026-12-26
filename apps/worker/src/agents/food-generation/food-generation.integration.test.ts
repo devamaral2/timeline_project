@@ -6,6 +6,7 @@ import { Artifact, type FoodData } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, pendingFoodData, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { fixedPerson } from "../model-choice/testing";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation";
 
 /**
@@ -75,7 +76,7 @@ async function accept(food: Artifact, overrides: Record<string, unknown> = {}, m
 const agent = () => ({ provider: "teste", model: "faux", resolveModel: async () => faux });
 const context = (accepted: Accepted, signal = new AbortController().signal): JobContext => ({ store, ...accepted, signal });
 const handler = (extra: Partial<Parameters<typeof createFoodGenerationHandler>[0]> = {}): JobHandler =>
-  createFoodGenerationHandler({ appDatabase: app.database, agent: agent(), ...extra });
+  createFoodGenerationHandler({ appDatabase: app.database, ...fixedPerson(agent()), ...extra });
 
 const reload = async (food: Artifact) => {
   const row = (await app.query<{ data: string; revision: number; model: string | null }>("SELECT data, revision, model FROM artifacts WHERE id = $1", [food.id])).rows[0];
@@ -114,7 +115,10 @@ describe("a descricao vira calorias, nutrientes e receita", () => {
   test("so a descricao do pedido vai ao modelo, como dado, e nao o resto do artefato", async () => {
     const food = await pendingFood("pizza de calabresa");
     const seen: string[] = [];
-    faux.faux.setResponses([(context: unknown) => (seen.push(JSON.stringify(context)), reply())]);
+    faux.faux.setResponses([(context: unknown) => {
+      seen.push(JSON.stringify(context));
+      return reply();
+    }]);
 
     await handler()(context(await accept(food)));
 
@@ -235,7 +239,10 @@ describe("falhas", () => {
   test("o cancelamento tambem fecha o alimento como falha, e a execucao termina cancelada", async () => {
     const food = await pendingFood();
     const controller = new AbortController();
-    faux.faux.setResponses([() => (controller.abort(new RunCancelledError()), reply())]);
+    faux.faux.setResponses([() => {
+      controller.abort(new RunCancelledError());
+      return reply();
+    }]);
     const accepted = await accept(food);
 
     await expect(handler()(context(accepted, controller.signal))).rejects.toBeInstanceOf(RunCancelledError);
@@ -261,9 +268,9 @@ describe("falhas", () => {
 
     const other = await pendingFood("sopa");
     const accepted = await accept(other);
-    await expect(createFoodGenerationHandler({ appDatabase: app.database })(context(accepted))).rejects.toMatchObject({
+    await expect(createFoodGenerationHandler({ appDatabase: app.database, ...fixedPerson({}) })(context(accepted))).rejects.toMatchObject({
       name: "RunFailedError",
-      message: expect.stringMatching(/AGENT_LLM_PROVIDER/),
+      message: expect.stringMatching(/^model_key_missing: /),
     });
     expect((await reload(other)).data.generation?.status).toBe("failed");
   });

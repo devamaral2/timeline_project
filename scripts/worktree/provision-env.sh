@@ -4,7 +4,7 @@
 # Passos (nenhum e opcional):
 #   1. .env.local com portas livres e dominio proprio
 #   2. alias <slug>.braid.local: /etc/hosts + Caddy (HTTPS na 8443, CA local do Caddy)
-#   3. node_modules integros (pnpm install reaplicado + binarios conferidos)
+#   3. node_modules integros (pnpm install reaplicado + binarios conferidos) e o hook de push da bateria
 #   4. bancos SQLite da propria worktree: .data/api.sqlite (app.db), .data/agents.sqlite (agents.db) e
 #      .data/auth.sqlite (ADR 0024 e 0025); nenhum Postgres
 #   5. build das dependencias de workspace da API, do worker e do Auth e as migrations dos tres bancos
@@ -40,7 +40,7 @@ fi
 
 for var in ADMIN_PASSWORD; do
   if [ -z "${!var:-}" ]; then
-    echo "$var precisa estar disponível pelo 1Password (rode via 'pnpm worktree:provision')." >&2
+    echo "$var precisa estar no Environment auth_dev do 1Password (rode via 'pnpm worktree:provision')." >&2
     exit 1
   fi
 done
@@ -71,6 +71,12 @@ if [ -z "$(read_env_var "$ENV_FILE" WORKTREE_SLUG)" ]; then
   RESERVED_PORTS="$RESERVED_PORTS $AUTH_PORT"
   export RESERVED_PORTS
   MCP_PORT="$(find_mcp_port)"
+  RESERVED_PORTS="$RESERVED_PORTS $MCP_PORT"
+  export RESERVED_PORTS
+  AGENT_BOX_PORT="$(find_agent_box_port)"
+  RESERVED_PORTS="$RESERVED_PORTS $AGENT_BOX_PORT"
+  export RESERVED_PORTS
+  AUTH_INTERNAL_PORT="$(find_auth_internal_port)"
   # Este arquivo guarda so configuracao local derivada; os segredos continuam
   # vindo do 1Password. Com WORKTREE_SLUG, o carregador deriva das portas as URLs
   # entre os servicos.
@@ -81,7 +87,9 @@ API_PORT=${API_PORT}
 API_HOST=127.0.0.1
 AUTH_PORT=${AUTH_PORT}
 AUTH_HOST=127.0.0.1
+AUTH_INTERNAL_PORT=${AUTH_INTERNAL_PORT}
 MCP_PORT=${MCP_PORT}
+AGENT_BOX_PORT=${AGENT_BOX_PORT}
 AUTH_WEB_APP_URL=${APP_URL}
 EOT
   echo "Escrevi $ENV_FILE."
@@ -97,6 +105,26 @@ else
     bash "$SCRIPT_DIR/stop-dev.sh"
     set_env_var "$ENV_FILE" MCP_PORT "$NEW_MCP_PORT"
     echo "MCP_PORT movido de '${OLD_MCP_PORT:-vazio}' para ${NEW_MCP_PORT} (faixa ${MCP_PORT_FIRST}-${MCP_PORT_LAST})."
+  fi
+  # A porta do box do coder (AGENT_BOX_PORT, na faixa 3800-3899): worktree sem ela ganha uma da faixa.
+  CURRENT_AGENT_BOX_PORT="$(read_env_var "$ENV_FILE" AGENT_BOX_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! agent_box_port_in_range "$CURRENT_AGENT_BOX_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AGENT_BOX_PORT="$(find_agent_box_port)"
+    set_env_var "$ENV_FILE" AGENT_BOX_PORT "$NEW_AGENT_BOX_PORT"
+    echo "AGENT_BOX_PORT gravado: ${NEW_AGENT_BOX_PORT} (faixa ${AGENT_BOX_PORT_FIRST}-${AGENT_BOX_PORT_LAST})."
+  fi
+  # A porta interna do auth (ADR 0061, na faixa 3700-3799): worktree sem ela ganha uma da faixa. O auth no ar nao a abriu:
+  # os servidores caem para subir de novo com ela.
+  CURRENT_AUTH_INTERNAL_PORT="$(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! auth_internal_port_in_range "$CURRENT_AUTH_INTERNAL_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_AUTH_INTERNAL_PORT="$(find_auth_internal_port)"
+    bash "$SCRIPT_DIR/stop-dev.sh"
+    set_env_var "$ENV_FILE" AUTH_INTERNAL_PORT "$NEW_AUTH_INTERNAL_PORT"
+    echo "AUTH_INTERNAL_PORT gravado: ${NEW_AUTH_INTERNAL_PORT} (faixa ${AUTH_INTERNAL_PORT_FIRST}-${AUTH_INTERNAL_PORT_LAST})."
   fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
@@ -132,6 +160,8 @@ for bin in apps/web/node_modules/.bin/next apps/auth/node_modules/.bin/tsx apps/
 done
 [ "$missing" -eq 0 ] || { echo "node_modules incompleto; investigue o pnpm install acima." >&2; exit 1; }
 echo "node_modules integros."
+# O pre-push que exige a bateria (ADR 0088). Um hook de outra origem nao e tocado: o script avisa e a criacao segue.
+node scripts/gate/install-hook.mjs || true
 
 # --- 4. bancos SQLite da worktree ------------------------------------------------
 step 4 "Bancos SQLite em .data/ (API, agentes e Auth)"
@@ -160,14 +190,15 @@ step 6 "Usuario admin ${ADMIN_EMAIL}"
 pnpm --filter @repo/auth run create-admin
 # Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
 bash "$SCRIPT_DIR/transcriber-key.sh"
-# O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
-# admin: sem isto, o que o MCP cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
+# O dono da maquina (ADR 0037: o modelo `claude_code`, o box local): nao e um id, e a chave de acesso do admin desta worktree, no
+# `.env.local`. Cada worktree tem o proprio banco do Auth, logo o proprio admin: sem a chave dele, o `claude_code` e o box local
+# ficam desligados. A principal nao muda: o dono dela e a chave que a pessoa guarda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
-  ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
-  if [ "$(read_env_var "$ENV_FILE" MCP_OWNER_USER_ID)" != "$ADMIN_USER_ID" ]; then
+  OWNER_KEY_RESULT="$(bash "$SCRIPT_DIR/owner-key.sh" "$ADMIN_EMAIL")"
+  printf '%s\n' "$OWNER_KEY_RESULT" | sed 1d
+  # Os servidores que ja estavam no ar nao leram a chave nova: sobem de novo no passo 7.
+  if [ "$(printf '%s\n' "$OWNER_KEY_RESULT" | head -1)" = "owner-key=issued" ]; then
     bash "$SCRIPT_DIR/stop-dev.sh"
-    set_env_var "$ENV_FILE" MCP_OWNER_USER_ID "$ADMIN_USER_ID"
-    echo "MCP_OWNER_USER_ID desta worktree gravado no $ENV_FILE."
   fi
 fi
 
@@ -202,7 +233,7 @@ echo "API em 127.0.0.1:${API_PORT}: HTTP ${API_CODE}."
 LOGIN_CODE="$(node -e 'process.stdout.write(JSON.stringify({email:process.argv[1],password:process.env.ADMIN_PASSWORD}))' "$ADMIN_EMAIL" \
   | curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --resolve "${HOST}:${CADDY_HTTPS_PORT}:127.0.0.1" \
       --cacert "$(caddy_root_cert)" \
-      -H 'content-type: application/json' -d @- "${APP_URL}/api/session/login")"
+      -H 'content-type: application/json' -H "origin: ${APP_URL}" -d @- "${APP_URL}/api/session/login")"
 if [ "$LOGIN_CODE" != "200" ]; then
   echo "Login de ${ADMIN_EMAIL} em ${APP_URL} devolveu HTTP ${LOGIN_CODE} (esperado 200)." >&2
   exit 1
@@ -215,9 +246,11 @@ Worktree '$SLUG' pronta e rodando.
   mudar de pasta: cd $(pwd)   (rode os proximos comandos de dentro da worktree)
   link:      ${APP_URL}
              (aviso de certificado no navegador? rode uma vez: pnpm caddy:trust)
-  login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
+  login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD de auth_dev)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
+  auth interno: $(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT) (token por execucao, so em 127.0.0.1; ADR 0061)
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
+  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; confere o token pelo JWKS do auth)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

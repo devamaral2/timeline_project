@@ -10,6 +10,7 @@ import { sql } from "@repo/sqlite";
 import { nextRuns } from "@repo/timeline";
 import { expect } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
+import { as } from "./auth-badges";
 
 /**
  * O que os testes da tarefa agendada pela API em HTTP dividem (S26): a API de verdade sobre `app.db` e `agents.db`
@@ -18,7 +19,6 @@ import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
  * os status derivados terem de onde ler.
  */
 
-const GATEWAY_KEY = "scheduled-api-gateway-key-0123456789abcdef";
 
 /** Todo dia as 07:00 de Sao Paulo (10:00 UTC), a partir de um dia longe o bastante para o teste nao envelhecer. */
 export const SCHEDULE: Schedule = {
@@ -31,26 +31,19 @@ export const newUser = () => `scheduled-user-${randomUUID()}`;
 export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
 
 /** `clock` e o relogio da API para o agendamento; sem valor, o de verdade. */
-export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?: string } = {}) {
+export async function startScheduledApi(options: { clock?: () => Date } = {}) {
   const ctx: SqliteTestContext = await createSqliteTestContext();
   const dir = mkdtempSync(join(tmpdir(), "scheduled-api-"));
   const agentsPath = join(dir, "agents.sqlite");
   const store = new AgentsStore(openAgentsDatabase(agentsPath));
   const app: ApiTestApp = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
-    MCP_OWNER_USER_ID: options.mcpOwner ?? "",
   }, { clock: options.clock, agentsDatabasePath: agentsPath });
 
   async function call(method: string, path: string, userId: string, body?: unknown, extra: Record<string, string> = {}) {
     const headers: Record<string, string> = {
-      "x-auth-gateway-key": GATEWAY_KEY,
-      "x-auth-user-id": userId,
-      "x-auth-session-id": `session-${userId}`,
+      ...as(userId, { sessionId: `session-${userId}` }),
       ...extra,
     };
     if (body !== undefined) headers["content-type"] = "application/json";

@@ -41,6 +41,18 @@ private slots:
         QTRY_COMPARE(translator.translate("Main", "Save"), QString("Gem"));
     }
 
+    void withoutOmarchyTheSystemsLanguageIsUsed() {
+        QTemporaryDir dir;
+        QVERIFY(write(dir.path() + "/pt.json", R"({"Save": "Salvar"})"));
+        Translator translator(dir.path() + "/omarchy/language", dir.path(), nullptr, "pt-BR");
+        QCOMPARE(translator.language(), QString("pt-BR"));
+        QCOMPARE(translator.translate("Main", "Save"), QString("Salvar"));
+
+        QCOMPARE(Translator::systemLanguage({"pt-Latn-BR", "pt-BR", "pt"}), QString("pt-BR"));
+        QCOMPARE(Translator::systemLanguage({"C"}), QString("en"));
+        QCOMPARE(Translator::systemLanguage({}), QString("en"));
+    }
+
     void translatorPicksPluralForms() {
         QTemporaryDir dir;
         QVERIFY(write(dir.path() + "/language", "ru\n"));

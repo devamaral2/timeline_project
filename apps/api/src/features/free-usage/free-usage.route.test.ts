@@ -1,0 +1,39 @@
+import { expect, test } from "vitest";
+import { freeUsageOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
+import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { getFreeUsageRoute } from "./free-usage.route";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
+
+const session = as("ana");
+const sources: FreeOfferSources = { settings: async () => ({ model: "m", limit: 5 }), used: async () => 2 };
+
+function setup(over: Partial<FreeOfferSources> = {}) {
+  const app = createFastifyInstance();
+  registerApiRoutes(app, [getFreeUsageRoute((actor) => freeUsageOf({ ...sources, ...over }, actor))], { idempotencyStore: new InMemoryIdempotencyStore() });
+  return app;
+}
+
+test("GET /api/ai/free-usage diz o que a pessoa usou e o que resta", async () => {
+  const app = setup();
+  const response = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: session });
+  expect(response.statusCode).toBe(200);
+  expect(JSON.parse(response.body)).toEqual({ status: "limited", model: "m", used: 2, limit: 5, remaining: 3 });
+  await app.close();
+});
+
+test("o administrador, que o auth diz em sessao, nao tem limite; o papel de administrador so vale numa sessao", async () => {
+  const app = setup();
+  const admin = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: asAdmin("ana") });
+  expect(JSON.parse(admin.body)).toEqual({ status: "unlimited", model: "m" });
+  const pretender = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: as("ana", { credential: "access-key", admin: true }) });
+  expect(pretender.statusCode).toBe(403);
+  await app.close();
+});
+
+test("sem o uso gratis neste ambiente a resposta e off", async () => {
+  const app = setup({ settings: async () => undefined });
+  const response = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: session });
+  expect(JSON.parse(response.body)).toEqual({ status: "off" });
+  await app.close();
+});

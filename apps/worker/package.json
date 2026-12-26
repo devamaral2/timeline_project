@@ -3,25 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "node ../../scripts/onepassword/service.mjs worker tsx watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "lint": "biome lint .",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@earendil-works/pi-codemode": "1.9.1",
+    "@earendil-works/pi-mcp": "1.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
     "@repo/connections": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
+    "@repo/generative-ui": "workspace:*",
     "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
+    "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
+    "@repo/vault": "workspace:*",
     "@repo/voice": "workspace:*",
-    "zod": "^4.0.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",

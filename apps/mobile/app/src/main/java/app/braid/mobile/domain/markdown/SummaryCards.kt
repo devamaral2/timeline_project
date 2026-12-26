@@ -158,7 +158,6 @@ private val SPEAKER = Regex("\\*\\*([^*]+?):?\\*\\*")
 private val WORD = Regex("[\\p{L}\\p{N}]+")
 private val INTERNAL_ANCHOR = Regex("^#t-\\d+$")
 private val REMOTE = Regex("^https?://", RegexOption.IGNORE_CASE)
-private val MAILTO = Regex("^mailto:", RegexOption.IGNORE_CASE)
 private val TRIM = Regex("^[$WS]+|[$WS]+$")
 private val SPACES = Regex("[$WS]+")
 private val ONLY_SEPARATORS = Regex("^[$WS·|]*$")
@@ -166,7 +165,7 @@ private val SOURCE_SEPARATOR = Regex("[ \\t]*[·,;|][ \\t]*")
 private val INLINE_LINK = Regex("!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()$WS]*\\)")
 private val EMPHASIS = Regex("\\*\\*|__|~~|`")
 private val ESCAPE = Regex("\\\\(.)")
-private val ANGLE = Regex("<[^>]*>")
+private val ANGLE = Regex("<[^<>]*>?")
 private val TRAILING_COLON = Regex("[ \\t]*:$")
 private val MANY_BREAKS = Regex("\\n{3,}")
 private val LINE_BREAK = Regex("\\r\\n?")
@@ -406,7 +405,7 @@ private fun sourcesOf(value: String): List<SummaryLink> {
 private fun actionsOf(paragraph: String): List<SummaryAction>? {
     val rest = paragraph.replace(LINK, "")
     if (!ONLY_SEPARATORS.containsMatchIn(rest)) return null
-    val links = linksOf(paragraph).filter { isRemote(it.href) || MAILTO.containsMatchIn(it.href) }
+    val links = linksOf(paragraph).filter { opensOutside(it.href) }
     return links.ifEmpty { null }
 }
 

@@ -1,5 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { startVoiceRequestBody } from "../../api-core/requests/request-input.schemas";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { StartStandaloneRequests } from "../../api-core/requests/start-standalone-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
@@ -21,6 +22,7 @@ export function startVoiceRequestRoute(requests: Pick<StartStandaloneRequests, "
     handler: async ({ body, actor }) => {
       const parsed = startVoiceRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
+      refuseSensitiveData(parsed.data.transcript);
       return { requestId: await requests.startVoice(parsed.data, actor) };
     },
   };

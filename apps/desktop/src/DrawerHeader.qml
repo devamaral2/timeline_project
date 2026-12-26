@@ -60,7 +60,7 @@ ColumnLayout {
             Rectangle {
                 implicitWidth: countLabel.implicitWidth + 12
                 implicitHeight: 18
-                radius: Math.min(5, theme.radius)
+                radius: theme.corners[5]
                 color: theme.surfaceAlt
 
                 Text {

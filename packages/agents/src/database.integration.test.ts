@@ -19,6 +19,40 @@ const columnsOf = (db: TempAgentsDatabase, table: string) =>
   (db.database.handle.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((row) => row.name);
 
 describe("agents.db", () => {
+  it("a 0018 marca como do Claude as conversas locais e os turnos que ja existiam, sem tocar no resto", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-local-program-"));
+    const path = join(dir, "agents.sqlite");
+    try {
+      const before = agentsMigrations().filter((migration) => migration.name < "0018");
+      const old = openMigratedDatabase(path, { migrations: before as Migration[] });
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind, external_key, meta) VALUES ('c1', 'u1', 'local', 'sessao:1', '{"title":"Oi"}')`);
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind) VALUES ('c2', 'u1', 'chat')`);
+      await insertRawRun(old, "t1", "u1", "local-chat-turn", "turno-1");
+      await insertRawRun(old, "t2", "u1", "chat-turn", "turno-2");
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        const conversations = await upgraded.all<{ id: string; external_key: string | null; meta: string }>(
+          sql`SELECT id, external_key, meta FROM agent_conversations ORDER BY id`,
+        );
+        expect(conversations.map((row) => [row.id, row.external_key, JSON.parse(row.meta)])).toEqual([
+          ["c1", "claude:sessao:1", { title: "Oi", program: "claude", localSessionId: "sessao:1" }],
+          ["c2", null, {}],
+        ]);
+        const runs = await upgraded.all<{ id: string; external_key: string; meta: string }>(sql`SELECT id, external_key, meta FROM agent_runs ORDER BY id`);
+        expect(runs.map((row) => [row.id, row.external_key, JSON.parse(row.meta)])).toEqual([
+          ["t1", "claude:turno-1", { program: "claude" }],
+          ["t2", "turno-2", {}],
+        ]);
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("nasce com as tabelas dos agentes, e agents e agent_runs pertencem a um usuario", () => {
     temp = openTempAgentsDatabase();
 
@@ -36,13 +70,14 @@ describe("agents.db", () => {
       "agent_runs",
       "agent_schedules",
       "agent_threads",
+      "agent_usage",
       "agents",
     ]);
     expect(columnsOf(temp, "agents")).toContain("user_id");
     expect(columnsOf(temp, "agent_runs")).toEqual(
       expect.arrayContaining(["user_id", "kind", "project_id", "payload", "phase", "conversation_id", "external_key", "meta"]),
     );
-    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at"]);
+    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at", "origin"]);
   });
 
   it("o log de uma execucao so cresce: a linha gravada nao muda", async () => {
@@ -54,6 +89,24 @@ describe("agents.db", () => {
     await expect(database.execute(sql`UPDATE agent_run_events SET payload = '{"x":1}' WHERE run_id = 'r1'`)).rejects.toThrow(
       /append-only/,
     );
+  });
+
+  it("a excecao da retencao: so a carga de mensagem ou de compactacao de uma execucao encerrada e ainda nao marcada", async () => {
+    temp = openTempAgentsDatabase();
+    const { database } = temp;
+    await insertRawRun(database, "r1", "u1", "agent");
+    await database.execute(sql`INSERT INTO agent_run_events (run_id, seq, type, payload) VALUES ('r1', 1, 'message', '{}'), ('r1', 2, 'compaction', '{}'), ('r1', 3, 'usage', '{}')`);
+    const rewrite = (seq: number) => database.execute(sql`UPDATE agent_run_events SET payload = '{"x":1}' WHERE run_id = 'r1' AND seq = ${seq}`);
+    await expect(rewrite(1)).rejects.toThrow(/append-only/);
+
+    await database.execute(sql`UPDATE agent_runs SET status = 'succeeded', finished_at = '2026-12-01T00:00:00.000Z' WHERE id = 'r1'`);
+    await rewrite(1);
+    await rewrite(2);
+    await expect(rewrite(3)).rejects.toThrow(/append-only/);
+    await expect(database.execute(sql`UPDATE agent_run_events SET type = 'text' WHERE run_id = 'r1' AND seq = 1`)).rejects.toThrow(/append-only/);
+
+    await database.execute(sql`UPDATE agent_runs SET outside_content_removed_at = '2027-01-01T00:00:00.000Z' WHERE id = 'r1'`);
+    await expect(rewrite(1)).rejects.toThrow(/append-only/);
   });
 
   it("recusa abrir sem migrar um arquivo que nao existe, e abre o que ja foi migrado", () => {
@@ -84,6 +137,18 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0004_threads_de_uma_vez.sql",
         "0005_executar_agora_sobre_de_uma_vez.sql",
         "0006_guias_conexoes_composio.sql",
+        "0007_interrupcoes_de_jobs.sql",
+        "0008_catalogo_de_provedores.sql",
+        "0009_registro_de_uso.sql",
+        "0010_devolucao_da_vaga.sql",
+        "0011_pedidos_ao_composio.sql",
+        "0012_registro_coberto.sql",
+        "0013_transcricao_cobre_mensagem.sql",
+        "0014_oferta_gratis.sql",
+        "0015_retencao_conteudo_de_fora.sql",
+        "0016_teto_e_vez_por_pessoa.sql",
+        "0017_origem_do_conteudo.sql",
+        "0018_programa_da_conversa_local.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -108,6 +173,18 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0004_threads_de_uma_vez.sql",
           "0005_executar_agora_sobre_de_uma_vez.sql",
           "0006_guias_conexoes_composio.sql",
+          "0007_interrupcoes_de_jobs.sql",
+          "0008_catalogo_de_provedores.sql",
+          "0009_registro_de_uso.sql",
+          "0010_devolucao_da_vaga.sql",
+          "0011_pedidos_ao_composio.sql",
+          "0012_registro_coberto.sql",
+          "0013_transcricao_cobre_mensagem.sql",
+          "0014_oferta_gratis.sql",
+          "0015_retencao_conteudo_de_fora.sql",
+          "0016_teto_e_vez_por_pessoa.sql",
+          "0017_origem_do_conteudo.sql",
+          "0018_programa_da_conversa_local.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -235,11 +312,12 @@ describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a
         const after = upgraded.handle
           .prepare("SELECT name, type FROM sqlite_schema WHERE tbl_name = 'agent_runs' AND type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name")
           .all();
-        expect(after).toEqual(before);
+        // A 0017 acrescenta o gatilho da origem; os de antes continuam.
+        expect(after.filter((entry) => (entry as { name: string }).name !== "agent_runs_origin_only_rises")).toEqual(before);
         const columns = (upgraded.handle.prepare("PRAGMA table_info(agent_runs)").all() as { name: string }[]).map((row) => row.name);
         expect(columns).toEqual([
           "id", "user_id", "agent_id", "kind", "project_id", "status", "payload", "result", "error", "created_at", "updated_at",
-          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id",
+          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id", "outside_content_removed_at", "origin",
         ]);
         expect(await upgraded.get(sql`SELECT * FROM agent_runs WHERE id = 'r1'`)).toMatchObject({
           status: "succeeded", conversation_id: "c1", thread_id: "c1", external_key: "k1", meta: '{"title":"Um"}', phase: "done",
@@ -462,6 +540,37 @@ describe("a migration 0006 (guias das conexoes composio) sobre um agents.db que 
             sql`INSERT INTO composio_toolkit_guides (toolkit_slug, status, guide_json, updated_at) VALUES ('gmail', 'ready', '[]', '2026-12-16T00:00:00.000Z')`,
           ),
         ).rejects.toThrow(/CHECK/);
+      } finally {
+        upgraded.close();
+      }
+      openUpToDateAgentsDatabase(path).close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a migration 0007 (interrupcoes de jobs) sobre um agents.db que ja tem a 0006", () => {
+  it("da a cada job, o que ja existia tambem, zero interrupcoes e o teto padrao de 10", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    try {
+      const path = join(dir, "agents.sqlite");
+      const until0006 = agentsMigrations().slice(0, 7);
+      expect(until0006.map((m) => m.name).at(-1)).toBe("0006_guias_conexoes_composio.sql");
+
+      const old = openMigratedDatabase(path, { migrations: until0006 });
+      await old.execute(sql`INSERT INTO agent_threads (id, user_id) VALUES ('t1', 'u1')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, thread_id, user_id, kind) VALUES ('r1', 't1', 'u1', 'general-agent')`);
+      await old.execute(sql`INSERT INTO agent_jobs (id, run_id, user_id, kind, attempts) VALUES ('j1', 'r1', 'u1', 'general-agent', 2)`);
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        expect(await upgraded.get(sql`SELECT attempts, interruptions, max_interruptions FROM agent_jobs WHERE id = 'j1'`)).toEqual({
+          attempts: 2,
+          interruptions: 0,
+          max_interruptions: 10,
+        });
       } finally {
         upgraded.close();
       }

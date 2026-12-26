@@ -1,18 +1,15 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { carriesToolContent } from "@repo/contracts/data-origin";
+import { frameContent } from "@repo/runtime/content-frame";
 import { z } from "zod";
 import { type ApiClient, ApiError } from "./api-client";
+import { APPLY_CHANGES_DESCRIPTION, applyChangesShape, hasChanges } from "./apply-changes";
+import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES, WEEKDAY_CODES } from "./vocabulary";
 
 /** O horario local `HH:MM` (a mesma regra de `sleepWallClockSchema` dos contratos, que o MCP nao importa). */
 const WALL_CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
-
-// Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
-// MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
-const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-const HUMAN_STATUSES = ["todo", "reserved", "done", "cancel"] as const;
-const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
 /**
  * Os tipos de texto livre (`FREE_TEXT_ARTIFACT_TYPES` do contrato): o mesmo dado da nota, um texto em markdown.
  * Sao os que o agente cria e reescreve por aqui.
@@ -48,7 +45,7 @@ function assertCardBody(type: string, body: string): void {
   }
 }
 /** Os tipos de artefato que o dono cria e edita; os de configuracao do agente ficam de fora. */
-const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "walking_running", "treadmill", "free_training"] as const;
+const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "walking_running", "treadmill", "free_training", "custom"] as const;
 
 const idempotencyKey = z
   .string()
@@ -56,6 +53,20 @@ const idempotencyKey = z
   .describe(
     "Stable key for this exact creation, e.g. 'resumo-diario:2026-11-03'. Calling again with the same key and the same arguments returns the entity already created instead of creating another. Use a new key only for a genuinely new entity.",
   );
+/** O conselho de montar a `idempotencyKey` so existe para quem a escreve: o dono. */
+const ownerOnly = (api: ApiClient, advice: string): string => (api.run ? "" : advice);
+
+/**
+ * O campo `idempotencyKey` das ferramentas de criacao. A execucao do agente geral (ADR 0053) nao o tem: a chave de cada
+ * chamada vem do cabecalho `idempotency-key` (`<runId>:<toolCallId>`), que o worker poe e o `ApiClient` repassa, e o modelo nao
+ * escreve chave nenhuma. Nesse caso `key` chega `undefined` as ferramentas; o tipo diz sempre `string`, como para o dono.
+ */
+const keyField = (api: ApiClient): { idempotencyKey: typeof idempotencyKey } => (api.run ? ({} as never) : { idempotencyKey });
+
+/** O projeto da execucao para o que nasce sem projeto dito; do dono, nada muda. */
+const inRunProject = <T extends { projectId?: string | null }>(api: ApiClient, entity: T): T =>
+  api.run?.projectId && entity.projectId === undefined ? { ...entity, projectId: api.run.projectId } : entity;
+
 const instant = z.string().datetime({ offset: true }).describe("ISO-8601 date-time with offset, e.g. 2026-11-03T07:00:00-03:00");
 const tags = z.array(z.string().min(1)).max(20).optional();
 
@@ -211,8 +222,11 @@ const workoutShape = {
 
 const CREATE_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
+/** O registro de origem `tool` volta dentro da moldura (ADR 0082): sozinho ou no meio de uma lista, o resultado inteiro. */
 function ok(value: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value) }] };
+  const json = JSON.stringify(value);
+  const text = carriesToolContent(value) ? frameContent("registro do app de origem externa", json) : json;
+  return { content: [{ type: "text", text }] };
 }
 
 /** O erro da API volta ao modelo como resultado da ferramenta, para ele corrigir os argumentos. */
@@ -293,6 +307,9 @@ function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArgum
   };
 }
 
+/** O que o modelo diz da tarefa que aguarda ativacao: ela nao roda e nao tem proxima execucao (ADR 0081). */
+const AWAITING_ACTIVATION_NOTE = "Waiting for the owner to activate it (button 'Ativar'). It does not run and has no next run until then.";
+
 /** O instante por extenso no fuso do app, para o modelo repetir sem fazer a conta. */
 const spoken = (instant: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIME_ZONE, dateStyle: "full", timeStyle: "short" }).format(new Date(instant));
@@ -302,7 +319,7 @@ const spoken = (instant: string) =>
  * (422): o corpo de ontem a devolve. Uma chave ja usada nao cria nada, entao a segunda ida nunca cria em dobro.
  */
 async function createScheduledTask(api: ApiClient, task: ScheduledArguments, key: string): Promise<{ taskId: string }> {
-  const post = (now: Date) => api.post<{ taskId: string }>("/api/requests/scheduled", scheduledBody(task, now), key);
+  const post = (now: Date) => api.post<{ taskId: string }>("/api/requests/scheduled", scheduledBody(inRunProject(api, task), now), key);
   try {
     return await post(new Date());
   } catch (error) {
@@ -316,18 +333,20 @@ function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
     "create_scheduled_task",
     {
       description:
-        "Create a scheduled task: an instruction the assistant (not the owner) carries out by itself at a time or in a routine, e.g. 'every weekday at 7, summarize my e-mails'. For something the owner will do, use create_task or create_recurrence instead. When the owner did not say the time (or the day, the weekdays, the day of the month), ask before calling: never guess. After it, tell the owner the rule and the next run ('nextRun'). Runs at least 15 minutes apart, at most 20 active scheduled tasks. Never call it while carrying out a scheduled task.",
-      inputSchema: { ...scheduledShape, idempotencyKey },
+        "Create a scheduled task: an instruction the assistant (not the owner) carries out by itself at a time or in a routine, e.g. 'every weekday at 7, summarize my e-mails'. For something the owner will do, use create_task or create_recurrence instead. When the owner did not say the time (or the day, the weekdays, the day of the month), ask before calling: never guess. The task does not run until the owner activates it: after creating, tell the owner the rule and that they need to activate it, and never promise a next run. Runs at least 15 minutes apart, at most 20 scheduled tasks waiting for activation. Never call it while carrying out a scheduled task.",
+      inputSchema: { ...scheduledShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },
     ({ idempotencyKey: key, ...task }) =>
       guarded(async () => {
         const { taskId } = await createScheduledTask(api, task, key);
         try {
-          const { schedule, nextRunAt } = await api.get<{ schedule: unknown; nextRunAt?: string }>(
+          const { schedule, status, nextRunAt } = await api.get<{ schedule: unknown; status: string; nextRunAt?: string }>(
             `/api/requests/scheduled/${encodeURIComponent(taskId)}`,
           );
-          return { taskId, schedule, ...(nextRunAt ? { nextRunAt, nextRun: spoken(nextRunAt) } : {}) };
+          if (status === "awaiting_activation") return { taskId, schedule, status, note: AWAITING_ACTIVATION_NOTE };
+          // A repeticao de uma chamada cuja tarefa a pessoa ja ativou.
+          return { taskId, schedule, status, ...(nextRunAt ? { nextRunAt, nextRun: spoken(nextRunAt) } : {}) };
         } catch {
           // A tarefa ja existe: um erro aqui faria o modelo cria-la de novo.
           return { taskId };
@@ -336,16 +355,38 @@ function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
   );
 }
 
+/**
+ * A conversa das duas acoes do chat. O dono diz o id que recebeu no contexto do chat; a execucao do servico nao o recebe: a
+ * conversa e a dela, e para a API o id do turno (`runId`) vale como o da conversa (`PUT /api/requests/:requestId/...`).
+ */
+const conversationField = (api: ApiClient): { conversationId: z.ZodString } =>
+  api.run ? ({} as never) : { conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context.") };
+const conversationOf = (api: ApiClient, said: string | undefined): string => api.run?.runId ?? (said as string);
+
 export function registerTools(server: McpServer, api: ApiClient): void {
   server.registerTool(
     "create_task",
     {
       description:
         "Create a task for the owner. Without 'status' it is a plain agenda task; with 'status' it is something to be done (a to-do), tracked until it is finished. A workout that already happened is not a task you create here: use save_workout. If save_workout is not available, say so instead of improvising.",
-      inputSchema: { ...taskShape, idempotencyKey },
+      inputSchema: { ...taskShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },
-    ({ idempotencyKey: key, ...task }) => guarded(() => api.post("/api/tasks", task, key)),
+    ({ idempotencyKey: key, ...task }) => guarded(() => api.post("/api/tasks", inRunProject(api, task), key)),
+  );
+
+  server.registerTool(
+    "apply_changes",
+    {
+      description: APPLY_CHANGES_DESCRIPTION,
+      inputSchema: { ...applyChangesShape, ...keyField(api) },
+      annotations: CREATE_ONLY,
+    },
+    ({ idempotencyKey: key, ...changes }) =>
+      guarded(() => {
+        if (!hasChanges(changes)) throw new ApiError(400, "apply_changes: nothing to change, give at least one task, note, series or edit");
+        return api.post("/api/agent/changes", inRunProject(api, changes as typeof changes & { projectId?: string }), key);
+      }),
   );
 
   server.registerTool(
@@ -367,7 +408,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         projectId: projectIdOnCreate.describe(
           `${PROJECT_ID} Omit to keep it in the project of the first task in 'taskIds' or, without tasks, in 'diario'. Call list_projects first when the owner names a project, and create_project when it does not exist yet.`,
         ),
-        idempotencyKey,
+        ...keyField(api),
       },
       annotations: CREATE_ONLY,
     },
@@ -378,7 +419,9 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         }
         assertCardBody(type ?? "text", body);
         // Um vídeo do YouTube guardado (só o link) a API transforma no pedido de transcrição.
-        return api.post("/api/artifacts", { ...artifact, type: type ?? "text", data: { body } }, key);
+        // O artefato que ja nasce numa tarefa fica no projeto dela (a API decide): o da execucao so vale para o que nasce solto.
+        const placed = artifact.taskIds?.length ? artifact : inRunProject(api, artifact);
+        return api.post("/api/artifacts", { ...placed, type: type ?? "text", data: { body } }, key);
       }),
   );
 
@@ -404,7 +447,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "save_sleep_night",
     {
       description:
-        "Save one night of sleep that you read from the owner's watch (Zepp) into Braid. Call it once per night, on your own initiative, with only the fields the watch gave you: never invent a stage, a heart rate or a time. 'date' is the day the person WOKE UP (the night of 02/12 is the one that ends on 02/12); times are local 'HH:MM'. The first call for a date creates the sleep artifact \"Noite de DD/MM\" and the task \"Dormir\" (from bedtime to wake time, starting the day before when the person went to bed before midnight). Calling again for the same date replaces the night's data in the same artifact and moves the same task, without creating another, so you can resend a corrected night. Build idempotencyKey from the date and the time of this read, like 'sono:2026-12-02:0715': reuse the same key only to retry the identical call within the same run; a later read of the same night (corrected or updated data) is a new call and needs a new key. If the API answers 422 (key already used with other data), call again with a new key. Returns the artifact and task ids and whether each was created.",
+        `Save one night of sleep that you read from the owner's watch (Zepp) into Braid. Call it once per night, on your own initiative, with only the fields the watch gave you: never invent a stage, a heart rate or a time. 'date' is the day the person WOKE UP (the night of 02/12 is the one that ends on 02/12); times are local 'HH:MM'. The first call for a date creates the sleep artifact "Noite de DD/MM" and the task "Dormir" (from bedtime to wake time, starting the day before when the person went to bed before midnight). Calling again for the same date replaces the night's data in the same artifact and moves the same task, without creating another, so you can resend a corrected night.${ownerOnly(api, " Build idempotencyKey from the date and the time of this read, like 'sono:2026-12-02:0715': reuse the same key only to retry the identical call within the same run; a later read of the same night (corrected or updated data) is a new call and needs a new key. If the API answers 422 (key already used with other data), call again with a new key.")} Returns the artifact and task ids and whether each was created.`,
       inputSchema: {
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("The day the person woke up, YYYY-MM-DD, e.g. '2026-12-02'."),
         trackedSleepTime: z.number().min(0).describe("Total minutes slept, e.g. 3h15 = 195."),
@@ -417,7 +460,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         awakeMinutes: z.number().min(0).optional().describe("Minutes awake during the night."),
         restingHeartRateBpm: z.number().positive().optional().describe("Resting heart rate in bpm (greater than 0)."),
         awakenings: z.number().int().min(0).optional().describe("Number of awakenings; send 0 when the watch says none."),
-        idempotencyKey,
+        ...keyField(api),
       },
       annotations: CREATE_ONLY,
     },
@@ -428,8 +471,8 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "save_workout",
     {
       description:
-        "Save one workout session that happened into Braid. ALWAYS use this when you register a workout for the owner (read from the watch export or told to you): never create_artifact, never a bare create_task, never a text note. It creates the workout artifact (\"Caminhada de DD/MM\", \"Corrida de DD/MM\", \"Esteira de DD/MM\" or \"Treino livre de DD/MM\") and its training task in the \"Saúde\" project, which the API picks. Send only what the watch or the owner gave you: never invent a number, a split or a route. Calling again with the same startedAt updates the same artifact and task, including when you correct the type. One call per session. Build idempotencyKey from the start and the time of this read, like 'treino:20270302070000:0915': reuse the same key only to retry the identical call; on a 422 (key already used with other data) call again with a new key.",
-      inputSchema: { ...workoutShape, idempotencyKey },
+        "Save one workout session that happened into Braid. ALWAYS use this when you register a workout for the owner (read from the watch export or told to you): never create_artifact, never a bare create_task, never a text note. It creates the workout artifact (\"Caminhada de DD/MM\", \"Corrida de DD/MM\", \"Esteira de DD/MM\" or \"Treino livre de DD/MM\") and its training task in the \"Saúde\" project, which the API picks. Send only what the watch or the owner gave you: never invent a number, a split or a route. Calling again with the same startedAt updates the same artifact and task, including when you correct the type. One call per session." + ownerOnly(api, " Build idempotencyKey from the start and the time of this read, like 'treino:20270302070000:0915': reuse the same key only to retry the identical call; on a 422 (key already used with other data) call again with a new key."),
+      inputSchema: { ...workoutShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },
     ({ idempotencyKey: key, ...session }) => guarded(() => api.post("/api/tasks/workout", session, key)),
@@ -440,7 +483,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     {
       description:
         "Create a recurring series of tasks. Each occurrence copies the name, description, kind, status, tags and priority.",
-      inputSchema: { ...templateShape, ...ruleShape, idempotencyKey },
+      inputSchema: { ...templateShape, ...ruleShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },
     ({ idempotencyKey: key, name, description, kind, status, tags: templateTags, priority: templatePriority, projectId, weekdays, monthDay, month, ...rule }) =>
@@ -453,7 +496,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
             ...(weekdays ? { byWeekday: weekdayMask(weekdays) } : {}),
             ...(monthDay === undefined ? {} : { byMonthDay: monthDay }),
             ...(month === undefined ? {} : { byMonth: month }),
-            template: { name, description, kind, status, tags: templateTags, priority: templatePriority, projectId },
+            template: { name, description, kind, status, tags: templateTags, priority: templatePriority, ...inRunProject(api, { projectId }) },
           },
           key,
         ),
@@ -526,7 +569,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_artifacts",
     {
       description:
-        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training, workout sessions), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
+        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training, workout sessions, and 'custom': records of the artifact types the owner created), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
       inputSchema: {
         type: z.enum(ARTIFACT_TYPES).optional().describe("Only artifacts of this type. Omit for all."),
         tag: z.string().optional().describe("Exact tag, ignoring case."),
@@ -559,13 +602,13 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       description:
         "Put the CURRENT chat conversation in a project, when the owner asks for it ('coloque esta conversa no projeto Casa'). A conversation starts in the 'diario' project and only moves when asked. Pass the conversation id you were given in this chat and the project name exactly as the owner said it (case, accents and a leading 'projeto' do not matter). The result says whether it moved ('moved': true, with the project) or not ('moved': false, with the projects that exist, when the name matches none); tell the owner in one sentence which project the conversation is in now, or that you did not find it and which ones exist (the 'message' field already says it). Never guess another project.",
       inputSchema: {
-        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
+        ...conversationField(api),
         project: z.string().trim().min(1).max(200).describe("The project name as the owner said it."),
       },
       annotations: EDIT,
     },
     ({ conversationId, project }) =>
-      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/project`, { project })),
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationOf(api, conversationId))}/project`, { project })),
   );
 
   server.registerTool(
@@ -573,13 +616,11 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     {
       description:
         "Send the CURRENT chat conversation to review, when the owner asks for it ('manda esta conversa para revisão'). Every conversation starts with 'Pular revisão' on, so each turn that ends well is already reviewed and the conversation goes to Finalizadas (a turn that fails or is interrupted always goes to review). This turns the option off (and Guardada too) and puts the conversation 'to review' right away, so it stays in 'Para agora' until the owner marks it. Pass the conversation id you were given in this chat. Tell the owner in one sentence that you did it (the 'message' field already says it). Never call it on your own initiative.",
-      inputSchema: {
-        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
-      },
+      inputSchema: conversationField(api),
       annotations: EDIT,
     },
     ({ conversationId }) =>
-      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/skip-review`, { skipReview: false })),
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationOf(api, conversationId))}/skip-review`, { skipReview: false })),
   );
 
   registerReadAndEditTools(server, api);
@@ -629,6 +670,18 @@ function registerProjectTools(server: McpServer, api: ApiClient): void {
 
 const id = (what: string) => z.string().min(1).describe(`Id of the ${what}.`);
 
+/**
+ * A tela desenhada (`view`, ADR 0074) repete os dados, com o trajeto do GPS junto: para o agente fica de fora. A do registro de um
+ * tipo da pessoa fica, porque so nela estao os nomes e as unidades dos campos.
+ */
+function withoutScreen(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutScreen);
+  if (typeof value !== "object" || value === null) return value;
+  const { view, ...rest } = value as Record<string, unknown>;
+  const entries = Object.entries(rest).map(([key, item]) => [key, key === "artifact" || key === "artifacts" ? withoutScreen(item) : item]);
+  return { ...Object.fromEntries(entries), ...(view !== undefined && rest.type === "custom" ? { view } : {}) };
+}
+
 /** Ler uma entidade devolve a `revision` que a edicao exige; sem exclusao em nenhuma ferramenta. */
 function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
   const getters = [
@@ -644,7 +697,7 @@ function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
         inputSchema: { id: id(what) },
         annotations: READ_ONLY,
       },
-      ({ id: entityId }) => guarded(() => api.get(`/api/${collection}/${encodeURIComponent(entityId)}`)),
+      ({ id: entityId }) => guarded(async () => withoutScreen(await api.get(`/api/${collection}/${encodeURIComponent(entityId)}`))),
     );
   }
 

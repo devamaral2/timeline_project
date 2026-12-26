@@ -38,9 +38,10 @@ host externo. Uma linha por arquivo (99 cenários em 25 arquivos na execução c
 | `task-boundary` / `projects` / `artifacts` / `share-link` | outro usuário não lê nem altera tarefa, projeto ou artefato (tela e API); projeto criado no formulário e projeto padrão; nota longa com acentos e emojis volta idêntica; link de compartilhamento gerado, inválido e revogado |
 | `tarefas-conversas` | a conversa que só existe no `agents.db` não é linha da lista de Tarefas (nem com as gavetas abertas), aparece na lista de threads de Execuções e a thread dela abre a conversa no chat; a tela não tem linha de agente: ao lado de uma tarefa de pessoa e de uma execução `food-generation` concluída pelo worker, só a tarefa é linha, e a lista de tarefas acompanhadas é lida com `actor=human` |
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
-| `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
+| `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa; pelo chat, a tarefa nasce aguardando a ativação e o botão "Ativar" do cartão a ativa |
 | `chat-agente` / `chat-agente-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
 | `chat-conversa` | a conversa não tem página de resumo: a conversa criada pelo chat e uma que só existe no `agents.db` reabrem no chat pelo "Abrir a conversa" da thread (sem tocar em tarefas), e a conversa em andamento aparece na gaveta de execução e abre no chat ao tocar na linha |
+| `chat-roteador` | o Roteador pergunta com opções (a palavra `rota-pergunta`), a conversa reaberta mantém a pergunta, a opção escolhida pelo teclado vai ao agente dela, que encabeça a resposta com o modelo no rodapé, e a escolha continua marcada depois de reabrir |
 | `agent-runs` | o assistente (`/{userId}/assistente`) e as execuções de agente (`/{userId}/execucoes`): mandar a mensagem abre a execução com o projeto escolhido (uma execução retida na fila aparece em "Em andamento" como "Na fila") e o histórico filtra por projeto no menu da barra; a resposta aparece ao vivo pelo SSE no turno do assistente (a ferramenta e o rascunho do texto) e recarregar no meio reconstrói pelo log e reabre o stream do cursor sem perder nem repetir; "Parar" cancela o turno; o detalhe segue a execução (aba Processo com as ferramentas), cancela (em andamento mostra "pedido" com a espera máxima até o worker fechá-la; na fila, para na hora) e lista tarefas e artefatos criados, com link que abre o registro, também no turno do assistente; o histórico separa o que terminou por situação (Para revisão, Para depois, Revisadas) e a troca de situação na linha sobrevive ao recarregar; as tarefas agendadas moram em `/{userId}/execucoes/agendadas` (criar, detalhe, editar), com o aviso quando a lista (`GET /api/requests/scheduled`, ainda sem backend) não carrega; a lista de tarefas e a agenda não mostram execuções; outro usuário não abre a execução. Os corpos por tipo (deploy, execução agendada, transcrição, conteúdo salvo) só têm teste de componente: o backend ainda não cria execuções desses tipos. O worker e o modelo são os de verdade (ver "Worker e modelo no e2e") |
 | `alimento-geracao` | um alimento criado pela API é preenchido pelo worker (a execução `food-generation`) e o pedido termina `completed` |
 | `deploy-run` | uma execução de deploy que falhou aparece no histórico de Execuções e o detalhe mostra o retrato do pipeline e o log da etapa; a de outro usuário não é encontrada |
@@ -59,8 +60,7 @@ Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-
 ## Worker e modelo no e2e
 
 O `global-setup` constrói e sobe também `apps/worker/dist/main.js`, um processo a parte como em produção, com o mesmo preload de
-MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `AGENT_LLM_PROVIDER=openrouter`,
-`AGENT_LLM_MODEL=openai/gpt-4o-mini` (um modelo do catálogo do pi-ai, que o worker resolve de verdade), `WORKER_AGENTS_LEASE_MS=9000`,
+MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `WORKER_AGENTS_LEASE_MS=9000`,
 `WORKER_AGENTS_CANCEL_POLL_MS=2000` (a API lê o mesmo valor: a espera máxima do cancelamento que a tela mostra é a consulta do worker, "até 2 s", e não depende do lease) e `WORKER_AGENTS_POLL_MS=100`.
 O worker não tem porta HTTP: o `global-setup` espera a linha `Worker pronto` do log (e confere que o processo não saiu).
 Como o worker pega **toda** execução `general-agent` do `agents.db`, nenhum cenário conduz o job por conta própria: cria a
@@ -69,9 +69,9 @@ execução (tela ou API), deixa o worker rodar e lê o resultado (`waitForRun`).
 
 O modelo é simulado em HTTP: o provedor `openrouter` do pi-ai faz `POST https://openrouter.ai/api/v1/chat/completions` (SSE,
 `stream: true`, `tools`) com o `fetch` global, que o MSW do preload intercepta (o SDK da OpenAI lê o `fetch` global ao criar o
-cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o do ambiente, `AGENT_MODEL`, ou o
-que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
-chat vira um turno `chat-turn` rodado pelo worker: o JEV de entrada é simulado no mesmo arquivo e os cenários do
+cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o padrão do usuário, `AGENT_MODEL`,
+gravado por `connect-model.ts` — `signedInTest(__filename, { model: true })` —, ou o que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
+chat vira um turno `chat-turn` rodado pelo worker: o Roteador (o modelo barato na nuvem) é simulado no mesmo arquivo e os cenários do
 chat (`chat-*.e2e.spec.ts`) são roteiros de `AGENT_SCRIPTS`; `falhaprimeiro` faz as primeiras tentativas do job falharem. **Roteirizar**: acrescente um
 item a `AGENT_SCRIPTS` (`{ match, steps }`) e escreva o prompt do cenário com a palavra que só ele casa e, no fim, um
 carimbo numérico (`Date.now()`); `steps[n]` é a resposta da rodada `n` do modelo e aceita `text`, `chunks` + `chunkDelayMs`,
@@ -183,5 +183,3 @@ ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
 - O e2e só roda no pipeline local e na máquina de quem o roda: nenhum pull request o executa. Falha de e2e só
   aparece depois do merge, no pipeline da `main` (o commit fica marcado como falho e nada é implantado).
   O pipeline roda na ordem do config; a ordem aleatória é manual.
-- O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
-  `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

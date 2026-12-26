@@ -39,7 +39,7 @@ describe("start (POST /api/requests, rota por passos)", () => {
     expect((await kit.store.conversations.get(id, "u1"))?.meta).toEqual({});
   });
 
-  test("com a sessao acrescenta o turno a conversa e responde o mesmo id; o modelo e o do primeiro turno", async () => {
+  test("com a sessao acrescenta o turno a conversa e responde o mesmo id; o modelo trocado passa a valer", async () => {
     const id = await kit.starts.start({ userId: "u1", text: "oi", clientMessageId: "m1", model: haiku }, actor);
 
     const again = await kit.starts.start(
@@ -49,7 +49,7 @@ describe("start (POST /api/requests, rota por passos)", () => {
     expect(again).toBe(id);
     const turns = await kit.store.runs.list("u1", {});
     expect(turns).toHaveLength(2);
-    expect((await Promise.all(turns.map((turn) => payloadOf(turn.id)))).map((payload) => (payload as { model?: unknown }).model)).toEqual([haiku, haiku]);
+    expect((await Promise.all(turns.map((turn) => payloadOf(turn.id)))).map((payload) => (payload as { model?: unknown }).model)).toEqual([{ ...haiku, effort: "max" }, haiku]);
   });
 
   test("repetir o clientMessageId devolve o mesmo pedido: uma conversa e um turno so, com ou sem sessao", async () => {
@@ -138,7 +138,7 @@ describe("startModel (POST /api/requests/model)", () => {
     expect(dto.model).toEqual(claude);
   });
 
-  test("os turnos seguintes seguem o modelo do primeiro, e repetir o clientMessageId nao cria outro turno", async () => {
+  test("o modelo trocado vale dali em diante na conversa; repetir o clientMessageId nao cria outro turno nem volta atras", async () => {
     const first = await kit.starts.startModel({ userId: "u1", text: "oi", clientMessageId: "m1", model: haiku }, actor);
     const second = await kit.starts.startModel({ userId: "u1", text: "e agora?", sessionId: first.id, clientMessageId: "m2", model: { ...haiku, model: "claude-opus-5-5" } }, actor);
     const retry = await kit.starts.startModel({ userId: "u1", text: "e agora?", sessionId: first.id, clientMessageId: "m2", model: haiku }, actor);
@@ -147,7 +147,9 @@ describe("startModel (POST /api/requests/model)", () => {
     expect(retry.turns).toHaveLength(2);
     expect(second.turns?.map((turn) => turn.text)).toEqual(["oi", "e agora?"]);
     const payloads = await Promise.all((await kit.store.runs.list("u1", {})).map((run) => payloadOf(run.id)));
-    expect(payloads.map((payload) => (payload as { model: unknown }).model)).toEqual([haiku, haiku]);
+    const opus = { ...haiku, model: "claude-opus-5-5" };
+    expect(payloads.map((payload) => (payload as { model: unknown }).model)).toEqual([opus, haiku]);
+    expect((await kit.store.conversations.get(first.id, "u1"))?.meta.model).toEqual(opus);
   });
 
   test("so o dono pode: o dono dado pela rota e o unico usuario que fala com o modelo", async () => {

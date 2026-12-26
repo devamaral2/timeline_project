@@ -149,7 +149,7 @@ const chat = legacyAgentTask({
   updatedAt: "2026-09-14T15:04:00.000Z",
 });
 
-/** O chat local (ADR 0032): o cartão traz `local: true`, sem escolha de modelo. */
+/** O chat local (ADR 0032): o cartão não traz escolha de modelo. */
 const chatLocal = legacyAgentTask({
   id: "chat-local",
   name: "Ajustar o desktop",
@@ -157,7 +157,6 @@ const chatLocal = legacyAgentTask({
   kind: "chat",
   status: "completed",
   situation: "to_review",
-  local: true,
   startedAt: "2026-09-14T14:48:00.000Z",
   createdAt: "2026-09-14T14:48:00.000Z",
   updatedAt: "2026-09-14T14:49:00.000Z",

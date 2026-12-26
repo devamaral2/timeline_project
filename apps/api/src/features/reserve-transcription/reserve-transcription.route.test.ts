@@ -1,15 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
 import { reserveTranscriptionRoute } from "./reserve-transcription.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const device = {
-  "x-auth-gateway-key": KEY,
-  "x-auth-user-id": "owner-1",
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as("owner-1", { credential: "device-key", permission: "transcription:work" }),
 };
 
 const reservation = {
@@ -22,7 +19,6 @@ const reservation = {
 function setup(reserve: () => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [reserveTranscriptionRoute({ reserve } as unknown as TranscriptionWorkerUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -37,7 +33,7 @@ test("POST /api/transcription-worker/next responde 200 com o pedido reservado e 
 
   expect(response.statusCode).toBe(200);
   expect(JSON.parse(response.body)).toEqual(reservation);
-  expect(reserve).toHaveBeenCalledWith({ userId: "owner-1", permissions: ["transcription:work"] });
+  expect(reserve).toHaveBeenCalledWith({ userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -58,7 +54,7 @@ test("a sessão comum e a chave sem a permissão de transcrição são 403, e se
   const session = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/next",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" },
+    headers: as("owner-1"),
   });
   expect(session.statusCode).toBe(403);
   expect(JSON.parse(session.body)).toEqual({ error: "Forbidden" });
@@ -66,7 +62,7 @@ test("a sessão comum e a chave sem a permissão de transcrição são 403, e se
   const withoutPermission = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/next",
-    headers: { ...device, "x-auth-permissions": "task:manage" },
+    headers: { ...as("owner-1", { credential: "device-key", permission: "task:manage" }) },
   });
   expect(withoutPermission.statusCode).toBe(403);
 

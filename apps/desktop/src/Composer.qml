@@ -23,6 +23,8 @@ Item {
     readonly property bool readOnly: elsewhereChat || (claude && chat.activeClaude.readOnly === true)
     property bool attachOpen: false
     property bool modelOpen: false
+    // The models as the list was opened: it keeps its place while one and its connection are chosen.
+    property var modelRows: []
     // Ticket 275: the Claude model list, and the `/` list of commands.
     property bool claudeModelOpen: false
     property bool claudeEffortOpen: false
@@ -36,13 +38,13 @@ Item {
 
     function errorText(code) {
         switch (code) {
-        case "tooLong": return qsTr("Messages are limited to 4000 characters");
+        case "tooLong": return qsTr("Messages are limited to %1 characters").arg(chat.maxTextLength);
         case "modelOff": return qsTr("Model mode is not available on this server");
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");
         case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
-        case "modelRefused": return qsTr("Claude Code did not accept this model");
-        case "effortRefused": return qsTr("Claude Code did not accept this effort level");
+        case "modelRefused": return qsTr("%1 did not accept this model").arg(wording.programName());
+        case "effortRefused": return qsTr("%1 did not accept this effort level").arg(wording.programName());
         default: return qsTr("Could not send. Try again");
         }
     }
@@ -54,7 +56,17 @@ Item {
     }
     function toggleModel() {
         attachOpen = false;
+        if (!modelOpen)
+            modelRows = chat.modelChoices;
         modelOpen = !modelOpen;
+    }
+
+    function pickModel(provider, model, done) {
+        chat.chooseModel(provider, model);
+        if (done) {
+            modelOpen = false;
+            input.forceActiveFocus();
+        }
     }
 
     // Ticket 276: in a Claude Code Session, `@` cites a file of its folder (fileMentions) and a
@@ -192,7 +204,7 @@ Item {
         width: Math.round(310 * theme.textScale)
         implicitHeight: Math.min(attachList.contentHeight, 190) + attachHead.implicitHeight + 16
         height: implicitHeight
-        radius: Math.min(8, theme.radius)
+        radius: theme.corners[8]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -250,7 +262,7 @@ Item {
                     objectName: "attachOption_" + modelData.id
                     width: attachList.width
                     height: 30
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: optionHover.hovered ? theme.surfaceAlt : "transparent"
 
                     RowLayout {
@@ -310,7 +322,7 @@ Item {
         anchors.bottomMargin: 8
         width: Math.round(310 * theme.textScale)
         height: Math.min(modelList.contentHeight, 220) + 12
-        radius: Math.min(8, theme.radius)
+        radius: theme.corners[8]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -322,53 +334,137 @@ Item {
             anchors.fill: parent
             anchors.margins: 6
             clip: true
-            model: chat.modelChoices
+            model: root.modelRows
             boundsBehavior: Flickable.StopAtBounds
 
-            delegate: Rectangle {
+            // A model, under its company's name when it is the first of it, and over its
+            // connections when it is the chosen one and has more than one.
+            delegate: Column {
                 id: choice
 
                 required property var modelData
-                readonly property bool current: modelData.provider === chat.modelChoice.provider
-                                                && modelData.model === chat.modelChoice.model
+                required property int index
+                // The connection in use, when this is the chosen model.
+                readonly property var used: modelData.connections.find(connection => connection.provider === chat.modelChoice.provider
+                                                                       && connection.model === chat.modelChoice.model)
+                readonly property bool current: used !== undefined
 
-                objectName: "modelOption_" + modelData.model
+                // The pills of a row near the foot of the box open below what is in sight.
+                function reveal() {
+                    pills.forceLayout();
+                    forceLayout();
+                    modelList.forceLayout();
+                    modelList.positionViewAtIndex(index, ListView.Contain);
+                }
+
                 width: modelList.width
-                height: 30
-                radius: Math.min(4, theme.radius)
-                color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    spacing: 8
+                Text {
+                    objectName: "modelCompany_" + choice.modelData.company
+                    visible: choice.modelData.heading
+                    width: parent.width
+                    leftPadding: 8
+                    topPadding: 6
+                    bottomPadding: 2
+                    text: choice.modelData.companyName
+                    color: theme.muted
+                    font.pixelSize: theme.textSmall
+                    font.weight: Font.DemiBold
+                    textFormat: Text.PlainText
+                }
 
-                    StatusDot {
-                        tone: choice.current ? theme.brand : "transparent"
+                Rectangle {
+                    objectName: "modelOption_" + choice.modelData.model
+                    width: parent.width
+                    height: 30
+                    radius: theme.corners[4]
+                    color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        StatusDot {
+                            tone: choice.current ? theme.brand : "transparent"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: choice.modelData.name
+                            color: theme.fg
+                            font.pixelSize: theme.textLabel
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: (choice.used || choice.modelData.connections[0]).name
+                            color: theme.muted
+                            font.pixelSize: theme.textSmall
+                        }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: choice.modelData.name
-                        color: theme.fg
-                        font.pixelSize: theme.textLabel
-                        elide: Text.ElideRight
+                    HoverHandler {
+                        id: choiceHover
+                        cursorShape: Qt.PointingHandCursor
                     }
-                    Text {
-                        text: choice.modelData.providerName
-                        color: theme.muted
-                        font.pixelSize: theme.textSmall
+                    TapHandler {
+                        // A newly chosen model with several connections stays open, to say by which.
+                        onTapped: {
+                            const several = !choice.current && choice.modelData.connections.length > 1;
+                            const way = choice.used || choice.modelData;
+                            root.pickModel(way.provider, way.model, !several);
+                            if (several)
+                                Qt.callLater(choice.reveal);
+                        }
                     }
                 }
-                HoverHandler {
-                    id: choiceHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    onTapped: {
-                        chat.chooseModel(choice.modelData.provider, choice.modelData.model);
-                        root.modelOpen = false;
-                        input.forceActiveFocus();
+
+                Flow {
+                    id: pills
+
+                    visible: connections.count > 0
+                    width: parent.width
+                    leftPadding: 24
+                    bottomPadding: 6
+                    spacing: 6
+
+                    Repeater {
+                        id: connections
+
+                        model: choice.current && choice.modelData.connections.length > 1 ? choice.modelData.connections : []
+
+                        Rectangle {
+                            id: connectionChip
+
+                            required property var modelData
+                            readonly property bool inUse: modelData.provider === chat.modelChoice.provider
+
+                            objectName: "modelConnection_" + modelData.provider
+                            implicitWidth: connectionLabel.implicitWidth + 16
+                            implicitHeight: 24
+                            radius: theme.corners[14]
+                            color: connectionHover.hovered ? theme.surfaceAlt : "transparent"
+                            border.width: 1
+                            border.color: inUse ? theme.fg : theme.border
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.name
+
+                            Text {
+                                id: connectionLabel
+                                anchors.centerIn: parent
+                                text: connectionChip.modelData.name
+                                color: theme.fg
+                                font.pixelSize: theme.textSmall
+                                textFormat: Text.PlainText
+                            }
+                            HoverHandler {
+                                id: connectionHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                                onTapped: root.pickModel(connectionChip.modelData.provider, connectionChip.modelData.model, true)
+                            }
+                        }
                     }
                 }
             }
@@ -383,7 +479,7 @@ Item {
         anchors.bottomMargin: 16
         width: Math.min(parent.width - 40, 740)
         implicitHeight: boxColumn.implicitHeight + 16
-        radius: Math.min(10, theme.radius)
+        radius: theme.corners[10]
         color: theme.surface
         border.width: 1
         border.color: input.activeFocus || pictureDrop.hot ? theme.brand : theme.border
@@ -416,7 +512,7 @@ Item {
                         objectName: "composerChip_" + modelData.id
                         implicitWidth: chipRow.implicitWidth + 16
                         implicitHeight: 24
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
                         border.width: 1
                         border.color: theme.border
@@ -475,7 +571,7 @@ Item {
                         objectName: "composerImage_" + modelData.id
                         implicitWidth: pictureRow.implicitWidth + 12
                         implicitHeight: 40
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
                         border.width: 1
                         border.color: theme.border
@@ -542,7 +638,7 @@ Item {
                 Layout.leftMargin: 4
                 visible: pictureDrop.hot
                 text: qsTr("Drop the image to attach it")
-                color: theme.brand
+                color: theme.brandText
                 font.pixelSize: theme.textBody
             }
 
@@ -566,7 +662,7 @@ Item {
                         objectName: "composerQueued_" + modelData.uuid
                         width: parent.width
                         implicitHeight: queuedRow.implicitHeight + 10
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
 
                         RowLayout {
@@ -625,7 +721,7 @@ Item {
                 Layout.bottomMargin: 4
                 visible: root.readOnly
                 text: root.elsewhereChat
-                      ? qsTr("Read only. This chat runs with the Claude Code of a computer, and its session or the project's folder is not on this one.")
+                      ? qsTr("Read only. This chat runs on a computer, and its session or the project's folder is not on this one.")
                       : chat.activeClaude.canContinueHere === true
                       ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
                       : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")
@@ -641,7 +737,7 @@ Item {
                 Layout.bottomMargin: 4
                 implicitWidth: continueLabel.implicitWidth + 24
                 implicitHeight: 28
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: theme.primary
 
                 Accessible.role: Accessible.Button
@@ -730,7 +826,7 @@ Item {
                     Text {
                         visible: input.text === "" && input.preeditText === ""
                         width: parent.width
-                        text: root.claude ? qsTr("Message Claude Code… (@ for files, paste an image)")
+                        text: root.claude ? qsTr("Message %1… (@ for files, paste an image)").arg(wording.programName())
                                           : qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
                         font.pixelSize: theme.textTitle
@@ -743,10 +839,15 @@ Item {
                 objectName: "composerClaudeSetup"
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn")
+                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn" || chat.activeClaude.setup === "unsupported" || chat.activeClaude.setup === "outdated")
                 text: chat.activeClaude.setup === "missing"
-                      ? qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.")
-                      : qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.")
+                      ? wording.programError("missing", "")
+                      : chat.activeClaude.setup === "outdated"
+                        ? wording.programError("outdated", chat.activeClaude.setupDetail)
+                      : chat.activeClaude.setup === "unsupported"
+                        ? (wording.program() === "local-model" ? wording.programError("version", chat.activeClaude.setupDetail)
+                           : qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail))
+                        : qsTr("%1 is not signed in. Run `%2` in a terminal, then send again.").arg(wording.programName()).arg(wording.loginCommand())
                 color: theme.destructive
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
@@ -775,7 +876,7 @@ Item {
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: !chat.routeLocked && routeHover.hovered ? theme.hover : theme.surfaceAlt
                     border.width: 1
                     border.color: theme.border
@@ -819,7 +920,7 @@ Item {
                     visible: chat.modelApplies && !root.claude
                     implicitWidth: modelLabel.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: modelHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -848,7 +949,7 @@ Item {
                     visible: chat.modelApplies && chat.efforts.length > 0 && !root.claude
                     implicitWidth: effortLabel.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: effortHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -859,7 +960,7 @@ Item {
                     Text {
                         id: effortLabel
                         anchors.centerIn: parent
-                        text: qsTr("Effort: %1").arg(chat.effort)
+                        text: qsTr("Effort: %1").arg(wording.effortName(chat.effort))
                         color: theme.muted
                         font.pixelSize: theme.textBody
                     }
@@ -896,7 +997,7 @@ Item {
                     visible: !root.claude
                     implicitWidth: attachRow.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: attachHover.hovered || root.attachOpen ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -931,7 +1032,7 @@ Item {
                 }
 
                 ClaudeModeChip {
-                    visible: root.claude
+                    visible: root.claude && chat.activeClaude.hasModes !== false
                 }
 
                 Item {
@@ -943,7 +1044,7 @@ Item {
                     visible: chat.activeRunning
                     implicitWidth: cancelLabel.implicitWidth + 24
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: cancelHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.destructive
@@ -972,7 +1073,7 @@ Item {
                     objectName: "composerSend"
                     implicitWidth: sendRow.implicitWidth + 24
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.primary
                     opacity: chat.canSend ? 1 : 0.4
 

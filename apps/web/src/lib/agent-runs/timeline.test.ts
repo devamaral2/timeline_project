@@ -83,6 +83,38 @@ test("uma ferramenta aparece rodando e depois concluida ou com erro, pelo toolCa
   expect(done.entries.map((entry) => (entry.kind === "tool" ? [entry.toolCallId, entry.state] : null))).toEqual([["t1", "done"], ["t2", "failed"]]);
 });
 
+test("a execucao que chama uma tool da tela, direto ou por um script, passa a usar o computador", () => {
+  next = 0;
+  const other = applyUpdates(emptyTimeline(), [update("tool.started", { toolCallId: "t1", name: "create_task", args: {} })]);
+  expect(other.usesScreen).toBeUndefined();
+  const browsing = applyUpdates(other, [update("tool.started", { toolCallId: "t2", name: "browser_navigate", args: { url: "https://example.com" } })]);
+  expect(browsing.usesScreen).toBe(true);
+  next = 0;
+  const scripted = applyUpdates(emptyTimeline(), [update("tool.started", { toolCallId: "t1", name: "codemode", args: { code: "await browser_snapshot({})" } })]);
+  expect(scripted.usesScreen).toBe(true);
+});
+
+test("o computador aparece enquanto liga ou espera vaga, some quando fica pronto, e o que nao ligou segue dito", () => {
+  next = 0;
+  const waiting = applyUpdates(emptyTimeline(), [update("computer.state", { state: "waiting", awake: 3, max: 3 })]);
+  expect(waiting.computer).toEqual({ state: "waiting", awake: 3, max: 3 });
+  expect(applyUpdates(waiting, [update("computer.state", { state: "ready" })]).computer).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.finished", { status: "cancelled" })]).computer).toBeUndefined();
+
+  next = 0;
+  const failed = applyUpdates(emptyTimeline(), [update("computer.state", { state: "start_failed" }), update("run.finished", { status: "succeeded" })]);
+  expect(failed.computer).toEqual({ state: "start_failed" });
+});
+
+test("a espera pela pessoa na tela aparece enquanto dura: some quando volta, quando a execucao acaba ou e retomada", () => {
+  next = 0;
+  const waiting = applyUpdates(emptyTimeline(), [update("screen.wait", { state: "waiting" })]);
+  expect(waiting.waitingScreen).toBe(true);
+  expect(applyUpdates(waiting, [update("screen.wait", { state: "resumed" })]).waitingScreen).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.finished", { status: "cancelled" })]).waitingScreen).toBeUndefined();
+  expect(applyUpdates(waiting, [update("run.resumed", { unansweredToolCalls: ["t1"] })]).waitingScreen).toBeUndefined();
+});
+
 test("o fim de uma ferramenta cujo inicio ficou numa tentativa anterior entra como uma linha so", () => {
   next = 0;
   const state = applyUpdates(emptyTimeline(), [update("tool.finished", { toolCallId: "t9", name: "list_tasks", isError: false, replayed: true })]);
@@ -246,4 +278,31 @@ test("cada registro usage com cache vira uma rodada na timeline e acumula econom
   });
   expect(state.entries).toHaveLength(1);
   expect(state.entries[0]).toMatchObject({ kind: "round", round: 1, cacheReadTokens: 10000 });
+});
+
+test("o contexto resumido vira uma linha do processo e a chamada do resumo nao e rodada", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["usage", { provider: "openrouter", model: "m", round: 1, inputTokens: 120_000, outputTokens: 100, costUsd: 0.3 }],
+    ["compaction", { tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" }],
+    ["usage", { provider: "openrouter", model: "m", purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }],
+    ["usage", { provider: "openrouter", model: "m", round: 2, inputTokens: 25_000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+
+  const state = applyUpdates(emptyTimeline(), wire.map(([type, data]) => update(type, data)));
+
+  expect(state.entries.map((entry) => entry.kind)).toEqual(["round", "compaction", "round"]);
+  expect(state.entries[1]).toMatchObject({ kind: "compaction", tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" });
+  expect(state.entries[2]).toMatchObject({ kind: "round", round: 2, afterCompaction: true });
+  expect(state.usage).toMatchObject({ rounds: 2, inputTokens: 145_000, outputTokens: 150 });
+  // O resumo gasta dinheiro, mas nao mexe nas rodadas nem na conta do cache.
+  expect(state.usage?.costUsd).toBeCloseTo(0.37, 6);
+});
+
+test("uma atualizacao compaction sem os tamanhos nao quebra a lista", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [update("compaction", { trigger: "auto" })]);
+  expect(state.entries).toEqual([]);
+  expect(state.cursor).toBe(1);
 });

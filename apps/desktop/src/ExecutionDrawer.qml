@@ -58,7 +58,7 @@ Rectangle {
                     objectName: "executionCount"
                     Layout.fillWidth: true
                     text: root.total
-                    color: theme.brand
+                    color: theme.brandText
                     font.pixelSize: theme.textBody
                     font.family: theme.mono
                 }
@@ -102,10 +102,10 @@ Rectangle {
             ScrollBar.vertical: ScrollBar {
             }
 
-            ColumnLayout {
+            // A positioner, not a layout: see ListDrawer.qml.
+            Column {
                 id: rows
                 width: flick.width
-                spacing: 0
 
                 Repeater {
                     model: root.shownRows
@@ -117,7 +117,7 @@ Rectangle {
                         readonly property bool current: modelData.openable && workspace.activeConversationId === modelData.id
 
                         objectName: "executionRow-" + modelData.id
-                        Layout.fillWidth: true
+                        width: rows.width
                         implicitHeight: 32
                         color: current ? theme.brandSoft : rowHover.hovered && modelData.openable ? theme.surface : "transparent"
 

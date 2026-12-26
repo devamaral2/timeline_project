@@ -1,13 +1,16 @@
 import type { ArtifactType } from "../artifacts/artifact.dto";
+import type { PersonAgentIcon } from "../person-agents";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
-import type { ModelProvider, ModelSelection } from "./model.dto";
+import type { ModelEffort, ModelProvider, ModelSelection } from "./model.dto";
+import type { LocalResponderDto } from "../tasks/local-chat-report";
+import type { LocalMachineDto } from "../machine-turns";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
  * entidade (ADR 003); `model` conversa com o modelo que o usuario escolheu, que usa a agenda pelo MCP (ADR 0019); `voice`
- * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com o Claude Code da
+ * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com um programa da
  * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
 export type RequestRoute = "steps" | "model" | "voice" | "food" | "local";
@@ -30,9 +33,32 @@ export type RequestErrorCode =
   | "invalid_input"
   | "forbidden"
   | "limit_reached"
+  /**
+   * O sanitizador ou a roteadora viram uma senha, chave ou dado pessoal no pedido: nada seguiu adiante. O `message` do
+   * pedido traz o texto com o tipo (`sensitiveDataText`).
+   */
+  | "sensitive_data"
+  /**
+   * Um conteudo de fora tentava dar ordens ao agente e a execucao parou, sem nova tentativa (#449). O `message` do pedido diz de
+   * onde ele veio (`promptInjectionText`).
+   */
+  | "prompt_injection"
   | "conflict"
   | "unavailable"
   | "cancelled"
+  /** O modelo padrao (ou o da conversa) nao tem chave em vigor no vault. */
+  | "model_key_missing"
+  /** O provedor recusou a chave da pessoa durante a execucao. */
+  | "model_key_refused"
+  /** O modelo ou o provedor saiu do catalogo. */
+  | "model_retired"
+  /** A chave da pessoa esta sem credito no provedor, ou chegou ao limite de gasto dela. */
+  | "model_no_credit"
+  /** O uso gratis (spec #436): o total acabou, o teto de passos do pedido, o app sem a chave gratis, o modelo so do administrador. */
+  | "free_limit_reached"
+  | "free_step_limit"
+  | "free_unavailable"
+  | "admin_only_model"
   | "internal";
 
 /** Tela em que o usuario estava. So ids: o agente busca os dados ele mesmo. */
@@ -60,6 +86,13 @@ export interface RequestStepDto {
   result?: RequestQueryResult;
 }
 
+/** Uma tarefa agendada criada por um pedido (o cartao do chat); `awaitingActivation` e o estado na hora da leitura. */
+export interface RequestScheduledTaskDto {
+  id: string;
+  name: string;
+  awaitingActivation: boolean;
+}
+
 /** Uma tarefa ou artefato que o pedido criou ou alterou. */
 export interface RequestEntityDto {
   kind: "task" | "artifact";
@@ -72,10 +105,33 @@ export interface RequestEntityDto {
   linkedTo: Array<{ kind: "task" | "artifact"; id: string }>;
 }
 
-/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */
+/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele e o esforco com que rodou. */
 export interface TurnResponderDto {
   provider: ModelProvider;
   model?: string;
+  effort?: ModelEffort;
+}
+
+/** O agente da pessoa que atendeu um turno (spec #509): o nome e o icone que tinha quando foi escolhido. */
+export interface TurnAgentDto {
+  id: string;
+  name: string;
+  icon: PersonAgentIcon;
+}
+
+/** Uma opcao da pergunta do Roteador (spec #509): o que fazer e quem atende. */
+export interface TurnOptionDto {
+  id: string;
+  /** O texto da opcao; e tambem a mensagem de quem a toca. */
+  text: string;
+  /** O agente que atende; ausente quando e a Conversa. */
+  agent?: TurnAgentDto;
+}
+
+/** A opcao tocada: a execucao que perguntou (`RequestTurnDto.runId`) e o id da opcao. */
+export interface AnswerToInput {
+  runId: string;
+  optionId: string;
 }
 
 /** Como a validade do cache foi obtida: garantida pelo provedor, estimada pelo contrato ou gerenciada dinamicamente. */
@@ -128,8 +184,15 @@ export interface RequestTurnDto {
   finishedAt?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** As tarefas agendadas que o turno criou, como estao agora; ausente quando nenhuma. */
+  scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
+  /**
+   * So no turno local aberto que o computador relata aos poucos (ADR 0093): o texto da resposta ate agora. E um rascunho, nunca
+   * a resposta: some quando o turno termina, e `message` so existe no fim (`waiting` com `message` e uma pergunta a pessoa).
+   */
+  draft?: string;
   errorCode?: RequestErrorCode;
   progress?: string;
   trace?: AgentTraceDto;
@@ -138,6 +201,12 @@ export interface RequestTurnDto {
    * propria conversa) ou o turno ainda nao tem destino.
    */
   answeredBy?: TurnResponderDto;
+  /** Ausente quando quem respondeu foi a Conversa ou um destino do app (consulta, registro, configuracao). */
+  agent?: TurnAgentDto;
+  /** So no turno em que o Roteador perguntou (a pergunta esta em `message`): as respostas prontas. */
+  options?: TurnOptionDto[];
+  /** So no turno que nasceu de uma opcao tocada: a pergunta que ele responde, para "Tentar de novo" manda-la de volta. */
+  answerTo?: AnswerToInput;
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }
@@ -165,13 +234,19 @@ export interface RequestDto {
   text?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** As tarefas agendadas que o turno criou, como estao agora; ausente quando nenhuma. */
+  scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
+  /** O rascunho do turno local aberto, como em `RequestTurnDto.draft`. */
+  draft?: string;
   errorCode?: RequestErrorCode;
   /** O que o agente esta fazendo agora; some quando o pedido termina. */
   progress?: string;
   /** O rastro do pedido, para a aba "Processo". */
   trace?: AgentTraceDto;
+  /** As opcoes da pergunta do Roteador no turno mais recente. */
+  options?: TurnOptionDto[];
   /** Consumo, cache e economia do turno mais recente. */
   cache?: TurnCacheSummaryDto;
   /**
@@ -186,11 +261,18 @@ export interface RequestDto {
    */
   turns?: RequestTurnDto[];
   turnId?: string;
+  /** So na conversa local (`route: "local"`): o programa da maquina que respondeu e o modelo do ultimo turno. */
+  local?: LocalResponderDto;
   /**
-   * So na conversa local (`route: "local"`): o id da sessao do Claude Code que a identifica (a chave do relato), para o
+   * So na conversa local (`route: "local"`): o id da sessao no programa, que com ele a identifica (a chave do relato), para o
    * desktop de origem retomar a mesma sessao. Ausente nas demais.
    */
   localSessionId?: string;
+  /**
+   * So na conversa local do modelo do computador (ADR 0093): o computador que guarda o historico dela, ligado ou nao. Com o computador
+   * ligado a conversa continua pelo web; sem ele (desligado, removido, ou conversa de outro programa) so se le.
+   */
+  localMachine?: LocalMachineDto;
   /**
    * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
    * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.
@@ -225,6 +307,13 @@ export interface StartRequestInput {
   sessionId?: string;
   /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito. */
   clientMessageId?: string;
+  /**
+   * A opcao tocada da pergunta do Roteador (pede `sessionId`): o pedido vai direto ao agente dela, com o texto da opcao.
+   * Sem ela, a mensagem e uma resposta escrita.
+   */
+  answerTo?: AnswerToInput;
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive?: boolean;
   /**
    * O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. Sem escolha,
    * vale o modelo do servidor. Um provedor sem chave ou um modelo fora da lista responde 400.

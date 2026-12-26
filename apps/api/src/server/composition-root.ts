@@ -1,12 +1,16 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "@repo/agent-files";
+import { AgentWorkspace } from "@repo/domain";
+import { loadVaultPublicKey, VaultError, type VaultPublicKey } from "@repo/vault/seal";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import type { LogSink } from "@repo/runtime";
+import { Logger, maskLogPatterns, type LogSink } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
+import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -20,11 +24,15 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
+import { applyAgentChangesRoute } from "../features/apply-agent-changes/apply-agent-changes.route";
+import { ApplyAgentChangesUseCase } from "../features/apply-agent-changes/apply-agent-changes.usecase";
 import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
+import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
 import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
@@ -44,6 +52,9 @@ import { DeleteTaskUseCase } from "../features/delete-task/delete-task.usecase";
 import { deliverTranscriptionRoute } from "../features/deliver-transcription/deliver-transcription.route";
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
+import { personProviders } from "../api-core/requests/model-catalog";
+import { freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../api-core/requests/free-offer";
+import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
@@ -122,6 +133,22 @@ import {
   StartComposioConnectionUseCase,
 } from "../features/composio-connections/composio-connections.usecase";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
+import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
+import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
+import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
+import {
+  acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
+} from "../features/machines/machines.route";
+import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
+import { MachinesUseCase } from "../features/machines/machines.usecase";
+import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
+import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
+import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
+import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
+import { listProvidersRoute } from "../features/providers/providers.route";
+import { ProvidersUseCase } from "../features/providers/providers.usecase";
+import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
+import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
@@ -140,6 +167,10 @@ import { UpdateRecurrenceUseCase } from "../features/update-recurrence/update-re
 import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
 import type { ApiDeclaredRoute } from "../http/api-route";
+import { createScreenBoxDirectory, type ScreenBoxOptions } from "../api-core/computer/computer-screen-box";
+import { getComputerScreenRoute } from "../features/get-computer-screen/get-computer-screen.route";
+import { GetComputerScreenUseCase } from "../features/get-computer-screen/get-computer-screen.usecase";
+import { attachScreenUpgrade } from "../http/computer-screen/screen-upgrade";
 import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
 import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
 import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
@@ -163,8 +194,9 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
+import { decideModel, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { openUpToDateAppDatabase, SqliteEntityBatchWriter, useFoodGenerationRuns } from "@repo/domain/persistence";
+import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
@@ -178,11 +210,12 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { ComposioConnectionsGateway } from "@repo/connections";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
-import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
+import { AgentsStoreTranscriptionRuns, createTranscriptionRunsPort, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
@@ -209,27 +242,47 @@ export interface ApiRuntime {
 }
 
 export interface CreateApiRuntimeOptions {
+  /**
+   * As chaves publicas do auth (o JWKS dele), com que o cracha de cada pedido e conferido (ADR 0070). Sem elas nao ha como saber
+   * quem pede, entao a API nao sobe; os testes dao as de um auth de mentira.
+   */
+  authKeys: AuthPublicKeys;
+  /** O relogio (ms) com que o cracha e conferido; so os testes que movem o tempo junto com o do auth o trocam. */
+  badgeClock?: () => number;
   /** O arquivo SQLite da API (ADR 0024). Sem valor, usa `API_DATABASE_PATH` do ambiente. */
   databasePath?: string;
   /**
    * `migrate` (padrao: os testes e o `pnpm db:migrate`) abre o arquivo e aplica as migrations pendentes; `existing` e
-   * o do container: o entrypoint ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
+   * o do container: o `initContainer` do pod ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
    */
   databaseMode?: "migrate" | "existing";
-  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
+  /** O `agents.db` (migrado antes, por `scripts/db/migrate.cjs`). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
   agentsDatabasePath?: string;
   /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
   agentRunUpdates?: AgentRunUpdatesOptions;
-  /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
-  authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /** Onde fica a tela dos computadores (ADR 0065). Sem valor, vem do ambiente; os testes apontam para os boxes deles. */
+  screen?: ScreenBoxOptions;
   /**
    * O relogio do agendamento (ADR 0036), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+  /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
+  machineOrders?: { waitMs?: number; recheckMs?: number };
+}
+
+/** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
+function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger("Vault")): VaultPublicKey | undefined {
+  try {
+    return loadVaultPublicKey(value);
+  } catch (error) {
+    if (!(error instanceof VaultError)) throw error;
+    logger.warn(error.message);
+    return undefined;
+  }
 }
 
 /**
@@ -238,18 +291,19 @@ export interface CreateApiRuntimeOptions {
  * explicita, e devolve o runtime com startup e shutdown proprios. Nao ha
  * container, tokens, reflection nem auto-registro.
  */
-export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): Promise<ApiRuntime> {
+export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
-  const authInternalServiceKey = options.authInternalServiceKey ?? serverEnv.AUTH_INTERNAL_SERVICE_KEY;
 
   // Abre o arquivo e, no modo `migrate`, aplica as migrations pendentes, com uma copia antes de mudar o schema.
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
   let agents: AgentsStore | undefined;
   try {
-    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId) });
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs(), defaultProject: (userId) => new SqliteProjectQuery(database).defaultProjectId(userId), warn: (message) => (options.logger ?? new Logger("AgentsStore")).warn(message) });
     // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
-    // D11). Sem o `agents.db` (so os testes sobem assim; o supervisor sempre o configura) a abertura falha e o aviso sai no log:
+    // D11). Sem o `agents.db` (so os testes sobem assim; `pnpm dev` e o manifesto sempre o configuram) a abertura falha e o aviso sai no log:
     // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.
     useFoodGenerationRuns(database, agents ? createFoodGenerationRuns(agents) : unavailableFoodGenerationRuns);
     const taskRepository = new SqliteTaskRepository(database);
@@ -264,8 +318,48 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const workoutCatalog = new SqliteWorkoutCatalog(database);
     const entityBatchWriter = new SqliteEntityBatchWriter(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
+    // Os provedores de modelos vem do retrato que o worker publica no `agents.db` (spec #434): sem ele, so os servicos.
+    const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
+    const modelPreferences = new SqliteModelPreferenceStore(database);
+    const vaultKeys = new SqliteVaultKeyStore(database);
+    const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
+    // O uso gratis (spec #436, ADR 0068, ADR 0071): a oferta (modelo e limite) e a linha que o worker grava no `agents.db` a cada
+    // subida, lida a cada pedido; a API nao le variavel nenhuma dela. Antes da primeira gravacao, ou com a oferta desligada, nao
+    // ha uso gratis.
+    const offers = agents?.freeOffer;
+    const freeOffer = offers ? () => offers.read() : async () => undefined;
+    const reserveUsage = reserveUsageFromOffer(modelSources, freeOffer);
+    // O que a pessoa ja usou do total gratis e o que resta, para a página Provedores e o seletor do chat (spec #436).
+    const agentsUsage = agents?.usage;
+    const freeSources: FreeOfferSources = {
+      settings: freeOffer,
+      used: agentsUsage ? (userId) => agentsUsage.freeUsed(userId) : undefined,
+    };
     // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
-    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents) : unavailableTranscriptionRuns;
+    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents, reserveUsage) : unavailableTranscriptionRuns;
+
+    // O lote do agente (`apply_changes`, ADR 0053): os mesmos casos de uso de dominio que o worker usava, agora pelo HTTP. O local de uma
+    // tarefa fica como foi dito (o agente consulta `search_places` antes); o video do YouTube de uma nota vira o pedido de transcricao.
+    const agentWorkspace = new AgentWorkspace({
+      tasks: taskRepository,
+      artifacts: artifactRepository,
+      taskCards: taskCardQuery,
+      projects: projectQuery,
+      recurrences: recurrenceRepository,
+      workouts: workoutCatalog,
+      batchWriter: entityBatchWriter,
+      ...(agents
+        ? {
+            transcriptions: new SqliteTranscriptionRequestPlanner({
+              runs: createTranscriptionRunsPort(agents, reserveUsage),
+              taskCards: taskCardQuery,
+              artifacts: artifactRepository,
+              recurrences: recurrenceRepository,
+            }),
+          }
+        : {}),
+    });
+    const applyAgentChanges = new ApplyAgentChangesUseCase(agentWorkspace);
 
     const artifactBuilder = new ArtifactBuilder(workoutCatalog);
     const materializeRecurrences = new MaterializeRecurrencesUseCase(recurrenceRepository, artifactRepository);
@@ -275,12 +369,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     // A tarefa agendada vive no `agents.db` (S26); sem ele as rotas respondem 503. Quem a varre e roda e o worker.
-    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents) : unavailableScheduledTaskStore;
+    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents, reserveUsage) : unavailableScheduledTaskStore;
     const scheduledProjects = new ScheduledProjects(projectQuery);
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
+    const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -288,9 +383,20 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getProjectMarkCatalog = new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database));
     const suggestTags = new SuggestTagsUseCase(tagRepository);
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
-    // Conexoes do Composio: sem `COMPOSIO_API_KEY`, nao ha gateway e as rotas dizem que o Composio nao esta configurado.
-    const composio = serverEnv.COMPOSIO_API_KEY ? new ComposioConnectionsGateway(serverEnv.COMPOSIO_API_KEY) : undefined;
     const createProject = new CreateProjectUseCase(projectRepository);
+    // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
+    const vault = new VaultKeysUseCase(
+      new SqliteVaultKeyStore(database),
+      vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
+      async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
+    );
+    const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
+    // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
+    const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
+    const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
+    const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
+    const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
+    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv));
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -347,11 +453,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
 
     // O chat local e so registrado pela API no `agents.db` (sem job, worker ou fila); o turno sem sinal de vida vira
     // interrompido pela varredura do worker (contexto `agents`, feature `reported-runs`, ADR 0032). Sem o `agents.db`, 503.
-    const reportLocalChat = new ReportLocalChatUseCase(agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats);
+    const localChats = agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats;
+    const reportLocalChat = new ReportLocalChatUseCase(localChats);
+    // O turno que o web pede a um modelo do computador (ADR 0093): a API grava o turno aberto e a ordem, o app a le por long poll.
+    const machineTurns = new MachineTurnsUseCase(new SqliteMachineStore(database), new SqliteMachineOrderStore(database), localChats, (userId) => projectQuery.defaultProjectId(userId), {
+      ...(options.clock ? { clock: options.clock } : {}),
+      ...options.machineOrders,
+    });
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
-    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery);
+    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery, reserveUsage);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
     const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime, cancelTranscription);
@@ -363,8 +475,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const conversationRuntime = agents ? new AgentsStoreRuntimeClient(agents) : noConversationRuntimeClient;
     const requestSource = agents ? new AgentsStoreRequestSource(agents) : NO_AGENTS_SOURCE;
     const requestTargets = new RequestTargets(requestSource);
-    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
-    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets);
+    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository, new SqliteMachineStore(database), options.clock);
+    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets, machineTurns);
     // A criacao das execucoes avulsas dos pedidos (S21): edicao, fala e edicao de arquivo de skill ou agente, no `agents.db`.
     const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
     const standaloneRequests = new StartStandaloneRequests(
@@ -372,18 +484,23 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       { tasks: taskRepository, artifacts: artifactRepository },
       agentFiles,
       (userId, id) => agentRequests.view(id, { userId }),
+      reserveUsage,
     );
     // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
-    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }));
+    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }), reserveUsage);
     const setConversationProject = new SetConversationProjectUseCase(requestTargets, conversationRuntime, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, threads, agentRequests);
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
+    const screenBoxes = createScreenBoxDirectory(
+      options.screen ?? { namespace: serverEnv.AGENT_BOX_NAMESPACE, localUrl: serverEnv.AGENT_LOCAL_BOX_URL },
+    );
     const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
+      applyAgentChangesRoute(applyAgentChanges),
       // Estaticas antes de `/api/tasks/:taskId`.
       saveDailyReadingRoute(saveDailyReading),
       saveWhatsAppSummaryRoute(saveWhatsAppSummary),
@@ -412,10 +529,30 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listComposioConnectionsRoute(new ListComposioConnectionsUseCase(composio)),
       // Estatica antes de `/api/ai/connections/toolkits/:slug` e `/api/ai/connections/:connectionId`.
       searchComposioToolkitsRoute(new SearchComposioToolkitsUseCase(composio)),
-      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio, agents)),
-      refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents)),
+      getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(composio, agents, guideModelProblem)),
+      refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(composio, agents, guideModelProblem)),
       startComposioConnectionRoute(new StartComposioConnectionUseCase(composio)),
       deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(composio)),
+      listVaultKeysRoute(vault),
+      saveVaultKeyRoute(vault),
+      deleteVaultKeyRoute(vault),
+      listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
+      getDefaultModelRoute(defaultModel),
+      setDefaultModelRoute(defaultModel),
+      getRouterModelRoute(routerModel),
+      setRouterModelRoute(routerModel),
+      clearRouterModelRoute(routerModel),
+      listMachinesRoute(machines),
+      reportMachineRoute(machines),
+      requestMachineModelRoute(machines),
+      sendMachineTurnRoute(machineTurns),
+      streamMachineOrdersRoute(machineTurns),
+      acceptMachineOrderRoute(machineTurns),
+      removeMachineRoute(machines),
+      listPersonAgentsRoute(personAgents),
+      createPersonAgentRoute(personAgents),
+      updatePersonAgentRoute(personAgents),
+      removePersonAgentRoute(personAgents),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
@@ -427,12 +564,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
-      getModelOptionsRoute(),
+      getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeUsageOf(freeSources, actor)),
+      getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),
-      startRequestRoute(chatRequests),
-      startEditRequestRoute(standaloneRequests),
-      startModelRequestRoute(chatRequests),
+      startRequestRoute(chatRequests, modelSources.catalog, freeOffer),
+      startEditRequestRoute(standaloneRequests, modelSources.catalog, freeOffer),
+      startModelRequestRoute(chatRequests, modelSources.catalog, freeOffer),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       listScheduledTasksRoute(listScheduledTasks),
@@ -441,6 +579,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
+      activateScheduledTaskRoute(activateScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),
@@ -462,16 +601,24 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listThreadsRoute(threads),
       getThreadRoute(threads),
       setThreadSituationRoute(threads),
+      getComputerScreenRoute(new GetComputerScreenUseCase(screenBoxes)),
     ];
 
     assertDeclaredOperations(routes);
     const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
-      authInternalServiceKey,
+      authKeys: options.authKeys,
+      badgeClock: options.badgeClock,
       idempotencyStore,
       logger: options.logger,
+      onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
+      runOrigins: agents?.runs,
     });
-    await registerDocumentation(fastify, routes);
+    // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
+    if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);
+    // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
+    fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({
       agentFiles: agentFilesBootstrap,

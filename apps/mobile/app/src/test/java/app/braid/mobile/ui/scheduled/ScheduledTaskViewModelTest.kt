@@ -7,28 +7,32 @@ import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
+import app.braid.mobile.domain.task.scheduledTaskStatusName
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
@@ -57,7 +61,7 @@ class ScheduledTaskViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", userId = "user-7", email = "a@b.c", name = "Ana")
@@ -67,7 +71,7 @@ class ScheduledTaskViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private fun serve(schedule: String = "scheduled-task") {
@@ -235,6 +239,96 @@ class ScheduledTaskViewModelTest {
 
             val (first, second) = runKeys()
             assertNotEquals(first, second)
+        }
+
+    @Test
+    fun `too many requests under way refuse the run with the text of the server and no shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("open-run-limit-refusal", 429))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
+            assertFalse(refused.freeRefused)
+        }
+
+    @Test
+    fun `the end of the free usage shows the text of the server with the shortcut, and the next attempt has a new key`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("free-limit-refusal", 403), accepted())
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            val before = reads(schedulePath)
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
+            assertTrue(refused.freeRefused)
+            assertEquals("nothing was started, nothing to re-read", before, reads(schedulePath))
+
+            // Depois de salvar uma chave, a nova tentativa abre um pedido novo: a recusa foi uma resposta, não uma falha.
+            viewModel.runNow()
+            val started = viewModel.until { !it.starting && it.runError == null }
+            assertFalse(started.freeRefused)
+            val (first, second) = runKeys()
+            assertNotEquals(first, second)
+        }
+
+    @Test
+    fun `a model only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("admin-only-model-refusal", 403))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(
+                Fixtures
+                    .json("admin-only-model-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
+            assertTrue(refused.freeRefused)
+        }
+
+    @Test
+    fun `a 403 that is not about the free usage is the usual failure, without the shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, status(403))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val failed = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals("Não foi possível executar agora. Tente de novo.", failed.runError)
+            assertFalse(failed.freeRefused)
         }
 
     @Test
@@ -635,5 +729,89 @@ class ScheduledTaskViewModelTest {
             val content = viewModel.until { !it.refreshing && it.runs.isEmpty() }
 
             assertNull(content.pullNotice)
+        }
+
+    private val activationPath = "/api/requests/scheduled/task-cron/activation"
+
+    @Test
+    fun `a task an agent created waits for the activation, with no next run to promise`() =
+        runTest {
+            serve("scheduled-task-awaiting")
+
+            val content = newViewModel().loaded()
+
+            assertEquals(TaskStatus.AwaitingActivation, content.status)
+            assertEquals("Aguardando sua ativação", scheduledTaskStatusName(content.status))
+            assertTrue(content.awaitingActivation)
+            assertEquals(emptyList<Instant>(), content.nextRuns)
+            // "Executar agora" continua: roda uma vez, sem ativar.
+            assertFalse(content.busy)
+            // Ativada em outro lugar, a tela nota na releitura sem pressa.
+            assertTrue(content.awaitsSchedule)
+        }
+
+    @Test
+    fun `a run now on a waiting task shows as running and the task keeps waiting`() =
+        runTest {
+            serve("scheduled-task-awaiting-running")
+
+            val content = newViewModel().loaded()
+
+            assertTrue(content.awaitingActivation)
+            assertTrue(content.busy)
+            assertFalse(content.awaitsSchedule)
+        }
+
+    @Test
+    fun `activating sends the activation once, without a body, and reads the task again`() =
+        runTest {
+            backend.route("GET", schedulePath, fixture("scheduled-task-awaiting"), fixture("scheduled-task"))
+            backend.route("POST", activationPath, status(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.activate()
+            viewModel.activate()
+            val active = viewModel.until { !it.awaitingActivation && !it.activating }
+
+            assertEquals(TaskStatus.Queued, active.status)
+            assertEquals(3, active.nextRuns.size)
+            assertNull(active.activationError)
+            assertEquals(0L, backend.requestsTo("POST", activationPath).single().bodySize)
+        }
+
+    @Test
+    fun `each refusal of an activation shows the web's sentence and the task keeps waiting`() =
+        runTest {
+            val cases =
+                Fixtures
+                    .json("scheduled-failures")
+                    .jsonObject
+                    .getValue("cases")
+                    .jsonArray
+                    .map { it.jsonObject }
+            for (case in cases) {
+                val code = case.getValue("status").jsonPrimitive.int
+                serve("scheduled-task-awaiting")
+                backend.route(
+                    "POST",
+                    activationPath,
+                    when {
+                        case.getValue("code") !is JsonNull -> fixture("scheduled-limit-conflict", code)
+                        code == 409 -> fixture("scheduled-pending-conflict", code)
+                        else -> status(code)
+                    },
+                )
+                val viewModel = newViewModel()
+                viewModel.loaded()
+
+                viewModel.activate()
+                val refused = viewModel.until { it.activationError != null }
+
+                val name = case.getValue("name").jsonPrimitive.content
+                assertEquals(name, case.getValue("activate").jsonPrimitive.content, refused.activationError)
+                assertTrue(name, refused.awaitingActivation)
+                assertFalse(name, refused.activating)
+            }
         }
 }

@@ -114,12 +114,48 @@ data class ScheduledTaskEditRoute(
 @Serializable
 data object NotificationsRoute
 
-/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat. */
+/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat, ou o Vault de onde se veio. */
 @Serializable
-data object ConnectionsRoute
+data class ConnectionsRoute(
+    val fromScreen: Boolean = false,
+)
 
 /** O detalhe de um serviço do Composio, aberto ao tocar numa conta ou num serviço de Conexões. */
 @Serializable
 data class ConnectionDetailRoute(
     val slug: String,
+)
+
+/** A tela "Vault" (as chaves salvas, só de consulta), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data object VaultRoute
+
+/** A página "Provedores", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data class ProvidersRoute(
+    /** Aberta pelo atalho do chat (erro do modelo, sem provedor): o voltar reabre o chat. */
+    val fromChat: Boolean = false,
+    /**
+     * Aberta por outra tela que não é o chat nem as Configurações (execução que falhou, "Executar agora", pedido de
+     * transcrição, aviso de Conexões, Vault, Agentes): o voltar volta a ela.
+     */
+    val fromScreen: Boolean = false,
+)
+
+/**
+ * A tela "Agentes" (spec #509), com o modelo padrão e o saldo grátis no topo; a linha dela nas Configurações abre sem
+ * flag (o voltar reabre as Configurações). [fromChat] e [fromScreen] valem como em [ProvidersRoute]: o erro de modelo
+ * aposentado leva para cá.
+ */
+@Serializable
+data class AgentsRoute(
+    val fromChat: Boolean = false,
+    val fromScreen: Boolean = false,
+)
+
+/** A tela do computador. O voltar reabre o que estava aberto por cima: as Configurações ou o chat. */
+@Serializable
+data class ComputerRoute(
+    val fromSettings: Boolean = false,
+    val fromChat: Boolean = false,
 )

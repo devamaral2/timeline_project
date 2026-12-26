@@ -6,18 +6,23 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.CacheTtlKind
+import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.EntityKind
+import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.request.LocalMachine
+import app.braid.mobile.domain.request.ModelCompany
+import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.RequestStep
 import app.braid.mobile.domain.request.RequestTurn
 import app.braid.mobile.domain.request.TraceEntry
@@ -26,7 +31,9 @@ import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.request.TraceRunStatus
 import app.braid.mobile.domain.request.TraceSection
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.TurnAgent
 import app.braid.mobile.domain.request.TurnCacheSummary
+import app.braid.mobile.domain.request.TurnOption
 import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
@@ -72,7 +79,27 @@ data class RequestDto(
     val skipReview: Boolean? = null,
     /** Só na conversa (`kind: "chat"`): "Guardada"; ausente vale desligada. */
     val bookmarked: Boolean? = null,
+    val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
+    /** Só na conversa: o turno que o topo do pedido espelha. */
+    val turnId: String? = null,
+    /** A pergunta do Roteador em que o topo parou: as respostas prontas (spec #509). */
+    val options: List<TurnOptionDto> = emptyList(),
+    val local: LocalResponderDto? = null,
+    /** Só no chat local do modelo do computador (ADR 0093): o texto parcial do turno aberto; some quando ele termina. */
+    val draft: String? = null,
+    /** O computador que guarda o histórico da conversa `local-model`, e se ele está ligado (continuar pede que esteja). */
+    val localMachine: LocalMachineDto? = null,
 )
+
+/** `localMachine` do pedido: o computador a quem pertence a conversa do modelo local. */
+@Serializable
+data class LocalMachineDto(
+    val id: String,
+    val name: String,
+    val online: Boolean,
+) {
+    fun toDomain() = LocalMachine(id, name, online)
+}
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
 @Serializable
@@ -95,7 +122,45 @@ data class ConversationSkipReviewDto(
 data class TurnResponderDto(
     val provider: String,
     val model: String? = null,
+    val effort: String? = null,
 )
+
+/** `TurnAgentDto`: o agente da pessoa como era quando atendeu o turno. */
+@Serializable
+data class TurnAgentDto(
+    val id: String,
+    val name: String,
+    val icon: String,
+) {
+    fun toDomain(): TurnAgent = TurnAgent(id, name, icon)
+}
+
+/** `turnOptionSchema`: uma resposta pronta da pergunta do Roteador; sem `agent`, quem atende é a Conversa. */
+@Serializable
+data class TurnOptionDto(
+    val id: String,
+    val text: String,
+    val agent: TurnAgentDto? = null,
+) {
+    fun toDomain(): TurnOption = TurnOption(id, text, agent?.toDomain())
+}
+
+/** `answerToSchema`: a execução que perguntou e a opção tocada. */
+@Serializable
+data class AnswerToDto(
+    val runId: String,
+    val optionId: String,
+)
+
+/** `requestScheduledTaskSchema`; a lista some do contrato quando o pedido não criou nenhuma. */
+@Serializable
+data class RequestScheduledTaskDto(
+    val id: String,
+    val name: String,
+    val awaitingActivation: Boolean,
+) {
+    fun toDomain(): RequestScheduledTask = RequestScheduledTask(id, name, awaitingActivation)
+}
 
 /** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
 @Serializable
@@ -116,7 +181,16 @@ data class RequestTurnDto(
     val progress: String? = null,
     val trace: RequestTraceDto? = null,
     val answeredBy: TurnResponderDto? = null,
+    /** O agente da pessoa que atendeu; ausente quando foi a Conversa ou um destino do app. */
+    val agent: TurnAgentDto? = null,
+    /** Só no turno em que o Roteador perguntou (a pergunta está em `message`). */
+    val options: List<TurnOptionDto> = emptyList(),
+    /** Só no turno que nasceu de uma opção tocada: a pergunta que ele responde. */
+    val answerTo: AnswerToDto? = null,
     val cache: TurnCacheSummaryDto? = null,
+    val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
+    /** Só no turno aberto do modelo do computador: o texto parcial até agora. */
+    val draft: String? = null,
 )
 
 @Serializable
@@ -171,6 +245,7 @@ data class RequestTraceDto(
     val durationMs: Double? = null,
     val fields: List<TraceFieldDto> = emptyList(),
     val entries: List<TraceEntryDto> = emptyList(),
+    val local: LocalResponderDto? = null,
 )
 
 @Serializable
@@ -212,6 +287,10 @@ data class StartRequestBody(
     val context: ScreenContextDto? = null,
     /** A escolha que o campo do chat mostra; ausente, vale o modelo do servidor. */
     val model: ModelSelectionDto? = null,
+    /** A opção tocada de uma pergunta do Roteador; o texto é o dela e a sessão é a conversa que perguntou. */
+    val answerTo: AnswerToDto? = null,
+    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
+    val allowSensitive: Boolean? = null,
 )
 
 @Serializable
@@ -238,6 +317,8 @@ data class StartModelBody(
     val sessionId: String? = null,
     val clientMessageId: String,
     val model: ModelSelectionDto,
+    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
+    val allowSensitive: Boolean? = null,
 )
 
 /** `ModelSelection` do contrato: o provedor, o id do modelo no provedor e o esforço. */
@@ -246,28 +327,60 @@ data class ModelSelectionDto(
     val provider: String,
     val model: String,
     val effort: String,
+    /** O Modo rápido e o Ultracode; ausentes no fio quando desligados. */
+    val fast: Boolean? = null,
+    val ultracode: Boolean? = null,
 )
 
 /** `modelOptionsSchema` (`GET /api/requests/model/options`). */
 @Serializable
 data class ModelOptionsDto(
-    val providers: List<ModelProviderOptionDto> = emptyList(),
-    val efforts: List<String> = emptyList(),
     val default: ModelSelectionDto,
+    /** O padrão gravado da pessoa quando não dá para usá-lo agora; o app o usa no lugar de [default] (spec #434). */
+    val unavailableDefault: ModelSelectionDto? = null,
+    /** O uso grátis da pessoa (spec #436), quando o ambiente o tem. */
+    val free: FreeUsageDto? = null,
+    /** Os mesmos modelos agrupados por empresa, com as conexões (spec #509). */
+    val companies: List<ModelCompanyDto> = emptyList(),
 )
 
 @Serializable
-data class ModelProviderOptionDto(
+data class ModelCompanyDto(
     val id: String,
     val name: String,
-    val models: List<ModelOptionDto> = emptyList(),
-    val defaultModel: String,
+    val models: List<CompanyModelDto> = emptyList(),
 )
 
 @Serializable
-data class ModelOptionDto(
+data class CompanyModelDto(
     val id: String,
     val name: String,
+    val connections: List<ModelConnectionDto> = emptyList(),
+)
+
+@Serializable
+data class ModelConnectionDto(
+    val provider: String,
+    val name: String,
+    val model: String,
+    val efforts: List<String> = emptyList(),
+    val fast: Boolean = false,
+    val ultracode: Boolean = false,
+    /** Só no fio quando é o caso. */
+    val providerDefault: Boolean = false,
+)
+
+/**
+ * `freeUsageSchema` (`GET /api/ai/free-usage`): um objeto só, com o `status` (`off`, `limited` ou `unlimited`) e os campos de
+ * cada um. Um status que este app não conhece vale como sem uso grátis.
+ */
+@Serializable
+data class FreeUsageDto(
+    val status: String,
+    val model: String? = null,
+    val used: Int? = null,
+    val limit: Int? = null,
+    val remaining: Int? = null,
 )
 
 /** `claudeCommandsSchema` (`GET /api/requests/model/claude-code/commands`). */
@@ -317,6 +430,7 @@ fun RequestDto.toDomain(): AgentRequest =
         message = message,
         errorCode = errorCode,
         steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        scheduledTasks = scheduledTasks.map { it.toDomain() },
         entities = entities.map { it.toDomain() },
         // Um tipo de entrada que este app não conhece some da lista em vez de derrubar o pedido.
         entries = trace?.entries.orEmpty().mapNotNull { it.toDomain() },
@@ -328,29 +442,53 @@ fun RequestDto.toDomain(): AgentRequest =
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         turns = turns.map { it.toDomain() },
+        turnId = turnId,
+        options = options.map { it.toDomain() },
         skipReview = skipReview != false,
         bookmarked = bookmarked == true,
+        local = local?.toDomain(),
+        draft = draft,
+        localMachine = localMachine?.toDomain(),
     )
 
-fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
+fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
 
-/** Um provedor ou esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido. */
+/** Um esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido; o provedor é texto livre. */
 fun ModelSelectionDto.toDomain(): ModelSelection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
     val effort = ModelEffort.fromCodeOrNull(effort) ?: return null
-    return ModelSelection(provider, model, effort)
+    return ModelSelection(provider, model, effort, fast == true, ultracode == true)
 }
 
-/** As opções do servidor; um provedor ou esforço que este app não conhece some da lista. Sem padrão legível, `null`. */
+/**
+ * As opções do servidor; um esforço que este app não conhece some da conexão. O padrão é o `unavailableDefault`, quando o
+ * servidor o manda: a escolha da pessoa vale mesmo sem a chave, e o erro dela chega no pedido. Sem padrão legível, `null`.
+ */
 fun ModelOptionsDto.toDomain(): ModelOptions? {
-    val providers =
-        providers.mapNotNull { option ->
-            val id = ModelProvider.fromCodeOrNull(option.id) ?: return@mapNotNull null
-            ModelProviderOption(id, option.name, option.models.map { ModelOption(it.id, it.name) }, option.defaultModel)
-        }
-    val default = default.toDomain() ?: return null
-    return ModelOptions(providers, efforts.mapNotNull(ModelEffort::fromCodeOrNull), default)
+    val default = (unavailableDefault ?: default).toDomain() ?: return null
+    return ModelOptions(companies.map { it.toDomain() }, default, free?.toDomain())
 }
+
+fun ModelCompanyDto.toDomain() =
+    ModelCompany(id, name, models.map { model -> CompanyModel(model.id, model.name, model.connections.mapNotNull { it.toDomain() }) })
+
+private fun ModelConnectionDto.toDomain(): ModelConnection? {
+    val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
+    return ModelConnection(provider, name, model, efforts.mapNotNull(ModelEffort::fromCodeOrNull), fast, ultracode, providerDefault)
+}
+
+/** O uso grátis lido do corpo; `limited` sem os números, ou um status desconhecido, valem como sem uso grátis. */
+fun FreeUsageDto.toDomain(): FreeUsage =
+    when (status) {
+        "unlimited" -> model?.let { FreeUsage.Unlimited(it) } ?: FreeUsage.Off
+        "limited" ->
+            if (model != null && used != null && limit != null && remaining != null) {
+                FreeUsage.Limited(model, used, limit, remaining)
+            } else {
+                FreeUsage.Off
+            }
+        else -> FreeUsage.Off
+    }
 
 /** `String(cell)` do web, e o JSON para objetos; a célula nula fica vazia. */
 private fun cellText(cell: JsonElement): String =
@@ -372,6 +510,7 @@ private fun RequestTraceDto.toDomain() =
             },
         startedAt = startedAt?.let(::instantOrNull),
         durationMs = durationMs,
+        local = local?.toDomain(),
         fields = fields.map { TraceField(it.label, it.value) },
         entries = entries.mapNotNull { it.toDomain() },
     )
@@ -386,13 +525,22 @@ private fun RequestTurnDto.toDomain() =
         route = RequestRoute.fromCode(route),
         status = TaskStatus.fromCode(status),
         steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        scheduledTasks = scheduledTasks.map { it.toDomain() },
         entities = entities.map { it.toDomain() },
         message = message,
         errorCode = errorCode,
         progress = progress,
         trace = trace?.toDomain(),
-        answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model) } },
+        // Um esforço que este app não conhece só some do rodapé: quem respondeu continua dito.
+        answeredBy =
+            answeredBy?.let { by ->
+                ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model, ModelEffort.fromCodeOrNull(by.effort)) }
+            },
+        agent = agent?.toDomain(),
+        options = options.map { it.toDomain() },
+        answerTo = answerTo?.let { AnswerTo(it.runId, it.optionId) },
         cache = cache?.toDomain(),
+        draft = draft,
     )
 
 fun TurnCacheSummaryDto.toDomain(): TurnCacheSummary =

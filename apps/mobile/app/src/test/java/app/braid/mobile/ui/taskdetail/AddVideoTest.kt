@@ -9,21 +9,20 @@ import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionText
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,7 +45,7 @@ class AddVideoTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", taskPath, fixture("task-detail-daily-reading"), fixture("task-detail-daily-reading-reloaded"))
@@ -56,7 +55,7 @@ class AddVideoTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(id: String = "task-leitura"): TaskDetailViewModel {
@@ -72,8 +71,7 @@ class AddVideoTest {
         return viewModel
     }
 
-    private suspend fun AddVideoForm.until(predicate: (AddVideoState) -> Boolean): AddVideoState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun AddVideoForm.until(predicate: (AddVideoState) -> Boolean): AddVideoState = state.first(predicate)
 
     @Test
     fun `the daily reading offers to add a video and any other task does not`() =
@@ -195,5 +193,98 @@ class AddVideoTest {
             assertTrue(form.state.value.open)
             assertFalse(form.state.value.busy)
             assertEquals(1, backend.requestsTo("GET", taskPath).size)
+        }
+
+    @Test
+    fun `the end of the free usage shows the text of the server and offers the shortcut to the providers, and the next try goes again`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("free-limit-refusal", 403), fixture("transcription-request-created"))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
+            assertTrue(refused.freeRefused)
+            assertTrue(refused.open)
+            assertEquals(video, refused.link)
+            assertFalse(refused.busy)
+
+            // Typing again, or trying again, clears the shortcut with the notice.
+            form.submit()
+            val done = form.until { it.notice != null }
+            assertFalse(done.freeRefused)
+            assertEquals(2, backend.requestsTo("POST", transcriptionPath).size)
+        }
+
+    @Test
+    fun `too many requests under way show the text of the server, without the shortcut to the providers`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("open-run-limit-refusal", 429))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
+            assertFalse(refused.freeRefused)
+            assertEquals(video, refused.link)
+        }
+
+    @Test
+    fun `a model only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("admin-only-model-refusal", 403))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(
+                Fixtures
+                    .json("admin-only-model-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
+            assertTrue(refused.freeRefused)
+            form.type("$video&t=1")
+            assertFalse(form.state.value.freeRefused)
+        }
+
+    @Test
+    fun `any other refusal has no shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, status(500))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val failed = form.until { it.error != null }
+
+            assertEquals(TranscriptionText.FORM_FAILED, failed.error)
+            assertFalse(failed.freeRefused)
         }
 }

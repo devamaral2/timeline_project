@@ -32,14 +32,14 @@ export function taskSituationOfThread(situation: ThreadSituation): TaskSituation
 
 function toScheduleDto(schedule: ThreadScheduleRecord): ThreadScheduleDto & { rule: Schedule } {
   const rule = schedule.rule as Schedule;
-  return { mode: rule.mode, nextRunAt: schedule.nextRunAt?.toISOString() ?? null, rule };
+  return { mode: rule.mode, nextRunAt: schedule.nextRunAt?.toISOString() ?? null, awaitingActivation: schedule.awaitingActivation, rule };
 }
 
 /** O agendamento na lista: so o que diz o que a thread e (o modo) e quando dispara. */
 function toListSchedule(schedule: ThreadScheduleRecord | null): ThreadScheduleDto | null {
   if (!schedule) return null;
-  const { mode, nextRunAt } = toScheduleDto(schedule);
-  return { mode, nextRunAt };
+  const { mode, nextRunAt, awaitingActivation } = toScheduleDto(schedule);
+  return { mode, nextRunAt, awaitingActivation };
 }
 
 /** O agendamento no detalhe: a regra, a instrucao e o agente, para a tela da rotina. */
@@ -57,6 +57,7 @@ export function toThreadDto(thread: ThreadRecord, projectId: string): ThreadDto 
     projectId,
     situation: thread.situation,
     schedule: toListSchedule(thread.schedule),
+    ...(thread.local ? { local: thread.local } : {}),
     status: lastRun?.status ?? null,
     phase: lastRun?.phase ?? null,
     lastRun: lastRun

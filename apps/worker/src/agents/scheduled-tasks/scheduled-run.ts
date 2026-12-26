@@ -1,36 +1,44 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
-import {
-  createNodeHttpPort,
-  createSubAgentCapability,
-  createWebAccessCapability,
-  isCatalogProvider,
-  type JobContext,
-  type JobHandler,
-  runAgent,
-  RunFailedError,
-} from "@repo/agents";
-import { SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type JobContext, type JobHandler, RunFailedError, runAgent, streamAtEffort } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
+import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
+import type { ChoiceCompletion } from "@repo/routing";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { type AgentModelConfig, resolveConfiguredModel } from "../structured-completion/structured-completion";
+import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
+import { checkerModel } from "../model-choice/checker";
+import { createHelper } from "../model-choice/helper";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
+import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
 
 export { SCHEDULED_RUN_KIND };
 
-export interface ScheduledRunHandlerOptions {
+export interface ScheduledRunHandlerOptions extends PersonRunOptions {
   workspace: AgentWorkspace;
-  /** O modelo do ambiente do worker (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`), o mesmo do agente geral. */
-  agent?: AgentModelConfig;
+  /** O modelo barato na nuvem que confere o conteudo de fora (spec #432). Sem valor, o conteudo de fora fica retido. */
+  freeModel?: ChoiceCompletion;
+  /**
+   * As ferramentas que usam a chave da pessoa numa execucao agendada, cada uma com a origem do que ela devolve, para a conferencia
+   * de conteudo. Hoje nenhuma em producao (o Gmail e os MCPs externos nao entram na agendada); quem trouxer uma a monta aqui, com a
+   * porta desta execucao.
+   */
+  keyedCapabilities?: (keys: RunKeys) => readonly { capability: AgentCapability; source: InternetSource }[];
 }
+
+/** O erro do modelo (sem chave, recusada, fora do catalogo, o gratis indisponivel ou no teto de passos): repetir nao muda. */
+const isModelError = (error: unknown) => error instanceof RunFailedError && /^(model|free)_[a-z_]+:/.test(error.message);
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
 const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
 /**
- * Uma falha que repetir nao muda (a tarefa sem instrucao, o modelo que nao esta configurado): a execucao falha sem nova
+ * Uma falha que repetir nao muda (a tarefa sem instrucao, o modelo padrao sem chave): a execucao falha sem nova
  * tentativa do job e e marcada `meta.noRetry`, que o varredor le para nao armar a nova tentativa da tarefa.
  */
 async function refuse(context: JobContext, message: string): Promise<never> {
@@ -49,70 +57,105 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     const { store, run, fence, signal } = context;
     const payload = parseAgentRunPayload(SCHEDULED_RUN_KIND, run.payload);
     if (!payload?.success) return refuse(context, `The scheduled run payload is invalid: ${payload ? payload.error.message : "unknown kind"}`);
-    const { trigger, attempt, scheduledFor } = payload.data as { trigger: "schedule" | "retry" | "manual"; attempt: number; scheduledFor: string | null };
+    const { trigger, attempt, scheduledFor, instruction: askedInstruction } = payload.data as {
+      trigger: "schedule" | "retry" | "manual";
+      attempt: number;
+      scheduledFor: string | null;
+      instruction?: string;
+    };
 
     const agent = run.agentId ? await store.agents.get(run.agentId, run.userId) : undefined;
     if (!agent) return refuse(context, "The scheduled task of this run no longer exists");
-    const instruction = (agent.config as { instruction?: unknown } | null)?.instruction;
+    const storedInstruction = (agent.config as { instruction?: unknown } | null)?.instruction;
+    // O "Executar agora" roda a instrucao que a pessoa clicou; o horario marcado le a instrucao atual da tarefa.
+    const instruction = trigger === "manual" && typeof askedInstruction === "string" ? askedInstruction : storedInstruction;
     if (typeof instruction !== "string" || instruction.trim() === "") {
       return refuse(context, `The scheduled task "${agent.name}" has no instruction: its agent config needs a non-empty "instruction"`);
     }
 
-    let resolved: Awaited<ReturnType<typeof resolveConfiguredModel>>;
-    try {
-      resolved = await resolveConfiguredModel(options.agent ?? {});
-    } catch (error) {
-      return refuse(context, error instanceof Error ? error.message : String(error));
-    }
+    // A instrucao vira o pedido e o nome vai junto, como conteudo: os dois chegam ao modelo e passam pelo sanitizador (#446).
+    const refusal = refusalOf(agent.name, instruction);
+    if (refusal !== undefined) return refuse(context, refusal);
 
     // O fuso da tarefa diz o "agora" por extenso; sem ele legivel, o do produto.
     const stored = run.agentId ? await store.schedules.get(run.agentId, run.userId) : undefined;
+    // A execucao do horario que ficou na fila e a tarefa passou a aguardar ativacao: so o "Executar agora" da pessoa roda (ADR 0081).
+    if (stored?.enabled === false && trigger !== "manual") return refuse(context, `The scheduled task "${agent.name}" is waiting for activation`);
     const timeZone = scheduleSchema.safeParse(stored?.schedule).data?.timeZone ?? TIME_ZONE;
 
-    const domain = createDomainCapability({
-      workspace: options.workspace,
-      userId: run.userId,
-      runId: run.id,
-      projectId: run.projectId ?? undefined,
-      model: options.agent?.provider && options.agent.model ? artifactModelOf(options.agent.provider, options.agent.model) : undefined,
-      updates: storeRunUpdates({ store, runId: run.id, fence }),
-    });
-    const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
-    // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
-    const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
+    try {
+      // O modelo e o padrao de quem e a tarefa e as chaves sao dela (`run.userId`): saem da memoria quando o laco acaba.
+      return await withPersonModel(options, context, async ({ model, choice, keys, signal: keyedSignal }) => {
+        const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
+        // A web e o que o dominio devolve passam pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a
+        // execucao para.
+        const tripwire = createInjectionTripwire(createContentCheck({ model: checkerModel(options, run.userId, keys) }), {
+          runId: run.id,
+          record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
+        });
+        const domain = tripwire.guard(
+          maskCapability(
+            createDomainCapability({
+              workspace: options.workspace,
+              userId: run.userId,
+              runId: run.id,
+              projectId: run.projectId ?? undefined,
+              model: artifactModelOf(choice.provider, choice.model),
+              updates: storeRunUpdates({ store, runId: run.id, fence }),
+              origins: runOriginPort(store.runs, run.id, run.userId),
+            }),
+            keys.mask,
+          ),
+          "app",
+        );
+        const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
+        // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
+        const helper = createHelper({ models: options.models, userId: run.userId, keys });
+        const subAgent = helper.capability({ model: model.model, streamFn }, [web]);
 
-    const result = await runAgent({
-      store,
-      runId: run.id,
-      fence,
-      signal,
-      model: resolved.model,
-      streamFn: resolved.streamFn,
-      instructions: scheduledRunInstructions({
-        name: agent.name,
-        now: run.createdAt,
-        timeZone,
-        trigger,
-        attempt,
-        scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
-      }),
-      capabilities: [domain, web, subAgent],
-      active: [domain.name, web.name, subAgent.name],
-      prompt: instruction,
-    });
+        // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
+        const keyed = (options.keyedCapabilities?.(keys) ?? []).map(({ capability, source }) => tripwire.guard(maskCapability(capability, keys.mask), source));
+        const setup = {
+          model: model.model,
+          streamFn,
+          instructions: scheduledRunInstructions({
+            now: run.createdAt,
+            timeZone,
+            trigger,
+            attempt,
+            scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
+          }),
+          capabilities: [domain, web, subAgent, ...keyed],
+          active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],
+          context: frameContent("nome da tarefa agendada", agent.name),
+          prompt: instruction,
+        };
+        const result = await runAgent({
+          ...withRunKeys(setup, keys),
+          store,
+          runId: run.id,
+          fence,
+          signal: AbortSignal.any([keyedSignal, tripwire.signal, helper.signal]),
+        });
 
-    // Quanto custou, para o rastro da execucao (so provedores do catalogo: o modelo roteirizado dos testes fica de fora).
-    const { provider, model } = options.agent ?? {};
-    if (provider && model && isCatalogProvider(provider)) {
-      const usage = agentRunUpdateDataSchemas.usage.parse({
-        provider,
-        model,
-        inputTokens: result.usage.input,
-        outputTokens: result.usage.output,
-        costUsd: result.usage.cost,
+        // Quanto custou, para o rastro da execucao.
+        const usage = agentRunUpdateDataSchemas.usage.parse({
+          provider: choice.provider,
+          model: choice.model,
+          inputTokens: result.usage.input,
+          outputTokens: result.usage.output,
+          costUsd: result.usage.cost,
+        });
+        await store.log.append(run.id, sanitizeEntries([{ type: "usage", payload: usage }]), fence);
+        return { text: result.text, attempt };
       });
-      await store.log.append(run.id, [{ type: "usage", payload: usage }], fence);
+    } catch (error) {
+      // Uma pagina com prompt injection daria o mesmo, no horario errado, e o modelo ou a chave da pessoa nao mudam sozinhos: nem o
+      // job nem o varredor tentam de novo.
+      if (error instanceof PromptInjectionError || error instanceof VaultKeyRefusedError || isModelError(error)) {
+        await store.runs.setMeta(run.id, { noRetry: true });
+      }
+      throw error;
     }
-    return { text: result.text, attempt };
   };
 }

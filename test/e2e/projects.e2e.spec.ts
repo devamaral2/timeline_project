@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
 import { createTaskThroughForm } from "./task-form";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
@@ -85,15 +85,15 @@ test("another user can neither read, edit nor delete a project of the owner, and
   const description = "Pintar a casa e trocar o telhado.";
   const projectId = await createProjectThroughApi(page, project);
   await createTaskThroughApi(page, { name: title, status: "todo", projectId });
-  const saved = await page.request.patch(webUrl(`/api/projects/${projectId}`), { data: { description } });
+  const saved = await page.request.patch(webUrl(`/api/projects/${projectId}`), { headers: fromApp(), data: { description } });
   expect(saved.status()).toBe(200);
 
   // Pela API, com a sessão do outro usuário: o projeto do dono responde como se não existisse.
   const read = await otherPage.request.get(webUrl(`/api/projects/${projectId}`));
   expect(read.status()).toBe(404);
-  const edit = await otherPage.request.patch(webUrl(`/api/projects/${projectId}`), { data: { description: "Invadido pelo outro usuário." } });
+  const edit = await otherPage.request.patch(webUrl(`/api/projects/${projectId}`), { headers: fromApp(), data: { description: "Invadido pelo outro usuário." } });
   expect(edit.status()).toBe(404);
-  const remove = await otherPage.request.delete(webUrl(`/api/projects/${projectId}`));
+  const remove = await otherPage.request.delete(webUrl(`/api/projects/${projectId}`), { headers: fromApp() });
   // A API nao tem rota de apagar projeto: o 404 vale por isso (nao prova dono); o que prova e o projeto do dono intacto abaixo.
   expect(remove.status()).toBe(404);
 

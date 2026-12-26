@@ -1,4 +1,5 @@
 import { c, defineTable } from "@repo/sqlite";
+import { SCHEDULE_ORIGINS } from "./origin";
 
 /** `awaiting_user` e so da execucao (ADR 0046): o agente parou numa pergunta, e nenhum job a conduz. */
 export const RUN_STATUSES = ["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"] as const;
@@ -61,6 +62,16 @@ export const eventsTable = defineTable("agent_run_events", {
   createdAt: c.timestamp,
 });
 
+/** A linha como e inserida: a classe da execucao vai junto, e quem le o log nao a recebe (ADR 0082). */
+export const eventsInsertTable = defineTable("agent_run_events", {
+  runId: c.text,
+  seq: c.integer,
+  type: c.text,
+  payload: c.json(),
+  createdAt: c.timestamp,
+  origin: c.text,
+});
+
 export const jobsTable = defineTable("agent_jobs", {
   id: c.text,
   runId: c.text,
@@ -72,10 +83,14 @@ export const jobsTable = defineTable("agent_jobs", {
   status: c.oneOf(JOB_STATUSES),
   attempts: c.integer,
   maxAttempts: c.integer,
+  interruptions: c.integer,
+  maxInterruptions: c.integer,
   fencingToken: c.integer,
   leaseUntil: c.timestamp.nullable(),
   availableAt: c.timestamp,
   cancelRequested: c.boolean,
+  systemOwned: c.boolean,
+  claimedAt: c.timestamp.nullable(),
   error: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
@@ -126,6 +141,8 @@ export const schedulesTable = defineTable("agent_schedules", {
   lastRunId: c.text.nullable(),
   lastRunAt: c.timestamp.nullable(),
   meta: c.json<Record<string, unknown>>(),
+  /** De onde veio o nome e a instrucao (ADR 0082). */
+  origin: c.oneOf(SCHEDULE_ORIGINS),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
@@ -151,4 +168,22 @@ export const composioToolkitGuidesTable = defineTable("composio_toolkit_guides",
   error: c.text.nullable(),
   generatedAt: c.text.nullable(),
   updatedAt: c.timestamp,
+});
+
+/** De quem e a credencial de um pedido (spec #436): da pessoa, do uso gratis do app ou do administrador. */
+export const USAGE_CREDENTIALS = ["own", "free", "admin"] as const;
+export type UsageCredential = (typeof USAGE_CREDENTIALS)[number];
+
+export const usageTable = defineTable("agent_usage", {
+  runId: c.text,
+  userId: c.text,
+  kind: c.text,
+  credential: c.oneOf(USAGE_CREDENTIALS),
+  provider: c.text.nullable(),
+  model: c.text.nullable(),
+  steps: c.integer,
+  createdAt: c.timestamp,
+  refundedAt: c.timestamp.nullable(),
+  counted: c.boolean,
+  covers: c.text.nullable(),
 });

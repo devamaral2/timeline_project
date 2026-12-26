@@ -6,14 +6,14 @@ import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { cancelRequest, getRequest } from "@/lib/api/requests";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import { ERROR_TEXTS, RESUMABLE, endCode, type ChatFailureCode } from "./chat-failures";
+import { ERROR_TEXTS, RESUMABLE, endCode, explainedByServer, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
-import { agentOf } from "./chat-turns";
+import { agentOf, answerSource, currentTurnView, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
-import { currentModelOptions, currentModelSelection } from "./model-selection-store";
+import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
 import type { ChatSession } from "./use-chat-session";
 
 /** Quanto tempo a caixa de processo espera o servidor terminar antes de dar o pedido como perdido. */
@@ -30,7 +30,7 @@ const PROCESS_POLL_FAILURES = 5;
 export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const {
     disposedRef, followingRef, backgroundRef, onEntitiesChangedRef, pendingRef,
-    commitMessages, commitPending, commitTraces, messagesRef, setOthers, commitReview, reviewSavingRef,
+    commitMessages, commitPending, commitRefused, commitTraces, messagesRef, setOthers, commitReview, reviewSavingRef,
   } = session;
 
   /**
@@ -86,8 +86,11 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
   );
 
   const fail = useCallback(
-    /** `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado). */
-    (id: string, code: ChatFailureCode, text?: string) => {
+    /**
+     * `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado); com `final`, sem "Tentar de
+     * novo".
+     */
+    (id: string, code: ChatFailureCode, text?: string, final = false) => {
       if (!followingRef.current.has(id)) return;
       followingRef.current.delete(id);
       if (pendingRef.current?.id === id) commitPending(null);
@@ -101,16 +104,21 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           id: `${id}-error`,
           role: "error",
           text: text ?? ERROR_TEXTS[code],
-          retryText: request?.text ?? "",
+          // O dado sensivel volta ao campo para a pessoa corrigir, e ela tambem pode enviar mesmo assim (ADR 0062).
+          retryText: final ? "" : request?.text ?? "",
           messageId: id,
           reuseMessageId: RESUMABLE.has(code),
+          failureCode: code,
         },
       ]);
+      if (code === "sensitive_data" && request) commitRefused({ id, sent: request.text });
       // O pedido acabou sem resposta: o rastro para de girar onde estava.
       commitTraces((current) => current.map((entry) => (entry.id === id ? { ...entry, running: false } : entry)));
       if (code === "connection_lost") onEntitiesChangedRef.current?.();
+      // O total grátis acabou: o seletor deixa de oferecê-lo, e quem já não tem provedor passa a ler o aviso certo.
+      if (code === "free_limit_reached") void loadModelOptions(true).catch(() => undefined);
     },
-    [commitMessages, commitPending, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
+    [commitMessages, commitPending, commitRefused, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
   );
 
   /**
@@ -128,23 +136,32 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       commitMessages((current) =>
         agent
           ? current.filter((message) => message.id !== processId)
-          : current.map((message) => (message.id === processId ? { id: processId, role: "process", request: view } : message)));
+          : current.map((message) => (message.id === processId ? { id: processId, role: "process", request: currentTurnView(view) } : message)));
       const route = agent ?? "steps";
       commitTraces((current) =>
         current.map((entry) =>
           entry.id === id
-            ? { ...entry, route, running: isOpenRequest(view.status), trace: view.trace ?? null, ...(view.cache ? { cache: view.cache } : {}) }
+            ? { ...entry, route, running: turnRunning(view), trace: view.trace ?? null, ...(view.cache ? { cache: view.cache } : {}) }
             : entry));
-      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : undefined;
-      if (label && isOpenRequest(view.status) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
+      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : undefined;
+      if (label && turnRunning(view) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
+      }
+      // O modelo do computador escreve aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela resposta.
+      if (view.route === "local") {
+        const draftId = `${id}-draft`;
+        const draft = turnRunning(view) ? currentTurnView(view).draft : undefined;
+        commitMessages((current) => {
+          const rest = current.filter((message) => message.id !== draftId);
+          return draft ? [...rest, { id: draftId, role: "assistant", text: draft, entities: [] }] : rest;
+        });
       }
       // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
       if (agent) {
         const steps = agentChatStepsOf(view.trace?.entries);
         if (steps.length > 0) {
           const stepsId = `${id}-steps`;
-          const message: AgentChatMessage = { id: stepsId, role: "agent-steps", steps, running: isOpenRequest(view.status) };
+          const message: AgentChatMessage = { id: stepsId, role: "agent-steps", steps, running: turnRunning(view) };
           commitMessages((current) =>
             current.some((entry) => entry.id === stepsId)
               ? current.map((entry) => (entry.id === stepsId ? message : entry))
@@ -155,18 +172,27 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
     [commitMessages, commitPending, commitReview, commitTraces, pendingRef, reviewSavingRef],
   );
 
-  /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */
+  /**
+   * O pedido terminou: feito (com a agenda atualizada se algo mudou), parado numa pergunta do agente (a pergunta e a fala
+   * dele, e a mensagem seguinte responde), ou falhou / foi cancelado.
+   */
   const finishRequest = useCallback(
     (id: string, view: RequestDto) => {
       applyView(id, view);
-      if (isSuccessRequestStatus(view.status)) {
+      // O pedido gastou (ou devolveu) um pedido grátis: o seletor lê o saldo de novo, por trás.
+      if (currentModelOptions()?.free) void loadModelOptions(true).catch(() => undefined);
+      if (turnAnswered(view)) {
         followingRef.current.delete(id);
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {
           // A resposta do agente entra na conversa; ele pode ter mexido em qualquer registro, então a agenda atualiza.
           commitMessages((current) => [
             ...current,
-            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) },
+            {
+              id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [],
+              ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
+              ...answerSource(currentTurnView(view)),
+            },
           ]);
           onEntitiesChangedRef.current?.();
           return;
@@ -177,9 +203,11 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       }
       // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
       if (view.entities.length > 0) onEntitiesChangedRef.current?.();
-      // O agente desligado: o servidor escreve o aviso, que diz mais que o texto do codigo.
-      const notice = agentOf(view.route) && view.errorCode === "unavailable" ? view.message : undefined;
-      fail(id, endCode(view.status) ?? view.errorCode ?? "internal", notice);
+      // O agente desligado e o dado sensivel: o servidor escreve o aviso, que diz mais que o texto do codigo.
+      // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+      const serverText = explainedByServer(view.errorCode) || (agentOf(view.route) && view.errorCode === "unavailable")
+        || (view.route === "local" && Boolean(view.message?.trim()));
+      fail(id, endCode(view.status) ?? view.errorCode ?? "internal", serverText ? view.message : undefined);
     },
     [applyView, commitMessages, commitPending, fail, followingRef, onEntitiesChangedRef, pendingRef],
   );
@@ -197,9 +225,10 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         try {
           const view = await getRequest(requestId);
           failures = 0;
-          if (isClaudeCode(view.model)) deadline = started + CLAUDE_CODE_TIMEOUT_MS;
+          // O modelo do computador pode ser lento (ele abre, carrega e escreve palavra a palavra): espera como o Claude Code.
+          if (isClaudeCode(view.model) || view.route === "local") deadline = started + CLAUDE_CODE_TIMEOUT_MS;
           if (disposedRef.current || !followingRef.current.has(id)) return;
-          if (!isOpenRequest(view.status)) {
+          if (!turnRunning(view)) {
             finishRequest(id, view);
             return;
           }

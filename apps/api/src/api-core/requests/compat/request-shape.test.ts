@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { readMeta, shapeOf, textOf } from "./request-shape";
-import { errorCodeOf } from "./texts";
+import { errorCodeOf, modelErrorTextOf } from "./texts";
 
 describe("shapeOf: quais execucoes sao pedido e como aparecem", () => {
   test.each([
@@ -61,6 +61,10 @@ describe("errorCodeOf", () => {
     ["cancelled", "qualquer coisa", "cancelled"],
     ["failed", "conflict", "conflict"],
     ["failed", "limit_reached: 21 tarefas agendadas", "limit_reached"],
+    ["failed", "model_key_missing: Falta a chave do provedor Groq.", "model_key_missing"],
+    ["failed", "model_key_refused: O provedor Groq recusou a sua chave.", "model_key_refused"],
+    ["failed", "model_no_credit: Sem crédito.", "model_no_credit"],
+    ["failed", "model_retired: O modelo x saiu.", "model_retired"],
     ["failed", "ECONNRESET", "internal"],
     ["failed", null, "internal"],
     ["interrupted", null, "internal"],
@@ -70,4 +74,12 @@ describe("errorCodeOf", () => {
   ] as const)("%s com erro %j -> %s", (status, error, expected) => {
     expect(errorCodeOf(status, error)).toBe(expected);
   });
+});
+
+test("os erros do modelo da pessoa saem com o texto que o worker escreveu; os outros nao", () => {
+  expect(modelErrorTextOf("model_key_missing", "model_key_missing: Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores.")).toBe(
+    "Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores.",
+  );
+  expect(modelErrorTextOf("conflict", "conflict: detalhe interno")).toBeUndefined();
+  expect(modelErrorTextOf("internal", "ECONNRESET")).toBeUndefined();
 });

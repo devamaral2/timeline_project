@@ -1,0 +1,19 @@
+{
+  "id": "thread-local",
+  "kind": "local",
+  "title": "Revisar o PR",
+  "projectId": "project-personal",
+  "situation": "awaiting_review",
+  "schedule": null,
+  "local": {
+    "program": "opencode",
+    "model": "openai/gpt-x"
+  },
+  "status": null,
+  "phase": null,
+  "lastRun": null,
+  "runCount": 0,
+  "createdAt": "2026-12-04T12:00:00.000Z",
+  "updatedAt": "2026-12-04T12:00:00.000Z",
+  "runs": []
+}

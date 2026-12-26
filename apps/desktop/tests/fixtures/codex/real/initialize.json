@@ -1,0 +1,9 @@
+{
+ "id": 1,
+ "result": {
+  "userAgent": "candeia/0.180.0",
+  "codexHome": "/codex-home",
+  "platformFamily": "unix",
+  "platformOs": "linux"
+ }
+}

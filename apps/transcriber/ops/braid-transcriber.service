@@ -6,9 +6,17 @@
 #   pnpm --filter @repo/transcriber run build
 #   mkdir -p ~/.config/systemd/user ~/.config/braid-transcriber
 #   cp apps/transcriber/ops/braid-transcriber.service ~/.config/systemd/user/
-#   (crie ~/.config/braid-transcriber/op.env com o token do 1Password, chmod 600)
+#   (crie ~/.config/braid-transcriber/op.env, chmod 600, com o acesso de transcriber_prod:
+#    TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN=... e TRANSCRIBER_OP_ENVIRONMENT_ID=...)
 #   systemctl --user daemon-reload
 #   systemctl --user enable --now braid-transcriber
+#
+# O acesso e só de leitura e só ao Environment transcriber_prod (a chave de dispositivo e o HF_TOKEN). Revogar:
+#   - o acesso: apague a Service Account de transcriber_prod no 1Password;
+#   - a chave, na VPS (vale no pedido seguinte):
+#     kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>
+# Nenhum dos dois para o pipeline, que tem o próprio acesso (PIPELINE_OP_…) e a própria chave.
+# Sem o arquivo, sem resposta do 1Password ou sem a chave, o serviço sobe, avisa e atende só as worktrees.
 #
 # Ajuste WorkingDirectory se o checkout estiver em outro lugar.
 [Unit]
@@ -19,8 +27,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=%h/Documents/projects/timeline_project
-# OP_SERVICE_ACCOUNT_TOKEN e OP_ENVIRONMENT_ID: o carregador do projeto os troca pela chave de dispositivo.
-EnvironmentFile=%h/.config/braid-transcriber/op.env
+# TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN e TRANSCRIBER_OP_ENVIRONMENT_ID: o carregador do projeto os troca pela chave de
+# dispositivo. O par sem prefixo do Environment antigo não vale mais. O `-` deixa o serviço subir sem o arquivo.
+EnvironmentFile=-%h/.config/braid-transcriber/op.env
 Environment=ONEPASSWORD_SCOPE=transcriber-runtime
 # O yt-dlp de ~/.local/bin (binário que se atualiza sozinho) vem antes do instalado pelo gerenciador de pacotes.
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin

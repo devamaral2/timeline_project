@@ -3,93 +3,31 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope } from "./loader.mjs";
+import { ENVIRONMENTS } from "./environments.mjs";
+import {
+  applyLocalOverrides, defaultScope, loadOnePasswordEnvironment, localDefaults, missingRequired, readEnvKeys, readLocalOverrides,
+  scopeKeys, scopeNames,
+} from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
-  assert.ok(keys.includes("DATABASE_URL"));
   assert.ok(keys.includes("AUTH_KEY_ENCRYPTION_KEY"));
-  assert.equal(keys.includes("AUTH_POSTGRES_DB"), false);
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.every((key) => /^[A-Z][A-Z0-9_]*$/.test(key)));
 });
 
 test("does not treat loader credentials as application variables", () => {
   const keys = readEnvKeys();
-  assert.equal(keys.includes("OP_SERVICE_ACCOUNT_TOKEN"), false);
-  assert.equal(keys.includes("OP_ENVIRONMENT_ID"), false);
+  for (const key of ["OP_SERVICE_ACCOUNT_TOKEN", "OP_ENVIRONMENT_ID", "AUTH_OP_SERVICE_ACCOUNT_TOKEN", "API_OP_ENVIRONMENT_ID", "WORKER_OP_ENVIRONMENT_ID"]) {
+    assert.equal(keys.includes(key), false, key);
+  }
 });
 
-test("resolves the complete contract before returning an environment", async () => {
-  const client = {
-    environments: {
-      getVariables: async (environmentId) => ({
-        variables: [
-          { name: "DATABASE_URL", value: `value-for-${environmentId}-DATABASE_URL` },
-          { name: "AUTH_KEY_ENCRYPTION_KEY", value: `value-for-${environmentId}-AUTH_KEY_ENCRYPTION_KEY` },
-        ],
-      }),
-    },
-  };
-
-  await assert.doesNotReject(
-    resolveEnvironmentWithClient(client, "timeline-local", ["DATABASE_URL", "AUTH_KEY_ENCRYPTION_KEY"]),
-  );
-});
-
-test("throws before startup and reports every unresolved variable", async () => {
-  const client = {
-    environments: {
-      getVariables: async () => ({
-        variables: [{ name: "DATABASE_URL", value: "" }],
-      }),
-    },
-  };
-
-  await assert.rejects(
-    resolveEnvironmentWithClient(client, "timeline-local", ["DATABASE_URL", "AUTH_KEY_ENCRYPTION_KEY"]),
-    (cause) => {
-      assert.match(cause.message, /configuração incompleta/);
-      assert.match(cause.message, /DATABASE_URL/);
-      assert.match(cause.message, /AUTH_KEY_ENCRYPTION_KEY/);
-      return true;
-    },
-  );
-});
-
-test("uses safe initial values for non-secret local defaults", async () => {
-  const client = {
-    environments: {
-      getVariables: async () => ({ variables: [] }),
-    },
-  };
-
-  const entries = await resolveEnvironmentWithClient(client, "timeline-local", ["AUTH_SERVICE_URL", "WEB_PORT"], {
-    AUTH_SERVICE_URL: "http://127.0.0.1:3002",
-    WEB_PORT: "3000",
-  });
-
-  assert.deepEqual(entries, [
-    ["AUTH_SERVICE_URL", "http://127.0.0.1:3002"],
-    ["WEB_PORT", "3000"],
-  ]);
-});
-
-test("uses a safe API service URL when it is absent from 1Password", async () => {
-  const client = {
-    environments: {
-      getVariables: async () => ({ variables: [] }),
-    },
-  };
-
-  const entries = await resolveEnvironmentWithClient(
-    client,
-    "timeline-local",
-    ["API_SERVICE_URL"],
-    { API_SERVICE_URL: "http://127.0.0.1:3101" },
-  );
-
-  assert.deepEqual(entries, [["API_SERVICE_URL", "http://127.0.0.1:3101"]]);
+test("the Postgres leftovers and the config owner are gone from the env example (#461)", () => {
+  const keys = readEnvKeys();
+  for (const key of ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT", "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL", "AGENT_CONFIG_OWNER_USER_ID"]) {
+    assert.equal(keys.includes(key), false, key);
+  }
 });
 
 test("derives API_SERVICE_URL from a local API_PORT override", () => {
@@ -101,23 +39,27 @@ test("derives API_SERVICE_URL from a local API_PORT override", () => {
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
-test("allows a local override for the shared API/Auth service key", async () => {
-  const client = {
-    environments: {
-      getVariables: async () => ({ variables: [] }),
-    },
-  };
+test("derives AGENT_LOCAL_BOX_URL from a local AGENT_BOX_PORT override, unless the override gives the URL", () => {
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801" }).AGENT_LOCAL_BOX_URL, "http://127.0.0.1:3801");
+  assert.equal(applyLocalOverrides({}, { AGENT_BOX_PORT: "3801", AGENT_LOCAL_BOX_URL: "http://box:3800" }).AGENT_LOCAL_BOX_URL, "http://box:3800");
+  assert.equal(applyLocalOverrides({}, {}).AGENT_LOCAL_BOX_URL, undefined);
+});
 
-  const entries = await resolveEnvironmentWithClient(
-    client,
-    "timeline-local",
-    ["AUTH_INTERNAL_SERVICE_KEY"],
-    { AUTH_INTERNAL_SERVICE_KEY: "timeline-local-internal-service-key-20260920" },
-  );
+test("the worker no longer derives or reads a local MCP URL: the app MCP is reached through the auth", () => {
+  assert.equal(applyLocalOverrides({}, { MCP_PORT: "3908" }).BRAID_MCP_URL, undefined);
+  assert.equal(applyLocalOverrides({ BRAID_MCP_URL: "http://127.0.0.1:3900/mcp" }, { MCP_PORT: "3908" }).BRAID_MCP_URL, "http://127.0.0.1:3900/mcp");
+});
 
-  assert.deepEqual(entries, [
-    ["AUTH_INTERNAL_SERVICE_KEY", "timeline-local-internal-service-key-20260920"],
-  ]);
+test("the names that left the loader are no longer accepted as local overrides", () => {
+  const directory = mkdtempSync(join(tmpdir(), "braid-loader-"));
+  try {
+    const file = join(directory, ".env.local");
+    const lines = ["AUTH_INTERNAL_SERVICE_KEY=x", "AGENT_CONFIG_OWNER_USER_ID=u", "POSTGRES_HOST_PORT=54391", "AUTH_POSTGRES_DB=d", "WEB_PORT=3100"];
+    writeFileSync(file, `${lines.join("\n")}\n`);
+    assert.deepEqual(readLocalOverrides(file), { WEB_PORT: "3100" });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("keeps the browser backend on Auth and the API service internal", () => {
@@ -128,20 +70,9 @@ test("keeps the browser backend on Auth and the API service internal", () => {
 
   assert.equal(environment.BACKEND_URL, "http://127.0.0.1:3102");
   assert.equal(environment.API_SERVICE_URL, "http://127.0.0.1:3101");
-  assert.equal(environment.AUTH_ISSUER, "http://127.0.0.1:3102");
-  assert.equal(environment.AUTH_PUBLIC_URL, "http://127.0.0.1:3102");
   assert.equal(environment.AUTH_SERVICE_URL, "http://127.0.0.1:3102");
   assert.equal(environment.AUTH_WEB_APP_URL, "http://localhost:3100");
   assert.equal(environment.AUTH_DATABASE_URL, undefined);
-});
-
-test("never swaps the transcriber production address for a worktree's gateway", () => {
-  // O destino de producao e o par endereco + chave do 1Password; as worktrees o transcritor descobre sozinho.
-  const fromOnePassword = { TRANSCRIBER_API_URL: "https://auth.example.test", AUTH_PORT: "3002", WEB_PORT: "3000" };
-
-  for (const overrides of [{}, { AUTH_PORT: "3102" }, { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102" }]) {
-    assert.equal(applyLocalOverrides(fromOnePassword, overrides).TRANSCRIBER_API_URL, "https://auth.example.test");
-  }
 });
 
 test("keeps the worktree's own web origin", () => {
@@ -153,24 +84,13 @@ test("keeps the worktree's own web origin", () => {
   assert.equal(environment.AUTH_WEB_APP_URL, "https://minha-feature.braid.local:8443");
 });
 
-test("points the one-off auth data copy at the local PostgreSQL named in .env.local", () => {
-  // O .env.local da principal: sem WORKTREE_SLUG.
+test("never builds a PostgreSQL URL: the one-off copy of the auth data takes AUTH_DATABASE_URL from whoever runs it", () => {
   const environment = applyLocalOverrides(
-    { POSTGRES_USER: "timeline", POSTGRES_PASSWORD: "password", POSTGRES_DB: "timeline", AUTH_PORT: "3102", WEB_PORT: "3100" },
-    { POSTGRES_HOST_PORT: "54391", AUTH_POSTGRES_DB: "timeline_antigo_auth" },
+    { POSTGRES_USER: "u", POSTGRES_PASSWORD: "p", POSTGRES_DB: "d", AUTH_PORT: "3102", WEB_PORT: "3100" },
+    { WORKTREE_SLUG: "minha-feature", POSTGRES_HOST_PORT: "54391" },
   );
 
-  assert.equal(environment.AUTH_DATABASE_URL, "postgresql://timeline:password@127.0.0.1:54391/timeline_antigo_auth");
-  assert.equal(environment.BACKEND_URL, "http://127.0.0.1:3102");
-});
-
-test("does not build a PostgreSQL URL without the PostgreSQL credentials", () => {
-  const environment = applyLocalOverrides(
-    { AUTH_DATABASE_URL: "postgres://from-1password", AUTH_PORT: "3102", WEB_PORT: "3100" },
-    { POSTGRES_HOST_PORT: "54391" },
-  );
-
-  assert.equal(environment.AUTH_DATABASE_URL, "postgres://from-1password");
+  assert.equal(environment.AUTH_DATABASE_URL, undefined);
 });
 
 test("reads the worktree marker from .env.local", () => {
@@ -184,65 +104,155 @@ test("reads the worktree marker from .env.local", () => {
   }
 });
 
-test("reports Environment API failures without starting the application", async () => {
-  const client = {
-    environments: {
-      getVariables: async () => {
-        throw new Error("permission denied");
+test("the only scopes left are the transcriber and the pipeline, each with its own Environment and nothing required", () => {
+  assert.deepEqual(scopeNames().sort(), ["pipeline-runtime", "transcriber-runtime"]);
+  for (const [scope, environment] of [["transcriber-runtime", "transcriber_prod"], ["pipeline-runtime", "pipeline_prod"]]) {
+    assert.deepEqual(scopeKeys(scope).required, [], scope);
+    assert.deepEqual([...scopeKeys(scope).optional], [...ENVIRONMENTS[environment]], scope);
+  }
+  // Os servicos do cluster leem o Secret que o `pnpm secrets:push` envia, nao o 1Password (#461).
+  for (const scope of ["api-runtime", "worker-runtime", "auth-runtime", "mcp-runtime", "box-controller-runtime", "web-build"]) {
+    assert.throws(() => scopeKeys(scope), /scope desconhecido/, scope);
+  }
+});
+
+test("the default scope (pnpm dev, worktrees) never carries the transcriber or pipeline production keys", () => {
+  const scope = defaultScope();
+  const keys = [...scope.required, ...scope.optional];
+
+  for (const key of [...ENVIRONMENTS.transcriber_prod, ...ENVIRONMENTS.pipeline_prod]) assert.ok(!keys.includes(key), key);
+});
+
+test("the default scope does not require anything from PostgreSQL or from the config owner", () => {
+  const keys = [...defaultScope().required, ...defaultScope().optional];
+  assert.deepEqual(keys.filter((key) => /POSTGRES|DATABASE_URL|AGENT_CONFIG_OWNER/.test(key)), []);
+});
+
+test("the removed secrets are gone from the default scope and from every scope", () => {
+  for (const scope of [defaultScope(), ...scopeNames().map((name) => scopeKeys(name))]) {
+    for (const key of ["AGENT_BOX_MASTER_SECRET", "AGENT_BOX_TOKEN_SECRET", "AGENT_RUN_TOKEN_SECRET", "BOX_CONTROLLER_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_TOKEN"]) {
+      assert.ok(!scope.optional.includes(key), key);
+      assert.ok(!scope.required.includes(key), key);
+    }
+  }
+});
+
+test("the content check key and model are optional for the worker: without them the app still starts", () => {
+  const scope = defaultScope();
+  for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL"]) {
+    assert.ok(scope.optional.includes(key), key);
+    assert.ok(!scope.required.includes(key), key);
+  }
+});
+
+// #487: nenhuma chave de provedor de modelo nem de MCP externo vem do ambiente da instalacao; cada pessoa salva as suas no Vault.
+const REMOVED_PROVIDER_KEYS = [
+  "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
+];
+
+/** Os Environments de mentira, sem SDK: o que `listSecrets` devolveria para cada par. */
+const AUTH = { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "token-auth", AUTH_OP_ENVIRONMENT_ID: "id-auth" };
+const API = { API_OP_SERVICE_ACCOUNT_TOKEN: "token-api", API_OP_ENVIRONMENT_ID: "id-api" };
+const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker", WORKER_OP_ENVIRONMENT_ID: "id-worker" };
+const load = async ({ auth = { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha" }, api = {}, worker = {}, localOverrides = {}, source = {} }) =>
+  (await loadOnePasswordEnvironment({ ...AUTH, ...API, ...WORKER, ...source }, {
+    createClient: async (token) => ({
+      environments: {
+        listSecrets: async () =>
+          Object.entries({ "token-auth": auth, "token-api": api, "token-worker": worker }[token]).map(([name, value]) => ({ name, value, concealed: true })),
       },
-    },
+    }),
+    localOverrides,
+  })).env;
+
+test("no Environment asks for a provider or external service key, and the loader ignores them if they are there (#487)", async () => {
+  const { required, optional } = defaultScope();
+  for (const key of REMOVED_PROVIDER_KEYS) assert.ok(!required.includes(key) && !optional.includes(key), key);
+  const stale = Object.fromEntries(REMOVED_PROVIDER_KEYS.map((key) => [key, "no-environment"]));
+  const env = await load({ auth: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", ...stale }, worker: stale });
+  for (const key of REMOVED_PROVIDER_KEYS) assert.equal(env[key], undefined, key);
+});
+
+test("the vault pair is optional, and a throwaway pair in .env.local wins over the Environment (ADR 0066)", async () => {
+  for (const key of ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY"]) assert.ok(defaultScope().optional.includes(key), key);
+
+  const env = await load({
+    worker: { VAULT_PRIVATE_KEY: "v1:do-environment" },
+    localOverrides: { VAULT_PUBLIC_KEY: "v1:publica-local", VAULT_PRIVATE_KEY: "v1:privada-local" },
+  });
+  assert.equal(env.VAULT_PUBLIC_KEY, "v1:publica-local");
+  assert.equal(env.VAULT_PRIVATE_KEY, "v1:privada-local");
+});
+
+test("without a scope, only secrets have to be in 1Password", () => {
+  const { required } = defaultScope();
+  const missing = missingRequired(required, new Map(), {}, localDefaults(undefined));
+
+  // Uma chave nova aqui e uma chave a mais que todo ambiente de desenvolvimento precisa ter no 1Password: so segredo.
+  assert.deepEqual(missing.sort(), ["ADMIN_PASSWORD", "AUTH_KEY_ENCRYPTION_KEY"]);
+});
+
+test("the local defaults send the browser through Auth and leave optional keys alone", () => {
+  const defaults = localDefaults(undefined);
+
+  assert.equal(defaults.BACKEND_URL, "http://127.0.0.1:3002");
+  assert.equal(defaults.NODE_ENV, "development");
+  for (const key of defaultScope().optional) assert.equal(defaults[key], undefined, key);
+});
+
+test("a scope never falls back to a local value from the env example", () => {
+  for (const scope of scopeNames()) assert.deepEqual(localDefaults(scope), {});
+});
+
+test("derives AUTH_INTERNAL_URL from the worktree's own internal port, and never borrows the main checkout's", () => {
+  const defaults = { AUTH_INTERNAL_PORT: "3700", AUTH_INTERNAL_URL: "http://127.0.0.1:3700" };
+  assert.equal(applyLocalOverrides(defaults, { WORKTREE_SLUG: "a", AUTH_INTERNAL_PORT: "3701" }).AUTH_INTERNAL_URL, "http://127.0.0.1:3701");
+  assert.equal(applyLocalOverrides(defaults, {}).AUTH_INTERNAL_URL, "http://127.0.0.1:3700");
+  // Uma worktree preparada antes da porta interna fica sem ela, e nao no auth da principal.
+  const old = applyLocalOverrides(defaults, { WORKTREE_SLUG: "velha" });
+  assert.equal(old.AUTH_INTERNAL_PORT, undefined);
+  assert.equal(old.AUTH_INTERNAL_URL, undefined);
+});
+
+test("in development addresses and ports come from the project and the worktree file, never from 1Password", async () => {
+  const stale = {
+    BACKEND_URL: "http://stale.example.test",
+    AUTH_PORT: "9",
+    AUTH_PASSWORD_EMAIL_LIMIT: "999",
+    BRAID_MCP_URL: "http://stale.example.test/mcp",
   };
+  const auth = { ...stale, ADMIN_PASSWORD: "senha", AUTH_KEY_ENCRYPTION_KEY: "kek" };
 
-  await assert.rejects(
-    resolveEnvironmentWithClient(client, "timeline-local", ["DATABASE_URL"]),
-    /não foi possível ler o Environment 'timeline-local': permission denied/,
-  );
+  const main = await load({ auth });
+  assert.equal(main.BACKEND_URL, "http://127.0.0.1:3002");
+  assert.equal(main.AUTH_PORT, "3002");
+  assert.equal(main.AUTH_PASSWORD_EMAIL_LIMIT, "5");
+  assert.equal(main.BRAID_MCP_URL, undefined);
+  assert.equal(main.ADMIN_PASSWORD, "senha");
+
+  const worktree = await load({ auth, localOverrides: { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102", API_PORT: "3101" } });
+  assert.equal(worktree.AUTH_PORT, "3102");
+  assert.equal(worktree.BACKEND_URL, "http://127.0.0.1:3102");
+  assert.equal(worktree.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
-test("defines minimal production scopes without requiring mobile or test variables", () => {
-  assert.deepEqual(scopeKeys("api-runtime").required, [
-    "AUTH_SERVICE_URL",
-    "AUTH_INTERNAL_SERVICE_KEY",
-  ]);
-  assert.ok(scopeKeys("auth-runtime").required.includes("AUTH_KEY_ENCRYPTION_KEY"));
-  // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
-  assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));
-  assert.deepEqual(scopeKeys("web-build").required, ["BACKEND_URL", "AUTH_SERVICE_URL"]);
-  assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
+test("the machine owner is the access key kept in the machine's .env.local, never read from 1Password", async () => {
+  const env = await load({
+    auth: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", BRAID_OWNER_ACCESS_KEY: "bak_do-environment" },
+    localOverrides: { BRAID_OWNER_ACCESS_KEY: "bak_da-worktree" },
+  });
+  assert.equal(env.BRAID_OWNER_ACCESS_KEY, "bak_da-worktree");
+  assert.equal((await load({})).BRAID_OWNER_ACCESS_KEY, undefined);
 });
 
-test("the transcriber scope starts without a production target", () => {
-  assert.deepEqual(scopeKeys("transcriber-runtime").required, []);
-  for (const key of ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN"]) {
-    assert.ok(scopeKeys("transcriber-runtime").optional.includes(key));
+test("the owner access key is read from .env.local by readLocalOverrides, and the old id names are not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "owner-key-"));
+  const file = join(dir, ".env.local");
+  writeFileSync(file, "BRAID_OWNER_ACCESS_KEY=bak_local\nMCP_OWNER_USER_ID=antigo\nAGENT_BOX_LOCAL_OWNER_USER_ID=antigo\n");
+  try {
+    assert.deepEqual(readLocalOverrides(file), { BRAID_OWNER_ACCESS_KEY: "bak_local" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("the default scope loads the transcriber keys when present but does not require them", () => {
-  const scope = defaultScope();
-
-  for (const key of ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
-  }
-});
-
-test("the pipeline scope carries the deploy report pair and requires nothing", () => {
-  assert.deepEqual(scopeKeys("pipeline-runtime").required, []);
-  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
-    assert.ok(scopeKeys("pipeline-runtime").optional.includes(key));
-  }
-});
-
-test("the default scope loads the deploy report keys when present but does not require them", () => {
-  const scope = defaultScope();
-
-  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
-    assert.ok(scope.optional.includes(key));
-    assert.ok(!scope.required.includes(key));
-  }
-});
-
-test("the default scope does not require anything from PostgreSQL", () => {
-  assert.deepEqual(defaultScope().required.filter((key) => /POSTGRES|DATABASE_URL/.test(key)), []);
 });

@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -21,18 +23,16 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import app.cash.turbine.test
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +57,7 @@ class ChatTranscriptionTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -67,7 +67,7 @@ class ChatTranscriptionTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(): ChatViewModel {
@@ -83,12 +83,14 @@ class ChatTranscriptionTest {
             ChatPolling(),
             ModelSelector(chat, InMemoryModelSelectionStore()),
             transcription,
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
+            personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }
 
-    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState = state.first(predicate)
 
     private fun serveQueued() = backend.route("POST", transcriptionPath, fixture("transcription-request-created"))
 
@@ -220,5 +222,27 @@ class ChatTranscriptionTest {
 
             val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
             assertEquals(chatFailureText(ChatFailureCode.ConnectionFailed), (failed.messages.last() as ChatMessage.Error).text)
+        }
+
+    @Test
+    fun `the end of the free usage on a video link says the text of the server and offers the shortcut`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("free-limit-refusal", 403))
+            val chat = newViewModel()
+
+            chat.send(video)
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.messages.last() as ChatMessage.Error
+            assertEquals(
+                Fixtures
+                    .json("free-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                error.text,
+            )
+            assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
         }
 }

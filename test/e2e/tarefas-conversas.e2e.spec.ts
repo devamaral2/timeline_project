@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { seedChatConversation, waitForRun, withAgentsStore } from "./agent-runs-seam";
 import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * A lista de Tarefas (`/[userId]/tarefas`) e so de pessoa (ticket #354, criterio 1): a conversa do `agents.db`, o trabalho de
@@ -10,7 +10,7 @@ import { webUrl } from "./web-url";
  * historico, e a thread dela abre a conversa no chat. A conversa se planta pelas portas do worker
  * (`seedChatConversation`), porque a API do e2e sobe com a criacao antiga.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("a conversation that only exists in agents.db is no row of the task list, in any of its tabs", async ({ page, owner }) => {
   const title = `Conversa fora da lista ${Date.now()}`;
@@ -61,7 +61,7 @@ test("the tasks screen has no agent row: a food generation request and a finishe
   // Trabalho de agente de verdade: o alimento criado pela API abre uma execucao `food-generation` que o worker conclui.
   const created = await page.request.post(webUrl("/api/artifacts"), {
     data: { type: "food", data: { inputText: `alimento-http-arroz ${Date.now()}` } },
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(created.status()).toBe(201);
   const foodRuns = () => withAgentsStore((store) => store.runs.list(owner.id, { kind: "food-generation" }));

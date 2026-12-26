@@ -28,6 +28,7 @@ export class InMemoryArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
           kind: task.kind,
           startedAt: task.startedAt,
           estimatedFinishAt: task.estimatedFinishAt,
+          origin: task.origin,
         };
         const bucket = links.get(artifactId);
         if (bucket) bucket.push(link);

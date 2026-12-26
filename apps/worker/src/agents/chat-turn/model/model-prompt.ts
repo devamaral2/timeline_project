@@ -1,12 +1,14 @@
-import type { ModelChoice, ModelEffort } from "@repo/agents";
-import type { HistoryEntry } from "../destination";
+import { type HistoryEntry, historyBlock, type ModelChoice, type ModelEffort } from "@repo/agents";
+import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 
 /** O fuso do produto: o dia de "hoje" e "amanha" para quem conversa. */
 export const MODEL_TIME_ZONE = "America/Sao_Paulo";
 
 /** Os nomes dos provedores como o chat os mostra, e o esforco como o modelo o le. */
 const PROVIDER_NAMES: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI", openrouter: "OpenRouter" };
-const EFFORT_NAMES: Record<ModelEffort, string> = { low: "baixo", medium: "médio", high: "alto", max: "máximo" };
+const EFFORT_NAMES: Record<ModelEffort, string> = {
+  none: "nenhum", minimal: "mínimo", low: "baixo", medium: "médio", high: "alto", xhigh: "alto extra", max: "máximo",
+};
 
 const VOICE = `Você é um assistente de IA conversando com o dono do Braid, o aplicativo pessoal de agenda e tarefas dele, pelo chat do próprio app.
 
@@ -34,7 +36,7 @@ Você tem ferramentas que leem, criam e editam as tarefas e os artefatos (notas,
  * O prompt fixo do modo modelo (ADR 0019), o mesmo para todo provedor. Nao muda por pedido: o que muda (a hora, quem
  * responde, a conversa anterior) vai junto da mensagem, para o cache de prompt valer entre turnos.
  */
-export const MODEL_INSTRUCTIONS = `${VOICE}\n\n${AGENDA}`;
+export const MODEL_INSTRUCTIONS = `${VOICE}\n\n${AGENDA}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
 
 /** O agora, por extenso no fuso do produto e em ISO 8601 (UTC). */
 export function describeNow(now: Date): string {
@@ -58,19 +60,20 @@ export interface ModelMessageInput {
 }
 
 /**
- * A mensagem do usuario neste turno: a conversa anterior (so o texto), o que o servidor sabe e o modelo nao (hora e quem
- * responde) e a mensagem em si.
+ * A mensagem do usuario neste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o que o servidor sabe e o
+ * modelo nao (hora e quem responde) e a mensagem em si.
  */
-export function modelMessage(input: ModelMessageInput): string {
-  return [
-    ...(input.history.length > 0
-      ? ["Conversa anterior:", ...input.history.map((entry) => `${entry.role === "user" ? "Usuário" : "Assistente"}: ${entry.text}`), ""]
-      : []),
-    describeNow(input.now),
-    describeResponder(input.choice),
-    ...(input.screen ? [`Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
-    "",
-    "Mensagem:",
-    input.text,
-  ].join("\n");
+export function modelMessage(input: ModelMessageInput): { context?: string; prompt: string } {
+  const context = historyBlock(input.history);
+  return {
+    ...(context ? { context } : {}),
+    prompt: [
+      describeNow(input.now),
+      describeResponder(input.choice),
+      ...(input.screen ? [`Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
+      "",
+      "Mensagem:",
+      input.text,
+    ].join("\n"),
+  };
 }

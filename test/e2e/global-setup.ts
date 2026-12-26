@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
@@ -6,7 +6,8 @@ import { join, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { AGENT_MODEL, AGENT_PROVIDER } from "./model-mocks.mjs";
+
+import { FREE_MODEL, FREE_REQUEST_LIMIT } from "./model-mocks.mjs";
 
 const root = resolve(__dirname, "../..");
 /** O lease dos jobs de agente no e2e (o cancelamento nao depende dele: ver `AGENTS_CANCEL_POLL_MS`). */
@@ -64,6 +65,15 @@ async function workerReady(process: { child: ChildProcess; logs: () => string })
   throw new Error(`E2E worker did not become ready\n${process.logs()}`);
 }
 
+/** Um par descartável do vault (ADR 0066) para a rodada do e2e: a API só cifra, o worker abre e confere. */
+function throwawayVaultPair(): { publicKey: string; privateKey: string } {
+  const { publicKey, privateKey } = generateKeyPairSync("x25519", {
+    publicKeyEncoding: { type: "spki", format: "der" },
+    privateKeyEncoding: { type: "pkcs8", format: "der" },
+  });
+  return { publicKey: `v1:${publicKey.toString("base64url")}`, privateKey: `v1:${privateKey.toString("base64url")}` };
+}
+
 async function stop(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null) return;
   child.kill("SIGTERM");
@@ -89,21 +99,21 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   try {
 
-    const [apiPort, authPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
+    const [apiPort, authPort, webPort, screenBoxPort, mcpPort] = await Promise.all([freePort(), freePort(), freePort(), freePort(), freePort()]);
+    // A tela do computador: a API fala com um roteador de boxes que o cenario de `computer-screen` sobe nesta porta.
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
-    const sharedKey = randomBytes(32).toString("base64url");
+    const vault = throwawayVaultPair();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      // A pública do vault vai no ambiente dos serviços; a privada só no processo do worker (como em produção).
+      VAULT_PUBLIC_KEY: vault.publicKey,
       NODE_ENV: "test",
       API_DATABASE_PATH: join(dataDir, "api.sqlite"),
       AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite"),
       AUTH_DATABASE_PATH: authDatabasePath,
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-      AUTH_INTERNAL_SERVICE_KEY: sharedKey,
-      AUTH_ISSUER: authUrl,
-      AUTH_PUBLIC_URL: authUrl,
       AUTH_WEB_APP_URL: webUrl,
       API_SERVICE_URL: apiUrl,
       BACKEND_URL: authUrl,
@@ -112,19 +122,30 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       API_PORT: String(apiPort),
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
-      OPENROUTER_API_KEY: "e2e-mocked-key",
+      // O MCP do app atras do auth (ADR 0060), na porta desta rodada. Vazio, o web mostra o endereco do auth daqui.
+      MCP_PORT: String(mcpPort),
+      MCP_SERVICE_URL: `http://127.0.0.1:${mcpPort}`,
+      MCP_PUBLIC_URL: "",
+      // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
+      AUTH_INTERNAL_PORT: "",
+      AUTH_INTERNAL_URL: "",
+      // A roteadora e a conferencia do que entra de fora tambem sao simuladas: sem a chave o pedido iria sempre ao agente geral
+      // e o conteudo ficaria retido.
+      FREE_MODEL_API_KEY: "e2e-mocked-key",
+      // O uso gratis (spec #436): cada pessoa nova tem este total de pedidos no modelo do app, simulado por `model-mocks.mjs`.
+      // Pequeno para `uso-gratis.e2e.spec.ts` esgota-lo; os cenarios que ligam um provedor nao o gastam.
+      FREE_MODEL,
+      FREE_REQUEST_LIMIT: String(FREE_REQUEST_LIMIT),
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
-      // O chat segue JEV -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
-      JEV_API_KEY: "e2e-mocked-key",
-      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` nao vale para eles. Vazio, a variavel
-      // do arquivo nao a substitui.
-      MCP_OWNER_USER_ID: "",
+      // O chat segue roteadora -> agente do worker, e o caminho rapido do banco usa o mesmo modelo barato; todos respondidos por
+      // `model-mocks.mjs` (nada sai da maquina).
+      // Os usuarios daqui nascem a cada rodada: a chave do dono de um `.env.local` e de outro banco e nao vale para eles. Vazia,
+      // a variavel do arquivo nao a substitui, e o Claude Code e o box local ficam desligados.
+      BRAID_OWNER_ACCESS_KEY: "",
       // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
-      // do pi-ai simulado por `model-mocks.mjs` (o modelo existe no catalogo; a chave e a de mentira acima). A API e o worker
+      // do pi-ai simulado por `model-mocks.mjs` (o modelo e a chave sao os do usuario do cenario, `connect-model.ts`). A API e o worker
       // leem a mesma consulta de cancelamento: dela sai a espera maxima que a tela mostra no cancelamento. Fila olhada a cada 100 ms.
-      AGENT_LLM_PROVIDER: AGENT_PROVIDER,
-      AGENT_LLM_MODEL: AGENT_MODEL,
       WORKER_AGENTS_LEASE_MS: String(AGENTS_LEASE_MS),
       WORKER_AGENTS_CANCEL_POLL_MS: String(AGENTS_CANCEL_POLL_MS),
       WORKER_AGENTS_POLL_MS: "100",
@@ -132,7 +153,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       E2E_NEXT_BUILD_ID: nextBuildId,
     };
 
-    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
+    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
     // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
       command(["run", "db:migrate"], env),
@@ -140,13 +161,22 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ]);
 
     const preload = resolve(__dirname, "external-mocks.mjs");
-    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], env);
+    // So na API: o worker com um box local passaria a chama-lo nas execucoes.
+    const screenEnv = { AGENT_LOCAL_BOX_URL: `http://127.0.0.1:${screenBoxPort}` };
+    const api = start([process.execPath, "--import", preload, resolve(root, "apps/api/dist/main.js")], { ...env, ...screenEnv });
     processes.push(api.child);
     await ready(`${apiUrl}/api/tasks`, api);
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
     processes.push(auth.child);
     await ready(`${authUrl}/health/ready`, auth);
-    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], env);
+    // O MCP nao tem segredo proprio: o auth entrega a ele a chave de acesso ou o token por execucao.
+    const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1" });
+    processes.push(mcp.child);
+    await ready(`http://127.0.0.1:${mcpPort}/health`, mcp);
+    const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], {
+      ...env,
+      VAULT_PRIVATE_KEY: vault.privateKey,
+    });
     processes.push(worker.child);
     await workerReady(worker);
     const web = start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" });
@@ -160,6 +190,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // O processo do worker: a fumaca confere que ele e outro que o do teste.
     process.env.E2E_WORKER_PID = String(worker.child.pid);
     process.env.E2E_WEB_URL = webUrl;
+    process.env.E2E_SCREEN_BOX_PORT = String(screenBoxPort);
+    // O endereco publico (o auth), por onde a chave de acesso chama a API e o MCP.
+    process.env.E2E_AUTH_URL = authUrl;
     return cleanup;
   } catch (error) {
     await cleanup();

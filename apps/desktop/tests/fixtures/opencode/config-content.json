@@ -1,0 +1,11 @@
+{
+  "policies": [
+    { "action": "experimental.tool.auto", "resource": "*", "effect": "deny" },
+    { "action": "experimental.tool.auto", "resource": "read:*", "effect": "allow" },
+    { "action": "experimental.tool.auto", "resource": "glob:*", "effect": "allow" },
+    { "action": "experimental.tool.auto", "resource": "grep:*", "effect": "allow" },
+    { "action": "experimental.tool.auto", "resource": "question:*", "effect": "allow" },
+    { "action": "experimental.tool.auto", "resource": "read:*.env", "effect": "deny" },
+    { "action": "experimental.permission.save", "resource": "*", "effect": "deny" }
+  ]
+}

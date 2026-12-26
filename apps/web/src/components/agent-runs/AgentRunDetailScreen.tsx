@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ArtifactDto, type TaskCardDto, type TaskSituation, isOpenAgentRun } from "@repo/contracts";
+import { type ArtifactDto, type TaskCardDto, type TaskSituation, agentRunErrorText, agentRunModelError, isOpenAgentRun } from "@repo/contracts";
 import { Copy, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import {
@@ -14,6 +14,8 @@ import { TaskChoice } from "@/components/task-detail/TaskChoice";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { startThread } from "@/lib/assistant/thread-store";
 import { askedOf, durationLabel, liveText, runMeta, runPhase, runTitle } from "@/lib/agent-runs/run-extras";
 import { isConversationKind, runKindMeta } from "@/lib/agent-runs/run-kinds";
@@ -24,7 +26,7 @@ import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "@/lib/agent-runs/run
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
-import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { formatCacheLine } from "@/lib/agent-chat/cache-format";
 import { runUsageToCacheSummary } from "@/lib/agent-runs/timeline";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -34,6 +36,8 @@ import { useNow } from "@/lib/tasks/use-now";
 import styles from "./agent-runs.module.css";
 import { PanePanel, PaneTabs } from "./PaneTabs";
 import { RunConversation } from "./RunConversation";
+import { ComputerNotice } from "@/components/computer/ComputerNotice";
+import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { RunKindBody } from "./RunKindBody";
 import { RunKindMark } from "./RunKindMark";
 import { processCount, RunProcess } from "./RunProcess";
@@ -85,7 +89,9 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
   const active = isOpenAgentRun(status);
   const phase = runPhase(detail);
   const kind = runKindMeta(detail.kind);
-  const failure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
+  const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail.error) : null;
+  const failure = agentRunErrorText(rawFailure) ?? rawFailure;
+  const modelFailure = rawFailure ? agentRunModelError(rawFailure) : undefined;
   const title = runTitle(detail, { title: timeline.title, meta: runMeta(detail) });
   const situation = hasSituation({ kind: detail.kind, status }) ? situations.situationOf({ ...detail, status }) : null;
   const live = liveText(phase, timeline);
@@ -112,8 +118,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     try {
       const created = await createAgentRun({ prompt: detail.prompt, ...(detail.projectId ? { projectId: detail.projectId } : {}) }, { idempotencyKey: newIdempotencyKey() });
       router.push(`/${userId}/execucoes/${created.id}`);
-    } catch {
-      setNotice({ text: "Não foi possível tentar de novo. Tente mais tarde.", alert: true });
+    } catch (cause) {
+      setNotice({ text: refusalText(cause) ?? "Não foi possível tentar de novo. Tente mais tarde.", alert: true });
       setRetrying(false);
     }
   }
@@ -198,9 +204,12 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       }
     >
       {notice ? <DetailMessage alert={notice.alert}>{notice.text}</DetailMessage> : null}
+      {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
+      {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>
+          {modelFailure ? <Link href={modelSettingsHref(userId, modelFailure.code)} className={styles.cancel}>{MODEL_SETTINGS_LINK_TEXT}</Link> : null}
           <button type="button" className={styles.cancel} disabled={retrying} onClick={() => void retry()}>{retrying ? "Abrindo…" : "Tentar novamente"}</button>
         </div>
       ) : null}
@@ -253,6 +262,6 @@ function TaskLink({ card, userId }: { card: TaskCardDto; userId: string }) {
 }
 
 function ArtifactLink({ artifact, userId }: { artifact: ArtifactDto; userId: string }) {
-  const Icon = noteTypeIcon(artifactVisualType(artifact.type));
-  return <LinkRow icon={<Icon {...detailIcon} />} title={artifact.name} sub={`Artefato · ${artifactTypeLabel(artifact.type)}`} href={`/${userId}/notas/${artifact.id}`} />;
+  const Icon = noteTypeIcon(artifactVisualType(artifact));
+  return <LinkRow icon={<Icon {...detailIcon} />} title={artifact.name} sub={`Artefato · ${artifactTypeName(artifact)}`} href={`/${userId}/notas/${artifact.id}`} />;
 }

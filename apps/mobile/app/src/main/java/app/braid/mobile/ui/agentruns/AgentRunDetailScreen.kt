@@ -49,7 +49,14 @@ import app.braid.mobile.domain.agentrun.runSituationName
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.chat.ModelSettingsTarget
+import app.braid.mobile.domain.chat.modelSettingsTarget
+import app.braid.mobile.domain.request.agentRunErrorText
+import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.task.TaskSituation
+import app.braid.mobile.ui.chat.ModelSettingsLink
+import app.braid.mobile.ui.computer.ComputerNotice
+import app.braid.mobile.ui.computer.ScreenShortcut
 import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskdetail.ChoiceChip
 import app.braid.mobile.ui.taskdetail.DetailTopBar
@@ -77,6 +84,8 @@ fun AgentRunPage(
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
+    onOpenComputer: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
     viewModel: AgentRunDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -97,6 +106,8 @@ fun AgentRunPage(
         onChooseSituation = viewModel::chooseSituation,
         onOpenProject = onOpenProject,
         onOpenScheduled = onOpenScheduled,
+        onOpenComputer = onOpenComputer,
+        onOpenModels = onOpenModels,
         deployBody = {
             val model: DeployRunViewModel = hiltViewModel()
             deploy = model
@@ -115,6 +126,8 @@ internal fun AgentRunScreen(
     onOpenProject: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     deployBody: @Composable () -> Unit,
+    onOpenComputer: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -146,11 +159,22 @@ internal fun AgentRunScreen(
                     is AgentRunDetailUiState.Content -> {
                         state.pullNotice?.let { NoticeLine(it) }
                         state.situationNotice?.let { NoticeLine(it) }
+                        val active = state.detail.run.status.active
+                        state.conversation.computerNotice(active)?.let { ComputerNotice(it, state.detail.run.id) }
+                        if (state.conversation.screenShortcut(active)) {
+                            ScreenShortcut(state.conversation.waitingScreen, onOpenComputer)
+                        }
                         Header(state.detail, state.savingSituation, onChooseSituation)
                         Facts(state.detail, state.now, onOpenProject)
                         state.detail.run.error
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
-                            ?.let { Failure(it) }
+                            ?.let { error ->
+                                Failure(agentRunErrorText(error))
+                                // A chave do modelo apagada ou recusada leva a "Provedores"; o modelo aposentado, a "Agentes".
+                                agentRunModelError(error)?.let { failure ->
+                                    ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) })
+                                }
+                            }
                         Body(state.detail.run, deployBody, onOpenScheduled)
                     }
                 }

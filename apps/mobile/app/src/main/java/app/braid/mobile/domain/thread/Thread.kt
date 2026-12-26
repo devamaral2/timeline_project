@@ -2,6 +2,7 @@ package app.braid.mobile.domain.thread
 
 import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.timeline.scheduleLabel
 import java.time.Instant
@@ -59,6 +60,8 @@ enum class ThreadScheduleMode(
 data class ThreadSchedule(
     val mode: ThreadScheduleMode,
     val nextRunAt: Instant?,
+    /** Um agente criou ou alterou a tarefa e ela só roda depois de ativada (ADR 0081). */
+    val awaitingActivation: Boolean = false,
 )
 
 /**
@@ -73,6 +76,7 @@ data class ThreadScheduleDetail(
     /** A instrução que a rotina dá ao agente (`description` do contrato). */
     val instruction: String,
     val agentName: String,
+    val awaitingActivation: Boolean = false,
 ) {
     /** A agenda em uma linha, "Todo dia · 08:00"; vazia sem a regra. */
     val agenda: String get() = rule?.let(::scheduleLabel).orEmpty()
@@ -107,7 +111,14 @@ data class Thread(
     val runCount: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
-)
+    /** Na conversa local, o programa do computador que respondeu. */
+    val local: LocalResponder? = null,
+) {
+    val awaitingActivation: Boolean get() = schedule?.awaitingActivation == true
+
+    /** A ativação aceita vale na hora; o próximo disparo vem da releitura. */
+    fun activated(): Thread = copy(schedule = schedule?.copy(awaitingActivation = false))
+}
 
 /** A thread com as execuções dela, da mais antiga para a mais nova. */
 data class ThreadDetail(

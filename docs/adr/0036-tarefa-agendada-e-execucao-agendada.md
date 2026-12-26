@@ -5,6 +5,8 @@ date: 2026-12-07
 
 # A tarefa agendada guarda o agendamento e cada vez que ela roda é uma subtarefa
 
+> Nota ([ADR 0081](./0081-tarefa-agendada-de-agente-aguarda-ativacao.md)): a tarefa agendada que um agente cria ou edita não roda até a pessoa a ativar; "uma execução não cria tarefa agendada" (abaixo) deixou de ser a proteção: a criada por agente espera a pessoa.
+
 > Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a tarefa agendada é um agente com uma linha de `agent_schedules` no `agents.db` (o id da tarefa é o id do agente), e cada execução é uma execução `scheduled-run`; o tipo `cron` e `cron_run` do `app.db` não existem mais. A varredura e a nova tentativa são do worker; o job ainda repete até 3 vezes por tentativa, então o pior caso é 3 por tentativa de execução, 12 no total.
 
 Spec #305, entregue em fatias; esta ADR nasce com a primeira (#307: o tipo, as listagens e a regra dos horários).
@@ -100,7 +102,7 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   conexão derrubada depois do envio, por exemplo) continua reenviando o turno de um pedido comum. O da execução agendada
   não, no Hermes nem no modo modelo: a que volta ao worker já marcada como podendo ter agido não é reenviada e termina
   interrompida.
-- As ferramentas MCP do Hermes agem na conta do `MCP_OWNER_USER_ID` (ADR 0019). Com essa variável definida, a execução
+- As ferramentas MCP do Hermes agem na conta do dono da máquina (ADR 0019; hoje o usuário da chave de acesso que ela guarda, ADR 0070). Com um dono definido, a execução
   agendada de outra pessoa que cairia no Hermes não é entregue: ela falha com uma mensagem que diz o motivo, sem nova
   tentativa. O pedido comum não mudou.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
@@ -155,9 +157,9 @@ delas conforme a rodada), 2 pedidos incompletos receberam a pergunta, e 12 mensa
 (consultar, mudar, apagar, executar) não criaram nada. As frases que não citam o nome, medidas de novo uma vez antes de
 uma troca de palavra nos exemplos do agente, ficaram como antes: 24 de 30 pedidos, nenhuma das 40 negativas virou tarefa
 agendada.
-- Enquanto o Hermes atende o pedido de quem não é o `MCP_OWNER_USER_ID`, o MCP não cria tarefa agendada, nem a pedido do
+- Enquanto o Hermes atende o pedido de quem não é o dono da máquina, o MCP não cria tarefa agendada, nem a pedido do
   dono: o Hermes não diz em nome de quem chama, e a rotina continuaria agindo na conta do dono depois da conversa. Em
-  produção a API e o MCP leem o `MCP_OWNER_USER_ID` do mesmo campo do Environment.
+  produção ninguém é dono da máquina (não há chave de acesso do dono no Environment).
 - A marca de que a execução pode ter agido só é gravada por quem ainda detém o job, na mesma transação em que isso é
   conferido: o worker que ficou parado além da posse não age junto com o que o substituiu.
 - Casos raros que ficaram sem tratamento: uma queda entre gravar a execução e gravar a resposta da `Idempotency-Key`

@@ -7,6 +7,8 @@ date: 2026-12-08
 
 > Nota ([ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md)): o provedor `claude_code` roda no worker, pelo pacote `packages/claude-code`, e não mais na API; a API usa o pacote só para as opções do modelo e para `/model/claude-code/commands`. O gate (`BRAID_CLAUDE_CODE`, só o dono da máquina) é o mesmo.
 
+> Emenda ([ADR 0070](./0070-saem-os-segredos-combinados.md), 2026-12-22): o dono da máquina deixa de ser o `MCP_OWNER_USER_ID`; é o usuário que o auth devolve para a chave de acesso que a máquina guarda (`BRAID_OWNER_ACCESS_KEY`). Sem chave, ou com ela recusada ou revogada, o provedor fica desligado; em produção, sempre.
+
 Altera a [ADR 0019](./0019-modo-modelo-no-chat.md): a alternativa "a assinatura Pro/Max pelo Claude Agent SDK", rejeitada
 lá, entra com limites. Altera a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) no ponto em que ela diz
 que a API nunca executa o `claude`: em desenvolvimento, na máquina do dono, a API passa a executá-lo para este provedor. As
@@ -21,7 +23,7 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
 
 ## Decisão
 
-1. **Um provedor do modo modelo, `claude_code`.** Entra no seletor como "Claude (assinatura)", depois dos outros. Os
+1. **Um provedor do modo modelo, `claude_code`.** Entra no seletor como "Claude (local)", depois dos outros. Os
    modelos são os que o próprio `claude` anuncia (o "Padrão do Claude Code" e os apelidos `opus`, `sonnet`, `haiku`...);
    o esforço é o do seletor. `/claude` continua sendo a Anthropic pela chave de API: nenhum comando novo de modo.
 2. **Só em desenvolvimento, por enquanto.** O provedor existe quando `BRAID_CLAUDE_CODE=on`, ou, sem a variável, quando a
@@ -29,8 +31,10 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
    comandos responde 404. `BRAID_CLAUDE_CODE=off` desliga em qualquer ambiente; o valor vale sem diferenciar maiúsculas,
    e um que não é `on` nem `off` desliga.
 2a. **Só o dono.** O `claude` roda com as permissões do dono da máquina, então o provedor só atende o
-   `MCP_OWNER_USER_ID` (o mesmo usuário que o MCP representa), com ou sem as ferramentas da agenda ligadas. Sem essa
-   variável o provedor não liga. A rota do modelo responde 403 a outra pessoa, a dos comandos responde 404, e o
+   dono da máquina, com ou sem as ferramentas da agenda ligadas. O dono é o usuário que o auth devolve para a chave de acesso (`bak_`)
+   que a máquina guarda em `BRAID_OWNER_ACCESS_KEY` (ADR 0070; `POST /internal/access-keys/owner`, guardado por 30 s, e 5 s quando
+   o auth recusa). Sem a chave, ou com a chave recusada ou revogada, o provedor não liga; em produção ninguém a define, e ele
+   fica sempre desligado. A chave não chega ao processo `claude`. A rota do modelo responde 403 a outra pessoa, a dos comandos responde 404, e o
    `ModelTurnWorker` recusa o turno `claude_code` de outro usuário, venha ele de que rota vier.
 3. **Só a assinatura.** Antes de oferecer o provedor, a API lê o `initialize` do `claude` (uma conversa que nunca manda
    mensagem, sem hooks e sem gravar sessão; guardado por cinco minutos, ou 30 segundos quando falha). Com uma chave de API

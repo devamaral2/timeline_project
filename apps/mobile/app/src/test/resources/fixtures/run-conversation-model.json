@@ -92,13 +92,126 @@
         "data": {
           "delta": "Mais um detalhe"
         }
+      },
+      {
+        "seq": 12,
+        "type": "capability.unavailable",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "name": "mcp:exa",
+          "reason": "not_connected"
+        }
+      },
+      {
+        "seq": 13,
+        "type": "mcp.connected",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "server": "context7",
+          "tools": 2
+        }
+      },
+      {
+        "seq": 14,
+        "type": "role.applied",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "requested": "coder",
+          "applied": "researcher",
+          "reason": "no_workspace"
+        }
+      },
+      {
+        "seq": 15,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 0.9,
+          "answers": {
+            "web": {
+              "choice": "yes",
+              "confidence": 0.95,
+              "probability": 0.97
+            },
+            "code": {
+              "choice": "no",
+              "confidence": 0.9,
+              "probability": 0.95
+            }
+          },
+          "latencyMs": 410,
+          "model": "jev-1",
+          "source": "jev",
+          "role": "researcher",
+          "roleSource": "jev"
+        }
+      },
+      {
+        "seq": 16,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 1,
+          "answers": {},
+          "latencyMs": 620,
+          "model": "modelo-do-roteador",
+          "source": "router",
+          "role": "organizador",
+          "roleSource": "router",
+          "label": "agente_1",
+          "agent": {
+            "id": "agente-1",
+            "name": "Revisor",
+            "icon": "glasses",
+            "role": "organizador",
+            "how": "Aponte o que mudar.",
+            "model": null
+          }
+        }
+      },
+      {
+        "seq": 17,
+        "type": "content.withheld",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "source": "web",
+          "tool": "web_read",
+          "address": "https://exemplo.test/a",
+          "reason": "timeout"
+        }
+      },
+      {
+        "seq": 18,
+        "type": "content.blocked",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "source": "terminal",
+          "tool": "bash"
+        }
+      },
+      {
+        "seq": 19,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 1,
+          "answers": {},
+          "latencyMs": 2500,
+          "model": "modelo-antigo",
+          "source": "bonsai",
+          "role": "researcher",
+          "roleSource": "bonsai"
+        }
       }
     ],
-    "cursor": 11,
+    "cursor": 19,
     "finished": true
   },
   "expected": {
-    "cursor": 11,
+    "cursor": 19,
     "messages": [
       {
         "role": "user",

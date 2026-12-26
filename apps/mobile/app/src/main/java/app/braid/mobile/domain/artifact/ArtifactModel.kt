@@ -1,8 +1,5 @@
 package app.braid.mobile.domain.artifact
 
-import java.time.Duration
-import java.time.Instant
-
 /** O rótulo do tipo na tela: o texto é "Nota", o alimento "Refeição". */
 fun artifactTypeLabel(type: ArtifactType): String =
     when (type) {
@@ -18,6 +15,7 @@ fun artifactTypeLabel(type: ArtifactType): String =
         ArtifactType.Treadmill -> "Esteira"
         ArtifactType.FreeTraining -> "Treino livre"
         ArtifactType.Workout -> "Exercício"
+        ArtifactType.Custom -> "Registro"
         ArtifactType.Skill -> "Skill"
         ArtifactType.Agent -> "Agente"
         ArtifactType.Router -> "Roteador"
@@ -26,6 +24,9 @@ fun artifactTypeLabel(type: ArtifactType): String =
 
 /** O nome do tipo na seção e na cápsula, pelo código da API; o tipo que o app não conhece é "Artefato". */
 fun artifactTypeName(code: String): String = artifactTypeLabel(ArtifactType.fromCode(code))
+
+/** O nome do tipo de um artefato: o registro de um tipo da pessoa leva o nome que ela deu. */
+fun artifactTypeName(artifact: Artifact): String = artifact.customType?.name ?: artifactTypeName(artifact.typeCode)
 
 /**
  * O matiz (oklch, em graus) da cápsula de cada tipo, o `TYPE_HUES` do web: a luminosidade e o croma vêm do tema
@@ -60,9 +61,24 @@ private val TYPE_HUES: Map<String, Double> =
 /** O matiz da cápsula do tipo; nulo quando o app não conhece o tipo, para a cápsula sair neutra. */
 fun artifactTypeHue(code: String): Double? = TYPE_HUES[code]
 
+/** O matiz do tipo de um artefato: o do tipo da pessoa, quando ele é um. */
+fun artifactTypeHue(artifact: Artifact): Double? = artifact.customType?.hue ?: artifactTypeHue(artifact.typeCode)
+
+/**
+ * A tela do servidor com o que o Android já fazia de outro jeito que o web: a cor do treino do relógio é a da cápsula do
+ * tipo, e os números do sono são do tamanho dos da refeição.
+ */
+fun artifactScreenOf(artifact: Artifact): ArtifactView? {
+    val view = artifact.view ?: return null
+    val hue = view.hue?.let { artifactTypeHue(artifact) ?: it }
+    if (artifact.type != ArtifactType.Sleep) return view.copy(hue = hue)
+    return view.copy(hue = hue, blocks = view.blocks.map { if (it is ViewBlock.Figures) it.copy(large = true) else it })
+}
+
 /**
  * O tipo que escolhe o ícone da folha: a refeição usa o da tarefa de refeição (`meal`), o treino e o sono os das
  * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino.
+ * O tipo da pessoa leva o desenho que ela escolheu, lido em `DocumentIcons`.
  */
 fun artifactVisualType(type: ArtifactType): String =
     when (type) {
@@ -89,31 +105,3 @@ fun markdownBodyOf(artifact: Artifact): String {
     }
     return lines.joinToString("\n").trim()
 }
-
-/** A noite de uma nota de sono: o título é o dia (ou os dois dias) da tarefa e, com fim planejado, quanto ela durou na agenda. */
-data class SleepAgenda(
-    val title: String,
-    val agendaMinutes: Int?,
-)
-
-fun sleepAgendaOfArtifact(tasks: List<ArtifactTaskLink>): SleepAgenda? {
-    val task = tasks.firstOrNull { it.startedAt != null } ?: return null
-    val start = task.startedAt ?: return null
-    val finish: Instant? = task.estimatedFinishAt
-    return SleepAgenda(
-        title = dateLineOf(start, finish),
-        agendaMinutes = finish?.let { minutesBetween(start, it) },
-    )
-}
-
-internal fun minutesBetween(
-    from: Instant,
-    to: Instant,
-): Int =
-    Duration
-        .between(from, to)
-        .toMillis()
-        .let { Math.round(it / MILLIS_PER_MINUTE).toInt() }
-        .coerceAtLeast(0)
-
-private const val MILLIS_PER_MINUTE = 60_000.0

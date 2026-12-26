@@ -8,6 +8,8 @@ export const createProjectOperation = {
   path: "/api/projects",
   status: 201,
   authentication: "gateway-session",
+  // O MCP repete a chamada ao retomar uma execucao do agente (ADR 0053): a mesma chave devolve o mesmo projeto, sem 409.
+  idempotent: true,
 } as const satisfies ApiRouteOperation;
 
 /** `POST /api/projects`: cria um projeto do usuario pelo nome. */
@@ -16,7 +18,7 @@ export function createProjectRoute(createProject: CreateProjectUseCase): ApiRout
     ...createProjectOperation,
     handler: ({ body, actor }): Promise<ProjectDto> => {
       assertProjectFields(body as Record<string, unknown>);
-      return createProject.execute(body as CreateProjectInput, actor);
+      return createProject.execute(body as CreateProjectInput, actor, actor.runId);
     },
   };
 }

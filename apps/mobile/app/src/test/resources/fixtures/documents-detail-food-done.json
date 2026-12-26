@@ -73,5 +73,170 @@
       ]
     },
     "nutritionSource": "model-estimate"
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "group",
+        "label": "Informações nutricionais",
+        "children": [
+          {
+            "type": "figures",
+            "size": "lg",
+            "main": {
+              "label": "Calorias consumidas",
+              "amount": [
+                {
+                  "value": "612,5",
+                  "unit": "kcal"
+                }
+              ]
+            }
+          },
+          {
+            "type": "parts",
+            "layout": "columns",
+            "bar": "thin",
+            "say": "De onde vêm as calorias: proteínas 25%, carboidratos 43%, gorduras 32%",
+            "items": [
+              {
+                "label": "Proteínas",
+                "weight": 25,
+                "color": "macro-protein",
+                "amount": [
+                  {
+                    "value": "38,2",
+                    "unit": "g"
+                  }
+                ],
+                "say": "Proteínas: 38,2 gramas",
+                "share": "25%"
+              },
+              {
+                "label": "Carboidratos",
+                "weight": 43,
+                "color": "macro-carbs",
+                "amount": [
+                  {
+                    "value": "64,1",
+                    "unit": "g"
+                  }
+                ],
+                "say": "Carboidratos: 64,1 gramas",
+                "share": "43%"
+              },
+              {
+                "label": "Gorduras",
+                "weight": 32,
+                "color": "macro-fat",
+                "amount": [
+                  {
+                    "value": "21,2",
+                    "unit": "g"
+                  }
+                ],
+                "say": "Gorduras: 21,2 gramas",
+                "share": "32%"
+              }
+            ]
+          },
+          {
+            "type": "status",
+            "tone": "info",
+            "text": "Estimativa nutricional gerada por IA."
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "list",
+        "title": "Alimentos",
+        "count": 2,
+        "children": [
+          {
+            "type": "rows",
+            "size": "md",
+            "items": [
+              {
+                "title": "Arroz",
+                "note": "4 colheres",
+                "amount": [
+                  {
+                    "value": "156",
+                    "unit": "kcal"
+                  }
+                ],
+                "amountSay": "156 quilocalorias consumidas"
+              },
+              {
+                "title": "Frango grelhado",
+                "note": "150 g",
+                "amount": [
+                  {
+                    "value": "247,5",
+                    "unit": "kcal"
+                  }
+                ],
+                "amountSay": "247,5 quilocalorias consumidas"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "head",
+        "title": "Receita",
+        "badge": "Sugerida",
+        "children": [
+          {
+            "type": "text",
+            "style": "meta",
+            "text": "2 porções · Preparo em 1 h 15"
+          },
+          {
+            "type": "section",
+            "style": "sub",
+            "title": "Ingredientes",
+            "children": [
+              {
+                "type": "pairs",
+                "items": [
+                  {
+                    "label": "Arroz",
+                    "value": "300 g"
+                  },
+                  {
+                    "label": "Sal",
+                    "value": "a gosto"
+                  },
+                  {
+                    "label": "Sal",
+                    "value": "1 pitada"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "sub",
+            "title": "Modo de preparo",
+            "children": [
+              {
+                "type": "steps",
+                "items": [
+                  "Lave o arroz.",
+                  "Refogue o alho.",
+                  "Cozinhe por 20 minutos."
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

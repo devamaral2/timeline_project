@@ -1,8 +1,6 @@
 package app.braid.mobile.ui.documents
 
 import android.annotation.SuppressLint
-import android.content.Intent
-import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -45,7 +43,7 @@ internal fun YouTubeEmbed(
                         ): Boolean {
                             // Só a moldura do player navega dentro do WebView; o resto vai para o YouTube ou o navegador.
                             if (!request.isForMainFrame) return false
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(request.url.toString()))) }
+                            openOutside(context, request.url.toString())
                             return true
                         }
                     }

@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { openAppDatabase } from "@repo/domain/persistence";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { testAuthKeys } from "../testing/auth-badges";
 import { createApiRuntime } from "./composition-root";
 
 /**
- * Sob o supervisor do container, quem aplica as migrations e o entrypoint, uma vez, antes dos processos (#350): a API
- * so abre os arquivos e recusa o que nao foi migrado, em vez de migrar sozinha e disputar o schema com o worker.
+ * No container, quem aplica as migrations e o `initContainer` do pod, uma vez, antes da API e do worker (ADR 0058): a
+ * API so abre os arquivos e recusa o que nao foi migrado, em vez de migrar sozinha e disputar o schema com o worker.
  */
 
-const GATEWAY_KEY = "gateway-key-with-at-least-32-characters!!";
 const quiet = { warn() {}, error() {} };
 
 let dir: string;
@@ -21,8 +21,8 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const options = (extra: Record<string, unknown> = {}) => ({
+  authKeys: testAuthKeys,
   databasePath: join(dir, "app.sqlite"),
-  authInternalServiceKey: GATEWAY_KEY,
   logger: quiet,
   ...extra,
 });

@@ -1,4 +1,5 @@
 import type { ComposioConnectionsDto, ComposioToolkitDto } from "@repo/contracts";
+import type { VaultKeyDto } from "@repo/contracts/vault";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
@@ -16,6 +17,8 @@ const api = vi.hoisted(() => ({
   deleteConnection: vi.fn(),
 }));
 vi.mock("@/lib/api/connections", () => api);
+const vault = vi.hoisted(() => ({ listVaultKeys: vi.fn(), saveVaultKey: vi.fn(), deleteVaultKey: vi.fn() }));
+vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<typeof import("@/lib/api/vault")>()), ...vault }));
 
 const { ConnectionsScreen, returnNotice } = await import("./ConnectionsScreen");
 
@@ -31,8 +34,14 @@ const connected: ComposioConnectionsDto = {
 
 const assign = vi.fn();
 
+const savedKey = (status: VaultKeyDto["status"]): VaultKeyDto =>
+  ({ lastFour: "co05", status, checkFailed: false, savedAt: "2026-12-25T10:00:00Z", checkedAt: null });
+const composioKey = (candidate: VaultKeyDto | null, current: VaultKeyDto | null = null) => ({ name: "composio" as const, current, candidate });
+const KEY = "ak_0123456789abcdefco05";
+
 beforeEach(() => {
-  for (const fn of Object.values(api)) fn.mockReset();
+  for (const fn of [...Object.values(api), ...Object.values(vault)]) fn.mockReset();
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null)] });
   api.listConnections.mockResolvedValue(connected);
   api.searchConnectionToolkits.mockResolvedValue([gmail, notion]);
   assign.mockReset();
@@ -115,13 +124,61 @@ test("disconnecting asks for confirmation on the button and then removes the row
   expect(within(section("Conectadas")).queryByText("Gmail")).toBeNull();
 });
 
-test("without the Composio key the page says so and offers nothing to connect", async () => {
+test("without the person's Composio key the page asks for it right there, with where to get it and no catalog", async () => {
   api.listConnections.mockResolvedValue({ configured: false, connections: [] });
   render(<ConnectionsScreen userId="user-1" />);
 
-  expect(await screen.findByText(/O Composio não está configurado/)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
+  expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
+  expect(await screen.findByLabelText("Chave do Composio")).toHaveValue("");
+  expect(screen.getByRole("link", { name: "Pegar a chave no Composio" })).toHaveAttribute("href", "https://dashboard.composio.dev/~/project/settings/api-keys");
+  expect(screen.queryByRole("link", { name: /Provedores/ })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
   expect(api.searchConnectionToolkits).not.toHaveBeenCalled();
+});
+
+test("the key saved in Conexões is checked, and once accepted the accounts and the catalog show up by themselves", async () => {
+  api.listConnections.mockResolvedValueOnce({ configured: false, connections: [] });
+  vault.saveVaultKey.mockResolvedValue(composioKey(savedKey("checking")));
+  render(<ConnectionsScreen userId="user-1" />);
+  fireEvent.change(await screen.findByLabelText("Chave do Composio"), { target: { value: KEY } });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("valid"))] });
+
+  fireEvent.click(screen.getByRole("button", { name: "Salvar a chave do Composio" }));
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Salvar a chave do Composio" })).toHaveTextContent("Conferindo..."));
+  expect(vault.saveVaultKey).toHaveBeenCalledWith("composio", KEY);
+  const list = await screen.findByRole("region", { name: "Conectadas" }, { timeout: 3000 });
+  expect(within(list).getByText("Gmail")).toBeInTheDocument();
+  expect(await within(section("Adicionar serviço")).findByText("Notion")).toBeInTheDocument();
+});
+
+test("a key the Composio refused says so under the field and waits for another one", async () => {
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(savedKey("rejected"))] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("O serviço recusou esta chave. Cole outra.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Nova chave do Composio")).toBeEnabled();
+  expect(api.listConnections).toHaveBeenCalledTimes(1);
+});
+
+test("the key that worked and was refused later says why another one is needed", async () => {
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("rejected"))] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("Recusada pelo serviço. Cole outra.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Nova chave do Composio")).toBeEnabled();
+});
+
+test("the read-only visitor without a key is not asked for one", async () => {
+  setReadOnly(true);
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("Falta a chave do Composio desta conta.")).toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(vault.listVaultKeys).not.toHaveBeenCalled();
 });
 
 test("the read-only visitor sees the accounts and links but cannot connect, reconnect, or disconnect", async () => {
@@ -132,6 +189,46 @@ test("the read-only visitor sees the accounts and links but cannot connect, reco
   expect(within(list).getByRole("link", { name: /Gmail/i })).toHaveAttribute("href", "/user-1/conexoes/gmail");
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
+});
+
+test("the key in use is swapped on this page, and once accepted the accounts and the catalog are read again", async () => {
+  const current = savedKey("valid");
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, current)] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  const keySection = await screen.findByRole("region", { name: "Chave do Composio" });
+  expect(await within(keySection).findByText("Termina em co05")).toBeInTheDocument();
+  expect(within(keySection).queryByLabelText("Nova chave do Composio")).toBeNull();
+  await waitFor(() => expect(api.searchConnectionToolkits).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(within(keySection).getByRole("button", { name: "Trocar" }));
+  fireEvent.change(within(keySection).getByLabelText("Nova chave do Composio"), { target: { value: KEY } });
+  vault.saveVaultKey.mockResolvedValue(composioKey({ ...savedKey("checking"), lastFour: "co06" }, current));
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, { ...current, lastFour: "co06", savedAt: "2026-12-26T10:00:00Z" })] });
+  fireEvent.click(within(keySection).getByRole("button", { name: "Salvar a chave do Composio" }));
+
+  expect(await within(keySection).findByText(/Conferindo a chave nova/)).toBeInTheDocument();
+  expect(api.listConnections).toHaveBeenCalledTimes(1);
+  expect(await within(keySection).findByText("Termina em co06", {}, { timeout: 2500 })).toBeInTheDocument();
+  await waitFor(() => expect(api.listConnections).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(api.searchConnectionToolkits).toHaveBeenCalledTimes(2));
+  expect(within(keySection).queryByLabelText("Nova chave do Composio")).toBeNull();
+});
+
+test("removing the key asks first, then takes the accounts away and asks for a new key", async () => {
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("valid"))] });
+  vault.deleteVaultKey.mockResolvedValue(undefined);
+  render(<ConnectionsScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Remover a chave do Composio" }));
+  expect(vault.deleteVaultKey).not.toHaveBeenCalled();
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null)] });
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remover a chave" }));
+
+  expect(await screen.findByText("Chave do Composio removida.")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Chave do Composio")).toHaveValue("");
+  expect(vault.deleteVaultKey).toHaveBeenCalledWith("composio");
+  expect(screen.queryByRole("region", { name: "Conectadas" })).toBeNull();
 });
 
 test("the return from Composio turns into a notice", () => {

@@ -58,7 +58,7 @@ export interface AgentFileBackupRow {
 }
 
 export interface AgentFilesAreaOptions {
-  /** `true` quando o usuário da sessão é o dono (`AGENT_CONFIG_OWNER_USER_ID`). */
+  /** `true` quando o usuário da sessão tem o papel `admin`. */
   owner: boolean;
 }
 

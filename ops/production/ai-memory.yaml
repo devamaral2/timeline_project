@@ -9,7 +9,9 @@
 #   por isso a estrategia e Recreate (nunca RollingUpdate).
 # - Entrada so pelo Traefik (Ingress memory.braidapp.site, via Cloudflare
 #   Tunnel). O Service e ClusterIP; nada escuta no host.
-# - Versao fixa: troque a tag a mao, depois de um backup (secao "Atualizar").
+# - Versao fixa pelo conteudo: a tag e o digest do indice no registro, trocados juntos e a mao, depois de um backup (secao
+#   "Atualizar").
+# - Sem root, sem capacidades, raiz so de leitura e teto de disco, como os pods do app (ADR 0086).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -40,14 +42,21 @@ spec:
     metadata:
       labels: {app: ai-memory}
     spec:
+      automountServiceAccountToken: false
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: ai-memory
-          image: docker.io/akitaonrails/ai-memory:3.5.1
+          image: docker.io/akitaonrails/ai-memory:3.5.1@sha256:4c2ab79781789347046a4cc76f930c832625c377454cbad8fd47fd20b6428893
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           # O CMD da imagem ja e: serve --transport http --bind 0.0.0.0:49374 --enable-web
           env:
             # Comparado com o header Host de cada pedido. Sem o hostname publico,
@@ -67,6 +76,7 @@ spec:
             - {name: http, containerPort: 49374}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
           # As sondas mandam Host: localhost, senao o filtro de hosts recusa o IP do pod.
           startupProbe:
             httpGet:
@@ -89,11 +99,13 @@ spec:
             periodSeconds: 20
             failureThreshold: 6
           resources:
-            requests: {cpu: 100m, memory: 384Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: "1", memory: 1Gi, ephemeral-storage: 1Gi}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: ai-memory-data}
+        - name: tmp
+          emptyDir: {sizeLimit: 512Mi}
 ---
 apiVersion: v1
 kind: Service

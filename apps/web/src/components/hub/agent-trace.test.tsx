@@ -101,6 +101,15 @@ test("a request shows who answered, its totals and every step with its state", (
   expect(steps.getByRole("button", { name: /Leu um arquivo/ })).toHaveTextContent("falhou");
 });
 
+test("a local request is named by the program of the computer that answered, or by the local model", () => {
+  const local = (program: "claude" | "local-model", model?: string) =>
+    turn({ route: "local", trace: { ...modelTrace, local: { program, ...(model ? { model } : {}) } } });
+  const { rerender } = render(<AgentTrace traces={[local("claude")]} />);
+  expect(screen.getByText(/^Claude \(local\) ·/)).toBeInTheDocument();
+  rerender(<AgentTrace traces={[local("local-model", "qwen3-8b")]} />);
+  expect(screen.getByText(/^qwen3-8b ·/)).toBeInTheDocument();
+});
+
 test("opening a step shows its summary; the raw view shows the record the server kept", () => {
   render(<AgentTrace traces={[turn()]} />);
   const tool = row(/Executou um comando/);
@@ -207,4 +216,31 @@ test("processo exibe os cards Dados gerais e Cache da consulta sem duplicar camp
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(cacheRegion.getByText("10,0k (80%)")).toBeInTheDocument();
   expect(cacheRegion.getByText("+US$ 0,0200")).toBeInTheDocument();
+});
+
+test("o contexto resumido aparece como um passo na raia do modelo, com a linha pronta e os tamanhos ao abrir", () => {
+  const trace: AgentTraceDto = {
+    route: "model", status: "done", startedAt: START, durationMs: 4000, fields: [],
+    entries: [
+      { id: "request", kind: "request", label: "Pedido", summary: "pesquise", status: "done", startedAt: START },
+      {
+        id: "k1", kind: "compaction", label: "Contexto resumido (120 mil → 24 mil tokens)", status: "done", startedAt: at(2000),
+        fields: [
+          { label: "Antes", value: "120.000 tokens" },
+          { label: "Depois", value: "24.000 tokens" },
+          { label: "Gatilho", value: "Automático (80% da janela)" },
+        ],
+      },
+      { id: "answer", kind: "answer", label: "Respondeu", summary: "Pronto.", status: "done", startedAt: at(4000) },
+    ],
+  };
+
+  render(<AgentTrace traces={[turn({ trace })]} />);
+
+  const step = row(/Contexto resumido \(120 mil → 24 mil tokens\)/);
+  expect(step).toBeInTheDocument();
+  expect(timelineBars(trace).bars.find((bar) => bar.entry.id === "k1")?.lane).toBe("model");
+  fireEvent.click(step);
+  expect(screen.getByText("24.000 tokens")).toBeInTheDocument();
+  expect(screen.getByText("Automático (80% da janela)")).toBeInTheDocument();
 });

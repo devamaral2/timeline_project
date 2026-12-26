@@ -1,11 +1,11 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { SaveDailyReadingUseCase } from "./save-daily-reading.usecase";
 import { saveDailyReadingRoute } from "./save-daily-reading.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 const page = {
   url: "https://example.com/uma-pagina",
@@ -17,7 +17,6 @@ function setup(result = { taskId: "t1", artifactId: "a1", taskCreated: true, art
   const execute = vi.fn(async () => result);
   const app = createFastifyInstance();
   registerApiRoutes(app, [saveDailyReadingRoute({ execute } as unknown as SaveDailyReadingUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -41,7 +40,7 @@ test("POST /api/tasks/daily-reading entrega a página e a identidade ao caso de 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(page, { userId: "owner-1" });
+  expect(execute).toHaveBeenCalledWith(page, { userId: "owner-1", credential: "session" });
   await app.close();
 });
 

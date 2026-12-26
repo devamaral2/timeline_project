@@ -4,15 +4,29 @@
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QTimer>
 #include <QUrl>
 
 HttpApiClient::HttpApiClient(const QString &baseUrl, QObject *parent)
-    : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {}
+    : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {
+    // A redirect elsewhere would take the password or the bearer with it, maybe in clear.
+    m_net.setRedirectPolicy(QNetworkRequest::SameOriginRedirectPolicy);
+}
 
 void HttpApiClient::send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
-                         std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch) {
+                         std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch, int timeoutMs) {
+    // Session refuses such an address before asking for anything; this is what no caller gets around.
+    if (!serverUrlAllowed(m_baseUrl)) {
+        QTimer::singleShot(0, this, [done = std::move(done)] {
+            Raw raw;
+            raw.network = true;
+            raw.message = QStringLiteral("Refused server address");
+            done(raw);
+        });
+        return;
+    }
     QNetworkRequest request(QUrl(m_baseUrl + path));
-    request.setTransferTimeout(15000);
+    request.setTransferTimeout(timeoutMs);
     if (!token.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
     if (!ifNoneMatch.isEmpty())
@@ -71,18 +85,20 @@ ApiError HttpApiClient::errorFor(const Raw &raw) {
 HttpApiClient::Result HttpApiClient::resultFor(const Raw &raw) {
     Result result;
     result.error = errorFor(raw);
-    if (result.error.ok())
+    if (result.error.ok()) {
         result.json = QJsonDocument::fromJson(raw.body);
+        result.body = raw.body;
+    }
     return result;
 }
 
 void HttpApiClient::call(const QByteArray &method, const QString &path, const QJsonValue &body,
-                         std::function<void(const Result &)> done, const QByteArray &ifNoneMatch) {
-    authed(method, path, body, 0, std::move(done), ifNoneMatch);
+                         std::function<void(const Result &)> done, const QByteArray &ifNoneMatch, int timeoutMs) {
+    authed(method, path, body, 0, std::move(done), ifNoneMatch, timeoutMs);
 }
 
 void HttpApiClient::authed(const QByteArray &method, const QString &path, const QJsonValue &body, int attempt,
-                           std::function<void(const Result &)> done, const QByteArray &ifNoneMatch) {
+                           std::function<void(const Result &)> done, const QByteArray &ifNoneMatch, int timeoutMs) {
     const QString token = m_session.accessToken;
     send(
         method, path, body, token,
@@ -93,13 +109,13 @@ void HttpApiClient::authed(const QByteArray &method, const QString &path, const 
                         done(Result{error, {}});
                         return;
                     }
-                    authed(method, path, body, 1, done, ifNoneMatch);
+                    authed(method, path, body, 1, done, ifNoneMatch, timeoutMs);
                 });
                 return;
             }
             done(resultFor(raw));
         },
-        ifNoneMatch);
+        ifNoneMatch, timeoutMs);
 }
 
 // Renews the token pair once for everybody who got a 401. A caller whose
@@ -381,6 +397,47 @@ void HttpApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
     call("PUT", "/api/requests/local/" + QString::fromUtf8(QUrl::toPercentEncoding(sessionId)), report.toJson(),
          [done](const Result &result) {
              done({result.error, result.error.ok() ? LocalChatResult::fromJson(result.json.object()) : LocalChatResult()});
+         });
+}
+
+// ---- The person's computer (ticket 526) ----
+
+void HttpApiClient::reportMachine(const QString &machineId, const MachineReport &report,
+                                  ApiCallback<MachineReportResult> done) {
+    call("PUT", "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)), report.toJson(),
+         [done](const Result &result) {
+             done({result.error, result.error.ok() ? MachineReportResult::fromJson(result.json.object()) : MachineReportResult()});
+         });
+}
+
+// ---- Orders from the web (ADR 0093) ----
+
+// The reply is a `text/event-stream`: each frame is `id:` and `data: <json>` lines ended by a blank line, with `:` comments in between.
+// It is read whole, when the server ends it (at the first batch of orders or after the wait).
+static QList<MachineOrder> ordersOfStream(const QByteArray &stream) {
+    QList<MachineOrder> orders;
+    for (const QByteArray &line : stream.split('\n')) {
+        if (!line.startsWith("data:"))
+            continue;
+        const QJsonObject object = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
+        if (object.value("id").isDouble() && !object.value("kind").toString().isEmpty())
+            orders << MachineOrder::fromJson(object);
+    }
+    return orders;
+}
+
+void HttpApiClient::pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) {
+    call(
+        "GET", "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/orders", QJsonValue(),
+        [done](const Result &result) { done({result.error, result.error.ok() ? ordersOfStream(result.body) : QList<MachineOrder>()}); },
+        {}, kOrdersTimeoutMs);
+}
+
+void HttpApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) {
+    call("POST",
+         "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/orders/" + QString::number(orderId) + "/accept",
+         QJsonValue(), [done](const Result &result) {
+             done({result.error, result.error.ok() ? MachineOrderAcceptance::fromJson(result.json.object()) : MachineOrderAcceptance()});
          });
 }
 

@@ -55,7 +55,7 @@ void seed(Harness &h) {
     h.api.setArtifacts({notes});
     h.api.setProjects({{"01PROJ", "diario", true, "target", 92}});
     h.api.setRequests({RequestDto::fromJson(QJsonDocument::fromJson(kConversation).object())});
-    h.agenda.setClock([] { return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::UTC); });
+    h.agenda.setClock([] { return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::utc()); });
 }
 
 // The glyph drawn inside the item with this name (or that item, when it is one).

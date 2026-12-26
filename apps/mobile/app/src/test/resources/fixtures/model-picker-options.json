@@ -1,0 +1,302 @@
+{
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5.6",
+          "name": "Claude Opus 5.6",
+          "connections": [
+            {
+              "provider": "claude_code",
+              "name": "Claude (local)",
+              "model": "opus",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ],
+              "fast": true,
+              "ultracode": true
+            },
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-opus-5-6",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "fast": true,
+              "ultracode": false
+            },
+            {
+              "provider": "openrouter",
+              "name": "OpenRouter",
+              "model": "anthropic/claude-opus-5.6",
+              "efforts": [
+                "low",
+                "high"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "anthropic/claude-sonnet-5.6",
+          "name": "Claude Sonnet 5.6",
+          "connections": [
+            {
+              "provider": "claude_code",
+              "name": "Claude (local)",
+              "model": "sonnet",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "fast": false,
+              "ultracode": true
+            },
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-sonnet-5-6",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "connections": [
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-haiku-5-5",
+              "efforts": [
+                "none",
+                "high"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "~anthropic/claude-latest",
+          "name": "Claude (mais novo)",
+          "connections": [
+            {
+              "provider": "openrouter",
+              "name": "OpenRouter",
+              "model": "~anthropic/claude-latest",
+              "efforts": [
+                "low",
+                "medium"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "models": [
+        {
+          "id": "openai/gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "connections": [
+            {
+              "provider": "openai",
+              "name": "OpenAI",
+              "model": "gpt-6.2-sol",
+              "efforts": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            },
+            {
+              "provider": "openrouter",
+              "name": "OpenRouter",
+              "model": "openai/gpt-6.2-sol",
+              "efforts": [
+                "low",
+                "medium"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "openai/gpt-6.2-mini",
+          "name": "GPT-6.2 mini",
+          "connections": [
+            {
+              "provider": "openai",
+              "name": "OpenAI",
+              "model": "gpt-6.2-mini",
+              "efforts": [
+                "medium"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "openai/o-lite",
+          "name": "o-lite",
+          "connections": [
+            {
+              "provider": "openai",
+              "name": "OpenAI",
+              "model": "o-lite",
+              "efforts": [
+                "none"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "openai/gpt-image",
+          "name": "GPT Image",
+          "connections": [
+            {
+              "provider": "openai",
+              "name": "OpenAI",
+              "model": "gpt-image",
+              "efforts": [],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "openai/gpt-latest",
+          "name": "GPT Latest",
+          "connections": [
+            {
+              "provider": "openai",
+              "name": "OpenAI",
+              "model": "gpt-latest",
+              "efforts": [
+                "low"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "models": [
+        {
+          "id": "google/gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "connections": [
+            {
+              "provider": "openrouter",
+              "name": "OpenRouter",
+              "model": "google/gemini-4-neon",
+              "efforts": [
+                "none",
+                "low"
+              ],
+              "fast": false,
+              "ultracode": false
+            },
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "google/gemini-4-neon",
+              "efforts": [
+                "none",
+                "low"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baidu",
+      "name": "Baidu",
+      "models": [
+        {
+          "id": "baidu/ernie-5.5",
+          "name": "ERNIÊ 5.5",
+          "connections": [
+            {
+              "provider": "openrouter",
+              "name": "OpenRouter",
+              "model": "baidu/ernie-5.5",
+              "efforts": [],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "models": [
+        {
+          "id": "deepseek/deepseek-flash",
+          "name": "DeepSeek Flash",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "~deepseek/deepseek-flash-latest",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "default": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium"
+  }
+}

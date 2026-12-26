@@ -15,7 +15,7 @@ import { openAuthDatabase, type AuthDatabase } from "./db/client";
  *
  * Cada processo é um `node apps/<app>/dist/main.js` de verdade, em portas
  * efêmeras, cada um com o próprio arquivo SQLite (ADR 0024 e 0025). O Auth migra o dele ao subir; a API só abre os de `app.db` e
- * `agents.db` já migrados, e quem os migra é o passo do entrypoint (`scripts/supervisor/migrate.cjs`), rodado aqui antes. Uma sessão
+ * `agents.db` já migrados, e quem os migra é o `initContainer` do pod (`scripts/db/migrate.cjs`), rodado aqui antes. Uma sessão
  * criada pelo Auth compilado atravessa o proxy e executa uma operação na API
  * compilada; autorização, correlation id, erros e encerramento são observados
  * pelo socket, nunca pela estrutura interna de cada processo.
@@ -24,7 +24,6 @@ import { openAuthDatabase, type AuthDatabase } from "./db/client";
 const repoRoot = resolve(__dirname, "../../..");
 const authRoot = resolve(repoRoot, "apps/auth");
 const apiRoot = resolve(repoRoot, "apps/api");
-const GATEWAY_KEY = "chain-gateway-key-with-at-least-32-chars";
 const PASSWORD = "Integration-password-42!";
 
 interface RunningProcess {
@@ -185,7 +184,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     authUrl = `http://127.0.0.1:${authPort}`;
 
     const apiDatabases = { API_DATABASE_PATH: join(dataDir, "api.sqlite"), AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite") };
-    execFileSync(process.execPath, [resolve(repoRoot, "scripts/supervisor/migrate.cjs")], {
+    execFileSync(process.execPath, [resolve(repoRoot, "scripts/db/migrate.cjs")], {
       cwd: repoRoot,
       env: { ...process.env, ...apiDatabases },
       stdio: "pipe",
@@ -193,10 +192,11 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     api = startProcess("api", apiRoot, {
       NODE_ENV: "production",
       ...apiDatabases,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_HOST: "127.0.0.1",
       API_PORT: String(apiPort),
       WEB_PORT: "0",
+      // A API compilada confere o cracha do auth com o JWKS dele.
+      AUTH_SERVICE_URL: authUrl,
     });
 
     auth = startProcess("auth", authRoot, {
@@ -204,12 +204,8 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
       AUTH_DATABASE_PATH: join(dataDir, "auth.sqlite"),
-      AUTH_ISSUER: "https://auth.example.test",
-      AUTH_AUDIENCE: "timeline-api",
-      AUTH_PUBLIC_URL: "https://auth.example.test",
       AUTH_WEB_APP_URL: "https://web.example.test",
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_SERVICE_URL: apiUrl,
       AUTH_PASSWORD_IP_LIMIT: "1000",
     });
@@ -225,7 +221,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     if (dataDir) rmSync(dataDir, { recursive: true, force: true });
   }, 60_000);
 
-  it("o Auth compilado sobe com health, documentação e shutdown próprio", async () => {
+  it("o Auth compilado sobe com health e JWKS, sem a documentação, e com shutdown próprio", async () => {
     const live = await call("/health/live");
     expect(live.status).toBe(200);
     expect(await live.json()).toEqual({ status: "ok" });
@@ -239,25 +235,20 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     const keys = (await jwks.json()) as { keys: unknown[] };
     expect(keys.keys).toHaveLength(1);
 
-    const document = await call("/openapi.json");
-    expect(document.status).toBe(200);
-
-    const docs = await call("/docs");
-    expect(docs.status).toBe(200);
-    expect(docs.headers.get("content-type")).toContain("text/html");
-    const html = await docs.text();
-    expect(html).toContain("Braid Auth API");
-    expect(html.toLowerCase()).toContain("scalar");
+    // Em producao o auth nao se descreve (#545).
+    expect((await call("/openapi.json")).status).toBe(404);
+    expect((await call("/docs")).status).toBe(404);
   });
 
-  it("a API compilada serve a documentação", async () => {
-    const document = await fetch(`${apiUrl}/openapi.json`);
-    expect(document.status).toBe(200);
-    expect(await document.json()).toHaveProperty("paths");
-
-    const docs = await fetch(`${apiUrl}/docs`);
-    expect(docs.status).toBe(200);
-    expect(docs.headers.get("content-type")).toContain("text/html");
+  it("a API compilada recusa quem nao passou pelo auth: nem a documentação abre sem o crachá (ADR 0070)", async () => {
+    for (const path of ["/openapi.json", "/docs", "/api/tasks", "/rota/que/nao/existe"]) {
+      expect((await fetch(`${apiUrl}${path}`)).status, path).toBe(401);
+    }
+    // O cabecalho de identidade solto, o antigo e um cracha inventado nao valem.
+    const forged = await fetch(`${apiUrl}/api/tasks`, {
+      headers: { "x-auth-user-id": memberId, "x-auth-credential": "session", "x-auth-gateway-key": "k".repeat(40), "x-auth-badge": "a.b.c" },
+    });
+    expect(forged.status).toBe(401);
   });
 
   it("uma sessão criada pelo Auth compilado executa uma operação na API compilada", async () => {
@@ -274,7 +265,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     );
     expect(created.status, `create task: ${await created.clone().text()}`).toBe(201);
     expect(created.headers.get("x-correlation-id")).toBe("chain-create");
-    expect(created.headers.get("x-auth-gateway-key")).toBeNull();
+    expect(created.headers.get("x-auth-badge")).toBeNull();
     const task = (await created.json()) as { taskId: string };
     expect(task.taskId).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 

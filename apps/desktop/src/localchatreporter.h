@@ -12,7 +12,9 @@
 class Session;
 class Workspace;
 
-// Tells the API how the conversations with this computer's `claude` are going (ticket 288, ADR 0032):
+// Tells the API how the conversations with the programs of this computer (Claude Code, OpenCode: AgentPrograms) are going
+// (ticket 288, ADR 0032, ADR 0089). A conversation is its program and its session id: two programs never share one, in the
+// calls, in what is kept and in the signals.
 // one object for every local chat of the window, behind `Chat::setLocalReporter`. The chat hands it the
 // state of a turn each time it changes (`report`) and it takes care of the rest:
 //
@@ -41,14 +43,19 @@ public:
     // never changes, and `preparing` never takes a turn back from `running` or `waiting`.
     // `title` is the name the person gave the session, if any: it names the task the API makes with the
     // first call (it is not sent again afterwards). Without one the API titles the task itself.
-    void report(const QString &sessionId, const QString &projectId, const LocalTurnReport &turn, const QString &title = {});
+    void report(const QString &program, const QString &sessionId, const QString &projectId, const LocalTurnReport &turn,
+                const QString &title = {});
     // Ends the turn that is still open in that conversation, as `status` says (cancelled, interrupted ...).
-    void closeOpenTurns(const QString &sessionId, const QString &status);
+    void closeOpenTurns(const QString &program, const QString &sessionId, const QString &status);
     // The task the API made for the conversation ("" until it answered the first call).
-    QString taskIdOf(const QString &sessionId) const;
-    bool hasOpenTurn(const QString &sessionId) const;
+    QString taskIdOf(const QString &program, const QString &sessionId) const;
+    bool hasOpenTurn(const QString &program, const QString &sessionId) const;
     // How many turns the API has not accepted yet.
     int unsent() const;
+
+    // This computer's id (`MachineReporter::machineId`): the API requires it in every report of the program `local-model`, which is the
+    // only one that carries it. Without one those turns wait here, not sent, instead of being refused for good.
+    void setMachineId(const QString &machineId);
 
     // How often an open turn is sent again (a minute; tests shorten it).
     void setHeartbeatInterval(int milliseconds) { m_heartbeat.setInterval(milliseconds); }
@@ -64,9 +71,9 @@ public:
 
 signals:
     // The API answered the first call: the conversation is this task.
-    void taskIdentified(const QString &sessionId, const QString &taskId);
+    void taskIdentified(const QString &program, const QString &sessionId, const QString &taskId);
     // The API refused, for good, what was told of this conversation (a project that is not the user's...).
-    void refused(const QString &sessionId);
+    void refused(const QString &program, const QString &sessionId);
 
 private:
     struct Entry {
@@ -75,6 +82,7 @@ private:
         bool dirty = false;
     };
     struct Chat {
+        QString program;
         QString sessionId;
         QString projectId;
         QString taskId;
@@ -82,11 +90,12 @@ private:
         QString title; // only for the first call
     };
 
-    Chat *chatOf(const QString &sessionId);
-    const Chat *chatOf(const QString &sessionId) const;
+    Chat *chatOf(const QString &program, const QString &sessionId);
+    const Chat *chatOf(const QString &program, const QString &sessionId) const;
     void pump();
     void sendNow();
-    void answered(const QString &sessionId, const QList<QPair<QString, int>> &sent, const ApiReply<LocalChatResult> &reply);
+    void answered(const QString &program, const QString &sessionId, const QList<QPair<QString, int>> &sent,
+                  const ApiReply<LocalChatResult> &reply);
     void prune();
     void beat();
     void adoptAccount();
@@ -100,6 +109,7 @@ private:
     QSettings *m_settings;
     QList<Chat> m_chats;
     QString m_account;
+    QString m_machineId;
     bool m_inFlight = false;
     bool m_rateLimited = false; // the retry that is running is the wait a 429 asked for
     QSet<QString> m_refused;    // turns the API refused for good

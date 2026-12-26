@@ -2,6 +2,7 @@ package app.braid.mobile.data.threads
 
 import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
+import app.braid.mobile.data.requests.LocalResponderDto
 import app.braid.mobile.data.tasks.ScheduleDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.agentrun.AgentRunStatus
@@ -30,7 +31,7 @@ interface ThreadsApi {
         @Query("cursor") cursor: String? = null,
     ): ThreadPageDto
 
-    /** `GET /api/threads/{threadId}`: a thread com as execuções; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/threads/{threadId}`: a thread com as execuções; 404 se não existe ou é de outro usuário. */
     @GET("api/threads/{threadId}")
     suspend fun get(
         @Path("threadId") threadId: String,
@@ -61,6 +62,7 @@ data class ThreadLastRunDto(
 data class ThreadScheduleDto(
     val mode: String,
     val nextRunAt: String? = null,
+    val awaitingActivation: Boolean,
 )
 
 /** `threadScheduleDetailSchema`: `description` é a instrução da rotina, e `rule` a regra de quando ela dispara. */
@@ -71,6 +73,7 @@ data class ThreadScheduleDetailDto(
     val rule: ScheduleDto? = null,
     val description: String = "",
     val agentName: String = "",
+    val awaitingActivation: Boolean,
 )
 
 /** `threadSchema`. */
@@ -88,6 +91,7 @@ data class ThreadDto(
     val runCount: Int = 0,
     val createdAt: String,
     val updatedAt: String,
+    val local: LocalResponderDto? = null,
 )
 
 /** `threadPageSchema`. */
@@ -112,6 +116,7 @@ data class ThreadDetailDto(
     val runCount: Int = 0,
     val createdAt: String,
     val updatedAt: String,
+    val local: LocalResponderDto? = null,
     val runs: List<AgentRunDto> = emptyList(),
 )
 
@@ -124,7 +129,14 @@ fun ThreadDto.toDomain() =
         title = title,
         projectId = projectId,
         situation = ThreadSituation.fromCode(situation),
-        schedule = schedule?.let { ThreadSchedule(ThreadScheduleMode.fromCode(it.mode), it.nextRunAt?.let(::parseInstant)) },
+        schedule =
+            schedule?.let {
+                ThreadSchedule(
+                    ThreadScheduleMode.fromCode(it.mode),
+                    it.nextRunAt?.let(::parseInstant),
+                    it.awaitingActivation,
+                )
+            },
         status = status?.let(AgentRunStatus::fromCode),
         phase = phase?.takeIf { it.isNotEmpty() },
         lastRunKind = lastRun?.kind,
@@ -132,6 +144,7 @@ fun ThreadDto.toDomain() =
         runCount = runCount,
         createdAt = parseInstant(createdAt),
         updatedAt = parseInstant(updatedAt),
+        local = local?.toDomain(),
     )
 
 fun ThreadPageDto.toDomain() = ThreadPage(items.map { it.toDomain() }, nextCursor)
@@ -145,10 +158,11 @@ fun ThreadDetailDto.toDomain(): ThreadDetail {
             title = title,
             projectId = projectId,
             situation = situation,
-            schedule = schedule?.let { ThreadScheduleDto(it.mode, it.nextRunAt) },
+            schedule = schedule?.let { ThreadScheduleDto(it.mode, it.nextRunAt, it.awaitingActivation) },
             status = status,
             phase = phase,
             lastRun = lastRun,
+            local = local,
             runCount = runCount,
             createdAt = createdAt,
             updatedAt = updatedAt,
@@ -164,6 +178,7 @@ fun ThreadDetailDto.toDomain(): ThreadDetail {
                     rule = it.rule?.toDomain(),
                     instruction = it.description,
                     agentName = it.agentName,
+                    awaitingActivation = it.awaitingActivation,
                 )
             },
     )

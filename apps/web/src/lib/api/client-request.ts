@@ -24,6 +24,8 @@ export class ApiRequestError extends Error {
     readonly path: string,
     /** O `code` que a API mandou com a recusa, se mandou. */
     readonly code?: string,
+    /** O texto que a API escreveu para a pessoa, na recusa por dado sensivel. */
+    readonly userText?: string,
   ) {
     super(`${method} ${path} -> ${status} (${kind})`);
     this.name = "ApiRequestError";
@@ -40,6 +42,8 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   /** A versão que já se tem, para a leitura condicional: sem mudança, a chamada devolve `undefined` (304). */
   ifNoneMatch?: string;
+  /** Recebe a versao (`ETag`, sem as aspas) da resposta que traz uma, para a proxima leitura condicional. */
+  onEntityTag?: (entityTag: string) => void;
 }
 
 /** Chave nova para um formulário. Guarde-a enquanto o formulário estiver aberto. */
@@ -61,7 +65,7 @@ export function buildQuery(query: ApiRequestOptions["query"]): string {
 export function translateFailure(error: unknown, method: ApiMethod, path: string): unknown {
   if (!(error instanceof ApiError)) return error;
   const kind = failureKind(error.status, method);
-  return kind ? new ApiRequestError(kind, error.status, method, path, error.code) : error;
+  return kind ? new ApiRequestError(kind, error.status, method, path, error.code, error.userText) : error;
 }
 
 function failureKind(status: number, method: ApiMethod): ApiFailureKind | undefined {
@@ -92,12 +96,18 @@ export async function apiRequest<T>(method: ApiMethod, path: string, options: Ap
   if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
   if (options.ifNoneMatch !== undefined) headers["If-None-Match"] = `"${options.ifNoneMatch}"`;
 
+  const { onEntityTag } = options;
+  const readTag = onEntityTag && ((received: Headers) => {
+    const entityTag = received.get("etag")?.replace(/^W\//, "").replace(/"/g, "");
+    if (entityTag) onEntityTag(entityTag);
+  });
+
   try {
     return await authedFetch<T>(url, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    }, ...(readTag ? [readTag] as const : []));
   } catch (error) {
     throw translateFailure(error, method, path);
   }

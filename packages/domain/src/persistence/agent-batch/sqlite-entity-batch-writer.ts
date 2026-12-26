@@ -14,6 +14,7 @@ import type {
   RecurrenceChange,
   StagedChange,
 } from "../../ports";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { insertProject } from "../projects/insert-project";
 import { ensurePersonalProject } from "../projects/resolve-project";
 import {
@@ -65,33 +66,33 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
 
       // Artefatos primeiro: as relacoes de uma tarefa apontam para eles.
       for (const artifact of created(batch.artifacts)) {
-        await insertArtifact(tx, artifact);
+        await insertArtifact(tx, artifact, batch.origin);
       }
       for (const change of batch.artifacts) {
         if (change.op === "update") {
-          await updateArtifactAggregate(tx, change.entity, batch.userId, change.expectedRevision);
+          await updateArtifactAggregate(tx, change.entity, batch.userId, change.expectedRevision, batch.origin);
         }
       }
       await insertDerivations(tx, batch.derivations ?? []);
 
       // A serie antes das ocorrencias: elas apontam para ela por `recurrence_id`.
       for (const recurrence of batch.recurrences ?? []) {
-        await insertRecurrenceAggregate(tx, recurrence);
+        await insertRecurrenceAggregate(tx, recurrence, batch.origin);
       }
       // Antes das ocorrencias novas: a serie revisada libera o dia da primeira delas.
       for (const change of batch.recurrenceChanges ?? []) {
-        await applyRecurrenceChange(tx, batch.userId, change);
+        await applyRecurrenceChange(tx, batch.userId, change, batch.origin);
       }
 
       try {
         for (const task of created(batch.tasks)) {
-          if (!(await insertTaskAggregate(tx, task))) {
+          if (!(await insertTaskAggregate(tx, task, undefined, batch.origin))) {
             throw new EntityBatchConflictError(`Tarefa ${task.id} já existe`);
           }
         }
         for (const change of batch.tasks) {
           if (change.op === "update") {
-            await updateTaskAggregate(tx, change.entity, batch.userId, change.expectedRevision);
+            await updateTaskAggregate(tx, change.entity, batch.userId, change.expectedRevision, undefined, batch.origin);
           }
         }
         // Depois de todas as tarefas: uma ponta da hierarquia pode ser uma tarefa nova do lote.
@@ -164,20 +165,20 @@ async function findReplayed(
  * Os projetos novos do lote. Se outro pedido criou um com o mesmo nome entre o agente ler o catalogo e esta
  * gravacao, o lote volta inteiro e o passo falha com `conflict`; pedir de novo acha o projeto que ficou.
  */
-async function insertProjects(tx: Tx, userId: string, created: readonly { id: string; name: string }[]): Promise<void> {
+async function insertProjects(tx: Tx, userId: string, created: readonly { id: string; name: string; createdByRunId?: string }[]): Promise<void> {
   if (created.length === 0) return;
   await ensurePersonalProject(tx, userId);
   for (const project of created) {
     const taken = await tx.get(sql`SELECT id FROM projects WHERE user_id = ${userId} AND lower(name) = lower(${project.name})`);
     if (taken) throw new EntityBatchConflictError(`O projeto ${project.name} ja existe`);
-    await insertProject(tx, { id: project.id, userId, name: project.name, personal: false });
+    await insertProject(tx, { id: project.id, userId, name: project.name, personal: false, createdByRunId: project.createdByRunId });
   }
 }
 
-async function applyRecurrenceChange(tx: Tx, userId: string, change: RecurrenceChange): Promise<void> {
+async function applyRecurrenceChange(tx: Tx, userId: string, change: RecurrenceChange, author: DataOrigin): Promise<void> {
   try {
     if (change.op === "update") {
-      await updateRecurrenceAggregate(tx, change.recurrence, userId, change.expectedRevision, change.fromDay);
+      await updateRecurrenceAggregate(tx, change.recurrence, userId, change.expectedRevision, change.fromDay, undefined, author);
     } else {
       await deleteRecurrenceAggregate(tx, change.id, userId, change.fromDay);
     }

@@ -102,7 +102,7 @@ describe("o alimento pendente pede a execucao food-generation depois do commit",
       artifactLinks: [{ artifactId: food.id, relation: "creates", fromRecurrence: false }],
     });
 
-    await writer.commit({ userId: USER, tasks: [{ op: "create", entity: meal }], artifacts: [{ op: "create", entity: food }] });
+    await writer.commit({ userId: USER, origin: "person" as const, tasks: [{ op: "create", entity: meal }], artifacts: [{ op: "create", entity: food }] });
 
     const [row] = (await ctx.query<{ revision: number; project_id: string }>("SELECT revision, project_id FROM artifacts WHERE id = $1", [food.id])).rows;
     expect(started).toHaveLength(1);
@@ -117,7 +117,7 @@ describe("o alimento pendente pede a execucao food-generation depois do commit",
         idempotencyKey: "call-2:task",
         artifactLinks: [{ artifactId: food.id, relation: "creates", fromRecurrence: false }],
       });
-      return { userId: USER, tasks: [{ op: "create" as const, entity: meal }], artifacts: [{ op: "create" as const, entity: food }] };
+      return { userId: USER, origin: "person" as const, tasks: [{ op: "create" as const, entity: meal }], artifacts: [{ op: "create" as const, entity: food }] };
     };
     behavior = async () => {
       throw new Error("agents.db fora do ar");

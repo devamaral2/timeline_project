@@ -29,7 +29,7 @@ export function saveSleepNightRoute(saveSleepNight: Pick<SaveSleepNightUseCase, 
       const parsed = sleepNightInputSchema.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const writer = artifactModelOf(headers[MODEL_PROVIDER_HEADER], headers[MODEL_HEADER]);
-      return saveSleepNight.execute(parsed.data, actor, writer);
+      return saveSleepNight.execute(parsed.data, actor, writer, actor.runId);
     },
   };
 }

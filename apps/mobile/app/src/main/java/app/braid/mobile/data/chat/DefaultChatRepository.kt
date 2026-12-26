@@ -1,7 +1,9 @@
 package app.braid.mobile.data.chat
 
+import app.braid.mobile.data.http.HTTP_CONFLICT
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.translatingStartFailures
+import app.braid.mobile.data.requests.AnswerToDto
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.requests.ReviewChoiceBody
 import app.braid.mobile.data.requests.ScreenContextDto
@@ -9,10 +11,14 @@ import app.braid.mobile.data.requests.StartModelBody
 import app.braid.mobile.data.requests.StartRequestBody
 import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.data.requests.toDto
+import app.braid.mobile.domain.chat.AnswerRefusal
+import app.braid.mobile.domain.chat.AnswerRefusedException
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.AnswerTo
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
@@ -37,9 +43,23 @@ class DefaultChatRepository
             sessionId: String?,
             clientMessageId: String,
             selection: ModelSelection?,
-        ): String =
-            call { api.start(StartRequestBody(userId, text, sessionId, clientMessageId, AgendaContext, selection?.toDto())).requestId }
+            answerTo: AnswerTo?,
+            allowSensitive: Boolean,
+        ): String {
+            val body =
+                StartRequestBody(
+                    userId,
+                    text,
+                    sessionId,
+                    clientMessageId,
+                    AgendaContext,
+                    selection?.toDto(),
+                    answerTo?.let { AnswerToDto(it.runId, it.optionId) },
+                    allowSensitive.takeIf { it },
+                )
+            return refusingAnswers(answerTo != null) { call { api.start(body).requestId } }
                 .also { started.notifyStarted() }
+        }
 
         override suspend fun sendModel(
             userId: String,
@@ -47,9 +67,11 @@ class DefaultChatRepository
             sessionId: String?,
             clientMessageId: String,
             selection: ModelSelection,
+            allowSensitive: Boolean,
         ): AgentRequest =
             offWhenMissing {
-                call { api.startModel(StartModelBody(userId, text, sessionId, clientMessageId, selection.toDto())).toDomain() }
+                val body = StartModelBody(userId, text, sessionId, clientMessageId, selection.toDto(), allowSensitive.takeIf { it })
+                call { api.startModel(body).toDomain() }
             }.also { started.notifyStarted() }
 
         override suspend fun modelOptions(): ModelOptions =
@@ -58,12 +80,37 @@ class DefaultChatRepository
                 call { api.modelOptions().toDomain() } ?: throw ModelOffException()
             }
 
+        override suspend fun freeUsage(): FreeUsage? =
+            try {
+                call { api.freeUsage().toDomain() }
+            } catch (_: ChatRequestException) {
+                null
+            }
+
         override suspend fun claudeCommands(): List<ClaudeCommand> =
             try {
                 call { api.claudeCommands().commands.map { it.toDomain() } }
             } catch (failure: ChatRequestException) {
                 // O provedor desligado neste ambiente (ou sem login na assinatura): nenhum comando, e a mensagem com `/` segue.
                 if ((failure.cause as? HttpException)?.code() == HTTP_NOT_FOUND) emptyList() else throw failure
+            }
+
+        /** O 409 e o 404 de uma opção tocada dizem da pergunta, e não do envio. */
+        private suspend fun <T> refusingAnswers(
+            answering: Boolean,
+            block: suspend () -> T,
+        ): T =
+            try {
+                block()
+            } catch (failure: ChatRequestException) {
+                val refusal =
+                    when ((failure.cause as? HttpException)?.code()) {
+                        HTTP_CONFLICT -> AnswerRefusal.Answered
+                        HTTP_NOT_FOUND -> AnswerRefusal.Gone
+                        else -> null
+                    }
+                if (!answering || refusal == null) throw failure
+                throw AnswerRefusedException(refusal, failure.cause)
             }
 
         /** Sem nenhum provedor com chave a API responde 404 antes de ler o corpo; o chat o trata como modo desligado. */
@@ -88,5 +135,5 @@ class DefaultChatRepository
             call { api.setReviewChoice(id, ReviewChoiceBody(choice.code)) }
         }
 
-        private suspend fun <T> call(block: suspend () -> T): T = translatingStartFailures(block)
+        private suspend fun <T> call(block: suspend () -> T): T = translatingStartFailures(block = block)
     }

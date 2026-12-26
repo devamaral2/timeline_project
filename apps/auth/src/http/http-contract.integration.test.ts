@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import {
-  DEVICE_PERMISSIONS_HEADER,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
   TRANSCRIPTION_WORK_PERMISSION,
 } from "@repo/contracts/device-key";
@@ -9,6 +8,7 @@ import { ANONYMOUS_CONTEXT } from "../common/request-context";
 import { CryptoSecretGenerator } from "../common/secret-generator";
 import { SECURITY_POLICY } from "../config/security-policy";
 import { IssueDeviceKeyUseCase } from "../features/device-keys/usecases/issue-device-key.usecase";
+import { forwardedBadge } from "../testing/badges";
 import { LEAK_PROBE, createTestApp, type TestApp } from "../testing/create-test-app";
 import type { AuthDatabase } from "../db/client";
 import { createAuthTestDatabase, type AuthTestDatabase } from "../testing/sqlite-test-database";
@@ -538,10 +538,9 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toHaveLength(1);
       const forwarded = upstream.requests[0];
       expect(forwarded).toMatchObject({ method: "GET", path: "/api/tasks?status=open&status=done", body: "" });
-      expect(forwarded?.headers["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
-      expect(forwarded?.headers["x-auth-user-id"]).toBe(user.id);
-      expect(forwarded?.headers["x-auth-session-id"]).toEqual(expect.any(String));
-      expect(forwarded?.headers["x-auth-permissions"]).toBeUndefined();
+      // O cracha assina o caminho com a query tal como a API o recebe, e e o unico `x-auth-*` que chega.
+      expect(await forwardedBadge(forwarded, app.core.signingKeyService)).toMatchObject({ userId: user.id, credential: "session", sessionId: expect.any(String), permission: undefined });
+      for (const name of ["x-auth-user-id", "x-auth-session-id", "x-auth-permissions", "x-auth-gateway-key"]) expect(forwarded?.headers[name], name).toBeUndefined();
       expect(forwarded?.headers["x-custom"]).toBe("preservado");
       expect(forwarded?.headers.authorization).toBeUndefined();
     });
@@ -641,11 +640,8 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toHaveLength(1);
       const forwarded = upstream.requests[0];
       expect(forwarded).toMatchObject({ method: "POST", path: "/api/transcription-worker/next", body: "{}" });
-      expect(forwarded?.headers["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
-      expect(forwarded?.headers["x-auth-user-id"]).toBe(user.id);
-      expect(forwarded?.headers[DEVICE_PERMISSIONS_HEADER.toLowerCase()]).toBe(TRANSCRIPTION_WORK_PERMISSION);
-      expect(forwarded?.headers["x-auth-device-key-id"]).toBe(issued.keyId);
-      expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
+      expect(await forwardedBadge(forwarded, app.core.signingKeyService)).toMatchObject({ userId: user.id, credential: "device-key", permission: TRANSCRIPTION_WORK_PERMISSION, sessionId: undefined });
+      for (const name of ["x-auth-user-id", "x-auth-permissions", "x-auth-device-key-id", "x-auth-session-id", "x-auth-gateway-key"]) expect(forwarded?.headers[name], name).toBeUndefined();
       expect(forwarded?.headers.authorization).toBeUndefined();
     });
 
@@ -674,52 +670,47 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toEqual([]);
     });
 
+    // O corpo so e lido de quem se identificou (#545): o teto aparece para quem tem credencial.
     describe("limites de corpo", () => {
       const bodyOf = (field: string, bytes: number): string => {
         const overhead = Buffer.byteLength(JSON.stringify({ [field]: "" }));
         return JSON.stringify({ [field]: "a".repeat(bytes - overhead) });
       };
+      const post = (path: string, token: string, body: string) =>
+        call(path, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body });
+      async function sessionToken(label: string): Promise<string> {
+        return (await login((await seedUser(label)).email)).accessToken;
+      }
 
       it("aceita o corpo da Leitura diária até o teto e recusa um byte acima", async () => {
+        const token = await sessionToken("leitura-no-teto");
         const atLimit = bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes);
         const aboveLimit = bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes + 1);
         expect(Buffer.byteLength(atLimit)).toBe(SECURITY_POLICY.maxLargeRequestBodyBytes);
 
-        const accepted = await call("/api/tasks/daily-reading", {
-          method: "POST", headers: { "content-type": "application/json" }, body: atLimit,
-        });
-        await expectEmpty(accepted, 401);
+        expect((await post("/api/tasks/daily-reading", token, atLimit)).status).toBe(200);
+        upstream.requests.length = 0;
 
-        const refused = await call("/api/tasks/daily-reading", {
-          method: "POST", headers: { "content-type": "application/json" }, body: aboveLimit,
-        });
+        const refused = await post("/api/tasks/daily-reading", token, aboveLimit);
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
         expect(upstream.requests).toEqual([]);
       });
 
       it("recusa nas rotas comuns o corpo que a Leitura diária aceita", async () => {
-        const pageSized = bodyOf("markdown", 200 * 1024);
-
-        const refused = await call("/api/tasks", {
-          method: "POST", headers: { "content-type": "application/json" }, body: pageSized,
-        });
+        const refused = await post("/api/requests", await sessionToken("leitura-comum"), bodyOf("markdown", 200 * 1024));
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
       });
 
       it("aceita a entrega da transcrição até o teto e recusa um byte acima", async () => {
+        const { key } = await issueKeyFor(await seedUser("entrega-no-teto"));
         const atLimit = bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES);
         const aboveLimit = bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES + 1);
 
-        const accepted = await call("/api/transcription-worker/deliver", {
-          method: "POST", headers: { "content-type": "application/json" }, body: atLimit,
-        });
-        await expectEmpty(accepted, 401);
+        expect((await post("/api/transcription-worker/deliver", key, atLimit)).status).toBe(200);
 
-        const refused = await call("/api/transcription-worker/deliver", {
-          method: "POST", headers: { "content-type": "application/json" }, body: aboveLimit,
-        });
+        const refused = await post("/api/transcription-worker/deliver", key, aboveLimit);
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
       });

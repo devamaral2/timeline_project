@@ -1,12 +1,15 @@
 package app.braid.mobile.data.assistant
 
+import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
+import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionRepository
@@ -31,6 +34,10 @@ interface AssistantEntryPoint {
 
     fun models(): ModelSelector
 
+    fun personAgents(): PersonAgentsStore
+
+    fun machines(): MachinesRepository
+
     /** O link de vídeo do YouTube sozinho no chat vai ao pedido de transcrição. */
     fun transcription(): TranscriptionRepository
 
@@ -38,6 +45,9 @@ interface AssistantEntryPoint {
     fun speech(): SpeechRecognizer
 
     fun microphone(): MicrophonePermission
+
+    /** O "Ativar" do chat, que o painel não mostra; o `ChatViewModel` é o mesmo do app. */
+    fun scheduledTasks(): ScheduledTaskRepository
 
     fun themes(): ThemeRepository
 

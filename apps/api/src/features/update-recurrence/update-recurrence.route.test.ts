@@ -3,12 +3,12 @@ import { InMemoryRecurrenceRepository } from "../../api-core/recurrences/testing
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Recurrence } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { updateRecurrenceRoute } from "./update-recurrence.route";
 import { UpdateRecurrenceUseCase } from "./update-recurrence.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 const rule = {
   frequency: "weekly" as const,
   interval: 1,
@@ -30,7 +30,7 @@ async function setup(recurrencesToSeed: Recurrence[]) {
   registerApiRoutes(
     app,
     [updateRecurrenceRoute(new UpdateRecurrenceUseCase(repository, kit.createTask, kit.taskRepository))],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return { app, repository };
 }
@@ -71,7 +71,7 @@ test("PATCH /api/recurrences/:recurrenceId edita a serie do caminho, qualquer qu
   await app.close();
 });
 
-test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async () => {
+test("PATCH /api/recurrences/:recurrenceId preserva 404 (inexistente e de outro usuario), 409 e 400", async () => {
   const theirs = recurrence("someone-else");
   const stored = recurrence();
   const { app } = await setup([stored, theirs]);
@@ -90,7 +90,7 @@ test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async 
     headers: session,
     payload: { expectedRevision: 1, interval: 2 },
   });
-  expect(other.statusCode).toBe(403);
+  expect(other.statusCode).toBe(404);
 
   const stale = await app.inject({
     method: "PATCH",
@@ -119,5 +119,21 @@ test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async 
   });
   expect(invalidTemplate.statusCode).toBe(400);
   expect(JSON.parse(invalidTemplate.body)).toEqual({ error: "Invalid template" });
+  await app.close();
+});
+
+test("PATCH /api/recurrences/:recurrenceId aceita a chave: repetir a chamada que ja deu certo responde 204 sem editar de novo", async () => {
+  const stored = recurrence();
+  const { app, repository } = await setup([stored]);
+  const edit = (headers: Record<string, string>) =>
+    app.inject({ method: "PATCH", url: `/api/recurrences/${stored.id}`, headers: { ...session, ...headers }, payload: { expectedRevision: 1, interval: 2 } });
+
+  const first = await edit({ "idempotency-key": "run-1:call-1" });
+  const replay = await edit({ "idempotency-key": "run-1:call-1" });
+
+  expect([first.statusCode, replay.statusCode]).toEqual([204, 204]);
+  expect(replay.headers["idempotent-replayed"]).toBe("true");
+  expect(await repository.findById(stored.id)).toMatchObject({ rule: { interval: 2 }, revision: 2 });
+  expect((await edit({})).statusCode).toBe(409);
   await app.close();
 });

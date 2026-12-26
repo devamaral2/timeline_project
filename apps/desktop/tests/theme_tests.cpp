@@ -14,14 +14,57 @@ using testsupport::write;
 class ThemeTests : public QObject {
     Q_OBJECT
 
+    static bool omarchyPalette(const QTemporaryDir &dir) {
+        return QDir(dir.path()).mkpath("theme")
+            && write(dir.path() + "/theme/colors.toml", "background = \"#000000\"\nforeground = \"#ffffff\"\n");
+    }
+
 private slots:
     void themeFallsBack() {
         QTemporaryDir dir;
         Theme theme(dir.path());
-        QCOMPARE(theme.accent(), QColor("#FFD60A"));
-        QCOMPARE(theme.accentForeground(), QColor("black"));
+        // Névoa, the design system's light theme, as the web opens without a preference.
+        QVERIFY(theme.designSystem());
+        QVERIFY(theme.light());
+        QCOMPARE(theme.bg(), QColor("#f1f5f6"));
+        QCOMPARE(theme.accent(), QColor("#2e8a7a"));
+        QCOMPARE(theme.corners().value("4").toInt(), 8);
+        QCOMPARE(theme.corners().value("14").toInt(), 18);
+        QCOMPARE(theme.sans(), QString("Figtree"));
+        QCOMPARE(theme.display(), QString("Newsreader"));
+        QCOMPARE(theme.mono(), QString("JetBrains Mono"));
+    }
+
+    void theDesktopsDarkSettingPicksNoite() {
+        QTemporaryDir dir;
+        Theme theme(dir.path());
+        QSignalSpy changed(&theme, &Theme::changed);
+        theme.setScheme(Theme::Dark);
+        QCOMPARE(changed.count(), 1);
         QVERIFY(!theme.light());
+        QCOMPARE(theme.bg(), QColor("#171720"));
+        QCOMPARE(theme.fg(), QColor("#ece8df"));
+        QCOMPARE(theme.surface(), QColor("#1d1e2a"));
+        QCOMPARE(theme.brand(), QColor("#00b5ab"));
+        theme.setScheme(Theme::Black);
+        QCOMPARE(theme.bg(), QColor("#000000"));
+        theme.setScheme(Theme::Light);
+        QVERIFY(theme.light());
+    }
+
+    void anOmarchyPaletteWinsOverTheDesignSystem() {
+        QTemporaryDir dir;
+        QVERIFY(omarchyPalette(dir));
+        Theme theme(dir.path());
+        QSignalSpy changed(&theme, &Theme::changed);
+        theme.setScheme(Theme::Dark);
+        QCOMPARE(changed.count(), 0);
+        QVERIFY(!theme.designSystem());
+        QCOMPARE(theme.bg(), QColor("#000000"));
+        QCOMPARE(theme.brand(), QColor("#FFD60A")); // Omarchy's own fallback
         QCOMPARE(theme.radius(), 0);
+        QCOMPARE(theme.corners().value("4").toInt(), 0);
+        QCOMPARE(theme.mono(), QString("monospace"));
     }
 
     void themeReadsThePalette() {
@@ -47,6 +90,7 @@ private slots:
         // The fake Hyprland lives outside the theme directory, whose changes
         // the Theme also follows.
         QTemporaryDir dir, hypr;
+        QVERIFY(omarchyPalette(dir));
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
         QLocalServer events;
@@ -74,6 +118,7 @@ private slots:
 
     void themeReachesHyprlandOnceItListens() {
         QTemporaryDir dir, hypr;
+        QVERIFY(omarchyPalette(dir));
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
         Theme theme(dir.path(), nullptr, command, hypr.filePath("events.sock"));
@@ -147,7 +192,7 @@ private slots:
         QTemporaryDir dir;
         Theme theme(dir.path());
         QVERIFY(theme.bg().isValid());
-        QCOMPARE(theme.brand(), QColor("#FFD60A"));
+        QCOMPARE(theme.brand(), QColor("#2e8a7a"));
         QVERIFY(theme.surface() != theme.bg());
     }
 

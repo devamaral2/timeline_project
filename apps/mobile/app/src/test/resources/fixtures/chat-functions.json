@@ -1434,49 +1434,905 @@
         "label": "Reunião antiga",
         "text": "Tarefa apagada"
       }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-create",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "create",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-create",
+        "change": "created",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro criado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-update",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "update",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-update",
+        "change": "updated",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro alterado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-delete",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "delete",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-delete",
+        "change": "deleted",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro apagado"
+      }
+    }
+  ],
+  "effectiveEffort": [
+    {
+      "args": [
+        "none",
+        []
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "minimal",
+        []
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "low",
+        []
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "medium",
+        []
+      ],
+      "result": "medium"
+    },
+    {
+      "args": [
+        "high",
+        []
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "xhigh",
+        []
+      ],
+      "result": "xhigh"
+    },
+    {
+      "args": [
+        "max",
+        []
+      ],
+      "result": "max"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "none"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "none",
+          "low",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "medium"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "low",
+          "medium",
+          "high"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "minimal",
+          "max"
+        ]
+      ],
+      "result": "max"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "xhigh"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "max"
+    },
+    {
+      "args": [
+        "none",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "none"
+    },
+    {
+      "args": [
+        "minimal",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "minimal"
+    },
+    {
+      "args": [
+        "low",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        "medium",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "medium"
+    },
+    {
+      "args": [
+        "high",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "high"
+    },
+    {
+      "args": [
+        "xhigh",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "xhigh"
+    },
+    {
+      "args": [
+        "max",
+        [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      ],
+      "result": "max"
+    }
+  ],
+  "effectiveSelection": [
+    {
+      "args": [
+        {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "xhigh",
+          "fast": true,
+          "ultracode": true
+        },
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-opus-5-5",
+                "name": "Claude Opus 5.5",
+                "connections": [
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "opus",
+                    "efforts": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ],
+                    "fast": true,
+                    "ultracode": true
+                  },
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-opus-5-5",
+                    "efforts": [
+                      "low",
+                      "high"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ],
+      "result": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      }
+    },
+    {
+      "args": [
+        {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "none"
+        },
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-opus-5-5",
+                "name": "Claude Opus 5.5",
+                "connections": [
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "opus",
+                    "efforts": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ],
+                    "fast": true,
+                    "ultracode": true
+                  },
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-opus-5-5",
+                    "efforts": [
+                      "low",
+                      "high"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ],
+      "result": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "low"
+      }
+    },
+    {
+      "args": [
+        {
+          "provider": "anthropic",
+          "model": "claude-opus-5-5",
+          "effort": "max",
+          "fast": true,
+          "ultracode": true
+        },
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-opus-5-5",
+                "name": "Claude Opus 5.5",
+                "connections": [
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "opus",
+                    "efforts": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ],
+                    "fast": true,
+                    "ultracode": true
+                  },
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-opus-5-5",
+                    "efforts": [
+                      "low",
+                      "high"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ],
+      "result": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "args": [
+        {
+          "provider": "openrouter",
+          "model": "sumiu",
+          "effort": "max",
+          "fast": true
+        },
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-opus-5-5",
+                "name": "Claude Opus 5.5",
+                "connections": [
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "opus",
+                    "efforts": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ],
+                    "fast": true,
+                    "ultracode": true
+                  },
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-opus-5-5",
+                    "efforts": [
+                      "low",
+                      "high"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ],
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu",
+        "effort": "max",
+        "fast": true
+      }
     }
   ],
   "resolveSelection": [
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -1500,102 +2356,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        null
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "effort": "medium"
-        },
-        "models": {
-          "anthropic": "claude-sonnet-5-5"
-        }
-      }
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -1628,111 +2479,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "current": {
-            "provider": "anthropic",
-            "model": "claude-opus-5-5",
-            "effort": "high"
-          },
-          "models": {
-            "anthropic": "claude-opus-5-5"
-          }
-        }
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-opus-5-5",
-          "effort": "high"
-        },
-        "models": {
-          "anthropic": "claude-opus-5-5"
-        }
-      }
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -1767,113 +2604,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "current": {
-            "provider": "openrouter",
-            "model": "meta/llama-5",
-            "effort": "max"
-          },
-          "models": {
-            "openrouter": "meta/llama-5",
-            "anthropic": "claude-opus-5-5"
-          }
-        }
-      ],
-      "result": {
-        "current": {
-          "provider": "openrouter",
-          "model": "meta/llama-5",
-          "effort": "medium"
-        },
-        "models": {
-          "openrouter": "meta/llama-5",
-          "anthropic": "claude-opus-5-5"
-        }
-      }
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -1907,112 +2728,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "current": {
-            "provider": "openai",
-            "model": "gpt-6.2-sol",
-            "effort": "low"
-          },
-          "models": {
-            "openai": "gpt-6.2-sol"
-          }
-        }
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "effort": "medium"
-        },
-        "models": {
-          "openai": "gpt-6.2-sol",
-          "anthropic": "claude-sonnet-5-5"
-        }
-      }
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2045,111 +2851,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "current": {
-            "provider": "anthropic",
-            "model": "claude-velho",
-            "effort": "low"
-          },
-          "models": {
-            "anthropic": "claude-velho"
-          }
-        }
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "effort": "low"
-        },
-        "models": {
-          "anthropic": "claude-sonnet-5-5"
-        }
-      }
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2180,42 +2972,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high"
           ],
           "default": {
             "provider": "anthropic",
@@ -2227,7 +3074,9 @@
           "current": {
             "provider": "anthropic",
             "model": "claude-opus-5-5",
-            "effort": "max"
+            "effort": "high",
+            "fast": true,
+            "ultracode": true
           },
           "models": {}
         }
@@ -2236,7 +3085,9 @@
         "current": {
           "provider": "anthropic",
           "model": "claude-opus-5-5",
-          "effort": "medium"
+          "effort": "high",
+          "fast": true,
+          "ultracode": true
         },
         "models": {
           "anthropic": "claude-opus-5-5"
@@ -2248,43 +3099,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2318,43 +3223,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2390,43 +3349,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2461,43 +3474,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2533,43 +3600,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2603,43 +3724,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2673,294 +3848,101 @@
       }
     }
   ],
-  "withModel": [
-    {
-      "args": [
-        {
-          "current": {
-            "provider": "anthropic",
-            "model": "claude-opus-5-5",
-            "effort": "high"
-          },
-          "models": {
-            "anthropic": "claude-opus-5-5"
-          }
-        },
-        "claude-sonnet-5-5"
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "effort": "high"
-        },
-        "models": {
-          "anthropic": "claude-sonnet-5-5"
-        }
-      }
-    }
-  ],
-  "withEffort": [
-    {
-      "args": [
-        {
-          "current": {
-            "provider": "anthropic",
-            "model": "claude-opus-5-5",
-            "effort": "high"
-          },
-          "models": {
-            "anthropic": "claude-opus-5-5"
-          }
-        },
-        "low"
-      ],
-      "result": {
-        "current": {
-          "provider": "anthropic",
-          "model": "claude-opus-5-5",
-          "effort": "low"
-        },
-        "models": {
-          "anthropic": "claude-opus-5-5"
-        }
-      }
-    }
-  ],
-  "modelFooter": [
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5",
-          "effort": "medium"
-        }
-      ],
-      "result": "sonnet 5.5 · médio · anthropic"
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "provider": "anthropic",
-          "model": "claude-opus-5-5",
-          "effort": "high"
-        }
-      ],
-      "result": "opus 5.5 · alto · anthropic"
-    },
-    {
-      "args": [
-        null,
-        {
-          "provider": "openrouter",
-          "model": "google/gemini-4-neon",
-          "effort": "low"
-        }
-      ],
-      "result": "google/gemini-4-neon · baixo · openrouter"
-    },
-    {
-      "args": [
-        {
-          "providers": [
-            {
-              "id": "anthropic",
-              "name": "Anthropic",
-              "models": [
-                {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
-                },
-                {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
-                }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
-            },
-            {
-              "id": "openrouter",
-              "name": "OpenRouter",
-              "models": [
-                {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
-                },
-                {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
-                }
-              ],
-              "defaultModel": "meta/llama-5"
-            },
-            {
-              "id": "claude_code",
-              "name": "Claude (assinatura)",
-              "models": [
-                {
-                  "id": "default",
-                  "name": "Padrão do Claude Code"
-                },
-                {
-                  "id": "haiku",
-                  "name": "Haiku"
-                }
-              ],
-              "defaultModel": "default"
-            }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "default": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-5-5",
-            "effort": "medium"
-          }
-        },
-        {
-          "provider": "claude_code",
-          "model": "default",
-          "effort": "medium"
-        }
-      ],
-      "result": "padrão do claude code · médio · claude code"
-    }
-  ],
   "modelName": [
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -2979,43 +3961,97 @@
     {
       "args": [
         {
-          "providers": [
+          "companies": [
             {
               "id": "anthropic",
               "name": "Anthropic",
               "models": [
                 {
-                  "id": "claude-opus-5-5",
-                  "name": "Opus 5.5"
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "claude-sonnet-5-5",
-                  "name": "Sonnet 5.5"
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "claude-sonnet-5-5"
+              ]
             },
             {
               "id": "openrouter",
               "name": "OpenRouter",
               "models": [
                 {
-                  "id": "google/gemini-4-neon",
-                  "name": "Gemini 4 Neon"
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
                 },
                 {
-                  "id": "meta/llama-5",
-                  "name": "Llama 5"
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
                 }
-              ],
-              "defaultModel": "meta/llama-5"
+              ]
             }
-          ],
-          "efforts": [
-            "low",
-            "medium",
-            "high",
-            "max"
           ],
           "default": {
             "provider": "anthropic",
@@ -3042,6 +4078,645 @@
       "result": "claude-sonnet-5-5"
     }
   ],
+  "effectiveDefault": [
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        }
+      ],
+      "result": {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          },
+          "unavailableDefault": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          }
+        }
+      ],
+      "result": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "high"
+      }
+    },
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "groq",
+              "name": "Groq",
+              "models": [
+                {
+                  "id": "groq/llama-5-70b",
+                  "name": "Llama 5 70B",
+                  "connections": [
+                    {
+                      "provider": "groq",
+                      "name": "Groq",
+                      "model": "llama-5-70b",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "groq",
+            "model": "llama-5-70b",
+            "effort": "low"
+          }
+        }
+      ],
+      "result": {
+        "provider": "groq",
+        "model": "llama-5-70b",
+        "effort": "low"
+      }
+    }
+  ],
+  "defaultSelectionState": [
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "effort": "medium"
+        },
+        "models": {
+          "anthropic": "claude-sonnet-5-5"
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          },
+          "unavailableDefault": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "openrouter",
+          "model": "google/gemini-4-neon",
+          "effort": "high"
+        },
+        "models": {
+          "openrouter": "google/gemini-4-neon"
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "groq",
+              "name": "Groq",
+              "models": [
+                {
+                  "id": "groq/llama-5-70b",
+                  "name": "Llama 5 70B",
+                  "connections": [
+                    {
+                      "provider": "groq",
+                      "name": "Groq",
+                      "model": "llama-5-70b",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "groq",
+            "model": "llama-5-70b",
+            "effort": "low"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "groq",
+          "model": "llama-5-70b",
+          "effort": "low"
+        },
+        "models": {
+          "groq": "llama-5-70b"
+        }
+      }
+    }
+  ],
   "providerOffText": [
     {
       "args": [
@@ -3066,6 +4741,12 @@
         "claude_code"
       ],
       "result": "O Claude Code da assinatura não está ligado neste ambiente."
+    },
+    {
+      "args": [
+        "groq"
+      ],
+      "result": "O provedor groq não está ligado neste ambiente."
     }
   ],
   "parseClaudeCommand": [
@@ -3719,6 +5400,66 @@
         "limit_reached"
       ],
       "result": "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores."
+    },
+    {
+      "args": [
+        "prompt_injection"
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente."
+    },
+    {
+      "args": [
+        "model_key_missing"
+      ],
+      "result": "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_key_refused"
+      ],
+      "result": "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_retired"
+      ],
+      "result": "Este modelo não está mais disponível. Escolha outro em Configurações → Agentes."
+    },
+    {
+      "args": [
+        "model_no_credit"
+      ],
+      "result": "A sua chave do provedor do modelo está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+    },
+    {
+      "args": [
+        "free_limit_reached"
+      ],
+      "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+    },
+    {
+      "args": [
+        "free_step_limit"
+      ],
+      "result": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "free_unavailable"
+      ],
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "admin_only_model"
+      ],
+      "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "open_run_limit"
+      ],
+      "result": "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo."
     },
     {
       "args": [

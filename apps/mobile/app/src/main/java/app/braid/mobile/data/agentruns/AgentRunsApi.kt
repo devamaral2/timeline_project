@@ -8,11 +8,13 @@ import app.braid.mobile.domain.agentrun.AgentRunMeta
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.RunUpdate
 import app.braid.mobile.domain.agentrun.RunUpdatesPage
+import app.braid.mobile.domain.computer.usesComputerScreen
 import app.braid.mobile.domain.task.TaskSituation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PUT
@@ -29,14 +31,14 @@ interface AgentRunsApi {
         @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): List<AgentRunDto>
 
-    /** `GET /api/agent-runs/{runId}`: a execução com o projeto; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/agent-runs/{runId}`: a execução com o projeto; 404 se não existe ou é de outro usuário. */
     @GET("api/agent-runs/{runId}")
     suspend fun get(
         @Path("runId") runId: String,
         @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): AgentRunDetailDto
 
-    /** `GET /api/agent-runs/{runId}/updates`: uma página do log depois do cursor `after`; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/agent-runs/{runId}/updates`: uma página do log depois do cursor `after`; 404 se não existe ou é de outro usuário. */
     @GET("api/agent-runs/{runId}/updates")
     suspend fun updates(
         @Path("runId") runId: String,
@@ -47,7 +49,7 @@ interface AgentRunsApi {
     /**
      * `PUT /api/agent-runs/{runId}/situation` (`{"situation": "to_review" | "bookmarked" | "reviewed"}`): grava a decisão na thread da
      * execução (Para revisar: Aguardando revisão, Reservadas: Reservados, Revisadas: sem situação). Responde a execução, sem o projeto;
-     * 404 se não existe, 403 se é de outro usuário e 409 enquanto a fila ou o worker a conduz.
+     * 404 se não existe ou é de outro usuário e 409 enquanto a fila ou o worker a conduz.
      */
     @PUT("api/agent-runs/{runId}/situation")
     suspend fun setSituation(
@@ -88,8 +90,26 @@ private fun JsonElement?.field(key: String): String? =
         }?.takeIf { it.isString }
         ?.content
 
+private fun JsonElement?.number(key: String): Int? =
+    ((this as? JsonObject)?.get(key) as? JsonPrimitive)
+        ?.takeUnless {
+            it.isString
+        }?.intOrNull
+
 fun AgentRunUpdateDto.toDomain() =
-    RunUpdate(seq = seq, type = type, role = data.field("role"), text = data.field("text"), delta = data.field("delta"))
+    RunUpdate(
+        seq = seq,
+        type = type,
+        role = data.field("role"),
+        text = data.field("text"),
+        delta = data.field("delta"),
+        usesScreen =
+            type == "tool.started" &&
+                usesComputerScreen(data.field("name").orEmpty(), (data as? JsonObject)?.get("args")?.toString()),
+        state = data.field("state"),
+        awake = data.number("awake"),
+        max = data.number("max"),
+    )
 
 fun AgentRunUpdatesPageDto.toDomain() = RunUpdatesPage(items.map { it.toDomain() }, cursor, finished)
 

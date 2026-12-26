@@ -1,4 +1,6 @@
+import type { LocalProgram } from "../tasks/local-chat-report";
 import type { ArtifactDto } from "../artifacts/artifact.dto";
+import type { TurnOptionDto } from "../agent/request.dto";
 import type { ProjectDto, TaskCardDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 
@@ -27,8 +29,13 @@ export interface AgentRunMeta {
   scheduledTaskId?: string;
   /** Qual tentativa e esta (a primeira e 1, quando o tipo conta). */
   attempt?: number;
-  /** A pergunta em que o agente parou (execucao `awaiting_user`, ADR 0046): o texto que a pessoa le e responde. */
-  askUser?: { question: string };
+  /**
+   * A pergunta em que a execucao parou (`awaiting_user`, ADR 0046): o texto que a pessoa le e responde. Na do Roteador, com as
+   * opcoes prontas.
+   */
+  askUser?: { question: string; options?: TurnOptionDto[] };
+  /** No turno da conversa local, o programa da maquina que respondeu. */
+  program?: LocalProgram;
 }
 
 /** Uma execucao de agente (`agent_runs`): o que foi pedido, onde esta e como acabou. */

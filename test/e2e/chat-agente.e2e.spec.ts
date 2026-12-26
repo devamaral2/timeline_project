@@ -3,7 +3,7 @@ import { chatStatus, sendChatMessage } from "./chat";
 import { AGENT_DEFAULT_ANSWER } from "./model-mocks.mjs";
 import { signedInTest } from "./signed-in-test";
 
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("a message sent in the chat shows the current step while the agent works and then the final answer", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Qual é o meu treino de hoje?");

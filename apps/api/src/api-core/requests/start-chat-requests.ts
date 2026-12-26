@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
-import type { ModelSelection, RequestDto, StartModelRequestInput, StartRequestInput } from "@repo/contracts";
+import type { AnswerToInput, ModelSelection, RequestDto, StartModelRequestInput, StartRequestInput } from "@repo/contracts";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
+import { agentRunMetaSchema } from "@repo/contracts/schemas";
 import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { refusedByRole } from "./free-limit";
 import type { AgentRuntimeClient, ChatTurnInput } from "../agent-runs/agent-runtime-client";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { readMeta } from "./compat";
 import type { RequestTargets } from "./request-targets";
+import type { ReserveUsage } from "@repo/agents/catalog";
 
 /** O pedido completo de uma conversa, como `GET /api/requests/:id` o devolve. */
 export type RequestViewer = (userId: string, id: string) => Promise<RequestDto>;
@@ -27,8 +30,10 @@ interface ChatMessage {
   context?: StartRequestInput["context"];
   sessionId?: string;
   clientMessageId?: string;
+  answerTo?: AnswerToInput;
   model?: ModelSelection;
   projectId?: string;
+  allowSensitive?: boolean;
 }
 
 /**
@@ -37,7 +42,7 @@ interface ChatMessage {
  * nasce a conversa (titulo vazio: o passo do titulo a nomeia); com o id de uma conversa do usuario, e o proximo turno dela,
  * e os turnos dela rodam um por vez, na ordem (a mensagem com um turno aberto so entra na fila). O `clientMessageId` e a
  * identidade do turno: reenviar devolve o pedido ja aceito. Quem confere se o provedor e o modelo escolhidos valem neste
- * ambiente e a rota, antes daqui.
+ * catalogo e a rota, antes daqui.
  */
 export class StartChatRequests {
   constructor(
@@ -45,6 +50,7 @@ export class StartChatRequests {
     private readonly targets: Pick<RequestTargets, "resolve">,
     private readonly projects: Pick<ProjectQuery, "find">,
     private readonly view: RequestViewer,
+    private readonly reserve: ReserveUsage,
   ) {}
 
   /** `POST /api/requests`: a mensagem do chat, que a roteadora do worker desdobra em passos. Devolve o id da conversa. */
@@ -54,9 +60,8 @@ export class StartChatRequests {
   }
 
   /**
-   * `POST /api/requests/model`: a mensagem vai ao modelo escolhido (ADR 0019); o provedor, o modelo e o esforco do primeiro
-   * turno valem para todos. Com as ferramentas da agenda ligadas, o modelo age como o dono do MCP, entao so esse dono
-   * (`owner`) fala com ele; sem elas, cada um fala com o proprio. Devolve o pedido (a conversa) como a leitura o mostra.
+   * `POST /api/requests/model`: a mensagem vai ao modelo escolhido (ADR 0019), que passa a valer na conversa. Com a escolha
+   * do Claude Code, so o dono da maquina (`owner`) fala com ele. Devolve o pedido (a conversa) como a leitura o mostra.
    */
   async startModel(input: StartModelRequestInput, actor: AuthenticatedUser, owner?: string): Promise<RequestDto> {
     if (input.userId !== actor.userId || (owner !== undefined && actor.userId !== owner)) throw new ForbiddenError();
@@ -68,20 +73,46 @@ export class StartChatRequests {
     const { userId } = actor;
     if (message.projectId !== undefined && !(await this.projects.find(userId, message.projectId))) throw new ProjectNotFoundError();
     const session = await this.sessionOf(message.sessionId, userId);
-    const model = session.conversationId === undefined ? message.model : (session.model ?? message.model);
-    const payload = chatTurnPayload({ ...message, ...(model ? { model } : {}) });
+    const text = message.answerTo ? await this.optionText(userId, session.conversationId, message.answerTo) : message.text;
+    // Quem troca o modelo numa conversa troca dali em diante; o padrao da pessoa nao muda (spec #434).
+    const model = message.model ?? session.model;
+    const switched = session.conversationId !== undefined && message.model !== undefined;
+    const payload = chatTurnPayload({ ...message, text, ...(model ? { model } : {}) });
+    // Quem paga e com que modelo (spec #436): a vaga gratis e tomada na mesma transacao que cria o turno, antes de qualquer modelo.
+    const usage = await this.reserve({ userId, model, claudeCode: message.route === "model" && model?.provider === "claude_code", admin: actor.admin === true }).catch(
+      (error: unknown) => {
+        throw refusedByRole(error);
+      },
+    );
     const turn = await this.runtime.createConversationTurn({
       userId,
       ...(session.conversationId ? { conversationId: session.conversationId } : {}),
       turnId: message.clientMessageId ?? randomUUID(),
       ...(message.clientMessageId ? { conversationKey: message.clientMessageId } : {}),
+      ...(switched ? { conversationMeta: { model } } : {}),
       ...(session.conversationId ? {} : { conversationMeta: { ...(model ? { model } : {}), ...(session.sourceRunId ? { sessionId: session.sourceRunId } : {}) } }),
       ...(message.projectId ? { projectId: message.projectId } : {}),
       payload,
+      usage,
+      ...(message.answerTo ? { answers: message.answerTo.runId } : {}),
     });
     // A conversa pode ter sido apagada entre a conferencia e a gravacao.
     if (!turn) throw new NotFoundError("Session not found");
     return turn.conversationId;
+  }
+
+  /**
+   * O texto da opcao tocada de uma pergunta do Roteador (spec #509). A referencia tem de ser daquela pergunta, daquela conversa
+   * e daquela pessoa. Se a pergunta ainda espera resposta se confere ao gravar o turno (`answers`), na mesma transacao.
+   */
+  private async optionText(userId: string, conversationId: string | undefined, answerTo: AnswerToInput): Promise<string> {
+    if (!conversationId) throw new InvalidInputError("answerTo needs the sessionId of the conversation that asked");
+    const asked = await this.targets.resolve(userId, answerTo.runId);
+    const run = asked?.kind === "conversation" && asked.conversation.id === conversationId ? asked.run : undefined;
+    const question = agentRunMetaSchema.shape.askUser.safeParse(run?.meta.askUser);
+    const option = question.success ? question.data?.options?.find((candidate) => candidate.id === answerTo.optionId) : undefined;
+    if (!run || !option) throw new NotFoundError("Question not found");
+    return option.text;
   }
 
   /**
@@ -110,6 +141,8 @@ function chatTurnPayload(message: ChatMessage): ChatTurnInput {
     route: message.route,
     ...(message.context ? { context: message.context } : {}),
     ...(message.model ? { model: message.model } : {}),
+    ...(message.answerTo ? { answerTo: message.answerTo } : {}),
+    ...(message.allowSensitive ? { allowSensitive: true } : {}),
   };
   const parsed = parseAgentRunPayload("chat-turn", candidate);
   if (!parsed?.success) throw new InvalidInputError("The message is not a valid chat turn");

@@ -1,0 +1,252 @@
+{
+  "section": "Configurações",
+  "title": "Provedores",
+  "intro": "Abra um serviço e cole a sua chave. O que você já usa aparece em Ligados.",
+  "settingsHint": "Modelos de IA, assinaturas e chaves",
+  "navigation": "Navegação dos provedores",
+  "back": "Voltar",
+  "loading": "Carregando...",
+  "loadFailed": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
+  "retry": "Tentar de novo",
+  "sessionExpired": "Sua sessão venceu. Entre de novo para continuar.",
+  "signInAgain": "Entrar de novo",
+  "notReady": "Não dá para salvar chaves agora. Avise quem administra o app.",
+  "emptyCatalog": "A lista de serviços ainda não está pronta. Tente de novo em instantes.",
+  "inUse": "Modelo padrão",
+  "change": "Trocar",
+  "changeModel": "Trocar o modelo padrão",
+  "changing": "Salvando...",
+  "freeModel": "Modelo grátis",
+  "noModel": "Nenhum modelo escolhido",
+  "noModelNote": "Escolha o padrão para os próximos pedidos.",
+  "byApp": "Pelo app",
+  "freeLeft": [
+    {
+      "args": [
+        1,
+        20
+      ],
+      "result": "Resta 1 de 20 pedidos grátis."
+    },
+    {
+      "args": [
+        17,
+        20
+      ],
+      "result": "Restam 17 de 20 pedidos grátis."
+    },
+    {
+      "args": [
+        0,
+        20
+      ],
+      "result": "Restam 0 de 20 pedidos grátis."
+    }
+  ],
+  "freeSpent": [
+    {
+      "args": [
+        20
+      ],
+      "result": "Os seus 20 pedidos grátis acabaram"
+    }
+  ],
+  "freeSpentText": "Ligue um serviço em Provedores para continuar.",
+  "noKeyTitle": [
+    {
+      "args": [
+        "Claude"
+      ],
+      "result": "Claude está sem chave"
+    }
+  ],
+  "noKeyText": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Salve de novo a chave da Anthropic em Provedores ou troque o modelo."
+    }
+  ],
+  "retiredTitle": [
+    {
+      "args": [
+        "Velho"
+      ],
+      "result": "Velho não está mais disponível"
+    }
+  ],
+  "retiredText": "Troque o modelo.",
+  "modelSaved": [
+    {
+      "args": [
+        "GPT 6.2 Sol",
+        "OpenAI"
+      ],
+      "result": "Modelo padrão salvo: GPT 6.2 Sol (OpenAI)."
+    }
+  ],
+  "modelFailed": "Não foi possível salvar o modelo padrão. Confira a internet e tente de novo.",
+  "connected": "Ligados",
+  "toConnect": "Para ligar",
+  "tools": "Ferramentas dos agentes",
+  "refused": "Chave recusada",
+  "keySaved": "Chave salva",
+  "planBadge": "Plano Go",
+  "checkingBadge": "Conferindo a chave...",
+  "noAnswerBadge": "Sem resposta do serviço",
+  "keyWay": "Chave de API",
+  "planWay": "Plano OpenCode Go",
+  "planEmpty": "Cole a chave da assinatura",
+  "planEndsWith": [
+    {
+      "args": [
+        "a1b2"
+      ],
+      "result": "Chave termina em a1b2"
+    }
+  ],
+  "keyEmpty": "Você paga pelo uso",
+  "toolEmpty": "Nenhuma chave salva",
+  "keyEndsWith": [
+    {
+      "args": [
+        "a1b2"
+      ],
+      "result": "Termina em a1b2"
+    }
+  ],
+  "rejected": "Recusada pelo serviço. Cole outra.",
+  "newRejected": "A chave nova foi recusada. A anterior continua valendo.",
+  "checking": "Conferindo a chave...",
+  "checkingNew": [
+    {
+      "args": [
+        "Termina em a1b2"
+      ],
+      "result": "Termina em a1b2. Conferindo a chave nova..."
+    }
+  ],
+  "noAnswer": "O serviço não respondeu. Cole a chave de novo.",
+  "noAnswerNew": "O serviço não respondeu à chave nova. A anterior continua valendo.",
+  "keyField": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Chave da Anthropic"
+    }
+  ],
+  "newKeyField": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Nova chave da Anthropic"
+    }
+  ],
+  "planOf": "do plano OpenCode Go",
+  "planActionOf": "do OpenCode Go",
+  "keyPlaceholder": "Cole a chave aqui",
+  "keyHelp": [
+    {
+      "args": [
+        "a Anthropic"
+      ],
+      "result": "Um código que a Anthropic dá para você usar o serviço e pagar pelo uso."
+    }
+  ],
+  "toolHelp": [
+    {
+      "args": [
+        "a Exa"
+      ],
+      "result": "Um código que a Exa dá para os seus agentes usarem o serviço."
+    }
+  ],
+  "planHelp": "A chave que veio com a sua assinatura.",
+  "save": "Salvar",
+  "saveLabel": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Salvar a chave da Anthropic"
+    }
+  ],
+  "saving": "Salvando...",
+  "confirming": "Conferindo...",
+  "cancel": "Cancelar",
+  "close": "Fechar",
+  "refusedNext": "O serviço recusou esta chave. Cole outra.",
+  "refusedKeepingNext": "O serviço recusou a chave nova. A anterior continua valendo.",
+  "noAnswerNext": "O serviço não respondeu. Cole a chave de novo para tentar outra vez.",
+  "saveFailed": "Não foi possível salvar a chave. Confira a internet e tente de novo.",
+  "invalidKey": "A chave precisa ter de 8 a 4096 caracteres, sem espaços nem acentos.",
+  "rateLimited": [
+    {
+      "args": [
+        "30 minutos"
+      ],
+      "result": "Você salvou chaves demais em pouco tempo. Espere 30 minutos e tente de novo."
+    }
+  ],
+  "notReadySave": "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app.",
+  "linked": [
+    {
+      "args": [
+        "Groq"
+      ],
+      "result": "Groq ligada."
+    }
+  ],
+  "refusedNews": [
+    {
+      "args": [
+        "Groq"
+      ],
+      "result": "Groq: chave recusada."
+    }
+  ],
+  "noAnswerNews": [
+    {
+      "args": [
+        "Groq"
+      ],
+      "result": "Groq: o serviço não respondeu."
+    }
+  ],
+  "remove": "Remover",
+  "removeLabel": [
+    {
+      "args": [
+        "da Groq"
+      ],
+      "result": "Remover a chave da Groq"
+    }
+  ],
+  "removeQuestion": [
+    {
+      "args": [
+        "da Groq"
+      ],
+      "result": "Remover a chave da Groq?"
+    }
+  ],
+  "removeNote": "Os próximos pedidos não usam mais esta chave.",
+  "confirmRemove": "Remover a chave",
+  "removing": "Removendo...",
+  "removed": [
+    {
+      "args": [
+        "da Groq"
+      ],
+      "result": "Chave da Groq removida."
+    }
+  ],
+  "removeFailed": "Não foi possível remover a chave. Ela continua salva: tente de novo.",
+  "results": "Resultados",
+  "search": "Buscar serviço",
+  "clearSearch": "Limpar a busca",
+  "noResults": "Nenhum serviço com esse nome."
+}

@@ -8,7 +8,7 @@
 # ele depende (o `turbo prune` leva o fecho de dependencias). service-changes.test.mjs compara esta tabela com os
 # package.json e falha se um workspace de que um app depende ficar de fora, que seria uma imagem velha no ar.
 
-# Tudo o que entra em todas as imagens: instalacao, compilacao e o carregador do 1Password.
+# Tudo o que entra em todas as imagens: instalacao e compilacao.
 SHARED_INPUTS=(
   package.json
   pnpm-lock.yaml
@@ -17,16 +17,19 @@ SHARED_INPUTS=(
   tsconfig.base.json
   .npmrc
   .dockerignore
-  .env.example
-  scripts/onepassword
 )
 
 declare -A SERVICE_INPUTS=(
-  # A imagem da API leva o worker e o supervisor (#350): os tres sao o mesmo container.
-  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sqlite packages/timeline packages/voice scripts/supervisor"
-  [auth]="apps/auth packages/contracts packages/normalization packages/sqlite"
-  [mcp]="apps/mcp packages/normalization"
-  [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
+  # A imagem da API leva o worker e o passo de migrations (ADR 0071): os pods da API e do worker usam a mesma.
+  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/generative-ui packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/vault packages/voice scripts/db"
+  [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
+  # O MCP confere o token por execucao do auth e fala com a API pelo auth (a imagem leva o dist do runtime).
+  [mcp]="apps/mcp packages/contracts packages/normalization packages/runtime"
+  [web]="apps/web packages/contracts packages/generative-ui packages/normalization packages/theme packages/timeline"
+  # O computador de cada pessoa e o controlador que o cria (#444). O `.dockerignore`, o lockfile e o resto do comum valem para os
+  # dois: na duvida, constroi, e a imagem nova chega a todos os computadores.
+  [agent-box]="apps/agent-box packages/normalization packages/runtime"
+  [box-controller]="apps/box-controller packages/normalization packages/runtime"
 )
 
 # service_needs_build <servico> <commit da imagem em uso> <commit novo>

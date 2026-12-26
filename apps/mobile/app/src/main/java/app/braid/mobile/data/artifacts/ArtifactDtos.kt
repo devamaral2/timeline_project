@@ -9,24 +9,19 @@ import app.braid.mobile.domain.artifact.ArtifactData
 import app.braid.mobile.domain.artifact.ArtifactModel
 import app.braid.mobile.domain.artifact.ArtifactTaskLink
 import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.artifact.CustomArtifactType
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.FoodItem
-import app.braid.mobile.domain.artifact.FoodRecipe
 import app.braid.mobile.domain.artifact.FoodTotals
-import app.braid.mobile.domain.artifact.RecipeIngredient
 import app.braid.mobile.domain.artifact.SleepData
-import app.braid.mobile.domain.artifact.SleepPreviousNight
 import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
 import app.braid.mobile.domain.artifact.WorkoutCatalogData
 import app.braid.mobile.domain.artifact.WorkoutCategory
-import app.braid.mobile.domain.artifact.WorkoutRange
 import app.braid.mobile.domain.artifact.WorkoutSessionData
-import app.braid.mobile.domain.artifact.WorkoutSet
 import app.braid.mobile.domain.artifact.WorkoutSnapshot
-import app.braid.mobile.domain.artifact.WorkoutSplit
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
@@ -53,17 +48,21 @@ data class ArtifactDto(
     val updatedAt: String,
     val model: ArtifactModelDto? = null,
     val project: ProjectDto? = null,
-    /** Só a leitura de um artefato de Sono: ausente, nulo ou a noite anterior. */
-    val previousNight: SleepPreviousNightDto? = null,
+    /** A tela do artefato (ADR 0074), na leitura de um e nos artefatos da tarefa aberta; lida em `ArtifactViewDtos.kt`. */
+    val view: JsonElement? = null,
+    /** Só num `custom`: o tipo da pessoa a que o registro pertence. */
+    val customType: CustomArtifactTypeDto? = null,
     /** Quando foi guardado em Salvos; ausente se não está lá. */
     val bookmarkedAt: String? = null,
 )
 
-/** `SleepPreviousNight` do contrato: a data (`AAAA-MM-DD`) e os dados da noite anterior. */
+/** `customTypeRefSchema`. */
 @Serializable
-data class SleepPreviousNightDto(
-    val date: String,
-    val data: SleepDataDto,
+data class CustomArtifactTypeDto(
+    val id: String,
+    val name: String,
+    val icon: String,
+    val hue: Double,
 )
 
 /** A IA que escreveu o artefato. */
@@ -103,64 +102,20 @@ data class AgentFileDataDto(
     val description: String? = null,
 )
 
+/** O que a lista de um sono usa; a noite inteira vem pronta em `view`. */
 @Serializable
 data class SleepDataDto(
     val trackedSleepTime: Double,
     val score: Double,
-    val date: String? = null,
-    val bedtime: String? = null,
-    val wakeTime: String? = null,
     val deepMinutes: Double? = null,
-    val lightMinutes: Double? = null,
-    val remMinutes: Double? = null,
-    val awakeMinutes: Double? = null,
-    val restingHeartRateBpm: Double? = null,
-    val awakenings: Int? = null,
 )
 
-@Serializable
-data class WorkoutRangeDto(
-    val average: Double,
-    val min: Double,
-    val max: Double,
-)
-
-@Serializable
-data class WorkoutSplitDto(
-    val distanceMeters: Double,
-    val durationSeconds: Double,
-    val heartRateBpm: Double? = null,
-    val calories: Double? = null,
-    val cadenceSpm: Double? = null,
-)
-
-/** O treino do relógio dos três tipos: `walkingRunningDataSchema`, o mais completo; os outros usam menos campos. */
+/** O que a lista de um treino do relógio usa; a tela vem pronta em `view`. */
 @Serializable
 data class WorkoutSessionDataDto(
-    val startedAt: String,
-    val finishedAt: String? = null,
     val durationSeconds: Double,
-    val calories: Double? = null,
-    val avgHeartRateBpm: Double? = null,
-    val maxHeartRateBpm: Double? = null,
-    val minHeartRateBpm: Double? = null,
-    val hrZoneSeconds: List<Double>? = null,
-    val aerobicTrainingEffect: Double? = null,
-    val anaerobicTrainingEffect: Double? = null,
-    val trainingLoad: Double? = null,
     val distanceMeters: Double? = null,
-    val avgSpeedKmh: Double? = null,
-    val maxSpeedKmh: Double? = null,
-    val cadenceSpm: Double? = null,
-    val maxCadenceSpm: Double? = null,
-    val steps: Double? = null,
-    val strideLengthMeters: Double? = null,
-    val groundContactMs: WorkoutRangeDto? = null,
-    val verticalOscillationCm: WorkoutRangeDto? = null,
-    val verticalRatioPercent: WorkoutRangeDto? = null,
-    val splits: List<WorkoutSplitDto>? = null,
-    /** Pares `[latitude, longitude]`. */
-    val route: List<List<Double>>? = null,
+    val avgHeartRateBpm: Double? = null,
 )
 
 @Serializable
@@ -171,30 +126,14 @@ data class WorkoutCatalogDataDto(
 )
 
 @Serializable
-data class WorkoutSetDto(
-    val id: String,
-    val exercise: String,
-    val repetitions: Int,
-    val weight: Double,
-)
-
-/** O treino de qualquer `workoutCode`: ritmo e distância só vêm na corrida, na caminhada e na esteira; séries, na musculação. */
-@Serializable
 data class WorkoutSnapshotDto(
-    val id: String,
-    val workoutCode: String,
     val workoutName: String,
-    val calories: Double,
     val duration: Double,
-    val pace: Double? = null,
-    val distance: Double? = null,
-    val sets: List<WorkoutSetDto>? = null,
 )
 
 @Serializable
 data class TrainingDataDto(
     val workouts: List<WorkoutSnapshotDto>,
-    val caloriesBurned: Double,
 )
 
 @Serializable
@@ -215,21 +154,6 @@ data class FoodTotalsDto(
 )
 
 @Serializable
-data class RecipeIngredientDto(
-    val name: String,
-    val quantity: String,
-)
-
-@Serializable
-data class FoodRecipeDto(
-    val source: String,
-    val servings: Double? = null,
-    val prepTimeMinutes: Double? = null,
-    val ingredients: List<RecipeIngredientDto>,
-    val steps: List<String>,
-)
-
-@Serializable
 data class FoodGenerationDto(
     val status: String,
 )
@@ -239,7 +163,6 @@ data class FoodDataDto(
     val description: String,
     val items: List<FoodItemDto>,
     val totals: FoodTotalsDto,
-    val recipe: FoodRecipeDto? = null,
     val generation: FoodGenerationDto? = null,
     val nutritionSource: String? = null,
     val quantity: String? = null,
@@ -262,25 +185,13 @@ fun ArtifactDto.toDomain(): Artifact {
         // Um provedor que o app não conhece fica sem as duas linhas, como numa tarefa.
         model = model?.let { dto -> ModelProvider.fromCodeOrNull(dto.provider)?.let { ArtifactModel(it, dto.model) } },
         project = project?.toDomain(),
-        previousNight = previousNight?.let { SleepPreviousNight(it.date, it.data.toDomain()) },
+        view = decodeArtifactView(view),
+        customType = customType?.let { CustomArtifactType(it.id, it.name, it.icon, it.hue) },
         bookmarkedAt = bookmarkedAt?.let(::parseInstant),
     )
 }
 
-private fun SleepDataDto.toDomain() =
-    SleepData(
-        trackedSleepTime = trackedSleepTime,
-        score = score,
-        date = date,
-        bedtime = bedtime,
-        wakeTime = wakeTime,
-        deepMinutes = deepMinutes,
-        lightMinutes = lightMinutes,
-        remMinutes = remMinutes,
-        awakeMinutes = awakeMinutes,
-        restingHeartRateBpm = restingHeartRateBpm,
-        awakenings = awakenings,
-    )
+private fun SleepDataDto.toDomain() = SleepData(trackedSleepTime, score, deepMinutes)
 
 private fun ArtifactTaskLinkDto.toDomain() =
     ArtifactTaskLink(
@@ -320,80 +231,27 @@ private fun decodeData(
         ArtifactType.Food -> BraidJson.decodeFromJsonElement(FoodDataDto.serializer(), data).toDomain()
         ArtifactType.WalkingRunning, ArtifactType.Treadmill, ArtifactType.FreeTraining ->
             BraidJson.decodeFromJsonElement(WorkoutSessionDataDto.serializer(), data).toDomain()
-        ArtifactType.Unknown -> unknownData(data)
+        ArtifactType.Custom, ArtifactType.Unknown -> unknownData(data)
     }
 
-/** O dado de um tipo que o app não conhece: um `body` em texto vira [TextData]; qualquer outra forma, [UnknownData]. */
+/**
+ * O dado de um tipo que o app não conhece: um `body` em texto vira [TextData]; qualquer outra forma, [UnknownData]. O
+ * registro de um tipo da pessoa também fica em [UnknownData]: os valores dele só se leem pela tela.
+ */
 private fun unknownData(data: JsonElement): ArtifactData {
     val body = (data as? JsonObject)?.get("body") as? JsonPrimitive
     return if (body != null && body.isString) TextData(body.content) else UnknownData
 }
 
-private fun WorkoutSessionDataDto.toDomain() =
-    WorkoutSessionData(
-        startedAt = parseInstant(startedAt),
-        finishedAt = finishedAt?.let(::parseInstant),
-        durationSeconds = durationSeconds,
-        calories = calories,
-        avgHeartRateBpm = avgHeartRateBpm,
-        maxHeartRateBpm = maxHeartRateBpm,
-        minHeartRateBpm = minHeartRateBpm,
-        hrZoneSeconds = hrZoneSeconds,
-        aerobicTrainingEffect = aerobicTrainingEffect,
-        anaerobicTrainingEffect = anaerobicTrainingEffect,
-        trainingLoad = trainingLoad,
-        distanceMeters = distanceMeters,
-        avgSpeedKmh = avgSpeedKmh,
-        maxSpeedKmh = maxSpeedKmh,
-        cadenceSpm = cadenceSpm,
-        maxCadenceSpm = maxCadenceSpm,
-        steps = steps,
-        strideLengthMeters = strideLengthMeters,
-        groundContactMs = groundContactMs?.toDomain(),
-        verticalOscillationCm = verticalOscillationCm?.toDomain(),
-        verticalRatioPercent = verticalRatioPercent?.toDomain(),
-        splits =
-            splits?.map {
-                WorkoutSplit(it.distanceMeters, it.durationSeconds, it.heartRateBpm, it.calories, it.cadenceSpm)
-            },
-        route = route?.map { (latitude, longitude) -> latitude to longitude },
-    )
+private fun WorkoutSessionDataDto.toDomain() = WorkoutSessionData(durationSeconds, distanceMeters, avgHeartRateBpm)
 
-private fun WorkoutRangeDto.toDomain() = WorkoutRange(average, min, max)
-
-private fun TrainingDataDto.toDomain() = TrainingData(workouts = workouts.map { it.toDomain() }, caloriesBurned = caloriesBurned)
-
-private fun WorkoutSnapshotDto.toDomain(): WorkoutSnapshot =
-    when (workoutCode) {
-        "weightlifting" ->
-            WorkoutSnapshot.Weightlifting(
-                id,
-                workoutName,
-                calories,
-                duration,
-                sets.orEmpty().map {
-                    WorkoutSet(it.id, it.exercise, it.repetitions, it.weight)
-                },
-            )
-        "walking", "treadmill", "running" -> WorkoutSnapshot.Cardio(id, workoutName, calories, duration, pace ?: 0.0, distance ?: 0.0)
-        else -> WorkoutSnapshot.Free(id, workoutName, calories, duration)
-    }
+private fun TrainingDataDto.toDomain() = TrainingData(workouts.map { WorkoutSnapshot(it.workoutName, it.duration) })
 
 private fun FoodDataDto.toDomain() =
     FoodData(
         description = description,
         items = items.map { FoodItem(it.id, it.name, it.portion, it.approximateWeightGrams, it.caloriesKcal) },
         totals = FoodTotals(totals.totalCaloriesKcal, totals.totalProteinGrams, totals.totalCarbohydrateGrams, totals.totalFatGrams),
-        recipe =
-            recipe?.let { dto ->
-                FoodRecipe(
-                    suggested = dto.source == "model",
-                    servings = dto.servings,
-                    prepTimeMinutes = dto.prepTimeMinutes,
-                    ingredients = dto.ingredients.map { RecipeIngredient(it.name, it.quantity) },
-                    steps = dto.steps,
-                )
-            },
         generation =
             when (generation?.status) {
                 "pending" -> FoodGeneration.Pending

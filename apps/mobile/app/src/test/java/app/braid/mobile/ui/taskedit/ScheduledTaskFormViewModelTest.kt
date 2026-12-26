@@ -7,6 +7,7 @@ import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.time.AppClock
@@ -17,14 +18,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -36,6 +35,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -60,7 +60,7 @@ class ScheduledTaskFormViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
         backend = TestBackend()
         graph = TestGraph(backend)
@@ -72,7 +72,7 @@ class ScheduledTaskFormViewModelTest {
         created.forEach { it.stopAndJoin() }
         backend.close()
         TimeZone.setDefault(deviceZone)
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(taskId: String? = null): ScheduledTaskFormViewModel {
@@ -383,5 +383,17 @@ class ScheduledTaskFormViewModelTest {
 
             backend.route("GET", taskPath, status(404))
             newViewModel("task-cron").state.first { it == ScheduledFormUiState.Missing }
+        }
+
+    @Test
+    fun `a scheduled task refused for sensitive data says the kind and keeps the form`() =
+        runTest {
+            backend.route("POST", createPath, fixture("sensitive-data-refusal", code = 400))
+
+            val form = filled().saveAndSettle()
+
+            assertEquals(sensitiveDataText("password"), form.failure)
+            assertEquals("  Revisão da sexta ", form.name)
+            assertFalse(form.done)
         }
 }

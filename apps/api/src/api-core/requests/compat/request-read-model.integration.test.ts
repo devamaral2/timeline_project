@@ -1,11 +1,14 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase, type AgentRun } from "@repo/agents/store";
 import type { ProjectDto, RequestDto, ThreadSituation } from "@repo/contracts";
+import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { requestSchema } from "@repo/contracts/schemas";
 import { sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource } from "./agents-store-request-source";
 import { entityKey, type EntityDescription, type RequestAppData } from "./ports";
 import { DETAIL_TURN_LIMIT, LIST_UPDATE_LIMIT, RequestReadModel } from "./request-read-model";
@@ -37,6 +40,7 @@ const app: RequestAppData = {
     const found = described.get(entityKey(ref));
     return found ? [[entityKey(ref), found] as const] : [];
   })),
+  machine: async (_user, id) => (id === "machine-1" ? { id, name: "mesa-linux", online: true } : undefined),
 };
 
 const tick = (ms = 1000) => {
@@ -78,7 +82,7 @@ async function work(
   if (!job || job.runId !== runId) throw new Error(`o job de ${runId} nao foi o primeiro da fila`);
   const fence = { jobId: job.id, fencingToken: job.fencingToken };
   tick();
-  await store.log.append(runId, updates, fence);
+  await store.log.append(runId, sanitizeEntries(updates), fence);
   if (outcome) {
     tick();
     await store.jobs.complete(fence, outcome);
@@ -120,6 +124,72 @@ beforeEach(() => {
 afterEach(() => {
   store.database.close();
   rmSync(dir, { recursive: true, force: true });
+});
+
+describe("a tarefa agendada que o turno criou (o cartão do chat)", () => {
+  test("o turno diz qual foi e se ainda aguarda ativação, como está na hora da leitura; o turno sem tarefa não traz o campo", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Agenda", projectId: WORK.id });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "todo dia às 7h", route: "model" }, "RUN1");
+    const created = await store.schedules.createLimited({
+      userId: USER, author: "agent", origin: "model", maxActive: 20, maxPending: 20,
+      agent: { name: "Resumo dos e-mails", config: { instruction: "resuma" } }, schedule: {}, nextRunAt: null, meta: { createdByRunId: run.id },
+    });
+    if (created.outcome !== "created") throw new Error("nao criou");
+    await work(run.id, "chat-turn", [text("Criei a tarefa.")], { status: "succeeded", result: {} });
+
+    const read = async () => {
+      const lookup = await model.get(USER, conversation.id);
+      if (!lookup.found) throw new Error("pedido sumiu");
+      return contract(lookup.request);
+    };
+
+    const card = { id: created.schedule.agentId, name: "Resumo dos e-mails", awaitingActivation: true };
+    expect((await read()).scheduledTasks).toEqual([card]);
+    expect((await read()).turns?.[0]?.scheduledTasks).toEqual([card]);
+
+    await store.schedules.activate(created.schedule.agentId, USER, { maxActive: 20, nextRun: () => new Date(clock + 3_600_000) });
+    expect((await read()).turns?.[0]?.scheduledTasks).toEqual([{ ...card, awaitingActivation: false }]);
+
+    const other = await startTurn(conversation.id, "msg-2", { text: "obrigada", route: "model" }, "RUN2");
+    await work(other.id, "chat-turn", [text("De nada.")], { status: "succeeded", result: {} });
+    const after = await read();
+    expect(after.turns?.[1]?.scheduledTasks).toBeUndefined();
+    expect(after.scheduledTasks).toBeUndefined();
+  });
+});
+
+describe("execucao cujo conteudo de fora saiu pelo prazo (#540)", () => {
+  test("a conversa abre como antes (rastro, resposta e gasto) e a lista de atualizacoes mostra a marca no lugar do resultado", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Ler o e-mail", projectId: WORK.id });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "Leia o e-mail", route: "steps" }, "RUN1");
+    const toolMessage = { role: "toolResult", toolCallId: "c1", toolName: "read_email", content: [{ type: "text", text: "corpo do e-mail" }], details: { raw: "corpo do e-mail" }, isError: false };
+    await work(run.id, "chat-turn", [
+      { type: "routing.decision", payload: { destination: "agent", confidence: 1, answers: {}, latencyMs: 1, model: null, source: "forced" } },
+      toolCallMessage("Vou ler.", "c1", "read_email"),
+      { type: "tool.started", payload: { toolCallId: "c1", name: "read_email", args: { id: "m1" } } },
+      { type: "tool.finished", payload: { toolCallId: "c1", name: "read_email", isError: false } },
+      { type: "message", payload: { message: toolMessage } },
+      { type: "usage", payload: { provider: "openrouter", model: "google/gemini-4-neon", inputTokens: 1200, outputTokens: 300, costUsd: 0.0012 } },
+      text("O e-mail pede o relatório."),
+    ], { status: "succeeded", result: { ok: true } });
+    const open = async () => {
+      const lookup = await model.get(USER, conversation.id);
+      if (!lookup.found) throw new Error("conversa sumiu");
+      return contract(lookup.request);
+    };
+    const before = await open();
+
+    const purged = await store.log.removeOutsideContent({ finishedBefore: new Date(clock + 1), fromOutside: (tool) => tool === "read_email", mark: "[removido]", limit: 5 });
+
+    expect(purged).toEqual({ runs: 1, results: 1 });
+    expect(await open()).toEqual(before);
+    const { updates } = await new AgentsStoreRuntimeClient(store).readUpdates(USER, run.id, 0, 100);
+    const messages = updates.filter((update) => update.type === "message").map((update) => parseAgentRunUpdateData(update.type, update.data)?.data);
+    expect(messages).toContainEqual({ role: "tool", text: "[removido]", toolName: "read_email", isError: false });
+    expect(JSON.stringify(updates)).not.toContain("corpo do e-mail");
+  });
 });
 
 describe("conversa pela rota por passos", () => {
@@ -443,6 +513,7 @@ describe("conversa pela rota por passos", () => {
         "turns": [
           {
             "answeredBy": {
+              "effort": "medium",
               "model": "google/gemini-4-neon",
               "provider": "openrouter",
             },
@@ -863,6 +934,33 @@ describe("conversa pela rota por passos", () => {
   });
 });
 
+describe("quem respondeu cada turno", () => {
+  const portrait = { id: "agent-1", name: "Nutrição", icon: "apple", role: "organizador", how: "Use o que já tenho em casa.", model: null };
+  const decision = (extra: object) => ({
+    type: "routing.decision",
+    payload: { destination: "agent", confidence: 1, answers: {}, latencyMs: 600, model: "roteador-1", source: "router", role: "researcher", roleSource: "router", ...extra },
+  });
+
+  test("o turno do agente da pessoa traz id, nome e icone dele, e o da Conversa nao traz agente; o rastro mostra a escolha", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Jantar", projectId: WORK.id });
+    const first = await startTurn(conversation.id, "msg-1", { text: "Monte o jantar", route: "steps" }, "RUN1");
+    await work(first.id, "chat-turn", [decision({ label: "agente_4", role: "organizador", agent: portrait }), text("Arroz de forno.")], { status: "succeeded", result: { text: "Arroz de forno." } });
+    const second = await startTurn(conversation.id, "msg-2", { text: "Escreva um poema", route: "steps" }, "RUN2");
+    await work(second.id, "chat-turn", [decision({ label: "conversa" }), text("Um poema.")], { status: "succeeded", result: { text: "Um poema." } });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("conversa sumiu");
+    const [nutrition, plain] = contract(lookup.request).turns ?? [];
+    expect(nutrition?.agent).toEqual({ id: "agent-1", name: "Nutrição", icon: "apple" });
+    expect(plain).not.toHaveProperty("agent");
+    const routing = (turn: typeof nutrition) => turn?.trace?.entries.find((entry) => entry.kind === "routing");
+    expect(routing(nutrition)).toMatchObject({ summary: "Agente: Nutrição" });
+    expect(routing(nutrition)?.fields).toContainEqual({ label: "Agente", value: "Nutrição" });
+    expect(routing(plain)).toMatchObject({ summary: "Agente: Conversa" });
+  });
+});
+
 describe("conversa pelo modo modelo", () => {
   test("ferramentas viram passos e rastro, o comentario no meio do trabalho vira uma entrada, e quem respondeu e o do log", async () => {
     const { conversation } = await store.conversations.create({
@@ -934,6 +1032,7 @@ describe("conversa pelo modo modelo", () => {
         "turns": [
           {
             "answeredBy": {
+              "effort": "medium",
               "model": "claude-sonnet-5-5",
               "provider": "anthropic",
             },
@@ -1260,25 +1359,25 @@ describe("pedidos avulsos", () => {
 });
 
 describe("conversa local", () => {
-  test("o turno que o desktop relatou: rota local, sessao local, Anthropic como quem respondeu, ferramentas como passos", async () => {
-    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-local-1", title: "Revisar o PR", projectId: WORK.id });
+  test("o turno que o desktop relatou: rota local, sessao local, o programa que respondeu, ferramentas como passos", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "claude:sessao-local-1", meta: { program: "claude", localSessionId: "sessao-local-1" }, title: "Revisar o PR", projectId: WORK.id });
     name(conversation.id, "LOCAL");
     tick();
     const turn = await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-1", projectId: WORK.id,
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:turn-1", projectId: WORK.id,
       status: "succeeded", phase: "completed",
       payload: {
         message: "Revisa o PR 42", answer: "Revisei: tudo certo.", model: "claude-opus-5-5", effort: "high",
         trace: [{ tool: "Read", summary: "src/app.ts" }, { tool: "Bash", summary: "pnpm test" }],
         usage: { inputTokens: 900, outputTokens: 120, costUsd: 0.02 },
       },
-      meta: { turnId: "turn-1" },
+      meta: { turnId: "turn-1", program: "claude" },
     });
     name(turn.run.id, "RUN1");
     tick();
     const open = await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-2", projectId: WORK.id,
-      status: "running", phase: "preparing", payload: { message: "E o outro PR?" }, meta: { turnId: "turn-2" },
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:turn-2", projectId: WORK.id,
+      status: "running", phase: "preparing", payload: { message: "E o outro PR?" }, meta: { turnId: "turn-2", program: "claude" },
     });
     name(open.run.id, "RUN2");
 
@@ -1292,6 +1391,9 @@ describe("conversa local", () => {
         "entities": [],
         "id": "LOCAL",
         "kind": "chat",
+        "local": {
+          "program": "claude",
+        },
         "localSessionId": "sessao-local-1",
         "project": {
           "glyph": "sun",
@@ -1334,6 +1436,9 @@ describe("conversa local", () => {
               "value": "Anthropic",
             },
           ],
+          "local": {
+            "program": "claude",
+          },
           "route": "local",
           "startedAt": "2026-09-14T14:48:02.000Z",
           "status": "running",
@@ -1471,6 +1576,10 @@ describe("conversa local", () => {
                   "value": "US$ 0,0200",
                 },
               ],
+              "local": {
+                "model": "claude-opus-5-5",
+                "program": "claude",
+              },
               "route": "local",
               "startedAt": "2026-09-14T14:48:01.000Z",
               "status": "done",
@@ -1515,6 +1624,9 @@ describe("conversa local", () => {
                   "value": "Anthropic",
                 },
               ],
+              "local": {
+                "program": "claude",
+              },
               "route": "local",
               "startedAt": "2026-09-14T14:48:02.000Z",
               "status": "running",
@@ -1563,16 +1675,55 @@ describe("a situacao da conversa", () => {
     expect(lookup.found && lookup.request.situation).toBeUndefined();
   });
 
-  test("a conversa local tambem entra na lista, com a sessao dela", async () => {
-    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-9", title: "Local" });
+  test("o modelo do computador: o rascunho so aparece com o turno aberto, e o computador que guarda a conversa vem com ela", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, kind: "local", externalKey: "local-model:s-1", title: "Conversa", projectId: WORK.id,
+      meta: { program: "local-model", localSessionId: "s-1", machineId: "machine-1" },
+    });
+    tick();
+    const open = await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "local-model:t-1", projectId: WORK.id,
+      status: "running", phase: "running", payload: { message: "oi", model: "Bonsai 2 4B", draft: "Olá, tu" }, meta: { turnId: "t-1", program: "local-model" },
+    });
+
+    const running = await model.get(USER, conversation.id);
+    expect(running).toMatchObject({
+      found: true,
+      request: { status: "running", draft: "Olá, tu", localMachine: { id: "machine-1", name: "mesa-linux", online: true }, turns: [{ draft: "Olá, tu" }] },
+    });
+    expect(running.found && running.request.message).toBeUndefined();
+
+    await store.settleRun(open.run.id, { status: "succeeded", phase: "completed", payload: { message: "oi", answer: "Olá, tudo bem?", model: "Bonsai 2 4B" }, result: { text: "Olá, tudo bem?" } }, { userId: USER });
+    const done = await model.get(USER, conversation.id);
+    expect(done).toMatchObject({ found: true, request: { status: "completed", message: "Olá, tudo bem?", localMachine: { id: "machine-1" } } });
+    expect(done.found && done.request.draft).toBeUndefined();
+    expect(done.found && done.request.turns?.[0]?.draft).toBeUndefined();
+  });
+
+  test("a conversa de um computador que a pessoa removeu continua legivel, sem o computador", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, kind: "local", externalKey: "local-model:s-2", meta: { program: "local-model", localSessionId: "s-2", machineId: "machine-gone" },
+    });
     await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-9/t1",
-      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t1" },
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "local-model:t-2",
+      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t-2", program: "local-model" },
+    });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup).toMatchObject({ found: true, request: { status: "completed", local: { program: "local-model" } } });
+    expect(lookup.found && lookup.request.localMachine).toBeUndefined();
+  });
+
+  test("a conversa local tambem entra na lista, com a sessao dela", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "claude:sessao-9", meta: { program: "claude", localSessionId: "sessao-9" }, title: "Local" });
+    await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:t1",
+      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t1", program: "claude" },
     });
 
     const list = await model.list(USER, {});
 
-    expect(list).toMatchObject([{ id: conversation.id, route: "local", localSessionId: "sessao-9", status: "completed", message: "olá" }]);
+    expect(list).toMatchObject([{ id: conversation.id, route: "local", local: { program: "claude" }, localSessionId: "sessao-9", status: "completed", message: "olá" }]);
   });
 });
 
@@ -1632,7 +1783,9 @@ describe("a lista", () => {
     for (let index = 0; index < 30; index += 1) {
       tick();
       const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
-      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+      const run = await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+      // Encerrado: uma pessoa so tem um tanto de pedidos em andamento ao mesmo tempo.
+      await work(run.id, "chat-turn", [], { status: "succeeded" });
     }
     tick();
     await store.conversations.update(big.conversation.id, { title: "Grande" }, USER);
@@ -1679,7 +1832,9 @@ describe("a lista", () => {
     const { conversation } = await store.conversations.create({ userId: USER, title: "Longa" });
     for (let index = 0; index < DETAIL_TURN_LIMIT + 5; index += 1) {
       tick();
-      await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+      const { run } = await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+      // Encerrado, como numa conversa de verdade: os em andamento de uma pessoa tem teto.
+      await work(run.id, "chat-turn", [], { status: "succeeded" });
     }
 
     const lookup = await model.get(USER, conversation.id);
@@ -1778,5 +1933,51 @@ describe("a busca pelo id (leitura dupla)", () => {
     expect(req.trace?.fields.map((f) => f.label)).toEqual(
       expect.arrayContaining(["Rodadas", "Cache lido", "Cache gravado", "Em cache (última)", "Economia líquida", "Cache expira"]),
     );
+  });
+  test("a compactacao entra no rastro como \"Contexto resumido\", e o resumo gasta nos totais sem ser rodada", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Compacta" });
+    const run = await startTurn(conversation.id, "m-compact", { text: "oi", route: "model" }, "RUNK");
+    const usage = (extra: Record<string, unknown>) => ({
+      type: "usage",
+      payload: { provider: "anthropic", model: "claude-sonnet-5-5", cacheReadTokens: 0, cacheWriteTokens: 0, ...extra },
+    });
+    await work(run.id, "chat-turn", [
+      { type: "answered.by", payload: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+      usage({ round: 1, inputTokens: 120000, outputTokens: 100, costUsd: 0.3 }),
+      {
+        type: "compaction",
+        payload: { seq: 6, summary: "SEGREDO DO RESUMO", firstKeptSeq: 4, tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" },
+      },
+      usage({ purpose: "compaction", inputTokens: 5000, outputTokens: 700, costUsd: 0.02 }),
+      usage({ round: 2, inputTokens: 25000, outputTokens: 50, costUsd: 0.05, afterCompaction: true }),
+      text("Feito."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    const req = contract(lookup.request);
+    const entries = req.trace?.entries ?? [];
+    expect(entries.filter((entry) => entry.kind === "compaction" || entry.kind === "round").map((entry) => entry.label)).toEqual([
+      "Rodada 1",
+      "Contexto resumido (120 mil → 24 mil tokens)",
+      "Rodada 2",
+    ]);
+    const compaction = entries.find((entry) => entry.kind === "compaction");
+    expect(compaction?.fields).toEqual([
+      { label: "Antes", value: "120.000 tokens" },
+      { label: "Depois", value: "24.000 tokens" },
+      { label: "Gatilho", value: "Automático (80% da janela)" },
+    ]);
+    expect(JSON.stringify(req)).not.toContain("SEGREDO DO RESUMO");
+    // A rodada seguinte avisa que o cache recomecou; a do resumo nao e rodada.
+    const second = entries.find((entry) => entry.label === "Rodada 2");
+    expect(second?.fields?.find((field) => field.label === "Após compactação")).toEqual({ label: "Após compactação", value: "Sim (o cache recomeça)" });
+    expect(req.cache?.rounds).toBe(2);
+    expect(req.cache?.inputTokens).toBe(145000);
+    // O gasto do resumo soma nos totais do turno.
+    const totals = Object.fromEntries((req.trace?.fields ?? []).map((field) => [field.label, field.value]));
+    expect(totals["Tokens de entrada"]).toBe("150.000");
+    expect(totals.Rodadas).toBe("2");
   });
 });

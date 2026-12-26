@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  answerToSchema,
   deployRunSnapshotSchema,
   localChatTurnReportSchema,
   modelSelectionSchema,
@@ -32,6 +33,10 @@ const chatTurnPayload = z.object({
   route: z.enum(["steps", "model"]),
   context: requestScreenContextSchema.optional(),
   model: modelSelectionSchema.optional(),
+  /** A opcao tocada de uma pergunta do Roteador (a API ja a conferiu). */
+  answerTo: answerToSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.literal(true).optional(),
 }).strict();
 
 /** A edicao por IA da entidade aberta na tela (`POST /api/requests/edit`). */
@@ -67,6 +72,8 @@ const scheduledRunPayload = z.object({
   scheduledFor: z.iso.datetime({ offset: true }).nullable(),
   trigger: z.enum(["schedule", "retry", "manual"]),
   attempt: z.number().int().min(1),
+  /** A instrucao que a pessoa mandou executar no "Executar agora": a edicao posterior da tarefa nao muda o que roda. */
+  instruction: z.string().trim().min(1).max(20_000).optional(),
 }).strict();
 
 /** Formatar a transcricao que o servico local entregou: a execucao dela e o artefato que espera o texto. */

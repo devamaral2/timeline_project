@@ -1,3 +1,6 @@
+import { MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { ROLES } from "@repo/contracts/agent-runs";
+import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
   ARTIFACT_ARTIFACT_RELATIONS,
@@ -27,6 +30,7 @@ export const projects = defineTable("projects", {
   /** So a cor escolhida; `null` e a automatica. */
   color: c.text.nullable(),
   description: c.text,
+  createdByRunId: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
@@ -72,6 +76,8 @@ export const recurrences = defineTable("recurrences", {
   endsOn: c.day.nullable(),
   template: c.json<unknown>(),
   materializedThrough: c.day.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
@@ -109,6 +115,8 @@ export const tasks = defineTable("tasks", {
   createdByRunId: c.text.nullable(),
   /** A chave de idempotencia da criacao, unica por usuario onde existe. */
   idempotencyKey: c.text.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
 });
 
 export const artifacts = defineTable("artifacts", {
@@ -132,6 +140,26 @@ export const artifacts = defineTable("artifacts", {
   idempotencyKey: c.text.nullable(),
   /** Quando a pessoa salvou o artefato para ver depois (ADR 0048); nulo, ele nao esta em Salvos. */
   bookmarkedAt: c.timestamp.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
+});
+
+/** Os tipos de artefato da pessoa (ADR 0074). O registro e um artefato `custom`, que aponta para ca em `data.typeId`. */
+export const artifactTypes = defineTable("artifact_types", {
+  id: c.text,
+  revision: c.integer,
+  userId: c.text,
+  name: c.text,
+  icon: c.text,
+  hue: c.real,
+  fields: c.json<unknown>(),
+  layout: c.json<unknown>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+  createdByRunId: c.text.nullable(),
+  idempotencyKey: c.text.nullable(),
+  /** De onde veio o tipo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
 });
 
 export const tags = defineTable("tags", {
@@ -184,10 +212,71 @@ export const idempotencyKeys = defineTable("idempotency_keys", {
   createdAt: c.timestamp,
 });
 
+/** Os agentes da pessoa (spec #509); o removido fica com `removedAt` quando e um dos prontos. */
+export const personAgents = defineTable("person_agents", {
+  id: c.text,
+  userId: c.text,
+  kind: c.oneOf(PERSON_AGENT_KINDS),
+  origin: c.oneOf(PERSON_AGENT_ORIGINS).nullable(),
+  name: c.text,
+  nameKey: c.text,
+  icon: c.oneOf(PERSON_AGENT_ICONS),
+  whenToUse: c.text,
+  howToWork: c.text,
+  access: c.oneOf(ROLES).nullable(),
+  modelProvider: c.text.nullable(),
+  modelId: c.text.nullable(),
+  modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
+  modelFast: c.boolean,
+  modelUltracode: c.boolean,
+  position: c.integer,
+  removedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+/** As maquinas da pessoa (spec #501): o relato do app e o ultimo sinal; ligada ou desligada se calcula ao ler. */
+export const machines = defineTable("machines", {
+  userId: c.text,
+  id: c.text,
+  name: c.text,
+  os: c.oneOf(MACHINE_OSES),
+  appVersion: c.text,
+  programs: c.json<unknown[]>(),
+  /** Os modelos do ultimo relato (ticket #532). */
+  models: c.json<unknown[]>(),
+  /** O ultimo numero de pedido de longe dado a esta maquina. */
+  requestSeq: c.integer,
+  lastSeenAt: c.timestamp,
+  createdAt: c.timestamp,
+});
+
+/** O pedido de longe de baixar ou parar um modelo (ticket #532): um por modelo, o ultimo vale. */
+export const machineModelRequests = defineTable("machine_model_requests", {
+  userId: c.text,
+  machineId: c.text,
+  modelId: c.text,
+  id: c.integer,
+  action: c.oneOf(MACHINE_REQUEST_ACTIONS),
+  requestedAt: c.timestamp,
+});
+
+/** O modelo padrao da pessoa: no maximo uma linha por pessoa. */
+export const modelPreferences = defineTable("model_preferences", {
+  userId: c.text,
+  defaultProvider: c.text,
+  defaultModel: c.text,
+  defaultEffort: c.oneOf(MODEL_EFFORTS),
+  defaultFast: c.boolean,
+  defaultUltracode: c.boolean,
+  updatedAt: c.timestamp,
+});
+
 export type ProjectRow = RowOf<typeof projects.columns>;
 export type RecurrenceRow = RowOf<typeof recurrences.columns>;
 export type TaskRow = RowOf<typeof tasks.columns>;
 export type ArtifactRow = RowOf<typeof artifacts.columns>;
+export type ArtifactTypeRow = RowOf<typeof artifactTypes.columns>;
 
 /** O nome do projeto pessoal de cada usuario (o CHECK `projects_personal_name` tem o mesmo). */
 export const PERSONAL_PROJECT_NAME = "diario";

@@ -6,12 +6,12 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
 import { loadAppMigrations } from "@repo/domain/persistence";
 import { SqliteProjectMarkCatalogQuery } from "@repo/domain/persistence";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { getProjectMarkCatalogRoute } from "./get-project-mark-catalog.route";
 import { GetProjectMarkCatalogUseCase } from "./get-project-mark-catalog.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 const url = "/api/projects/mark-catalog";
 
 const closers: (() => unknown)[] = [];
@@ -27,7 +27,6 @@ function setup(until?: string) {
   const database = openApiDatabase(":memory:", { memory: true, migrations: migrations.slice(0, last + 1) });
   const app = createFastifyInstance();
   registerApiRoutes(app, [getProjectMarkCatalogRoute(new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database)))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -111,7 +110,7 @@ describe("GET /api/projects/mark-catalog", () => {
   test("o visitante do link da agenda tambem le (ADR 0027)", async () => {
     const { app } = setup();
 
-    const response = await app.inject({ method: "GET", url, headers: { ...session, "x-auth-access": "shared" } });
+    const response = await app.inject({ method: "GET", url, headers: as("auth-user-1", { credential: "share-link" }) });
 
     expect(response.statusCode).toBe(200);
     expect((JSON.parse(response.body) as ProjectMarkCatalogDto).glyphs.length).toBeGreaterThan(0);

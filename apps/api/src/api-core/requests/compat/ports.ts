@@ -1,4 +1,4 @@
-import type { AgentRunStatus, ArtifactType, ProjectDto, ThreadSituation } from "@repo/contracts";
+import type { AgentRunStatus, ArtifactType, LocalMachineDto, ProjectDto, RequestScheduledTaskDto, ThreadSituation } from "@repo/contracts";
 
 /**
  * As portas da leitura compativel (`RequestDto` a partir de execucoes de agente). O modelo de leitura e puro: so conhece
@@ -15,7 +15,7 @@ export interface CompatConversation {
   kind: CompatConversationKind;
   title: string | null;
   projectId: string | null;
-  /** O id da sessao local do Claude Code (`kind: "local"`), a chave do relato do desktop. */
+  /** A identidade de quem relata de fora; na conversa local, `programa:sessao`. */
   externalKey: string | null;
   /** Modo e o que mais a conversa guarda (ver `ConversationMeta`). A escolha de revisao e a da thread (`threadSituation`). */
   meta: Record<string, unknown>;
@@ -83,6 +83,8 @@ export interface RequestSource {
   /** O log da execucao, em ordem de `seq`: inteiro, ou as primeiras `maxEntries` linhas (o custo da leitura nao cresce com o log). */
   readUpdates(userId: string, runId: string, options?: { maxEntries?: number }): Promise<CompatUpdate[]>;
   getAgent(userId: string, agentId: string): Promise<CompatAgent | undefined>;
+  /** As tarefas agendadas que a execucao criou, como estao agora (a que a pessoa apagou nao vem). */
+  scheduledTasksCreatedBy(userId: string, runId: string): Promise<RequestScheduledTaskDto[]>;
 }
 
 export interface EntityRef {
@@ -103,6 +105,8 @@ export interface RequestAppData {
   createdByRun(userId: string, runId: string): Promise<{ tasks: string[]; artifacts: string[] }>;
   /** Nome (e tipo do artefato) de hoje, lido do `app.db`; a entidade que nao existe mais nao vem no mapa. A chave e `${kind}:${id}`. */
   describe(userId: string, refs: readonly EntityRef[]): Promise<Map<string, EntityDescription>>;
+  /** O computador da pessoa que guarda uma conversa `local-model` (nome e se esta ligado); `undefined` se foi removido ou nao e dela. */
+  machine(userId: string, machineId: string): Promise<LocalMachineDto | undefined>;
 }
 
 export const entityKey = (ref: EntityRef): string => `${ref.kind}:${ref.id}`;

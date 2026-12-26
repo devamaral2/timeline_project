@@ -15,13 +15,25 @@ import type {
   ComposioToolkitGuideStateDto,
   StartComposioConnectionResult,
 } from "@repo/contracts";
-import { NotFoundError, TooManyRequestsError } from "../../common/http-errors";
+import { HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
+import { ComposioKeyMissingError, type PersonConnections } from "./person-connections";
 
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 const SLUG_PATTERN = /^[a-z0-9_-]{1,100}$/;
 const DEFAULT_GUIDE_FAILURE = "Não foi possível gerar o guia inicial deste serviço.";
+/** O erro de modelo gravado e de quem abriu o serviço naquela vez: as outras pessoas não leem o nome do provedor dele. */
+const MODEL_FAILURE = /^model_[a-z_]+: /;
+const MODEL_GUIDE_FAILURE = "Este guia é escrito com o modelo de quem abre o serviço, e da última vez não havia um que desse para usar. Tente de novo.";
+
+/**
+ * Por que a pessoa não tem um modelo para escrever o guia (`model_key_missing`...); `undefined` quando tem. O guia é de todo
+ * mundo e é escrito com o modelo de quem o abre (#480): quem não tem modelo não o enfileira nem o atualiza, para a falha
+ * dela não ficar no guia dos outros nem gastar uma atualização da semana.
+ */
+export type GuideModelProblem = (userId: string) => Promise<{ code: string; message: string } | undefined>;
+const HAS_MODEL: GuideModelProblem = async () => undefined;
 
 const UNAVAILABLE_GUIDE: ComposioToolkitGuideStateDto = {
   status: "unavailable",
@@ -50,7 +62,8 @@ function guideStateFromRecord(
     return { status: "ready", ...previous, error: null };
   }
   if (record.status === "failed") {
-    return { status: "failed", ...previous, error: record.error ?? DEFAULT_GUIDE_FAILURE };
+    const error = record.error && MODEL_FAILURE.test(record.error) ? MODEL_GUIDE_FAILURE : (record.error ?? DEFAULT_GUIDE_FAILURE);
+    return { status: "failed", ...previous, error };
   }
   return { status: "generating", ...previous, error: null };
 }
@@ -62,9 +75,10 @@ function chatSupportFor(slug: string): ComposioToolkitChatSupportDto {
   return { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" };
 }
 
-/** Sem a chave do Composio no ambiente, as rotas que mudam ou buscam respondem 404: o recurso nao existe aqui. */
-function required(gateway: ConnectionsGateway | undefined): ConnectionsGateway {
-  if (!gateway) throw new NotFoundError("Composio não configurado neste ambiente");
+/** Sem a chave do Composio da pessoa, as rotas que mudam ou buscam respondem 409 e a tela Conexões a pede. */
+async function required(connections: PersonConnections, userId: string): Promise<ConnectionsGateway> {
+  const gateway = await connections.forUser(userId);
+  if (!gateway) throw new ComposioKeyMissingError();
   return gateway;
 }
 
@@ -72,15 +86,26 @@ function isVisible(status: string): status is ComposioConnectionStatus {
   return (VISIBLE_STATUSES as readonly string[]).includes(status);
 }
 
-/** As contas do usuario no Composio, com nome e logo do servico, as que funcionam primeiro e depois por nome. */
+/** As contas do projeto do Composio da pessoa, com nome e logo do servico, as que funcionam primeiro e depois por nome. */
 export class ListComposioConnectionsUseCase {
-  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
+  constructor(private readonly connections: PersonConnections) {}
 
   async execute(userId: string): Promise<ComposioConnectionsDto> {
-    if (!this.gateway) return { configured: false, connections: [] };
-    const accounts = (await this.gateway.listAccounts(userId)).filter((account) => isVisible(account.status));
+    try {
+      const gateway = await this.connections.forUser(userId);
+      if (!gateway) return { configured: false, connections: [] };
+      return await this.list(gateway);
+    } catch (error) {
+      // A chave foi recusada pelo Composio no meio da leitura.
+      if (error instanceof ComposioKeyMissingError) return { configured: false, connections: [] };
+      throw error;
+    }
+  }
+
+  private async list(gateway: ConnectionsGateway): Promise<ComposioConnectionsDto> {
+    const accounts = (await gateway.listAccounts()).filter((account) => isVisible(account.status));
     const slugs = [...new Set(accounts.map((account) => account.toolkitSlug))];
-    const toolkits = new Map((await this.gateway.toolkitsBySlug(slugs)).map((toolkit) => [toolkit.slug, toolkit]));
+    const toolkits = new Map((await gateway.toolkitsBySlug(slugs)).map((toolkit) => [toolkit.slug, toolkit]));
     const connections: ComposioConnectionDto[] = accounts.map((account) => ({
       id: account.id,
       toolkit: toolkits.get(account.toolkitSlug) ?? { slug: account.toolkitSlug, name: account.toolkitSlug, logo: null, description: null },
@@ -95,10 +120,10 @@ export class ListComposioConnectionsUseCase {
 
 /** O catalogo do Composio filtrado pelo texto digitado. */
 export class SearchComposioToolkitsUseCase {
-  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
+  constructor(private readonly connections: PersonConnections) {}
 
-  execute(input: { query: string; limit?: number }): Promise<ComposioToolkitDto[]> {
-    const gateway = required(this.gateway);
+  async execute(userId: string, input: { query: string; limit?: number }): Promise<ComposioToolkitDto[]> {
+    const gateway = await required(this.connections, userId);
     const query = input.query.trim().slice(0, MAX_QUERY_LENGTH);
     return gateway.searchToolkits(query, Math.min(input.limit ?? DEFAULT_LIMIT, MAX_LIMIT));
   }
@@ -106,21 +131,21 @@ export class SearchComposioToolkitsUseCase {
 
 /** Abre o Connect Link de um servico para o usuario. */
 export class StartComposioConnectionUseCase {
-  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
+  constructor(private readonly connections: PersonConnections) {}
 
   async execute(userId: string, input: { toolkit: string; callbackUrl?: string }): Promise<StartComposioConnectionResult> {
-    const gateway = required(this.gateway);
+    const gateway = await required(this.connections, userId);
     return { redirectUrl: await gateway.startConnection(userId, input.toolkit.toLowerCase(), input.callbackUrl) };
   }
 }
 
-/** Desconecta uma conta: so a que pertence ao usuario; a de outro responde como inexistente. */
+/** Desconecta uma conta: so a que esta no projeto da chave da pessoa; a de outro projeto responde como inexistente. */
 export class DeleteComposioConnectionUseCase {
-  constructor(private readonly gateway: ConnectionsGateway | undefined) {}
+  constructor(private readonly connections: PersonConnections) {}
 
   async execute(userId: string, connectionId: string): Promise<void> {
-    const gateway = required(this.gateway);
-    const owned = (await gateway.listAccounts(userId)).some((account) => account.id === connectionId);
+    const gateway = await required(this.connections, userId);
+    const owned = (await gateway.listAccounts()).some((account) => account.id === connectionId);
     if (!owned) throw new NotFoundError("Conexão não encontrada");
     await gateway.deleteAccount(connectionId);
   }
@@ -129,12 +154,13 @@ export class DeleteComposioConnectionUseCase {
 /** Detalhes de um servico do Composio, contas do usuario, links oficiais e situacao no chat. */
 export class GetComposioToolkitDetailUseCase {
   constructor(
-    private readonly gateway: ConnectionsGateway | undefined,
+    private readonly connections: PersonConnections,
     private readonly agents?: AgentsStore,
+    private readonly modelProblem: GuideModelProblem = HAS_MODEL,
   ) {}
 
   async execute(userId: string, rawSlug: string): Promise<ComposioToolkitDetailDto> {
-    const gateway = required(this.gateway);
+    const gateway = await required(this.connections, userId);
     const slug = rawSlug.trim().toLowerCase();
     if (!SLUG_PATTERN.test(slug)) throw new NotFoundError("Serviço não encontrado");
 
@@ -143,7 +169,7 @@ export class GetComposioToolkitDetailUseCase {
     const toolkitRequest = gateway.getToolkit(slug);
     const [toolkit, allAccounts, rawTools, guide] = await Promise.all([
       toolkitRequest,
-      gateway.listAccounts(userId),
+      gateway.listAccounts(),
       gateway.listTools(slug),
       toolkitRequest.then((found) => (found ? this.resolveGuideState(userId, found.slug) : UNAVAILABLE_GUIDE)),
     ]);
@@ -212,6 +238,9 @@ export class GetComposioToolkitDetailUseCase {
       return guideStateFromRecord(existing, refreshAvailableAt);
     }
 
+    const problem = await this.modelProblem(userId);
+    if (problem) return { ...UNAVAILABLE_GUIDE, status: "failed", error: problem.message };
+
     const { guide } = await this.agents.enqueueToolkitGuide({
       userId,
       toolkitSlug,
@@ -224,12 +253,13 @@ export class GetComposioToolkitDetailUseCase {
 /** Forca a regeneracao idempotente do guia inicial de um servico do Composio, ate 3 por servico em 7 dias (429 depois). */
 export class RefreshComposioToolkitGuideUseCase {
   constructor(
-    private readonly gateway: ConnectionsGateway | undefined,
+    private readonly connections: PersonConnections,
     private readonly agents?: AgentsStore,
+    private readonly modelProblem: GuideModelProblem = HAS_MODEL,
   ) {}
 
   async execute(userId: string, rawSlug: string): Promise<ComposioToolkitGuideStateDto> {
-    const gateway = required(this.gateway);
+    const gateway = await required(this.connections, userId);
     const slug = rawSlug.trim().toLowerCase();
     if (!SLUG_PATTERN.test(slug)) throw new NotFoundError("Serviço não encontrado");
 
@@ -237,6 +267,9 @@ export class RefreshComposioToolkitGuideUseCase {
     if (!toolkit) throw new NotFoundError("Serviço não encontrado");
 
     if (!this.agents) return UNAVAILABLE_GUIDE;
+
+    const problem = await this.modelProblem(userId);
+    if (problem) throw new HttpError(400, problem.message, { code: problem.code });
 
     try {
       const { guide } = await this.agents.enqueueToolkitGuide({

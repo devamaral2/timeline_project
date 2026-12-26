@@ -1,0 +1,103 @@
+{
+  "models": [
+    {
+      "value": "fake/m1",
+      "name": "Fake / M1"
+    },
+    {
+      "value": "fake/m2",
+      "name": "Fake / M2"
+    }
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "effort": "medium",
+  "commands": [
+    {
+      "name": "init",
+      "description": "guided AGENTS.md setup"
+    }
+  ],
+  "sessionId": "ses_faketool001",
+  "turns": [
+    {
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_1",
+            "name": "read",
+            "title": "read",
+            "kind": "read",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "/home/user/project"
+              }
+            ],
+            "rawInput": {
+              "cwd": "/home/user/project"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1",
+            "status": "in_progress",
+            "kind": "read",
+            "title": "notes.txt",
+            "locations": [
+              {
+                "path": "/home/user/project"
+              }
+            ],
+            "rawInput": {
+              "filePath": "/home/user/project/notes.txt"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1",
+            "status": "completed",
+            "locations": [
+              {
+                "path": "/home/user/project"
+              }
+            ],
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "um texto lido"
+                }
+              }
+            ],
+            "rawOutput": {
+              "metadata": {
+                "status": "completed",
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_1",
+            "content": {
+              "type": "text",
+              "text": "li o arquivo"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

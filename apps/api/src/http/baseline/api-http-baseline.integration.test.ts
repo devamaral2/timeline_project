@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 import { API_HTTP_OPERATIONS, operationKey } from "./api-http-operations";
+import { as, asAdmin, badgeHeaders } from "../../testing/auth-badges";
 
 /**
  * A linha de base do comportamento HTTP da API, rodando contra o servidor
@@ -14,7 +15,6 @@ import { API_HTTP_OPERATIONS, operationKey } from "./api-http-operations";
  * da migração, e continua verde sem mudar nenhuma expectativa.
  */
 
-const GATEWAY_KEY = "baseline-gateway-key-with-32-characters";
 const OWNER = "baseline-owner";
 
 let ctx: SqliteTestContext;
@@ -23,16 +23,11 @@ let agentFilesDir: string;
 let agentsDir: string;
 
 const sessionHeaders = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const deviceHeaders = (userId = OWNER): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as(userId, { credential: "device-key", permission: "transcription:work" }),
 });
 
 interface ApiResponse {
@@ -52,7 +47,9 @@ async function call(method: string, path: string, options: RequestOptions = {}):
   const headers: Record<string, string> = { ...options.headers };
   const body = options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   if (body !== undefined) headers["content-type"] ??= "application/json";
-  const response = await fetch(`${app.url}${path}`, { method, headers, body });
+  // O corpo acima do limite: a API responde e fecha sem ler tudo, entao ele vai direto a ela, com o cracha ja assinado.
+  const big = body !== undefined && body.length > 3 * 1024 * 1024;
+  const response = await fetch(`${big ? app.apiUrl : app.url}${path}`, { method, headers: big ? badgeHeaders(headers, { method, url: path }) : headers, body });
   const text = await response.text();
   let json: unknown;
   try {
@@ -84,13 +81,8 @@ beforeAll(async () => {
 
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-    AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
     // O worker não deve reclamar os jobs criados durante a linha de base.
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 120_000);
 
@@ -101,7 +93,7 @@ afterAll(async () => {
 });
 
 describe("inventário e autenticação", () => {
-  test("toda operação inventariada recusa quem não veio pelo gateway, com 401", async () => {
+  test("toda operação inventariada recusa quem não traz o crachá do auth, com 401", async () => {
     for (const operation of API_HTTP_OPERATIONS) {
       const response = await call(operation.method, concrete(operation.path));
       expect(response.status, operationKey(operation)).toBe(401);
@@ -109,8 +101,11 @@ describe("inventário e autenticação", () => {
     }
   });
 
-  test("a documentação é pública: o documento OpenAPI e a referência não exigem identidade", async () => {
-    const documented = await call("GET", "/openapi.json");
+  test("a documentação também exige o crachá: sem ele o documento OpenAPI e a referência são 401", async () => {
+    expect((await call("GET", "/openapi.json")).status).toBe(401);
+    expect((await call("GET", "/docs")).status).toBe(401);
+
+    const documented = await call("GET", "/openapi.json", { headers: sessionHeaders(OWNER) });
     expect(documented.status).toBe(200);
     expect(documented.headers.get("content-type")).toContain("application/json");
     const document = documented.json as { paths: Record<string, unknown> };
@@ -119,30 +114,17 @@ describe("inventário e autenticação", () => {
       [...new Set(API_HTTP_OPERATIONS.map((operation) => operation.path))].sort(),
     );
 
-    const docs = await call("GET", "/docs");
+    const docs = await call("GET", "/docs", { headers: sessionHeaders(OWNER) });
     expect(docs.status).toBe(200);
     expect(docs.headers.get("content-type")).toContain("text/html");
     expect(docs.text).toContain("Braid API");
   });
 
-  test("a chave errada é 403, a identidade sem usuário é 401 e a chave de dispositivo não serve nas rotas de sessão", async () => {
-    const wrongKey = await call("GET", "/api/tasks", {
-      headers: { "x-auth-gateway-key": "x".repeat(GATEWAY_KEY.length), "x-auth-user-id": OWNER },
-    });
-    expect(wrongKey.status).toBe(403);
-    expect(wrongKey.json).toEqual({ error: "Forbidden" });
+  test("cabeçalho de identidade solto não vale: só o crachá do auth dá identidade, e a chave de dispositivo não serve nas rotas de sessão", async () => {
+    const loose = await call("GET", "/api/tasks", { headers: { "x-auth-user-id": OWNER, "x-auth-credential": "session" } });
+    expect(loose.status).toBe(401);
 
-    const shortKey = await call("GET", "/api/tasks", {
-      headers: { "x-auth-gateway-key": "short", "x-auth-user-id": OWNER },
-    });
-    expect(shortKey.status).toBe(403);
-
-    const noUser = await call("GET", "/api/tasks", { headers: { "x-auth-gateway-key": GATEWAY_KEY } });
-    expect(noUser.status).toBe(401);
-
-    const deviceOnSession = await call("GET", "/api/tasks", {
-      headers: { ...sessionHeaders(OWNER), "x-auth-permissions": "transcription:work" },
-    });
+    const deviceOnSession = await call("GET", "/api/tasks", { headers: deviceHeaders() });
     expect(deviceOnSession.status).toBe(403);
   });
 
@@ -152,7 +134,7 @@ describe("inventário e autenticação", () => {
     expect(sessionOnWorker.json).toEqual({ error: "Forbidden" });
 
     const deviceWithoutPermission = await call("POST", "/api/transcription-worker/next", {
-      headers: { ...deviceHeaders(), "x-auth-permissions": "task:manage" },
+      headers: as(OWNER, { credential: "device-key", permission: "task:manage" }),
     });
     expect(deviceWithoutPermission.status).toBe(403);
   });
@@ -178,7 +160,7 @@ describe("status de sucesso", () => {
 
     // O restore não declara status: o 201 é o padrão do POST, herdado da linha de base.
     const restore = await call("POST", "/api/ai/config/restore", {
-      headers: sessionHeaders(OWNER),
+      headers: asAdmin(OWNER),
       body: { path: "hermes/skills/foo/SKILL.md", backupId: "20260101T000000000Z.bak" },
     });
     expect(restore.status).toBe(201);
@@ -286,7 +268,7 @@ describe("compatibilidade HTTP", () => {
     expect(slash.status).toBe(200);
     expect(slash.json).toEqual(plain.json);
 
-    const openapiSlash = await call("GET", "/openapi.json/");
+    const openapiSlash = await call("GET", "/openapi.json/", { headers: sessionHeaders(user) });
     expect(openapiSlash.status).toBe(200);
   });
 
@@ -300,10 +282,11 @@ describe("compatibilidade HTTP", () => {
     expect(emptyObject.json).toEqual({ error: "Task requires a name" });
 
     // Sem `content-type: application/json` o Express não popula o corpo e o
-    // caso de uso recebe `undefined`; a linha de base registra o 500 acidental.
+    // caso de uso recebe `undefined`; a linha de base registra o 500 acidental,
+    // com o texto genérico de todo erro não previsto (#546).
     const withoutContentType = await call("POST", "/api/tasks", { headers: sessionHeaders(newUser()) });
     expect(withoutContentType.status).toBe(500);
-    expect(withoutContentType.json).toEqual({ error: "Cannot read properties of undefined (reading 'kind')" });
+    expect(withoutContentType.json).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
   });
 
   test("rota desconhecida e método não registrado respondem 404 no mesmo corpo de erro", async () => {
@@ -350,7 +333,7 @@ describe("compatibilidade HTTP", () => {
       raw: '{"name":"tarefa"}',
     });
     expect(incompatible.status).toBe(500);
-    expect(incompatible.json).toEqual({ error: "Cannot read properties of undefined (reading 'kind')" });
+    expect(incompatible.json).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
   });
 });
 
@@ -377,7 +360,7 @@ describe("validação e erros de domínio", () => {
     expect(badRevision.json).toEqual({ error: "Invalid expectedRevision" });
   });
 
-  test("404 é o recurso que não existe e 403 é o recurso de outro usuário", async () => {
+  test("o recurso de outro usuário responde como o que não existe: o mesmo 404", async () => {
     const owner = newUser();
     const other = newUser();
     const created = await call("POST", "/api/tasks", { headers: sessionHeaders(owner), body: { name: "minha" } });
@@ -388,8 +371,8 @@ describe("validação e erros de domínio", () => {
     expect(missing.json).toEqual({ error: "Task not found" });
 
     const foreign = await call("GET", `/api/tasks/${taskId}`, { headers: sessionHeaders(other) });
-    expect(foreign.status).toBe(403);
-    expect(foreign.json).toEqual({ error: "Only the task owner can modify it" });
+    expect(foreign.status).toBe(404);
+    expect(foreign.json).toEqual({ error: "Task not found" });
 
     const artifact = await call("POST", "/api/artifacts", {
       headers: sessionHeaders(owner),
@@ -397,8 +380,8 @@ describe("validação e erros de domínio", () => {
     });
     const artifactId = (artifact.json as { artifactId: string }).artifactId;
     const foreignArtifact = await call("GET", `/api/artifacts/${artifactId}`, { headers: sessionHeaders(other) });
-    expect(foreignArtifact.status).toBe(403);
-    expect(foreignArtifact.json).toEqual({ error: "Only the artifact owner can modify it" });
+    expect(foreignArtifact.status).toBe(404);
+    expect(foreignArtifact.json).toEqual({ error: "Artifact not found" });
   });
 
   test("409 é a revisão vencida e o nome de projeto repetido", async () => {

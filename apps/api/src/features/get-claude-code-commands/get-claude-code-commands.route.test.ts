@@ -1,27 +1,26 @@
 import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { getClaudeCodeCommandsRoute } from "./get-claude-code-commands.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const SUBSCRIBED: ClaudeCodeStatus = {
   available: true,
   subscription: "max",
-  models: [{ id: "default", name: "Padrão do Claude Code" }],
+  models: [{ id: "default", name: "Padrão do Claude Code", efforts: [], fast: false, ultracode: false }],
   commands: [{ name: "context", description: "Contexto", argumentHint: "", aliases: [], source: "builtin" }],
 };
 
 async function get(userId: string, owner: string | undefined, status: ClaudeCodeStatus = SUBSCRIBED) {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getClaudeCodeCommandsRoute({ status: async () => status }, () => owner)], {
-    authInternalServiceKey: KEY,
+  registerApiRoutes(app, [getClaudeCodeCommandsRoute({ status: async () => status }, async () => owner)], {
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   const response = await app.inject({
     method: "GET",
     url: "/api/requests/model/claude-code/commands",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": userId },
+    headers: as(userId),
   });
   await app.close();
   return { status: response.statusCode, body: JSON.parse(response.body) as unknown };

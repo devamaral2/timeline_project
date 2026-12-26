@@ -254,7 +254,7 @@ private slots:
         auto *mime = new QMimeData;
         mime->setUrls({QUrl::fromLocalFile(png)});
         const QPointF at = o.h.find("composerInput")->mapToScene(QPointF(20, 10));
-        QDragEnterEvent enter(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, mime, Qt::LeftButton, {});
         QCoreApplication::sendEvent(o.h.window(), &enter);
         QTRY_VERIFY(laidOut(o.h, "composerDropHint"));
         QDropEvent drop(at, Qt::CopyAction, mime, Qt::LeftButton, {});
@@ -270,7 +270,7 @@ private slots:
         auto *mime = new QMimeData;
         mime->setData("image/png", pngOf(16, 16, Qt::cyan));
         const QPointF at = o.h.find("composerInput")->mapToScene(QPointF(20, 10));
-        QDragEnterEvent enter(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, mime, Qt::LeftButton, {});
         QCoreApplication::sendEvent(o.h.window(), &enter);
         QTRY_VERIFY(laidOut(o.h, "composerDropHint"));
         QDropEvent drop(at, Qt::CopyAction, mime, Qt::LeftButton, {});
@@ -285,7 +285,7 @@ private slots:
         auto *mime = new QMimeData;
         mime->setText("just words");
         const QPointF at = o.h.find("composerInput")->mapToScene(QPointF(20, 10));
-        QDragEnterEvent enter(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, mime, Qt::LeftButton, {});
         QCoreApplication::sendEvent(o.h.window(), &enter);
         QVERIFY(!o.h.shown("composerDropHint"));
         QDropEvent drop(at, Qt::CopyAction, mime, Qt::LeftButton, {});

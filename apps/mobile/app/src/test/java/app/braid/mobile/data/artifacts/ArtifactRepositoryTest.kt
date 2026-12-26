@@ -4,15 +4,19 @@ import app.braid.mobile.domain.artifact.AgentFileData
 import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactNotFoundException
 import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.artifact.CustomArtifactType
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.SleepData
 import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
+import app.braid.mobile.domain.artifact.ViewBlock
 import app.braid.mobile.domain.artifact.WorkoutCatalogData
 import app.braid.mobile.domain.artifact.WorkoutCategory
-import app.braid.mobile.domain.artifact.WorkoutSnapshot
+import app.braid.mobile.domain.artifact.artifactTypeHue
+import app.braid.mobile.domain.artifact.artifactTypeName
+import app.braid.mobile.domain.artifact.recipeSections
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -175,13 +179,16 @@ class ArtifactRepositoryTest {
             backend.route("GET", "/api/artifacts/doc-food", fixture("documents-detail-food"))
             backend.route("GET", "/api/artifacts/doc-food-pending", fixture("documents-detail-food-pending"))
 
-            val food = repository.get("doc-food").data as FoodData
+            val document = repository.get("doc-food")
+            val food = document.data as FoodData
+            val recipe = recipeSections(document.view).single() as ViewBlock.Section
             val pending = repository.get("doc-food-pending").data as FoodData
 
             assertEquals(612.5, food.totals.calories, 0.0)
             assertEquals(listOf("Arroz", "Frango grelhado"), food.items.map { it.name })
-            assertTrue(food.recipe!!.suggested)
-            assertEquals(3, food.recipe!!.steps.size)
+            assertEquals("Sugerida", recipe.badge)
+            val method = recipe.children.filterIsInstance<ViewBlock.Section>().last()
+            assertEquals(3, (method.children.single() as ViewBlock.Steps).items.size)
             assertTrue(food.modelEstimate)
             assertNull(food.generation)
             assertEquals(FoodGeneration.Pending, pending.generation)
@@ -196,10 +203,7 @@ class ArtifactRepositoryTest {
             val byType = repository.list().associateBy { it.type }
 
             val training = byType.getValue(ArtifactType.Training).data as TrainingData
-            assertEquals(640.0, training.caloriesBurned, 0.0)
-            assertTrue(training.workouts[0] is WorkoutSnapshot.Cardio)
-            assertEquals(3, (training.workouts[1] as WorkoutSnapshot.Weightlifting).sets.size)
-            assertTrue(training.workouts[2] is WorkoutSnapshot.Free)
+            assertEquals(3, training.workouts.size)
             assertEquals(450.0, (byType.getValue(ArtifactType.Sleep).data as SleepData).trackedSleepTime, 0.0)
             val workout = byType.getValue(ArtifactType.Workout)
             assertTrue(workout.global)
@@ -208,89 +212,51 @@ class ArtifactRepositoryTest {
         }
 
     @Test
-    fun `a night of sleep with every optional field decodes them all`() =
+    fun `a night of sleep keeps what the list reads and brings its drawing`() =
         runTest {
             backend.route("GET", "/api/artifacts/doc-sleep-night", fixture("documents-detail-sleep-night"))
 
-            val sleep = repository.get("doc-sleep-night").data as SleepData
+            val artifact = repository.get("doc-sleep-night")
+            val sleep = artifact.data as SleepData
+            val blocks = artifact.view!!.blocks
 
             assertEquals(447.0, sleep.trackedSleepTime, 0.0)
             assertEquals(87.0, sleep.score, 0.0)
-            assertEquals("01:44", sleep.bedtime)
-            assertEquals("09:11", sleep.wakeTime)
             assertEquals(90.0, sleep.deepMinutes!!, 0.0)
-            assertEquals(240.0, sleep.lightMinutes!!, 0.0)
-            assertEquals(100.0, sleep.remMinutes!!, 0.0)
-            assertEquals(20.0, sleep.awakeMinutes!!, 0.0)
-            assertEquals(52.0, sleep.restingHeartRateBpm!!, 0.0)
-            assertEquals(3, sleep.awakenings)
+            assertEquals(
+                listOf("Estágios do sono", "Sinais da noite"),
+                blocks.filterIsInstance<ViewBlock.Section>().map { it.title },
+            )
         }
 
     @Test
-    fun `a night of sleep with a date carries the night before it`() =
+    fun `a night compared with the one before brings the pills of the drawing`() =
         runTest {
             backend.route("GET", "/api/artifacts/doc-sleep-compared", fixture("documents-detail-sleep-compared"))
 
-            val artifact = repository.get("doc-sleep-compared")
-            val sleep = artifact.data as SleepData
-            val previous = artifact.previousNight!!
+            val sections =
+                repository
+                    .get("doc-sleep-compared")
+                    .view!!
+                    .blocks
+                    .filterIsInstance<ViewBlock.Section>()
+            val stages = sections.first().children.single() as ViewBlock.Parts
 
-            assertEquals("2026-12-02", sleep.date)
-            assertEquals("2026-12-01", previous.date)
-            assertEquals(199.0, previous.data.trackedSleepTime, 0.0)
-            assertEquals(40.0, previous.data.score, 0.0)
-            assertEquals("2026-12-01", previous.data.date)
-            assertEquals(29.0, previous.data.deepMinutes!!, 0.0)
-            assertEquals(72.0, previous.data.restingHeartRateBpm!!, 0.0)
-            assertEquals(7, previous.data.awakenings)
-            assertNull(previous.data.bedtime)
+            assertEquals("↑ 29 → 48 min", stages.items.first().pill)
         }
 
     @Test
-    fun `a null or absent previous night leaves the artifact without one`() =
+    fun `the list of artifacts comes without drawings`() =
         runTest {
-            backend.route("GET", "/api/artifacts/doc-sleep-no-previous", fixture("documents-detail-sleep-no-previous"))
-            backend.route("GET", "/api/artifacts/doc-sleep-night", fixture("documents-detail-sleep-night"))
+            backend.route("GET", "/api/artifacts", fixture("documents-list"))
 
-            val explicitNull = repository.get("doc-sleep-no-previous")
-            val absent = repository.get("doc-sleep-night")
+            val artifacts = repository.list()
 
-            assertEquals("2026-12-02", (explicitNull.data as SleepData).date)
-            assertNull(explicitNull.previousNight)
-            assertNull((absent.data as SleepData).date)
-            assertNull(absent.previousNight)
-        }
-
-    @Test
-    fun `a legacy night of sleep keeps every optional field empty`() =
-        runTest {
-            backend.route("GET", "/api/artifacts/doc-sleep", fixture("documents-detail-sleep"))
-
-            val sleep = repository.get("doc-sleep").data as SleepData
-
-            assertEquals(450.0, sleep.trackedSleepTime, 0.0)
-            assertNull(sleep.bedtime)
-            assertNull(sleep.wakeTime)
-            assertNull(sleep.deepMinutes)
-            assertNull(sleep.lightMinutes)
-            assertNull(sleep.remMinutes)
-            assertNull(sleep.awakeMinutes)
-            assertNull(sleep.restingHeartRateBpm)
-            assertNull(sleep.awakenings)
-        }
-
-    @Test
-    fun `a night with only some fields keeps a zero as informed`() =
-        runTest {
-            backend.route("GET", "/api/artifacts/doc-sleep-partial", fixture("documents-detail-sleep-partial"))
-
-            val sleep = repository.get("doc-sleep-partial").data as SleepData
-
-            assertEquals(0.0, sleep.awakeMinutes!!, 0.0)
-            assertEquals(0, sleep.awakenings)
-            assertEquals("23:30", sleep.bedtime)
-            assertNull(sleep.deepMinutes)
-            assertNull(sleep.wakeTime)
+            assertTrue(artifacts.all { it.view == null })
+            val custom = artifacts.single { it.type == ArtifactType.Custom }
+            assertEquals(CustomArtifactType("type-climb", "Escalada", "mountain", 312.0), custom.customType)
+            assertEquals("Escalada", artifactTypeName(custom))
+            assertEquals(312.0, artifactTypeHue(custom)!!, 0.0)
         }
 
     @Test

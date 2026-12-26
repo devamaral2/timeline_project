@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+
+# What building Candeia needs on Linux Mint 22 (packages of its Ubuntu 24.04 base).
+sudo apt-get install -y \
+  g++ cmake make dpkg-dev file git \
+  qt6-base-dev qt6-declarative-dev qt6-webengine-dev libqt6svg6 libgl-dev \
+  qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+  qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
+  qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-templates \
+  qml6-module-qtquick-window qml6-module-qtwebengine qml6-module-qt-labs-folderlistmodel \
+  qt6-gtk-platformtheme libsecret-tools libnotify-bin

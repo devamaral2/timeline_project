@@ -1,6 +1,8 @@
-import { type AgentRun, type AgentsStore, type ScheduledState, SCHEDULED_RUN_KIND } from "@repo/agents/store";
-import type { ScheduledRunStatus } from "@repo/contracts";
+import type { ReserveUsage } from "@repo/agents/catalog";
+import { type ActivateScheduleResult, type AgentRun, type AgentsStore, type ScheduledState, SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import type { Schedule, ScheduledRunStatus } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
+import { refusedByLimit } from "../../api-core/requests/free-limit";
 import { scheduledTaskStatus } from "../../api-core/scheduled-tasks/scheduled-task.dto";
 import type {
   CreateScheduledResult,
@@ -8,6 +10,7 @@ import type {
   NewScheduledTask,
   ScheduledRun,
   ScheduledTaskEdit,
+  ScheduledTaskLimits,
   ScheduledTaskRecord,
   ScheduledTaskStore,
   StartRunResult,
@@ -62,7 +65,14 @@ function toRecord(state: ScheduledState): ScheduledTaskRecord | undefined {
     projectId: row.projectId,
     schedule: schedule.data,
     nextRunAt: row.nextRunAt,
-    status: scheduledTaskStatus({ open: open !== null, finished, ran: row.lastRunId !== null, lastSucceeded: last?.status === "succeeded" }),
+    origin: row.origin,
+    status: scheduledTaskStatus({
+      awaitingActivation: !row.enabled,
+      open: open !== null,
+      finished,
+      ran: row.lastRunId !== null,
+      lastSucceeded: last?.status === "succeeded",
+    }),
     ...(finished && last?.finishedAt ? { finishedAt: last.finishedAt } : {}),
     createdAt: agent.createdAt,
     updatedAt: new Date(Math.max(agent.updatedAt.getTime(), row.updatedAt.getTime())),
@@ -71,18 +81,35 @@ function toRecord(state: ScheduledState): ScheduledTaskRecord | undefined {
 
 /** A tarefa agendada sobre o `agents.db` (S26): o agente, o agendamento e as execucoes `scheduled-run`. */
 export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
-  constructor(private readonly store: AgentsStore) {}
+  constructor(
+    private readonly store: AgentsStore,
+    private readonly reserve: ReserveUsage,
+  ) {}
 
-  async create(task: NewScheduledTask, maxActive: number): Promise<CreateScheduledResult> {
+  async create(task: NewScheduledTask, limits: ScheduledTaskLimits): Promise<CreateScheduledResult> {
     const result = await this.store.schedules.createLimited({
       userId: task.userId,
+      author: task.author,
+      origin: task.origin,
       agent: { name: task.name, config: { instruction: task.instruction } },
       projectId: task.projectId,
       schedule: task.schedule,
       nextRunAt: task.nextRunAt,
-      maxActive,
+      ...limits,
+      ...(task.createdByRunId ? { meta: { createdByRunId: task.createdByRunId } } : {}),
     });
-    return result.outcome === "limit" ? result : { outcome: "created", taskId: result.schedule.agentId };
+    return "schedule" in result ? { outcome: "created", taskId: result.schedule.agentId } : result;
+  }
+
+  activate(userId: string, taskId: string, maxActive: number, nextRun: (schedule: Schedule) => Date | null): Promise<ActivateScheduleResult> {
+    return this.store.schedules.activate(taskId, userId, {
+      maxActive,
+      // O agendamento que o app nao entende nao tem proximo instante: a tarefa segue aguardando.
+      nextRun: (stored) => {
+        const schedule = scheduleSchema.safeParse(stored);
+        return schedule.success ? nextRun(schedule.data) : null;
+      },
+    });
   }
 
   async get(userId: string, taskId: string): Promise<ScheduledTaskRecord | undefined> {
@@ -112,7 +139,7 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
         ...(edit.fields ? { name: edit.fields.name, instruction: edit.fields.instruction, projectId: edit.fields.projectId } : {}),
         ...(edit.reschedule ? { reschedule: edit.reschedule } : {}),
       },
-      { maxActive },
+      { maxActive, author: edit.author, origin: edit.origin },
     );
   }
 
@@ -120,8 +147,12 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
     return this.store.schedules.remove(taskId, userId);
   }
 
-  async startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult> {
-    const result = await this.store.schedules.startExecution(taskId, userId, { maxActive });
+  async startRun(userId: string, taskId: string, maxActive: number, admin?: boolean): Promise<StartRunResult> {
+    // "Executar agora" e um pedido da pessoa (spec #436): conta um e, sem vaga, e recusado como os outros.
+    const usage = await this.reserve({ userId, admin });
+    const result = await this.store.schedules.startExecution(taskId, userId, { maxActive, usage }).catch((error: unknown) => {
+      throw refusedByLimit(error);
+    });
     return result.outcome === "started" ? { outcome: "started", runId: result.run.id } : { outcome: result.outcome };
   }
 }

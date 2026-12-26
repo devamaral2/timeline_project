@@ -12,17 +12,16 @@ import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.TestViewModes
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
@@ -55,7 +54,7 @@ class DocumentsViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         viewModes = TestViewModes(folder.root.resolve("settings.preferences_pb"))
@@ -66,7 +65,7 @@ class DocumentsViewModelTest {
         created.forEach { it.stopAndJoin() }
         viewModes.close()
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private fun newViewModel(): DocumentsViewModel =
@@ -134,11 +133,12 @@ class DocumentsViewModelTest {
                     ArtifactType.Treadmill,
                     ArtifactType.FreeTraining,
                     ArtifactType.Workout,
+                    ArtifactType.Custom,
                 ),
                 viewModel.state.value.shown!!
                     .map { it.type },
             )
-            assertEquals("12 artefatos", viewModel.state.value.caption)
+            assertEquals("13 artefatos", viewModel.state.value.caption)
 
             chooseMode(viewModel, ViewMode.Agent)
             assertEquals(
@@ -310,7 +310,7 @@ class DocumentsViewModelTest {
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
-            assertEquals(12, state.owned!!.size)
+            assertEquals(13, state.owned!!.size)
             assertEquals(state.shown, state.placed)
         }
 

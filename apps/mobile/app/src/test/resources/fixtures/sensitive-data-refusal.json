@@ -1,0 +1,5 @@
+{
+  "error": "Você está compartilhando um dado sensível (uma senha), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+  "code": "sensitive_data",
+  "kind": "password"
+}

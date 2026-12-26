@@ -1,4 +1,40 @@
 {
-  "routeName": "Claude (local)",
+  "names": [
+    {
+      "local": {
+        "program": "claude"
+      },
+      "name": "Claude (local)"
+    },
+    {
+      "local": {
+        "program": "opencode",
+        "model": "openai/gpt-x"
+      },
+      "name": "OpenCode (local)"
+    },
+    {
+      "local": {
+        "program": "codex"
+      },
+      "name": "Codex (local)"
+    },
+    {
+      "local": {
+        "program": "local-model",
+        "model": "qwen3-8b"
+      },
+      "name": "qwen3-8b"
+    },
+    {
+      "local": {
+        "program": "local-model"
+      },
+      "name": "No seu computador"
+    },
+    {
+      "name": "No seu computador"
+    }
+  ],
   "readOnlyText": "Só o computador de origem continua esta conversa. Aqui você pode lê-la e mudar a situação."
 }

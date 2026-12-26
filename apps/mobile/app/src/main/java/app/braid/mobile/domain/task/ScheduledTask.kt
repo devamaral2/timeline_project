@@ -119,6 +119,9 @@ fun runDurationLabel(
 }
 
 interface ScheduledTaskRepository {
+    /** Ativa a tarefa agendada que um agente criou ou alterou (ADR 0081); só a sessão da pessoa ativa. */
+    suspend fun activate(taskId: String)
+
     /** A tarefa agendada pelo id. Sem agendamento (404) sobe como [ScheduleNotFoundException]. */
     suspend fun scheduled(taskId: String): ScheduledTask
 
@@ -185,3 +188,18 @@ class ScheduleNotFoundException(
 class RunAlreadyOpenException(
     cause: Throwable? = null,
 ) : Exception("Já há uma execução em andamento.", cause)
+
+/**
+ * "Executar agora" recusado pelo uso grátis (403 `free_limit_reached` ou `admin_only_model`, spec #436): [text] é o que o
+ * servidor escreveu para a pessoa (com o total), e a tela leva a "Provedores".
+ */
+class RunFreeRefusedException(
+    val text: String,
+    cause: Throwable? = null,
+) : Exception(text, cause)
+
+/** "Executar agora" recusado porque há execuções abertas demais (429 `open_run_limit`): [text] é o que o servidor escreveu. */
+class RunLimitRefusedException(
+    val text: String,
+    cause: Throwable? = null,
+) : Exception(text, cause)

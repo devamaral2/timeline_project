@@ -1,5 +1,6 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { type JobContext, type JobHandler, RunCancelledError, RunFailedError } from "@repo/agents";
-import type { AgentsStore } from "@repo/agents/store";
+import { type AgentsStore, runOriginPort } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   AgentWorkspace,
@@ -19,7 +20,9 @@ import {
 import type { SqliteDatabase } from "@repo/sqlite";
 import { parseSpokenCommand, toRunUpdate, type VoiceCommand, voiceCommandSchema } from "@repo/voice";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { type AgentModelConfig, resolveConfiguredModel, structuredCompletionFor } from "../structured-completion/structured-completion";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
+import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { structuredCompletionFor } from "../structured-completion/structured-completion";
 import { createVoiceTask, type VoiceTaskDependencies } from "./create-voice-task";
 
 /** O tipo de execucao e de job da fala: e por ele que o worker acha este handler. */
@@ -32,11 +35,9 @@ export const VOICE_TIME_ZONE = "America/Sao_Paulo";
 const PARSE_TIMEOUT_MS = 60_000;
 const PAGE = 500;
 
-export interface VoiceHandlerOptions {
+export interface VoiceHandlerOptions extends PersonRunOptions {
   /** O `app.db`: a tarefa que a fala descreve nasce nele. */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente do worker (o mesmo do agente geral). */
-  agent?: AgentModelConfig;
   /** Troca o lugar dito pelo endereco de um lugar que existe. Sem ele, o local fica como foi dito. */
   places?: PlaceResolver;
   timeoutMs?: number;
@@ -101,19 +102,21 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
     projects,
   };
 
-  async function understand({ store, run, fence, signal }: JobContext, transcript: string): Promise<VoiceCommand> {
-    const model = await resolveConfiguredModel(options.agent ?? {});
-    const complete = structuredCompletionFor({
-      model,
-      store,
-      runId: run.id,
-      fence,
-      signal,
-      timeoutMs: options.timeoutMs ?? PARSE_TIMEOUT_MS,
+  async function understand(context: JobContext, transcript: string): Promise<VoiceCommand> {
+    const { store, run, fence } = context;
+    return withPersonModel(options, context, async ({ model, signal }) => {
+      const complete = structuredCompletionFor({
+        model,
+        store,
+        runId: run.id,
+        fence,
+        signal,
+        timeoutMs: options.timeoutMs ?? PARSE_TIMEOUT_MS,
+      });
+      const command = await parseSpokenCommand(transcript, { complete, now: run.createdAt, timeZone: VOICE_TIME_ZONE });
+      await store.log.append(run.id, sanitizeEntries([toRunUpdate(command)]), fence);
+      return command;
     });
-    const command = await parseSpokenCommand(transcript, { complete, now: run.createdAt, timeZone: VOICE_TIME_ZONE });
-    await store.log.append(run.id, [toRunUpdate(command)], fence);
-    return command;
   }
 
   return async (context) => {
@@ -123,6 +126,7 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
       throw new RunFailedError(`The voice payload is invalid: ${payload ? payload.error.message : "unknown kind"}`, false);
     }
     const { transcript } = payload.data as { transcript: string };
+    refuseSensitiveData(transcript);
 
     const command = (await recordedCommand(store, run.id)) ?? (await understand(context, transcript));
     throwIfAborted(signal);
@@ -136,6 +140,7 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
       const created = await createVoiceTask(dependencies, {
         userId: run.userId,
         runId: run.id,
+        origin: await runOriginPort(store.runs, run.id, run.userId).current(),
         projectId: run.projectId ?? undefined,
         transcript,
         command,

@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "exa": {
+      "readOnly": true,
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_advanced_exa,web_fetch_exa",
+      "vaultKey": "exa",
+      "headers": { "x-api-key": "${VAULT_KEY}" },
+      "description": "Web search (Exa) with domain, date and category filters, and page reading as markdown."
+    },
+    "context7": {
+      "readOnly": true,
+      "url": "https://mcp.context7.com/mcp",
+      "description": "Up-to-date documentation of libraries and frameworks: resolve the library, then query its docs."
+    },
+    "firecrawl": {
+      "readOnly": true,
+      "url": "https://mcp.firecrawl.dev/v2/mcp",
+      "vaultKey": "firecrawl",
+      "headers": { "Authorization": "Bearer ${VAULT_KEY}" },
+      "description": "Firecrawl: search, scrape, map and crawl of web pages."
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "vaultKey": "github",
+      "headers": {
+        "Authorization": "Bearer ${VAULT_KEY}",
+        "X-MCP-Toolsets": "repos,issues,pull_requests,actions"
+      },
+      "description": "GitHub with a personal token: repositories, files, issues, pull requests and actions."
+    },
+    "ai-memory": {
+      "readOnly": true,
+      "url": "https://memory.braidapp.site/mcp",
+      "vaultKey": "ai-memory",
+      "headers": { "Authorization": "Bearer ${VAULT_KEY}" },
+      "description": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools."
+    }
+  }
+}

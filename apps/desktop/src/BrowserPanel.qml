@@ -87,7 +87,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 32
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border
@@ -110,7 +110,7 @@ Item {
                     Rectangle {
                         implicitWidth: 8
                         implicitHeight: 8
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: root.stateColor
                     }
                 }
@@ -159,7 +159,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: card.implicitHeight + (root.embedded ? 20 : 40)
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border

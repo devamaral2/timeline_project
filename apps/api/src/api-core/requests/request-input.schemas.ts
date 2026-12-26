@@ -1,8 +1,9 @@
-import { modelSelectionSchema } from "@repo/contracts/schemas";
+import { answerToSchema, modelSelectionSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import {
   agentScreenContextSchema,
   agentTextSchema,
+  chatTextSchema,
   clientMessageIdSchema,
   projectIdSchema,
   requestIdSchema,
@@ -15,10 +16,14 @@ export const MAX_TRANSCRIPT_LENGTH = 1000;
 /** `POST /api/requests`: o pedido em texto que o agente desdobra em passos. */
 export const startRequestBody = z.object({
   userId: z.string().min(1).max(128),
-  text: agentTextSchema,
+  text: chatTextSchema,
   context: agentScreenContextSchema.optional(),
   sessionId: requestIdSchema.optional(),
   clientMessageId: clientMessageIdSchema.optional(),
+  /** A opcao tocada de uma pergunta do Roteador (pede `sessionId`); o texto do turno e o gravado na opcao. */
+  answerTo: answerToSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.boolean().optional(),
   /** O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. */
   model: modelSelectionSchema.optional(),
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */
@@ -40,13 +45,15 @@ export const startEditRequestBody = z.object({
 /** `POST /api/requests/model`: a mensagem do chat mais a escolha do provedor, do modelo e do esforco (ADR 0019). */
 export const startModelRequestBody = z.object({
   userId: z.string().min(1).max(128),
-  text: agentTextSchema,
+  text: chatTextSchema,
   /** O primeiro pedido da sessao: o agente continua o mesmo assunto e a mesma memoria. */
   sessionId: requestIdSchema.optional(),
   /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito, sem uma segunda mensagem ao agente. */
   clientMessageId: clientMessageIdSchema,
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */
   projectId: projectIdSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.boolean().optional(),
   model: modelSelectionSchema,
 });
 

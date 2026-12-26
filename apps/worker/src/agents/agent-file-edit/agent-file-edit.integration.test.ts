@@ -9,6 +9,7 @@ import { Artifact } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { fixedPerson } from "../model-choice/testing";
 import { AGENT_FILE_EDIT_KIND, createAgentFileEditHandler } from "./agent-file-edit";
 
 /**
@@ -82,9 +83,10 @@ const handler = (extra: Partial<Parameters<typeof createAgentFileEditHandler>[0]
   createAgentFileEditHandler({
     appDatabase: app.database,
     // O provedor `openrouter` e do catalogo: e ele que o handler registra em `usage`.
-    agent: { provider: "openrouter", model: "faux", resolveModel: async () => faux },
+    ...fixedPerson({ provider: "openrouter", model: "faux", resolveModel: async () => faux }),
     filesDir: () => dir,
-    ownerUserId: () => OWNER,
+    // O papel vem do auth (#461): so quem administra edita a configuracao do agente.
+    isAdmin: async (userId) => userId === OWNER,
     ...extra,
   });
 const context = (accepted: Accepted, signal = new AbortController().signal): JobContext => ({ store, ...accepted, signal });
@@ -213,19 +215,19 @@ describe("o que impede a execucao de comecar", () => {
     await expect(handler()(context(accepted))).rejects.toMatchObject({ retryable: false });
   });
 
-  test("so o dono edita: outro usuario falha sem nova tentativa e o arquivo nao muda", async () => {
+  test("so quem administra edita: outro usuario falha sem nova tentativa e o arquivo nao muda", async () => {
     faux.faux.setResponses([edits(), says("x")]);
     const accepted = await accept(undefined, "intruso");
 
-    await expect(handler()(context(accepted))).rejects.toThrow(/owner/);
+    await expect(handler()(context(accepted))).rejects.toThrow(/administr/);
     await expect(handler()(context(accepted))).rejects.toMatchObject({ retryable: false });
     expect(await fileText(CAFE)).toBe(CAFE_TEXT);
   });
 
-  test("sem AGENT_CONFIG_OWNER_USER_ID ninguem edita", async () => {
+  test("sem a pergunta ao auth ninguem edita, nem a pessoa do pedido", async () => {
     faux.faux.setResponses([edits(), says("x")]);
 
-    await expect(handler({ ownerUserId: () => undefined })(context(await accept()))).rejects.toMatchObject({ retryable: false });
+    await expect(handler({ isAdmin: undefined })(context(await accept()))).rejects.toMatchObject({ retryable: false });
     expect(await fileText(CAFE)).toBe(CAFE_TEXT);
   });
 
@@ -245,7 +247,7 @@ describe("o que impede a execucao de comecar", () => {
   );
 
   test("sem modelo configurado a execucao falha sem nova tentativa", async () => {
-    const error = await handler({ agent: {} })(context(await accept())).catch((caught: unknown) => caught);
+    const error = await handler(fixedPerson({}))(context(await accept())).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(RunFailedError);
     expect(error).toMatchObject({ retryable: false });

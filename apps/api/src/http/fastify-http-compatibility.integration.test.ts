@@ -6,13 +6,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
+import { as, asAdmin } from "../testing/auth-badges";
 
 /**
  * A compatibilidade HTTP do servidor Fastify: trailing slash, HEAD, CORS,
  * metodos e rotas desconhecidas respondem como na linha de base do Express.
  */
 
-const GATEWAY_KEY = "compatibility-gateway-key-with-32-ch";
 const ORIGIN = "https://app.example.com";
 const OWNER = "compatibility-owner";
 
@@ -21,10 +21,11 @@ let app: ApiTestApp;
 let agentFilesDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
+
+// Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
+const adminSession = (userId: string): Record<string, string> => (asAdmin(userId));
 
 interface Response {
   status: number;
@@ -63,14 +64,9 @@ beforeAll(async () => {
 
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
-    AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     // O bind do container: nem fora do loopback a API libera outra origem.
     API_HOST: "0.0.0.0",
-    AGENT_CONFIG_OWNER_USER_ID: OWNER,
     AGENT_FILES_DIR: agentFilesDir,
-    OPENROUTER_API_KEY: "",
-    ANTHROPIC_API_KEY: "",
-    OPENAI_API_KEY: "",
   });
 }, 120_000);
 
@@ -128,7 +124,8 @@ describe("servidor Fastify", () => {
     const preflight = await call("OPTIONS", "/api/tasks", {
       headers: { origin: ORIGIN, "access-control-request-method": "GET" },
     });
-    expect(preflight.status).toBe(404);
+    // O preflight nao traz o cracha do auth: a API o recusa como qualquer pedido que nao passou por ele.
+    expect(preflight.status).toBe(401);
     expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
     expect(preflight.headers.get("access-control-allow-headers")).toBeNull();
 
@@ -141,8 +138,8 @@ describe("servidor Fastify", () => {
 describe("arquivos do agente (skills e agentes)", () => {
   const SKILL = "hermes/skills/foo/SKILL.md";
 
-  test("o dono lista, le, ve backups e restaura pelo Fastify; o resto do fluxo e o mesmo", async () => {
-    const owner = session(OWNER);
+  test("quem administra lista, le, ve backups e restaura pelo Fastify; o resto do fluxo e o mesmo", async () => {
+    const owner = adminSession(OWNER);
 
     const list = await call("GET", "/api/ai/config", { headers: owner });
     expect(list.status).toBe(200);
@@ -174,10 +171,11 @@ describe("arquivos do agente (skills e agentes)", () => {
     });
     expect(edit.status).toBe(503);
 
-    // So o dono configurado passa (ADR 0004).
+    // So quem tem o papel `admin` passa (#461): a pessoa comum e a sessao da mesma pessoa sem o papel recebem 403.
     const stranger = await call("GET", "/api/ai/config", { headers: session(newUser()) });
     expect(stranger.status).toBe(403);
-    expect(stranger.json).toEqual({ error: "Só o dono altera a configuração do agente." });
+    expect(stranger.json).toEqual({ error: "Só quem administra altera a configuração do agente." });
+    expect((await call("GET", "/api/ai/config", { headers: session(OWNER) })).status).toBe(403);
 
     const missing = await call("GET", "/api/ai/config/file?path=hermes/skills/nada/SKILL.md", { headers: owner });
     expect(missing.status).toBe(404);

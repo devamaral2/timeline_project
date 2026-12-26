@@ -495,6 +495,7 @@
 .chatWindowDuration small { margin-right: 4px; font-family: var(--font-sans); font-size: 12px; color: var(--muted); }
 .chatWindowDuration small:last-child { margin-right: 0; }
 .hubComposerHint { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.chatConfigLink { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .hubSearch svg { color: var(--brand-accent); }
 .manualHeading { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; }
@@ -517,6 +518,8 @@
    e o nome. Enquanto o pedido roda a conversa nao ganha nada:
    o passo em que o agente esta aparece na linha de status do campo e o resto fica na aba "Processo". */
 .chatStatus { flex-shrink: 0; }
+/* Enquanto o Roteador escolhe, o icone dele fica na coluna do cabecalho das respostas. */
+.chatStatus.chatStatus[data-choosing] { padding-left: 0; }
 /* Com a conversa parada a linha fica vazia e nao ocupa espaco (segue montada para o leitor de tela anunciar o proximo passo). */
 .chatStatus:empty { min-height: 0; }
 .chatField > .chatStatus:empty { margin-bottom: -10px; }
@@ -538,7 +541,7 @@
 @keyframes turnFlash { from { background: color-mix(in oklab, var(--brand-accent) 22%, var(--soft)); } to { background: var(--soft); } }
 @media (prefers-reduced-motion: reduce) { .chatBubble[data-role="user"][data-highlighted="true"] { animation: none; background: color-mix(in oklab, var(--brand-accent) 14%, var(--soft)); } }
 .chatBubble[data-role="error"] { padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent); border-radius: var(--radius-xs); color: var(--destructive); font-size: 13px; line-height: 20px; }
-.chatBubble[data-role="error"] button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.chatBubble[data-role="error"] button, .chatBubble[data-role="error"] a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .chatBubble[data-role="error"] svg { width: 14px; height: 14px; }
 /* O que da para fazer com a ultima resposta, encostado nela: copiar e abrir os passos na aba "Processo". */
 /* O passo em que o agente esta, na linha de status do campo: uma luz corre pelo texto enquanto o pedido roda. */
@@ -559,6 +562,13 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 .chatEntityChange { font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; color: var(--muted); }
 .shell .chatEntityGo { width: 14px; height: 14px; stroke-width: 2; color: var(--faint); }
 .chatEntities li[data-change="deleted"] .chatEntityName { text-decoration: line-through; color: var(--muted); }
+/* A tarefa agendada no chat: a linha leva a thread e "Ativar" fica ao lado, fora do link. */
+.chatScheduled { display: flex; align-items: center; gap: 10px; }
+.chatScheduled > .chatEntityRow { flex: 1; min-width: 0; }
+.chatEntityChange[data-waiting="true"] { color: var(--warning); }
+.shell .chatActivate { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.shell .chatActivate:disabled { opacity: .6; cursor: default; }
+.chatActivateFailure { margin: 0 0 6px; color: var(--destructive); font-size: 12px; line-height: 18px; }
 /* As linhas que uma consulta devolveu, junto da resposta. */
 .processRows { overflow-x: auto; max-height: 220px; font-size: 12px; }
 .processRows table { border-collapse: collapse; width: 100%; }

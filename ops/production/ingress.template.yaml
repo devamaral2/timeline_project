@@ -2,8 +2,10 @@
 # deploy troca REPLACE_DOMAIN pelo DOMAIN do /opt/braid/env.sh e aplica este arquivo.
 #
 # O host da API aponta para o auth DE PROPOSITO: o auth e o gateway, confere quem chama e repassa `/api/*` a API por dentro
-# do cluster. A API nao tem Ingress, e a NetworkPolicy `api-from-auth-and-mcp-only` recusa o Traefik. Por isso as rotas do
-# proprio auth (`/health/ready`, `/openapi.json`) tambem respondem em `api.*`: nao e engano de roteamento.
+# do cluster. A API nao tem Ingress, e a NetworkPolicy `rede-api` recusa o Traefik. Por isso as rotas do
+# proprio auth (`/health/ready`, `/.well-known/jwks.json`) tambem respondem em `api.*`: nao e engano de roteamento. O auth so
+# atende pelos nomes de `AUTH_PUBLIC_HOSTS` (os dois hosts daqui) e em producao nao publica documentacao. A API em si so atende
+# pedido com o cracha que o auth assina (ADR 0070).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

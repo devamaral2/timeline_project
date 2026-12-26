@@ -1,3 +1,4 @@
+import type { LocalResponderDto } from "../tasks/local-chat-report";
 import type { Schedule, ScheduleMode } from "../tasks/schedule";
 import type { AgentRunDto, AgentRunStatus } from "./agent-run.dto";
 
@@ -30,8 +31,10 @@ export interface ThreadLastRunDto {
  */
 export interface ThreadScheduleDto {
   mode: ScheduleMode;
-  /** O proximo disparo (ISO 8601); `null` quando nao ha (a de uma vez ja disparada e ainda rodando). */
+  /** O proximo disparo (ISO 8601); `null` quando nao ha (a de uma vez ja disparada e ainda rodando, ou a que espera a ativacao). */
   nextRunAt: string | null;
+  /** A tarefa que um agente criou ou editou e a pessoa ainda nao ativou (ADR 0081): nao dispara. */
+  awaitingActivation: boolean;
 }
 
 /** O agendamento no detalhe: o que a tela da rotina mostra (Agenda, Proximo disparo, Agente) e o que ela edita. */
@@ -46,7 +49,7 @@ export interface ThreadScheduleDetailDto extends ThreadScheduleDto {
 
 /** Uma thread: o fio a que toda execucao pertence. `GET /api/threads` devolve uma pagina delas. */
 export interface ThreadDto {
-  /** Igual ao `requestId` da conversa de chat e ao `sessionId` da sessao local; o da execucao avulsa e o da primeira execucao. */
+  /** Igual ao `requestId` da conversa (de chat ou local); o da execucao avulsa e o da primeira execucao. */
   id: string;
   kind: ThreadKind;
   /** O titulo: o nome da conversa, da rotina ou o pedido da primeira execucao; `null` ate alguem o dar. */
@@ -60,6 +63,8 @@ export interface ThreadDto {
    * `mode: "once"` a thread e a agendada de uma vez ("Agendada" na lista); com `repeat` ou `cron`, a rotina.
    */
   schedule: ThreadScheduleDto | null;
+  /** So na thread local: o programa da maquina que respondeu e o modelo da ultima execucao. */
+  local?: LocalResponderDto;
   /** O status da ultima execucao; `null` so na rotina que ainda nao disparou. */
   status: AgentRunStatus | null;
   /** A fase da ultima execucao. */

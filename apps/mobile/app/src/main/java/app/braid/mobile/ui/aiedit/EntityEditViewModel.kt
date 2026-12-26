@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.polling.AGENT_POLL_MS
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
@@ -11,14 +13,16 @@ import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.EDIT_LOST_TEXT
 import app.braid.mobile.domain.request.EDIT_TIMEOUT_TEXT
 import app.braid.mobile.domain.request.EditEntityType
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.RequestFollow
+import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.followRequest
+import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.request.runningStepLabel
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
@@ -54,6 +58,10 @@ data class EntityEditUiState(
     val voice: VoiceUiState = VoiceUiState(),
     /** O seletor de modelo do campo, o mesmo do chat; `null` sem as opções do servidor (o campo fica simples). */
     val picker: ModelPicker? = null,
+    /** Em que pé está a leitura das opções do seletor. */
+    val modelStatus: ModelSelectorStatus = ModelSelectorStatus.Idle,
+    /** O saldo grátis, que o aviso de quem não tem provedor diz. */
+    val freeUsage: FreeUsage? = null,
 ) {
     val busy: Boolean get() = phase == EditPhase.Sending || phase == EditPhase.Running
     val canDismiss: Boolean get() = phase == EditPhase.Done || phase == EditPhase.Failed
@@ -122,7 +130,11 @@ class EntityEditViewModel
             )
 
         init {
-            viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(picker = model.picker) } } }
+            viewModelScope.launch {
+                models.state.collect { model ->
+                    mutableState.update { it.copy(picker = model.picker, modelStatus = model.status, freeUsage = model.free) }
+                }
+            }
             // A barra apareceu: lê o que o servidor oferece. Sem as opções o campo fica simples e o pedido vai sem escolha.
             viewModelScope.launch { models.load() }
         }
@@ -140,24 +152,17 @@ class EntityEditViewModel
             if (returned) viewModelScope.launch { models.load() }
         }
 
-        /** As trocas do seletor: valem já, em todas as telas, ficam no aparelho e vão no próximo pedido (mesmo com um em andamento). */
-        fun chooseModel(
-            model: String,
-            provider: ModelProvider? = null,
-        ) {
-            viewModelScope.launch { models.chooseModel(model, provider) }
+        /** Lê de novo o que o seletor oferece; o erro fica no estado. */
+        fun loadModels() {
+            viewModelScope.launch { models.load() }
         }
 
-        /** A estrela de uma linha da folha: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
-        fun toggleFavorite(
-            provider: ModelProvider,
-            model: String,
-        ) {
-            viewModelScope.launch { models.toggleFavorite(provider, model) }
-        }
+        /** A escolha do seletor vale já, em todas as telas, e vai no próximo pedido (mesmo com um em andamento). */
+        fun choose(picked: Picked) = models.choose(picked)
 
-        fun chooseEffort(effort: ModelEffort) {
-            viewModelScope.launch { models.chooseEffort(effort) }
+        /** A estrela de uma linha do seletor: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
+        fun toggleFavorite(modelId: String) {
+            viewModelScope.launch { models.toggleFavorite(modelId) }
         }
 
         /**
@@ -179,12 +184,12 @@ class EntityEditViewModel
                         throw cancelled
                     } catch (failure: Exception) {
                         mutableState.update {
-                            it.copy(phase = EditPhase.Failed, error = agentFailureText(startFailureCode(failure)), draft = text)
+                            it.copy(phase = EditPhase.Failed, error = startFailureText(failure), draft = text)
                         }
                         return@launch
                     }
                 mutableState.update { it.copy(phase = EditPhase.Running) }
-                follow(id)
+                follow(id, text)
             }
         }
 
@@ -194,7 +199,10 @@ class EntityEditViewModel
             mutableState.update { it.copy(phase = EditPhase.Idle, request = null, error = null) }
         }
 
-        private suspend fun follow(id: String) {
+        private suspend fun follow(
+            id: String,
+            sent: String,
+        ) {
             // Ao contrário da barra do arquivo, a primeira leitura só vem depois da primeira espera (como no web).
             val outcome =
                 followRequest(
@@ -204,18 +212,26 @@ class EntityEditViewModel
                     beforeRead = { visible.first { it } },
                 )
             when (outcome) {
-                is RequestFollow.Closed -> finish(outcome.request)
+                is RequestFollow.Closed -> finish(outcome.request, sent)
                 RequestFollow.Lost -> fail(EDIT_LOST_TEXT)
                 RequestFollow.TimedOut -> fail(EDIT_TIMEOUT_TEXT)
             }
         }
 
-        private fun finish(view: AgentRequest) {
+        /** Recusado pelo worker por dado sensível, o que foi escrito volta ao campo, com a frase que o servidor escreveu. */
+        private fun finish(
+            view: AgentRequest,
+            sent: String,
+        ) {
             if (isSuccessAgentStatus(view.status)) {
                 mutableState.update { it.copy(phase = EditPhase.Done) }
                 if (view.entities.isNotEmpty()) mutableEdited.tryEmit(Unit)
+            } else if (view.errorCode == SENSITIVE_DATA_CODE) {
+                mutableState.update { it.copy(draft = restoreRefused(it.draft, sent)) }
+                fail(view.message ?: agentFailureText(SENSITIVE_DATA_CODE))
             } else {
-                fail(agentFailureText(endCode(view.status) ?: view.errorCode))
+                val code = endCode(view.status) ?: view.errorCode
+                fail(view.message?.takeIf { explainedByServer(code) } ?: agentFailureText(code))
             }
         }
 

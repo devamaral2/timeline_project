@@ -7,8 +7,30 @@ date: 2026-12-07
 
 > Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a conversa de rota `local` é uma conversa `local` do `agents.db` e cada turno, uma execução `local-chat-turn`; a varredura de cinco minutos é do worker (`reported-runs/local-chat`) e saiu da API.
 
+> Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o relato do `local-model` exige `machineId` (a máquina que tem o histórico) e a leitura traz `localMachine` e, só
+> com o turno aberto, `draft` (o texto parcial); o web pode pedir o turno e cancelá-lo pelo computador.
+
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a
 > API executa o `claude` para o provedor `claude_code` do modo modelo. As conversas de rota `local` não mudam.
+
+> Emendada pela spec #501 (#525): a conversa não é só com o Claude. O relato diz qual programa da máquina respondeu (`program`,
+> obrigatório: `claude`, `opencode`, `codex` ou `local-model`; sem ele o corpo é recusado, e há um formato só), e a identidade da
+> conversa é **pessoa, programa e sessão**: no `agents.db`, `external_key` é `programa:sessão` na conversa e `programa:turno` na
+> execução (as linhas que já existiam são do Claude, migration `0018_programa_da_conversa_local`). No `local-model` cada turno traz
+> `model`. Quem respondeu sai do programa e do modelo relatados (`claude`: Anthropic; `codex`: OpenAI; `opencode`: o provedor do
+> `provedor/modelo`; `local-model`: a máquina), e a leitura traz `local: { program, model? }`: o nome na tela é "Claude (local)",
+> "OpenCode (local)", "Codex (local)" ou o nome do modelo. Os itens 1, 2, 6 e 12 mudam nesses pontos.
+
+> Emendada pela [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (spec #501, #528): o desktop
+> conversa com o OpenCode da máquina por uma interface comum de cliente (o Claude fica atrás dela, sem mudança). A pessoa escolhe o
+> programa ao abrir a conversa e cada projeto lembra o último; o relato leva o `program` verdadeiro e, no OpenCode, o modelo como
+> `provedor/modelo`, com o id de sessão que o próprio programa deu (o desktop só relata depois de recebê-lo). A fila de relato do
+> desktop é por conta, programa e sessão. O app nunca aprova uma permissão sozinho: se não consegue fazer o programa perguntar, a
+> conversa não abre. O contrato da API não mudou.
+
+> Emendada pela [ADR 0091](./0091-modelos-locais-rodam-na-maquina-pelo-llama-server-e-o-servidor-nao-os-usa.md) (spec #524, #530): o
+> `program` `local-model` é a conversa com um modelo que roda no computador (`llama-server`), sem pasta, sem ferramenta e sem
+> arquivo; o relato leva o nome do modelo em todo turno e o histórico fica guardado no computador. O contrato da API não mudou.
 
 Spec #282, entregue em fatias (#283 a #288); este ADR nasce com a fatia da API (#284). Altera a
 [ADR 0026](./0026-tarefa-de-chat.md) (a rota `local` entra, e quem executa a conversa deixa de ser sempre a API) e continua

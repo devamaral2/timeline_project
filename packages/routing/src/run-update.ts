@@ -28,6 +28,12 @@ export function toRunUpdate(decision: RoutingDecision): RoutingRunUpdate {
       model: decision.model,
       source: decision.source,
       ...(decision.reason === undefined ? {} : { reason: decision.reason }),
+      ...(decision.role === undefined ? {} : { role: decision.role }),
+      ...(decision.roleSource === undefined ? {} : { roleSource: decision.roleSource }),
+      ...(decision.label === undefined ? {} : { label: decision.label }),
+      ...(decision.agent === undefined ? {} : { agent: decision.agent }),
+      ...(decision.question === undefined ? {} : { question: decision.question }),
+      ...(decision.replyTo === undefined ? {} : { replyTo: decision.replyTo }),
     },
   };
 }

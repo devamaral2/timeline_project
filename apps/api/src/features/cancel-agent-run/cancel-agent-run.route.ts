@@ -13,6 +13,11 @@ export const cancelAgentRunOperation = {
 export function cancelAgentRunRoute(cancelAgentRun: CancelAgentRunUseCase): ApiRoute {
   return {
     ...cancelAgentRunOperation,
-    handler: ({ params, actor }): Promise<CancelAgentRunResultDto> => cancelAgentRun.execute(params.runId as string, actor),
+    handler: async ({ params, actor, runCancelled }): Promise<CancelAgentRunResultDto> => {
+      const runId = params.runId as string;
+      const result = await cancelAgentRun.execute(runId, actor);
+      if (result.outcome !== "finished") runCancelled(runId);
+      return result;
+    },
   };
 }

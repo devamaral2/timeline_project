@@ -5,9 +5,10 @@ import { http, HttpResponse } from "msw";
 //
 // O que acontece quando uma mensagem sai do chat do web (desde o corte da S22b, #352): a API abre um turno `chat-turn` no
 // `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
-//   1. JEV de entrada (POST api.typesafe.ai/v1/systemone, `JEV_API_KEY`): responde `no` a todas as perguntas, e o turno
-//      cai no agente geral. As palavras `jev-query`, `jev-write`, `jev-config`, `jev-incerto` e `jev-fora` escolhem outro
-//      destino (ver `JEV_ROUTE_WORDS`).
+//   1. A roteadora (o modelo barato na nuvem, no mesmo endpoint de chat completions, com a resposta presa a uma lista):
+//      responde `conversa`, e o turno cai no agente geral. As palavras `rota-consulta`, `rota-registro`, `rota-config`,
+//      `rota-pergunta`, `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O caminho rapido do banco pede o mesmo
+//      modelo com um esquema (`json_schema.name` = `campos`), e aqui a resposta e sempre `outro`: segue o agente do destino.
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
 //      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
@@ -32,6 +33,17 @@ export const FAILURE_ONCE_CALLS = 3;
 /** O modelo que o worker usa no e2e: tem de existir no catalogo `openrouter` do pi-ai (a resolucao confere). */
 export const AGENT_PROVIDER = "openrouter";
 export const AGENT_MODEL = "openai/gpt-4o-mini";
+
+/** O modelo e o total do uso gratis do e2e (spec #436): `global-setup.ts` os poe em `FREE_MODEL` e `FREE_REQUEST_LIMIT`. */
+export const FREE_MODEL = "~deepseek/deepseek-flash-latest";
+export const FREE_REQUEST_LIMIT = 2;
+
+/** A pergunta que a roteadora faz para um pedido com `rota-pergunta` (spec #509): a primeira opcao vai ao primeiro agente. */
+export const ROUTER_QUESTION = "O que você quer fazer com a viagem?";
+export const ROUTER_OPTIONS = [
+  { texto: "Pesquisar voos e hotéis", quem: "agente_1" },
+  { texto: "Pensar no roteiro comigo", quem: "conversa" },
+];
 
 /** A resposta do agente quando nenhum roteiro casa com o pedido. */
 export const AGENT_DEFAULT_ANSWER = "Resposta simulada do agente.";
@@ -165,7 +177,7 @@ export const AGENT_SCRIPTS = [
           },
         ],
       },
-      { text: "Criei a tarefa agendada “Resumo dos e-mails”.\nRegra: Dias úteis · 07:00\nPróxima execução: na próxima segunda a sexta, às 07:00." },
+      { text: "Criei a tarefa agendada “Resumo dos e-mails”.\nRegra: Dias úteis · 07:00\nEla só roda depois que você a ativar." },
     ],
   },
 ];
@@ -174,10 +186,10 @@ export const AGENT_SCRIPTS = [
 const stampOf = (prompt) => /(\d{6,})\s*$/.exec(prompt)?.[1] ?? "";
 const resolved = (value, prompt) => (typeof value === "function" ? value(prompt) : value);
 
-// No chat, o worker manda numa mensagem so as trocas anteriores, a linha `Now:` e o texto da pessoa (`agentMessage`, em
-// `chat-turn/route.ts`). O roteiro casa com o texto da pessoa: com o resto, a conversa anterior casaria no lugar dele e o
-// `Now:` faria cada nova tentativa parecer um pedido diferente.
-const BEFORE_CHAT_TEXT = /^(?:# Conversa anterior\n[\s\S]*\n\n)?Now: [^\n]*, time zone [^\n]*\.\n+/;
+// No chat, o worker manda numa mensagem so as trocas anteriores (emolduradas, ADR 0080), a linha `Now:` e o texto da pessoa
+// (`agentMessage`, em `chat-turn/destinations/agent.ts`). O roteiro casa com o texto da pessoa: com o resto, a conversa
+// anterior casaria no lugar dele e o `Now:` faria cada nova tentativa parecer um pedido diferente.
+const BEFORE_CHAT_TEXT = /^[\s\S]*Now: [^\n]*, time zone [^\n]*\.\n+/;
 
 function firstUserText(messages) {
   const content = messages.find((message) => message.role === "user")?.content;
@@ -302,18 +314,18 @@ async function agentCompletionResponse(body, signal) {
   return HttpResponse.json(agentCompletion(step));
 }
 
-const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe a resposta do JEV. `jev-query`,
-// `jev-write` e `jev-config` respondem `yes` so naquela pergunta; `jev-incerto` junto faz esse `yes` vir incerto;
-// `jev-fora` faz o JEV responder 503. Sem palavra, todas `no` (o pedido vai ao agente geral).
-const JEV_ROUTE_WORDS = [
-  { word: /jev-query/i, route: "query" },
-  { word: /jev-write/i, route: "write" },
-  { word: /jev-config/i, route: "config" },
+// ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo da roteadora.
+// `rota-consulta`, `rota-registro` e `rota-config` escolhem o destino; `rota-sensivel` responde SENSIVEL (o turno falha
+// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, como Conversa).
+const ROUTE_WORDS = [
+  { word: /rota-consulta/i, label: "consulta" },
+  { word: /rota-registro/i, label: "registro" },
+  { word: /rota-config/i, label: "config" },
+  { word: /rota-sensivel/i, label: "SENSIVEL" },
+  { word: /rota-pergunta/i, label: "perguntar" },
 ];
-const JEV_UNCERTAIN_WORD = /jev-incerto/i;
-const JEV_DOWN_WORD = /jev-fora/i;
+const ROUTER_DOWN_WORD = /rota-fora/i;
 let counter = 0;
 
 const sleep = (ms, signal) =>
@@ -322,24 +334,33 @@ const sleep = (ms, signal) =>
     signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
+/** A roteadora e a conferencia do que entra de fora usam a mesma porta: so a roteadora tem `consulta` na lista de respostas. */
+function choiceResponse(body) {
+  const choices = body.response_format.json_schema.schema.properties.answer.enum;
+  if (!choices.includes("consulta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
+  const content = body.messages.find((message) => message.role === "user")?.content ?? "";
+  // So o pedido de agora: o contexto traz o anterior, com a palavra dele.
+  const user = content.slice(Math.max(content.lastIndexOf("<pedido>"), 0));
+  if (ROUTER_DOWN_WORD.test(user)) return HttpResponse.json({ error: { message: "indisponivel" } }, { status: 503 });
+  const label = ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
+  return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));
+}
+
+/** O caminho rapido do banco: o comando `outro`, com os demais campos do esquema em `null`. No mesmo formato preso, a pergunta da roteadora. */
+function commandResponse(body) {
+  const { required } = body.response_format.json_schema.schema;
+  if (required.includes("pergunta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ pergunta: ROUTER_QUESTION, opcoes: ROUTER_OPTIONS }) }));
+  const fields = Object.fromEntries(required.map((key) => [key, key === "op" || key === "consulta" ? "outro" : null]));
+  return HttpResponse.json(agentCompletion({ text: JSON.stringify(fields) }));
+}
+
 export const modelMockHandlers = () => [
-  http.post(JEV_ENDPOINT, async ({ request }) => {
-    const { state, questions = {} } = await request.json();
-    const message = String(state?.message ?? "");
-    // JEV fora do ar: o roteamento cai no agente geral (`reason: jev_provider`).
-    if (JEV_DOWN_WORD.test(message)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
-    const uncertain = JEV_UNCERTAIN_WORD.test(message);
-    const routed = JEV_ROUTE_WORDS.find(({ word }) => word.test(message))?.route;
-    const answers = Object.fromEntries(
-      Object.keys(questions).map((name) => {
-        const choice = name === routed ? "yes" : "no";
-        // Incerto: o `yes` do destino vem com probabilidade 0,6, abaixo do minimo (0,85): a decisao cai no agente geral.
-        const probability = uncertain && name === routed ? 0.6 : 1;
-        return [name, { type: "choice", choice, confidence: probability, probabilities: { [choice]: probability } }];
-      }),
-    );
-    return HttpResponse.json({ model: "jev-e2e", answers });
+  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe. A roteadora e a
+  // conferencia e o caminho rapido (worker, `free-model`) usam o mesmo endereco e se reconhecem pelo formato preso da resposta.
+  http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
+    const body = await request.json();
+    if (body.response_format?.json_schema?.name === "resposta") return choiceResponse(body);
+    if (body.response_format?.json_schema?.name === "campos") return commandResponse(body);
+    return agentCompletionResponse(body, request.signal);
   }),
-  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe.
-  http.post(OPENROUTER_ENDPOINT, async ({ request }) => agentCompletionResponse(await request.json(), request.signal)),
 ];

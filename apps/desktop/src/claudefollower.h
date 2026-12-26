@@ -58,7 +58,9 @@ private:
     ClaudeConversation *m_conversation;
     QFileSystemWatcher m_watcher;
     QTimer m_delay;
+    QTimer m_sizeCheck; // catches a write the watcher did not report
     qint64 m_offset = 0;
+    qint64 m_seenSize = 0; // of the file at the last read
     bool m_loaded = false;
     bool m_more = false; // a slice left bytes behind: read the next on the next turn
 };

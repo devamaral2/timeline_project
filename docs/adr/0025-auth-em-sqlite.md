@@ -52,3 +52,16 @@ dispositivo do transcriber e as chaves de assinatura dos tokens.
 - O Postgres de produção fica parado depois da virada, com os bancos `braid` e `braid_auth` como arquivo histórico, e
   o `backup.sh` continua guardando o `braid_auth` até ele ser desligado num passo à parte.
 - Os testes de integração e o e2e não precisam mais de Docker.
+
+## Emenda (2026-12-23): arquivos só do serviço, cópias que saem e chaves amarradas
+
+Vale para os três bancos (`@repo/sqlite`), não só o do auth.
+
+- **Acesso.** Banco, `-wal`, `-shm` e cópias são `0600`, e a pasta, `0700`: nascem assim e o que já existe é corrigido a cada
+  abertura. Quem não é dono do arquivo ou da pasta (em produção, a raiz do volume pode ser do root) registra e segue. Todo pod
+  que lê ou grava os bancos, os auxiliares de backup, restauração e volta incluídos, roda como o usuário do serviço (uid 1000).
+- **Cópias de antes das migrations.** Só ficam enquanto a migration não dá certo. Quando dá, saem todas as daquele banco, as de
+  tentativas e releases anteriores também. O caminho de volta é o backup cifrado que o deploy faz antes de aplicar.
+- **Chaves de assinatura.** O texto cifrado fica amarrado ao `kid` (dado autenticado do AES-GCM) e a marca tem os 16 bytes. A
+  subida do auth recifra uma vez o que estava no formato anterior (`bootstrap/signing-key-binding.ts`, que diz quando sai). A
+  migration `0008_chaves_amarradas.sql` faz a imagem anterior recusar o banco em vez de subir sem abrir as chaves.

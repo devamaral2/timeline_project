@@ -226,6 +226,10 @@ void NewChat::finish(const Project &project, const QString &folder) {
     // next. Without a folder the chat goes to the server's routes, as before.
     if (!chatFolder.isEmpty() && m_opener && m_opener->openForProject(project, chatFolder))
         return;
+    // A project with no folder may be answered by a model of this computer (ADR 0091), when one is downloaded; the dialog asks
+    // which, with the server as the first choice. Without a model the chat goes to the server at once, as before.
+    if (chatFolder.isEmpty() && m_opener && m_opener->openForProjectWithoutFolder(project))
+        return;
     const QString key = m_chat->openNewChat(project, chatFolder);
     emit started(key);
 }

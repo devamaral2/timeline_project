@@ -1,8 +1,10 @@
+import { sensitiveDataText } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { chatOffText } from "@/lib/providers/free-usage";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { advanceRequest, requestsArea } from "@/test/fake-api/requests";
 import { EntityAiEditBar } from "./EntityAiEditBar";
 
@@ -183,7 +185,7 @@ test("o campo nao mostra o modelo; /model abre a folha da escolha sem virar pedi
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
 
-test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no proximo pedido e fica no aparelho", async () => {
+test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no proximo pedido", async () => {
   serve("on");
   setup();
   await optionsRead();
@@ -200,14 +202,13 @@ test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no 
   const form = screen.getByRole("textbox").closest("form");
   command("/MODEL", "enter");
   expect(form).toHaveAttribute("data-model-open", "true");
-  // A aba do provedor so mostra a lista: a escolha troca ao tocar no modelo.
-  fireEvent.click(screen.getByRole("button", { name: "OpenAI" }));
+  // A edição de um item roda sem agentes: a folha não tem o menu.
+  expect(screen.queryByRole("button", { name: /^Trocar o agente/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^OpenAI,/ }));
   fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Sol" }));
   fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
   fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
   expect(form).toHaveAttribute("data-model-open", "false");
-  expect(JSON.parse(window.localStorage.getItem(MODEL_SELECTION_KEY) ?? "null").current)
-    .toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "max" });
 
   command("resuma");
   await waitFor(() => expect(editCall()).toBeDefined());
@@ -222,14 +223,13 @@ test("o toque fora e o Escape fecham a folha e devolvem o foco ao texto", async 
   const overlay = () => document.querySelector<HTMLElement>("[data-model-sheet]");
 
   command("/model");
-  expect(overlay()).toHaveAttribute("data-open", "true");
   fireEvent.pointerDown(overlay() as HTMLElement);
   expect(form).toHaveAttribute("data-model-open", "false");
   expect(screen.getByRole("textbox")).toHaveFocus();
 
   command("/model");
   expect(form).toHaveAttribute("data-model-open", "true");
-  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "Escolha do modelo" }), { key: "Escape" });
   expect(form).toHaveAttribute("data-model-open", "false");
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
@@ -239,4 +239,85 @@ test("sem nenhum provedor neste ambiente o campo fica sem o seletor e o pedido v
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
   expect(screen.queryByRole("button", { name: /Trocar$/ })).toBeNull();
   expect(screen.getByRole("textbox").parentElement).toContainElement(screen.getByRole("button", { name: "Enviar pedido" }));
+});
+
+test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo do dado", async () => {
+  api.failNext("POST", "/api/requests/edit", 400, "sensitive_data", sensitiveDataText("password"));
+  setup();
+  const input = screen.getByRole("textbox", { name: "Pedir à IA para editar esta tarefa" });
+  fireEvent.change(input, { target: { value: "anote que a senha é abacaxi123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+
+  expect(await screen.findByText(sensitiveDataText("password"))).toBeInTheDocument();
+  await waitFor(() => expect(input).toHaveValue("anote que a senha é abacaxi123"));
+});
+
+test("a recusa do worker no pedido de edição devolve o texto ao campo", async () => {
+  setup();
+  const input = screen.getByRole("textbox", { name: "Pedir à IA para editar esta tarefa" });
+  fireEvent.change(input, { target: { value: "anote o cartão" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  await waitFor(() => openedRequest());
+  advanceRequest(api, openedRequest(), { status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
+
+  expect(await screen.findByText(sensitiveDataText("card"))).toBeInTheDocument();
+  await waitFor(() => expect(input).toHaveValue("anote o cartão"));
+});
+
+test("/model antes de a lista chegar não vira pedido e abre a folha quando ela chega", async () => {
+  serve("on");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  net.authedFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/model/options")) await held;
+    return api.authedFetch(url, init);
+  });
+  setup();
+  const input = screen.getByRole("textbox");
+
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  expect(input).toHaveValue("");
+  expect(screen.getByRole("status", { name: "Modelos" })).toHaveTextContent("Carregando os modelos...");
+  expect(editCall()).toBeUndefined();
+
+  answer();
+  expect(await screen.findByRole("dialog", { name: "Escolha do modelo" })).toBeInTheDocument();
+});
+
+const CHAT_OFF_TEXT = chatOffText(null);
+
+test("/model antes de a lista chegar, sem provedor ligado: o campo diz o que falta e leva a Configurações", async () => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  net.authedFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/model/options")) await held;
+    return api.authedFetch(url, init);
+  });
+  setup();
+  const input = screen.getByRole("textbox");
+
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  expect(screen.queryByText(CHAT_OFF_TEXT, { exact: false })).toBeNull();
+
+  answer();
+  expect(await screen.findByRole("alert")).toHaveTextContent(CHAT_OFF_TEXT);
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", modelSettingsHref("user-1"));
+  expect(input).toHaveValue("");
+  expect(editCall()).toBeUndefined();
+});
+
+test("sem provedor ligado, /model enviado depois não vira pedido de edição: diz o mesmo aviso", async () => {
+  setup();
+  await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(CHAT_OFF_TEXT);
+  expect(input).toHaveValue("");
+  expect(editCall()).toBeUndefined();
 });

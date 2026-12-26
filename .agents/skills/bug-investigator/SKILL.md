@@ -33,7 +33,7 @@ executar comandos de diagnóstico (testes, logs, `git log/diff`, curl de leitura
 
 Contexto do repo:
 - Monorepo pnpm: apps/web, apps/mobile, apps/api, apps/auth, packages/*.
-- Rodar da RAIZ: `pnpm test`, filtros via `pnpm --filter`.
+- Rodar da RAIZ, só os testes do suspeito: `pnpm test:related <arquivos>`.
 - Skills de referência no repo: investigate-first (metodologia),
   running-tests (Vitest/Playwright), worktree-app-testing (subir a app real).
 

@@ -29,7 +29,6 @@ class TaskRowLayoutTest {
         tags: List<String> = emptyList(),
         project: Project = Project.Personal,
         model: ModelSelection? = null,
-        local: Boolean = false,
         withTimes: Boolean = false,
     ) = TaskCard(
         id = "task",
@@ -45,7 +44,6 @@ class TaskRowLayoutTest {
         priority = priority,
         project = project,
         model = model,
-        local = local,
     )
 
     @Test

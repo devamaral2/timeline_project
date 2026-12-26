@@ -4,8 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.Toolkit
+import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
+import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.keyOwner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -96,6 +100,29 @@ class ConnectionsViewModel
             load()
         }
 
+        /** O Composio aceitou a chave colada nesta tela: as contas e o catálogo aparecem sem outro toque. */
+        fun keyReady() {
+            mutableState.update { it.copy(notice = null) }
+            load()
+        }
+
+        /** A chave em uso mudou: o projeto do Composio pode ser outro, com outras contas e outro catálogo. */
+        fun keyChanged() {
+            load()
+            if (mutableState.value.phase == ConnectionsPhase.Ready) search(debounce = false)
+        }
+
+        /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
+        fun keyRemoved() {
+            generation++
+            searchJob?.cancel()
+            mutableState.value =
+                ConnectionsUiState(
+                    phase = ConnectionsPhase.Unconfigured,
+                    notice = ConnectionsNotice(ProvidersTexts.removed(keyOwner(COMPOSIO_SERVICE, "")), ok = true),
+                )
+        }
+
         /** A tela saiu do primeiro plano (o Composio abriu por cima): ao voltar, as contas são lidas de novo. */
         fun onPause() {
             away = true
@@ -166,6 +193,9 @@ class ConnectionsViewModel
                         mutableState.update { it.copy(toolkits = found, searchFailed = false) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (_: ConnectionKeyMissingException) {
+                        // A chave deixou de valer depois da leitura das contas: a releitura mostra o que falta.
+                        load()
                     } catch (_: Exception) {
                         mutableState.update { it.copy(searchFailed = true) }
                     }
@@ -186,7 +216,8 @@ class ConnectionsViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null) }
@@ -217,7 +248,8 @@ class ConnectionsViewModel
                     load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (failure is ConnectionKeyMissingException) load()
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_DISCONNECT_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null, confirming = null) }

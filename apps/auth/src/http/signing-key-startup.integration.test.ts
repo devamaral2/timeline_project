@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ANONYMOUS_CONTEXT } from "../common/request-context";
 import { ScryptPasswordHasher } from "../auth-core/password/scrypt-password-hasher";
 import { verifyJwt } from "../auth-core/security/jwt";
+import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from "../config/env";
 import { createTestApp, type TestApp } from "../testing/create-test-app";
 import type { AuthDatabase } from "../db/client";
 import { createAuthTestDatabase, type AuthTestDatabase } from "../testing/sqlite-test-database";
@@ -98,8 +99,8 @@ describe("chave de assinatura no startup do Auth", () => {
     const claims = verifyJwt(
       tokens.accessToken,
       jwks.keys,
-      "https://auth.example.test",
-      "timeline-api",
+      ACCESS_TOKEN_ISSUER,
+      ACCESS_TOKEN_AUDIENCE,
       new Date(),
     );
     expect(claims.sub).toBe(user.id);

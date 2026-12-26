@@ -7,8 +7,12 @@ import {
   LeaseLostError,
   markTranscriptionPlaced,
   openTranscriptionRun,
+  type TranscriptionToOpen,
 } from "@repo/agents/store";
+import type { ReserveUsage } from "@repo/agents/catalog";
+import type { TranscriptionPlacement, TranscriptionRunsPort } from "@repo/domain";
 import { HttpError } from "../../common/http-errors";
+import { refusedByLimit } from "../requests/free-limit";
 import {
   type FailedTranscription,
   type OpenedTranscription,
@@ -17,7 +21,6 @@ import {
   TRANSCRIPTION_DELIVERED_PHASE,
   TRANSCRIPTION_FORMAT_RUN_KIND,
   TRANSCRIPTION_LEASE_MS,
-  TRANSCRIPTION_MAX_ATTEMPTS,
   TRANSCRIPTION_RUN_KIND,
   TranscriptionLeaseLostError,
   type TranscriptionPlace,
@@ -54,6 +57,16 @@ function dataOf(run: AgentRun): TranscriptionRequestData {
   };
 }
 
+/** O pedido de transcricao conta um (spec #436): a vaga gratis e tomada com a execucao; sem ela, `403` e nada e criado. */
+async function openCounted(store: AgentsStore, reserve: ReserveUsage, userId: string, input: Omit<TranscriptionToOpen, "usage">, admin?: boolean) {
+  const usage = await reserve({ userId, admin });
+  try {
+    return await openTranscriptionRun(store, userId, { ...input, usage });
+  } catch (error) {
+    throw refusedByLimit(error);
+  }
+}
+
 /**
  * `TranscriptionRuns` sobre o `agents.db` (#354). A execucao `transcription` e idempotente por `external_key`
  * (`dia:video:n`: o mesmo video no mesmo dia, de novo, depois de terminado, e o `n` seguinte) e tem um job que o worker
@@ -62,10 +75,13 @@ function dataOf(run: AgentRun): TranscriptionRequestData {
  * `TRANSCRIPTION_MAX_ATTEMPTS` reservas, a execucao falha.
  */
 export class AgentsStoreTranscriptionRuns implements TranscriptionRuns {
-  constructor(private readonly store: AgentsStore) {}
+  constructor(
+    private readonly store: AgentsStore,
+    private readonly reserveUsage: ReserveUsage,
+  ) {}
 
-  async open(userId: string, input: { url: string; videoId: string; day: string }): Promise<OpenedTranscription> {
-    const { run, created } = await openTranscriptionRun(this.store, userId, input);
+  async open(userId: string, input: { url: string; videoId: string; day: string }, options: { admin?: boolean } = {}): Promise<OpenedTranscription> {
+    const { run, created } = await openCounted(this.store, this.reserveUsage, userId, input, options.admin);
     return { requestId: run.id, created, data: dataOf(run) };
   }
 
@@ -221,3 +237,26 @@ export const unavailableTranscriptionRuns: TranscriptionRuns = {
   open: unavailable, placed: unavailable, reserve: unavailable, unnoticed: unavailable, noticePlaced: unavailable,
   renew: unavailable, holding: unavailable, accept: unavailable, reject: unavailable, openOf: unavailable, cancel: unavailable,
 };
+
+/**
+ * A porta das execucoes `transcription` que o lote do agente usa (`apply_changes`, ADR 0053), sobre o `agents.db`: abrir
+ * (idempotente por dia e video), marcar como gravada e descartar a que o reenvio de uma chamada abriu a toa. E a mesma do
+ * worker (`createTranscriptionRunsPort`), que a API nao pode importar; as duas dividem so as funcoes de `@repo/agents/store`.
+ */
+export function createTranscriptionRunsPort(store: AgentsStore, reserve: ReserveUsage): TranscriptionRunsPort {
+  return {
+    async open(userId, input) {
+      const { run, created } = await openCounted(store, reserve, userId, input);
+      const meta = run.meta as { readingTaskId?: string; artifactId?: string };
+      const placement: TranscriptionPlacement | undefined =
+        meta.readingTaskId && meta.artifactId ? { readingTaskId: meta.readingTaskId, artifactId: meta.artifactId } : undefined;
+      return { requestId: run.id, created, ...(placement ? { placement } : {}) };
+    },
+    async placed(userId, requestId, place) {
+      await markTranscriptionPlaced(store, userId, requestId, place);
+    },
+    async discard(userId, requestId) {
+      await store.jobs.requestCancel(requestId, userId, { immediate: true });
+    },
+  };
+}

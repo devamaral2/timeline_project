@@ -1,21 +1,28 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, WORK, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { KNOWN_FILE, StandaloneCreationKit, WORK, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { startEditRequestRoute } from "./start-edit-request.route";
 
 /** `POST /api/requests/edit` sobre o agents.db: as mesmas regras de entrada de antes da #352, a execucao no lugar do pedido antigo. */
 let kit: StandaloneCreationKit;
+const CATALOG = [
+  { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] },
+  { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
+];
+const route = () => startEditRequestRoute(kit.starts, async () => CATALOG, kit.offer);
 const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", entityId: "t1" };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startEditRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
 async function post(app: ReturnType<typeof setup>, payload: unknown, user = "owner-1") {
-  const response = await app.inject({ method: "POST", url: "/api/requests/edit", headers: asUser(user), payload: payload as string });
+  // Quem se chama "owner-1" administra (#461); "other" e pessoa comum.
+  const response = await app.inject({ method: "POST", url: "/api/requests/edit", headers: (user === "owner-1" ? asAdmin : asUser)(user), payload: payload as string });
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
 }
 
@@ -24,12 +31,11 @@ beforeEach(() => {
   kit.tasks.set("t1", { id: "t1", userId: "owner-1", projectId: WORK.id });
 });
 afterEach(() => {
-  vi.unstubAllEnvs();
   kit.close();
 });
 
 test("a operacao e a de sempre: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startEditRequestRoute(kit.starts);
+  const { method, path, status, authentication } = route();
   expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/edit", status: 202, authentication: "gateway-session" });
 });
 
@@ -47,8 +53,7 @@ test.each(["task", "artifact", "food_artifact", "sleep_artifact", "training_arti
   },
 );
 
-test.each(["skill_artifact", "agent_artifact"])("o alvo %s e so do dono: 403 para os demais, e do dono vira agent-file-edit", async (entityType) => {
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", "owner-1");
+test.each(["skill_artifact", "agent_artifact"])("o alvo %s e so de quem administra: 403 para os demais, e de quem administra vira agent-file-edit", async (entityType) => {
   kit.artifacts.set("f1", { id: "f1", userId: "owner-1", type: entityType === "skill_artifact" ? "skill" : "agent", data: { path: KNOWN_FILE, missing: false } });
   kit.artifacts.set("f2", { id: "f2", userId: "other", type: entityType === "skill_artifact" ? "skill" : "agent", data: { path: KNOWN_FILE, missing: false } });
   const app = setup();
@@ -71,8 +76,7 @@ test("userId do corpo diferente do ator e 403", async () => {
   await app.close();
 });
 
-test("aceita o modelo que o campo mostra, quando o provedor esta ligado e o modelo e da lista dele", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+test("aceita o modelo do catalogo que o campo mostra, sem conferir chave: a da pessoa quem confere e o worker", async () => {
   const app = setup();
   const model = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" };
 
@@ -84,11 +88,11 @@ test("aceita o modelo que o campo mostra, quando o provedor esta ligado e o mode
 });
 
 test.each([
-  ["de um provedor sem chave", { provider: "openai", model: "gpt-6.2-sol", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test", OPENAI_API_KEY: "" }],
-  ["fora da lista do provedor", { provider: "anthropic", model: "claude-3", effort: "low" }, { ANTHROPIC_API_KEY: "sk-test" }],
-  ["com esforco desconhecido", { provider: "anthropic", model: "claude-haiku-5-5", effort: "extremo" }, { ANTHROPIC_API_KEY: "sk-test" }],
-])("recusa o modelo %s com 400", async (_label, model, env) => {
-  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  ["fora do catalogo", { provider: "anthropic", model: "claude-3", effort: "low" }],
+  ["de um provedor que o catalogo nao tem", { provider: "azure", model: "claude-haiku-5-5", effort: "low" }],
+  ["do uso gratis, que ainda nao vale na edicao", { provider: "free", model: "deepseek/deepseek-chat", effort: "low" }],
+  ["com esforco desconhecido", { provider: "anthropic", model: "claude-haiku-5-5", effort: "extremo" }],
+])("recusa o modelo %s com 400", async (_label, model) => {
   const app = setup();
 
   expect((await post(app, { ...body, model })).status).toBe(400);
@@ -106,5 +110,13 @@ test.each([
 
   expect((await post(app, payload)).status).toBe(400);
   expect(await kit.store.runs.list("owner-1", {})).toHaveLength(0);
+  await app.close();
+});
+
+test("a edicao por IA segue em 4.000 caracteres: o limite do chat nao vale aqui", async () => {
+  const app = setup();
+
+  expect((await post(app, { ...body, text: "a".repeat(4000) })).status).toBe(202);
+  expect((await post(app, { ...body, text: "a".repeat(4001) })).status).toBe(400);
   await app.close();
 });

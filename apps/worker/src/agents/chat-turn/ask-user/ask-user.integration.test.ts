@@ -1,4 +1,5 @@
 import type { AnyAgentTool } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
@@ -7,6 +8,7 @@ import { modelDestination } from "../destinations/model";
 import { writeDestination } from "../destinations/write";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { ASK_USER_CAPABILITY, ASK_USER_TOOL, createAskUserCapability } from "./ask-user";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * A ferramenta `ask_user` (ADR 0046): o agente do chat para numa pergunta. O turno acaba com a pergunta como resposta, a execucao
@@ -29,7 +31,7 @@ async function faux(destination: ChatTurnHandlerOptions["destinations"] extends 
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [destination],
     resolveDestination: () => name,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   return { ...model, options };
 }
@@ -91,9 +93,10 @@ describe("o turno que termina com a pergunta", () => {
     const run = await host.runTurn(answered, second.options);
 
     expect(run).toMatchObject({ status: "succeeded", result: { text: "Feito, na Casa." } });
-    expect(seen?.text).not.toContain("User: cria uma tarefa de estudar");
-    expect(userMessage).toContain("User: cria uma tarefa de estudar");
-    expect(userMessage).toContain("Assistant: Qual projeto?");
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(seen?.text).not.toContain("cria uma tarefa de estudar");
+    expect(userMessage).toContain(inJson(frameContent("conversa anterior, pessoa", "cria uma tarefa de estudar")));
+    expect(userMessage).toContain(inJson(frameContent("conversa anterior, agente", "Qual projeto?")));
     expect((await host.store.threads.summary(conversation.id, USER))?.lastRun).toMatchObject({ id: answered, status: "succeeded" });
   });
 

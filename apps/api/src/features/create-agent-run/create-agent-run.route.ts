@@ -2,6 +2,7 @@ import { createAgentRunInputSchema } from "@repo/contracts/schemas";
 import type { AgentRunDto } from "@repo/contracts";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { CreateAgentRunUseCase } from "./create-agent-run.usecase";
 
@@ -23,6 +24,7 @@ export function createAgentRunRoute(createAgentRun: CreateAgentRunUseCase): ApiR
     handler: ({ body, headers, actor }): Promise<AgentRunDto> => {
       const parsed = createAgentRunInputSchema.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
+      refuseSensitiveData(parsed.data.prompt);
       const key = headers["idempotency-key"];
       return createAgentRun.execute(parsed.data, actor, { idempotencyKey: typeof key === "string" ? key : undefined });
     },

@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.thread
 
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
@@ -82,7 +83,11 @@ class ThreadConversationModelTest {
         model.getValue("kinds").jsonArray.map { it.jsonObject }.forEach { case ->
             val kind = case.getValue("kind").jsonPrimitive.content
             val runKinds = case.getValue("runKinds").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals("$case", case.getValue("label").jsonPrimitive.content, threadKindLabel(kind, runKinds))
+            val local =
+                case["local"]?.jsonObject?.let {
+                    LocalResponder(it.getValue("program").jsonPrimitive.content, it["model"]?.jsonPrimitive?.content)
+                }
+            assertEquals("$case", case.getValue("label").jsonPrimitive.content, threadKindLabel(kind, runKinds, local))
             assertEquals(
                 "$case",
                 case

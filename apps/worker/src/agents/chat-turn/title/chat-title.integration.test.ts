@@ -1,11 +1,12 @@
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import type { StructuredCompletion } from "@repo/routing";
+import type { ChoiceCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { createResolveDestination } from "../route";
 import { namedDestination, openTurnHost, type TurnHost } from "../test-host";
 import { chatTitleOf } from "./provisional-title";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O titulo da conversa: no primeiro turno em que a conversa ainda tem so o titulo por codigo (ou nenhum), o modelo do
@@ -20,11 +21,8 @@ beforeEach(() => host.reset());
 
 const USER = "u1";
 
-/** A roteadora responde `no` a tudo: o turno vai ao agente geral; o que o teste olha e o titulo. */
-const allNo = (async () => ({
-  model: "jev-teste",
-  value: { answers: Object.fromEntries(["query", "write", "config"].map((name) => [name, { choice: "no", probability: 0.99 }])) },
-})) as unknown as StructuredCompletion;
+/** A roteadora manda tudo ao agente geral (`conversa`); o que o teste olha e o titulo. */
+const allNo = (async () => ({ model: "roteador-teste", answer: "conversa" })) as unknown as ChoiceCompletion;
 const resolver = createResolveDestination({ complete: allNo });
 
 async function modelOptions(...replies: string[]): Promise<{ options: Partial<ChatTurnHandlerOptions>; seen: () => number }> {
@@ -35,7 +33,7 @@ async function modelOptions(...replies: string[]): Promise<{ options: Partial<Ch
     options: {
       destinations: [namedDestination("agent", "feito")],
       resolveDestination: undefined,
-      agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+      models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
     },
   };
 }
@@ -98,7 +96,7 @@ test("o prompt do titulo leva a primeira mensagem do usuario, sem o prefixo fall
   await host.runTurn(runId, {
     destinations: [namedDestination("agent", "feito")],
     resolveDestination: resolver,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
   });
 
   expect(prompt).toContain("pesquise o preco do dolar");
@@ -150,4 +148,73 @@ test("o titulo sai tambem na rota de modelo, que nao passa pela roteadora", asyn
   await host.runTurn(run.id, { ...options, destinations: [namedDestination("model", "feito")], resolveDestination: resolver });
 
   expect(await titleOf(row.id)).toBe("Resumo com Claude");
+});
+
+/** A roteadora que so o rotulo de dado sensivel recusa: o sanitizador deixa estes textos passarem. */
+const sensitiveFor = (mark: string) =>
+  createResolveDestination({
+    complete: (async (request: { user: string }) => ({ model: "roteador-teste", answer: request.user.includes(mark) ? "SENSIVEL" : "conversa" })) as unknown as ChoiceCompletion,
+  });
+
+const REFUSED = "meu login é rafa e a senha é a mesma de sempre, confere o extrato";
+
+test("o turno que a roteadora recusou por dado sensivel nao vai ao modelo do titulo", async () => {
+  const { id, runId } = await conversation(REFUSED);
+  const { options, seen } = await modelOptions('{"title":"Nao deveria sair"}');
+
+  const run = await host.runTurn(runId, { ...options, resolveDestination: sensitiveFor("extrato") });
+
+  expect(run.status).toBe("failed");
+  expect(seen()).toBe(0);
+  expect(await titleOf(id)).toBeNull();
+});
+
+test("a mensagem enviada mesmo assim da nome a conversa sem levar o dado ao modelo do titulo", async () => {
+  const { conversation: created } = await host.store.conversations.create({ userId: USER });
+  const { run } = await host.store.enqueueTurn(created.id, {
+    userId: USER, turnId: "t-aceite", payload: { text: "minha senha é Tigre#2024, guarde no cofre", route: "steps", allowSensitive: true },
+  });
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let prompt = "";
+  faux.setResponses([
+    (context: { messages: unknown[] }) => {
+      prompt = JSON.stringify(context.messages);
+      return ai.fauxAssistantMessage('{"title":"Senha no cofre"}');
+    },
+  ] as never);
+
+  await host.runTurn(run.id, {
+    destinations: [namedDestination("agent", "feito")],
+    resolveDestination: sensitiveFor("nada"),
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
+  });
+
+  expect(prompt).toContain("guarde no cofre");
+  expect(prompt).not.toContain("Tigre#2024");
+});
+
+test("no turno seguinte, a primeira mensagem recusada pela roteadora continua fora do modelo do titulo", async () => {
+  const { id, runId } = await conversation(REFUSED);
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let prompt = "";
+  faux.setResponses([
+    (context: { messages: { role: string; content: unknown }[] }) => {
+      prompt = JSON.stringify(context.messages.filter((message) => message.role === "user"));
+      return ai.fauxAssistantMessage('{"title":"Plano da semana"}');
+    },
+  ] as never);
+  const options: Partial<ChatTurnHandlerOptions> = {
+    destinations: [namedDestination("agent", "feito")],
+    resolveDestination: sensitiveFor("extrato"),
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
+  };
+  await host.runTurn(runId, options);
+  const { run } = await host.store.enqueueTurn(id, { userId: USER, turnId: "t-2", payload: { text: "monte o plano da semana", route: "steps" } });
+
+  const second = await host.runTurn(run.id, options);
+
+  expect(second.status).toBe("succeeded");
+  expect(prompt).toContain("monte o plano da semana");
+  expect(prompt).not.toContain("extrato");
+  expect(await titleOf(id)).toBe("Plano da semana");
 });

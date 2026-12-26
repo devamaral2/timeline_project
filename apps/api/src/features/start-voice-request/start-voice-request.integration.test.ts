@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { GATEWAY_KEY, StandaloneCreationKit, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { StandaloneCreationKit, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { startVoiceRequestRoute } from "./start-voice-request.route";
 
 /** `POST /api/requests/voice` sobre o agents.db: o mesmo corpo e a mesma resposta de antes da #352, a execucao `voice` no lugar do pedido antigo. */
@@ -9,7 +10,7 @@ let kit: StandaloneCreationKit;
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startVoiceRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startVoiceRequestRoute(kit.starts)], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

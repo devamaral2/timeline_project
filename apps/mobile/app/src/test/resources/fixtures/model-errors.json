@@ -1,0 +1,323 @@
+{
+  "agentRunModelError": [
+    {
+      "args": [
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      }
+    },
+    {
+      "args": [
+        "model_key_refused: A OpenAI recusou a sua chave."
+      ],
+      "result": {
+        "code": "model_key_refused",
+        "text": "A OpenAI recusou a sua chave."
+      }
+    },
+    {
+      "args": [
+        "model_retired: O modelo gpt-4 não está mais disponível."
+      ],
+      "result": {
+        "code": "model_retired",
+        "text": "O modelo gpt-4 não está mais disponível."
+      }
+    },
+    {
+      "args": [
+        "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      ],
+      "result": {
+        "code": "model_no_credit",
+        "text": "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      }
+    },
+    {
+      "args": [
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      ],
+      "result": {
+        "code": "free_limit_reached",
+        "text": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      }
+    },
+    {
+      "args": [
+        "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      ],
+      "result": {
+        "code": "free_step_limit",
+        "text": "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      }
+    },
+    {
+      "args": [
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      ],
+      "result": {
+        "code": "free_unavailable",
+        "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      }
+    },
+    {
+      "args": [
+        "admin_only_model: Este modelo só vale para quem administra o app."
+      ],
+      "result": {
+        "code": "admin_only_model",
+        "text": "Este modelo só vale para quem administra o app."
+      }
+    },
+    {
+      "args": [
+        "free_limit_reached:"
+      ],
+      "result": {
+        "code": "free_limit_reached",
+        "text": ""
+      }
+    },
+    {
+      "args": [
+        "model_key_missing:"
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": ""
+      }
+    },
+    {
+      "args": [
+        "model_key_missing:   com espaços   "
+      ],
+      "result": {
+        "code": "model_key_missing",
+        "text": "com espaços"
+      }
+    },
+    {
+      "args": [
+        "model_key_missing sem dois pontos"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "internal: model_key_missing: boom"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "model_unknown: texto"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "sensitive_data: Seu pedido parece ter uma senha."
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ],
+  "agentRunErrorText": [
+    {
+      "args": [
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      ],
+      "result": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_key_refused: A OpenAI recusou a sua chave."
+      ],
+      "result": "A OpenAI recusou a sua chave."
+    },
+    {
+      "args": [
+        "model_retired: O modelo gpt-4 não está mais disponível."
+      ],
+      "result": "O modelo gpt-4 não está mais disponível."
+    },
+    {
+      "args": [
+        "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      ],
+      "result": "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+    },
+    {
+      "args": [
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      ],
+      "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+    },
+    {
+      "args": [
+        "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+      ],
+      "result": "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."
+    },
+    {
+      "args": [
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      ],
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "admin_only_model: Este modelo só vale para quem administra o app."
+      ],
+      "result": "Este modelo só vale para quem administra o app."
+    },
+    {
+      "args": [
+        "free_limit_reached:"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        "model_key_missing:"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        "model_key_missing:   com espaços   "
+      ],
+      "result": "com espaços"
+    },
+    {
+      "args": [
+        "model_key_missing sem dois pontos"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "internal: model_key_missing: boom"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "model_unknown: texto"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "sensitive_data: Seu pedido parece ter uma senha."
+      ],
+      "result": "Você está compartilhando um dado sensível (uma senha, uma chave ou um dado pessoal), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    }
+  ],
+  "isModelSettingsFailure": [
+    {
+      "args": [
+        "model_key_missing"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_key_refused"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_retired"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_no_credit"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_limit_reached"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_step_limit"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "free_unavailable"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin_only_model"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "internal"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "unavailable"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "sensitive_data"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "prompt_injection"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cancelled"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        null
+      ],
+      "result": false
+    }
+  ]
+}

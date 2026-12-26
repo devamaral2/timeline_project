@@ -1,0 +1,551 @@
+{
+  "now": "2026-12-24T12:00:00.000Z",
+  "cases": [
+    {
+      "name": "none",
+      "machines": [],
+      "services": [],
+      "ways": [
+        {
+          "program": "claude",
+          "ways": []
+        },
+        {
+          "program": "opencode",
+          "ways": []
+        },
+        {
+          "program": "codex",
+          "ways": []
+        }
+      ],
+      "rows": []
+    },
+    {
+      "name": "online-ready",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "services": [
+        "anthropic"
+      ],
+      "ways": [
+        {
+          "program": "claude",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000001",
+              "machineName": "mesa-linux",
+              "program": "claude",
+              "state": "ready",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No mesa-linux, conectado agora"
+            }
+          ]
+        },
+        {
+          "program": "opencode",
+          "ways": []
+        },
+        {
+          "program": "codex",
+          "ways": []
+        }
+      ],
+      "rows": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": true,
+          "status": "Ligado",
+          "programs": [
+            "Claude: pronto"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "offline",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "antigo",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        }
+      ],
+      "services": [],
+      "ways": [
+        {
+          "program": "claude",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000003",
+              "machineName": "antigo",
+              "program": "claude",
+              "state": "off",
+              "command": null,
+              "lastSeenAt": "2026-12-24T09:50:00.000Z",
+              "text": "No antigo, desligado, visto há 2 h"
+            }
+          ]
+        },
+        {
+          "program": "opencode",
+          "ways": []
+        },
+        {
+          "program": "codex",
+          "ways": []
+        }
+      ],
+      "rows": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "antigo",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": false,
+          "status": "Desligado, visto há 2 h",
+          "programs": [
+            "Claude: pronto"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "signed-out-and-missing",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "notebook",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "signed_out",
+              "version": "2.1.88"
+            },
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            },
+            {
+              "program": "codex",
+              "state": "missing",
+              "version": null
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "services": [
+        "opencode"
+      ],
+      "ways": [
+        {
+          "program": "claude",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "claude",
+              "state": "signed_out",
+              "command": "claude auth login",
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No notebook, entre na conta pelo terminal"
+            }
+          ]
+        },
+        {
+          "program": "opencode",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "opencode",
+              "state": "ready",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No notebook, conectado agora"
+            }
+          ]
+        },
+        {
+          "program": "codex",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "codex",
+              "state": "missing",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "Não instalado no notebook"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "notebook",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": true,
+          "status": "Ligado",
+          "programs": [
+            "Claude: sem conta",
+            "OpenCode: pronto",
+            "Codex: não instalado"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "several",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "antigo",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "notebook",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "signed_out",
+              "version": "2.1.88"
+            },
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            },
+            {
+              "program": "codex",
+              "state": "missing",
+              "version": null
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "services": [
+        "anthropic",
+        "opencode"
+      ],
+      "ways": [
+        {
+          "program": "claude",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "claude",
+              "state": "signed_out",
+              "command": "claude auth login",
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No notebook, entre na conta pelo terminal"
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000001",
+              "machineName": "mesa-linux",
+              "program": "claude",
+              "state": "ready",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No mesa-linux, conectado agora"
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000003",
+              "machineName": "antigo",
+              "program": "claude",
+              "state": "off",
+              "command": null,
+              "lastSeenAt": "2026-12-24T09:50:00.000Z",
+              "text": "No antigo, desligado, visto há 2 h"
+            }
+          ]
+        },
+        {
+          "program": "opencode",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "opencode",
+              "state": "ready",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "No notebook, conectado agora"
+            }
+          ]
+        },
+        {
+          "program": "codex",
+          "ways": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000002",
+              "machineName": "notebook",
+              "program": "codex",
+              "state": "missing",
+              "command": null,
+              "lastSeenAt": "2026-12-24T12:00:00.000Z",
+              "text": "Não instalado no notebook"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "antigo",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": false,
+          "status": "Desligado, visto há 2 h",
+          "programs": [
+            "Claude: pronto"
+          ]
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "notebook",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": true,
+          "status": "Ligado",
+          "programs": [
+            "Claude: sem conta",
+            "OpenCode: pronto",
+            "Codex: não instalado"
+          ]
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "Linux",
+          "appVersion": "App 0.4.2",
+          "online": true,
+          "status": "Ligado",
+          "programs": [
+            "Claude: pronto"
+          ]
+        }
+      ]
+    }
+  ],
+  "claudeOnHost": [
+    {
+      "name": "só pela API",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": false
+    },
+    {
+      "name": "com o Claude Code do computador",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "claude_code",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": true
+    },
+    {
+      "name": "sem nenhuma conexão",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": []
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": false
+    }
+  ],
+  "seen": [
+    {
+      "lastSeenAt": "2026-12-24T12:00:00.000Z",
+      "result": "visto agora há pouco"
+    },
+    {
+      "lastSeenAt": "2026-12-24T11:59:00.000Z",
+      "result": "visto há 1 min"
+    },
+    {
+      "lastSeenAt": "2026-12-24T11:56:00.000Z",
+      "result": "visto há 4 min"
+    },
+    {
+      "lastSeenAt": "2026-12-24T11:01:00.000Z",
+      "result": "visto há 59 min"
+    },
+    {
+      "lastSeenAt": "2026-12-24T11:00:00.000Z",
+      "result": "visto há 1 h"
+    },
+    {
+      "lastSeenAt": "2026-12-24T10:59:00.000Z",
+      "result": "visto há 1 h"
+    },
+    {
+      "lastSeenAt": "2026-12-23T12:01:00.000Z",
+      "result": "visto há 23 h"
+    },
+    {
+      "lastSeenAt": "2026-12-23T12:00:00.000Z",
+      "result": "visto há 1 dia"
+    },
+    {
+      "lastSeenAt": "2026-12-21T12:00:00.000Z",
+      "result": "visto há 3 dias"
+    }
+  ]
+}

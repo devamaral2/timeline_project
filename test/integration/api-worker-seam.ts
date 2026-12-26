@@ -1,15 +1,19 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ModelSelection, ResolvedModel } from "@repo/agents";
+import { resolveProviderModel } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { createFauxModel } from "@repo/agents/testing";
-import type { ModelSelection, ResolvedModel } from "@repo/agents";
 import { openUpToDateAppDatabase } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { setupServer } from "msw/node";
+import { as } from "../../apps/api/src/testing/auth-badges";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAgentsContext } from "../../apps/worker/src/agents";
+import { contentOnlyModel } from "../../apps/worker/src/agents/injection-guard/testing";
+import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
 import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-mocks.mjs";
 
 /**
@@ -28,7 +32,6 @@ import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-moc
 
 /** A chave de mentira do e2e: o provedor so precisa de uma credencial no ambiente para o modelo resolver. */
 const MOCK_API_KEY = "e2e-mocked-key";
-export const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
 export const DEFAULT_LEASE_MS = 900;
 /** A consulta do cancelamento do worker (e a espera maxima que a API reporta): independe do lease. */
 export const DEFAULT_CANCEL_POLL_MS = 200;
@@ -78,8 +81,21 @@ export interface StartWorkerOptions {
   /** Outro `app.db` para este worker (os testes de queda seguram a escrita nele). */
   appDatabase?: SqliteDatabase;
   warnings?: string[];
+  /** O modelo barato na nuvem (a roteadora e a conferencia); ausente, so a conferencia responde e o pedido vai ao agente geral. */
+  freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"];
+  /** A porta do esquema do mesmo modelo (o caminho rapido do banco e a pergunta do Roteador); ausente, sem ela. */
+  freeSchema?: Parameters<typeof createAgentsContext>[0]["freeSchema"];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
+  /**
+   * O par do vault: com ele o turno de conversa roda pelo caminho de producao (a chave da pessoa no vault e o padrao dela,
+   * spec #434). Sem ele, o modelo do teste vale como o padrao de qualquer pessoa.
+   */
+  vaultKeyring?: Parameters<typeof createAgentsContext>[0]["vaultKeyring"];
+  /** O uso gratis (spec #436): a chave do app que o worker leu do ambiente. */
+  freeUsage?: Parameters<typeof createAgentsContext>[0]["freeUsage"];
+  /** So dos testes: o modelo das execucoes que nao sao conversa, por cima do padrao do andaime. */
+  models?: Parameters<typeof createAgentsContext>[0]["models"];
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
   chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
@@ -122,6 +138,9 @@ export interface ApiWorkerSeam {
   close(): Promise<void>;
 }
 
+/** A pessoa que administra nos testes de ponta a ponta da API com o worker: edita skills e agentes (#461). */
+export const SEAM_ADMIN = "seam-owner";
+
 export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Promise<ApiWorkerSeam> {
   const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
   const cancelPollMs = options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS;
@@ -132,12 +151,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   const app = await createApiTestApp(
     {
       API_DATABASE_PATH: appDb.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
-      OPENROUTER_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-      OPENAI_API_KEY: "",
       WORKER_AGENTS_LEASE_MS: String(leaseMs),
       WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
       ...options.apiEnv,
@@ -148,11 +162,8 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
     },
   );
 
-  const headers = (userId: string): Record<string, string> => ({
-    "x-auth-gateway-key": GATEWAY_KEY,
-    "x-auth-user-id": userId,
-    "x-auth-session-id": `session-${userId}`,
-  });
+  // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
+  const headers = (userId: string): Record<string, string> => as(userId, { sessionId: `session-${userId}`, admin: userId === SEAM_ADMIN });
 
   async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
     const response = await fetch(`${app.url}${path}`, {
@@ -216,15 +227,13 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs, cancelPollMs });
       const appDatabase = openUpToDateAppDatabase(appDb.path);
       const sink = workerOptions.warnings ?? [];
-      let agent: NonNullable<Parameters<typeof createAgentsContext>[0]["agent"]>;
+      let personDefault: Parameters<typeof fixedModels>[0];
       if (workerOptions.http) {
-        // Sem `resolveModel`: o worker resolve o modelo no catalogo do pi-ai, como em producao. A API de teste zera as chaves
-        // de provedor do processo ao subir, entao a de mentira do mock volta aqui (a credencial sai do ambiente do processo).
-        process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
-        agent = { provider: AGENT_PROVIDER, model: AGENT_MODEL };
+        // O modelo sai do catalogo do pi-ai, como em producao, com a chave de mentira que o mock aceita.
+        personDefault = { provider: AGENT_PROVIDER, model: AGENT_MODEL, resolveModel: (selection) => resolveProviderModel(selection, { apiKey: MOCK_API_KEY }) };
       } else if (workerOptions.resolved) {
         const { model, streamFn } = workerOptions.resolved;
-        agent = { provider: "faux", model: "faux", resolveModel: async (_selection: ModelSelection): Promise<ResolvedModel> => ({ model, streamFn }) };
+        personDefault = { provider: "faux", model: "faux", resolveModel: async (_selection: ModelSelection): Promise<ResolvedModel> => ({ model, streamFn }) };
       } else {
         throw new Error("startWorker precisa de `resolved` (modelo roteirizado) ou de `http` (mock HTTP do modelo)");
       }
@@ -233,10 +242,18 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         appDatabase: workerOptions.appDatabase ?? appDatabase,
         logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
         pollMs: workerOptions.pollMs ?? 15,
-        agent,
+        // O worker pergunta ao auth quem administra (#461); aqui so a pessoa `SEAM_ADMIN` administra.
+        isAdmin: async (userId: string) => userId === SEAM_ADMIN,
+        // Sem o par do vault, o modelo do teste e o padrao de qualquer pessoa, em toda execucao.
+        ...(workerOptions.models ? { models: workerOptions.models } : workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
         handlers: workerOptions.handlers,
         chatTurn: workerOptions.chatTurn,
+        vaultKeyring: workerOptions.vaultKeyring,
+        // Sem `freeModel` o worker de teste so tem a conferencia de conteudo (a chave do app que lhe falta e a da roteadora).
+        freeModel: workerOptions.freeModel ?? contentOnlyModel(),
+        ...(workerOptions.freeSchema ? { freeSchema: workerOptions.freeSchema } : {}),
         scheduled: workerOptions.scheduled,
+        ...(workerOptions.freeUsage ? { freeUsage: workerOptions.freeUsage } : {}),
       });
       for (const feature of context.features) await feature.start();
       // Deixa o primeiro tick (comecado sem ser esperado) terminar: o SQLite do node e sincrono, e quem escreve no agents.db
@@ -279,17 +296,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
 /**
  * O mock HTTP do modelo (o mesmo `model-mocks.mjs` do e2e) servido por MSW neste processo, para o provedor `openrouter` do
  * pi-ai que o worker resolve de verdade (`startWorker({ http: true })`). O que nao e do mock passa adiante (a API de teste
- * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e. Devolve o que
+ * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e, entregue ao pi pelo andaime (`resolveProviderModel`), nunca pelo ambiente (#487). Devolve o que
  * desfaz tudo: chame no `afterAll`.
  */
 export function startHttpModelMock(): () => void {
-  const previous = process.env.OPENROUTER_API_KEY;
-  process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
   const server = setupServer(...modelMockHandlers());
   server.listen({ onUnhandledRequest: "bypass" });
-  return () => {
-    server.close();
-    if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
-    else process.env.OPENROUTER_API_KEY = previous;
-  };
+  return () => server.close();
 }

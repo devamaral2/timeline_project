@@ -9,6 +9,8 @@ date: 2026-11-19
 >
 > Substituída por: [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md) nos itens 5, 6, 8 e 9 (o loop, o MCP por turno, o histórico e a repetição agora são do worker sobre o pi) e [ADR 0044](./0044-o-hermes-sai-do-repositorio.md) no item 10 (a NetworkPolicy). Seguem em vigor os itens 1 a 4 e o 7: o modo, o seletor, a rota de opções, o catálogo de modelos e a restrição ao dono; por isso a ADR é só parcialmente substituída.
 
+> Emendada pela [ADR 0070](./0070-saem-os-segredos-combinados.md): o `MCP_URL` e o `MCP_TOKEN` do item 6 saíram; o `MCP_OWNER_USER_ID` do item 7 saiu depois, também pela ADR 0070 (emenda de 2026-12-22): o dono da máquina é o usuário da chave de acesso que ela guarda (`BRAID_OWNER_ACCESS_KEY`), não um id combinado.
+
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): a assinatura pelo Claude Agent SDK,
 > rejeitada aqui, entra como o provedor `claude_code`, só na máquina do dono e em desenvolvimento.
 
@@ -57,8 +59,9 @@ canvas "Provedor, modelo e esforço".
 6. **As ferramentas da agenda são as do MCP.** A API abre uma conexão com o `apps/mcp` por turno (`MCP_URL`,
    `MCP_TOKEN`). Criar, ler e editar tarefas, documentos e recorrências; nada apaga (ADR 004, item 11). Sem o token do
    MCP ou sem o dono, o modelo só conversa e o prompt diz isso.
-7. **Só o dono, enquanto as ferramentas estão ligadas.** O MCP age sempre como `MCP_OWNER_USER_ID`; por isso a rota
-   recusa (403) quem não é esse usuário.
+7. **Só o dono, enquanto as ferramentas estão ligadas.** O dono é o usuário que o auth devolve para a chave de acesso que a máquina guarda
+   (`BRAID_OWNER_ACCESS_KEY`, ADR 0070); por isso a rota recusa (403) quem não é esse usuário, e sem chave, ou com a chave recusada
+   ou revogada, ninguém é dono e as opções do dono não aparecem.
 8. **A conversa vai junto, só o texto.** Nenhum provedor guarda a conversa: o turno leva as últimas 20 trocas da sessão
    do chat (a pergunta e a resposta de cada pedido, em qualquer modo e com qualquer modelo). A data, a hora e o fuso
    entram junto da mensagem, fora do prompt fixo, para o cache do prompt valer entre os turnos.
@@ -88,6 +91,6 @@ canvas "Provedor, modelo e esforço".
   sobrescrever campos) vale também aqui, com qualquer modelo da lista.
 - Atualizar os modelos da Anthropic e da OpenAI é editar `apps/api/src/api-core/requests/model-catalog.ts`; um modelo
   aposentado falha o turno até sair da lista. Os do OpenRouter se atualizam sozinhos.
-- Nas worktrees, o MCP age como o `MCP_OWNER_USER_ID` do 1Password, que não é o admin da base da worktree; ali o modo
-  com ferramentas responde 403 até o dono da worktree ser o do MCP.
+- Nas worktrees, o dono é o admin da base da worktree: o provisionamento cria (ou reaproveita) a chave de acesso dele e a grava no
+  `.env.local` (`pnpm worktree:owner-key`).
 - A NetworkPolicy mantinha o nome `mcp-from-hermes-only` para o `kubectl apply` atualizar a política existente; ela hoje é `mcp-from-api-only` (ADR 0044).

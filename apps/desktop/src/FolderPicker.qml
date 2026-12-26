@@ -60,7 +60,7 @@ ColumnLayout {
             objectName: root.prefix + "Recent-" + index
             Layout.fillWidth: true
             implicitHeight: 30
-            radius: Math.min(4, theme.radius)
+            radius: theme.corners[4]
             color: rowHover.hovered ? theme.hover : "transparent"
 
             Accessible.role: Accessible.Button

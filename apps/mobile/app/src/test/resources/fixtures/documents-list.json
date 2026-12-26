@@ -328,6 +328,30 @@
     }
   },
   {
+    "id": "doc-custom-list",
+    "name": "Escalada de sábado",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "type": "custom",
+    "data": {
+      "typeId": "type-climb",
+      "values": {
+        "dia": "2026-09-12"
+      }
+    },
+    "customType": {
+      "id": "type-climb",
+      "name": "Escalada",
+      "icon": "mountain",
+      "hue": 312
+    }
+  },
+  {
     "id": "doc-skill",
     "name": "Pesquisar",
     "schemaVersion": 1,
