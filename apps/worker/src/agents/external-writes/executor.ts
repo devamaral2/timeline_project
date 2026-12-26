@@ -16,6 +16,7 @@ import type { PinnedState } from "./catalog";
 import { catalogOf } from "./catalogs";
 import { createContinuations } from "./continuation";
 import type { ExternalWriteEntry } from "./gate";
+import { isClearRefusal, saysUncertain } from "./outcome";
 
 /**
  * O pedido que a pessoa aprovou (spec #569, ADR 0095): o worker manda ao servico exatamente os parametros gravados, sem modelo.
@@ -109,14 +110,13 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
       }
       try {
         const result = await client.callTool(request.tool, JSON.parse(request.args) as Record<string, unknown>, { signal: stopping.signal });
-        const text = reason(((result.content ?? []) as { type: string; text?: string }[]).flatMap((block) => (block.type === "text" ? [block.text ?? ""] : [])).join("\n"));
-        return result.isError === true ? failed(text || "O serviço recusou a ação.") : { status: "done", detail: text };
+        const said = ((result.content ?? []) as { type: string; text?: string }[]).flatMap((block) => (block.type === "text" ? [block.text ?? ""] : [])).join("\n");
+        if (result.isError !== true) return { status: "done", detail: reason(said) };
+        return saysUncertain(said) ? { status: "unknown", detail: UNKNOWN_DETAIL } : failed(reason(said) || "O serviço recusou a ação.");
       } catch (error) {
         const refused = await refusal(error);
         if (refused) return failed(refused.message);
-        // So a recusa que o servico disse e certeza de que nada valeu; o resto (prazo, queda, 5xx) nao se sabe.
-        const answered = error instanceof mcp.McpError || (error instanceof mcp.McpHttpError && error.status >= 400 && error.status < 500);
-        return answered ? failed(reason(String((error as Error).message))) : { status: "unknown", detail: UNKNOWN_DETAIL };
+        return isClearRefusal(error, mcp) ? failed(reason(String((error as Error).message))) : { status: "unknown", detail: UNKNOWN_DETAIL };
       }
     } finally {
       await client.close().catch(() => undefined);

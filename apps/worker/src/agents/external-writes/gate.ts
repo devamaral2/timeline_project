@@ -36,6 +36,8 @@ export interface WriteGateOptions {
   record(entry: ExternalWriteEntry): Promise<void>;
   /** Com ele a escrita que pergunta vira pedido (`approval.ts`); sem ele, fica retida. */
   ask?: AskForApproval;
+  /** Se o erro de `send` prova que o servico nao fez (`outcome.ts`). */
+  clearRefusal(error: unknown): boolean;
 }
 
 export interface GatedCall {
@@ -43,8 +45,6 @@ export interface GatedCall {
   tool: string;
   /** Os parametros que vao na chamada. */
   args: Readonly<Record<string, unknown>>;
-  /** O sinal da chamada: interrompida no meio, o desfecho dela nao se sabe. */
-  signal?: AbortSignal;
 }
 
 export type WriteGate = <T>(call: GatedCall, send: () => Promise<T>) => Promise<T>;
@@ -58,8 +58,8 @@ const outsideCatalog = (service: string, tool: string): ClassifiedCall => ({
   summary: `Usar ${tool} (${service}), uma ferramenta de escrita fora do catálogo`,
 });
 
-export function createWriteGate({ service, catalog, permissions, record, ask }: WriteGateOptions): WriteGate {
-  return async <T>({ toolCallId, tool, args, signal }: GatedCall, send: () => Promise<T>): Promise<T> => {
+export function createWriteGate({ service, catalog, permissions, record, ask, clearRefusal }: WriteGateOptions): WriteGate {
+  return async <T>({ toolCallId, tool, args }: GatedCall, send: () => Promise<T>): Promise<T> => {
     const call = catalog?.kindOf(tool) === "write" ? await catalog.classify(tool, args) : outsideCatalog(service, tool);
     const entry = { toolCallId, service, tool, operation: call.operation, ...(call.destination ? { destination: call.destination } : {}) };
     const decision = await decideWrite({ service, ...call }, permissions);
@@ -79,8 +79,8 @@ export function createWriteGate({ service, catalog, permissions, record, ask }: 
       await finish("done");
       return result;
     } catch (error) {
-      // Cancelada ou com o worker caindo, a chamada pode ter valido do lado de la: o registro fica no `sent`.
-      if (!signal?.aborted) await finish("failed");
+      // Cancelada, fora do prazo ou sem resposta que se entenda, a chamada pode ter valido do lado de la: fica o `sent`.
+      if (clearRefusal(error)) await finish("failed");
       throw error;
     }
   };

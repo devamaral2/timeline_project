@@ -34,7 +34,8 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
    passaria pelo mesmo modelo que pode ter sido convencido (mesmo motivo da [ADR 0081](./0081-tarefa-agendada-de-agente-aguarda-ativacao.md)).
 7. **Quem executa o aprovado é o worker, sem o modelo**: com os parâmetros gravados no pedido, conferidos por um resumo
    criptográfico, a chave atual do Vault e uma única vez. Interrompida no meio, a ação fica como resultado desconhecido e não se
-   repete.
+   repete. **Só a recusa clara do servidor é falha** (também na escrita livre): prazo, conexão caída, erro interno ou 5xx, ainda
+   que devolvido como erro da ferramenta, e resposta que não se entende são resultado desconhecido.
 8. **Cada escrita fica no log da execução** (`external.write`): operação, destino, resultado e o que autorizou, sem os
    parâmetros e sem a chave.
 9. **Decididos e terminados todos os pedidos de uma execução, a conversa continua sozinha, uma vez**, numa execução nova com

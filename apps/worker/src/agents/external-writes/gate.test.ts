@@ -31,7 +31,7 @@ function permissionsOf(...grants: string[]) {
 }
 
 interface Mounted {
-  tools?: readonly (string | { name: string; readOnlyHint?: boolean; fails?: true })[];
+  tools?: readonly (string | { name: string; readOnlyHint?: boolean; fails?: true | string })[];
   writes?: McpWriteOptions;
   /** O nome do servico no vault e o `readOnly` do arquivo. */
   service?: string;
@@ -48,7 +48,7 @@ async function mount({ tools = ["create_or_update_file", "merge_pull_request"], 
       ...(readOnlyHint === undefined ? {} : { annotations: { readOnlyHint } }),
       call: (args) => {
         sent.push({ tool: name, args });
-        return { content: [{ type: "text", text: `feito: ${name}` }], ...(fails ? { isError: true } : {}) };
+        return { content: [{ type: "text", text: typeof fails === "string" ? fails : `feito: ${name}` }], ...(fails ? { isError: true } : {}) };
       },
     };
   });
@@ -184,6 +184,16 @@ describe("com a permissao da pessoa", () => {
     await expect(call("merge_pull_request", merge)).rejects.toThrow("feito: merge_pull_request");
 
     expect(log.map((entry) => entry.outcome)).toEqual(["sent", "failed"]);
+  });
+
+  it("o erro de prazo ou do servidor nao diz que falhou: o registro fica no `sent`", async () => {
+    const { permissions } = permissionsOf("pull_request.merge ana/app");
+    const fails = "failed to merge: PUT https://api.github.com/repos/ana/app/pulls/7/merge: 502  []";
+    const { call, log } = await mount({ tools: [{ name: "merge_pull_request", fails }], writes: { permissions } });
+
+    await expect(call("merge_pull_request", merge)).rejects.toThrow("502");
+
+    expect(log.map((entry) => entry.outcome)).toEqual(["sent"]);
   });
 
   it("sem registrar no log nada sai", async () => {

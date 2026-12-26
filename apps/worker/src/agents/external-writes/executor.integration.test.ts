@@ -310,6 +310,40 @@ describe("o pedido aprovado", () => {
     ]);
   });
 
+  const toolError = (text: string): FakeHttpResult => ({ content: [{ type: "text", text }], isError: true });
+  test.each<[string, FakeHttpResult]>([
+    ["o prazo que o servidor conta como erro", toolError("failed to merge: PUT https://api.github.com/repos/ana/app/pulls/7/merge: 504  []")],
+    ["o 502 da API GraphQL", toolError('non-200 OK status code: 502 Bad Gateway body: ""')],
+    ["o prazo da chamada do servidor ao GitHub", toolError('Post "https://api.github.com/graphql": context deadline exceeded')],
+    ["o erro interno do protocolo", { error: { code: -32603, message: "internal error" } }],
+    ["a resposta que nao se entende", { content: "oi" } as unknown as FakeHttpResult],
+  ])("%s deixa o resultado desconhecido, e nao falha", async (_name, answer) => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await approve("ana", request.id);
+    respond = () => answer;
+
+    await (await executor()).round();
+
+    expect(called).toHaveLength(1);
+    expect((await current(request)).status).toBe("unknown");
+    expect(await writesOf(request.runId)).toEqual([{ ...entry, outcome: "sent" }]);
+  });
+
+  test.each<[string, FakeHttpResult]>([
+    ["o parametro recusado", { error: { code: -32602, message: "invalid params" } }],
+    ["a validacao do GitHub", toolError("PUT https://api.github.com/repos/ana/app/pulls/7/merge: 422 Validation Failed []")],
+  ])("%s vira falha", async (_name, answer) => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await approve("ana", request.id);
+    respond = () => answer;
+
+    await (await executor()).round();
+
+    expect((await current(request)).status).toBe("failed");
+  });
+
   test("sem o log da execucao a chamada nao sai", async () => {
     await saveKey("ana", KEY);
     const request = await held();

@@ -5,6 +5,7 @@ import type { SecretMask } from "@repo/runtime";
 import { type AskForApproval, isWriteRequest } from "../../external-writes/approval";
 import { catalogOf } from "../../external-writes/catalogs";
 import { createWriteGate, type ExternalWriteEntry } from "../../external-writes/gate";
+import { isClearRefusal, toolError } from "../../external-writes/outcome";
 import { NO_PERMISSIONS, type WritePermissions } from "../../external-writes/rule";
 import type { RunKeys } from "../../run-keys/run-keys";
 import { type McpServerSpec, resolveServer } from "./config";
@@ -197,6 +198,7 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
             catalog,
             permissions: options.writes?.permissions ?? NO_PERMISSIONS,
             record: async (entry) => options.writes?.onWrite?.(entry),
+            clearRefusal: (error) => isClearRefusal(error, mcp),
             ...(options.writes?.ask ? { ask: options.writes.ask } : {}),
           })
         : undefined;
@@ -237,11 +239,11 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
                 block.type === "text" && block.text.startsWith(TRUNCATED_PREFIX) ? { ...block, text: `${block.text}\n\n${ASK_FOR_LESS}` } : block,
               );
               if (result.isError === true) {
-                throw new Error(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
+                throw toolError(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
               }
               return { content, details: undefined };
             };
-            return ruled ? ruled({ toolCallId, tool: tool.name, args, signal }, send) : send();
+            return ruled ? ruled({ toolCallId, tool: tool.name, args }, send) : send();
           },
         } as AnyAgentTool);
       }
