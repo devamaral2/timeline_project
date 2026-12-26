@@ -18,6 +18,7 @@ export * from "./artifacts/sqlite-workout.catalog";
 export * from "./database/app-database";
 export { sqlList } from "./database/schema/sets";
 export * from "./database/tables";
+export * from "./external-writes/sqlite-write-permission.store";
 export * from "./idempotency/sqlite-idempotency.store";
 export * from "./model-preferences/sqlite-model-preference.store";
 export * from "./machines/sqlite-machine.store";

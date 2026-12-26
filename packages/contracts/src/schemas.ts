@@ -1411,3 +1411,12 @@ export const createPersonAgentInputSchema = z
   .strict();
 
 export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();
+
+/** O `PUT` de um repositorio em que o agente trabalha sozinho (ADR 0095): `confirmed` diz que a pessoa leu o aviso. */
+export const chooseRepositoryInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
+
+export const chosenRepositorySchema = z
+  .object({ repository: z.string(), public: z.boolean().nullable(), createdAt: z.string() })
+  .strict();
+
+export const chosenRepositoriesSchema = z.object({ repositories: z.array(chosenRepositorySchema) }).strict();

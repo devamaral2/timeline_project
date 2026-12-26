@@ -65,6 +65,11 @@ import {
   listVaultKeysOperation,
   saveVaultKeyOperation,
 } from "../features/vault-keys/vault-keys.route";
+import {
+  chooseRepositoryOperation,
+  listChosenRepositoriesOperation,
+  removeRepositoryOperation,
+} from "../features/external-repositories/external-repositories.route";
 import { getDefaultModelOperation, setDefaultModelOperation } from "../features/default-model/default-model.route";
 import { getFreeUsageOperation } from "../features/free-usage/free-usage.route";
 import {
@@ -137,6 +142,9 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listVaultKeysOperation,
   saveVaultKeyOperation,
   deleteVaultKeyOperation,
+  listChosenRepositoriesOperation,
+  chooseRepositoryOperation,
+  removeRepositoryOperation,
   listProvidersOperation,
   getDefaultModelOperation,
   setDefaultModelOperation,

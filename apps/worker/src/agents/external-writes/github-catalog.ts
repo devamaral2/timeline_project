@@ -1,3 +1,4 @@
+import { githubRepository } from "@repo/contracts/external-writes";
 import { type ClassifiedCall, describeAction, type OperationInfo, type ServiceCatalog } from "./catalog";
 import type { ExternalDestination } from "./rule";
 
@@ -65,16 +66,8 @@ interface Found {
   certain: boolean;
 }
 
-const OWNER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
-const REPO = /^[A-Za-z0-9._-]{1,100}$/;
 /** Um nome de branch sem nada que o GitHub ou o caminho do pedido pudessem ler como outro. */
 const BRANCH = /^[\p{L}\p{N}_-][\p{L}\p{N}._/-]*$/u;
-
-/** `dono/repositorio` em minusculas (o GitHub nao distingue a caixa), ou nada. */
-function repositoryOf(owner: unknown, repo: unknown): string | undefined {
-  if (typeof owner !== "string" || typeof repo !== "string" || !OWNER.test(owner) || !REPO.test(repo) || repo === "." || repo === "..") return undefined;
-  return `${owner}/${repo}`.toLowerCase();
-}
 
 // `refs/heads/main` poderia ser a principal escrita de outro jeito: a referencia por extenso nao se compara com o nome dela.
 const branchOf = (value: unknown): string | undefined =>
@@ -231,7 +224,7 @@ const issueWrite: Entry = {
     const destination = destinationOf(repository, { number: numberOf(args.issue_number) });
     // A issue mae pode ser de outro repositorio: a chamada tambem escreve la.
     const elsewhere =
-      (args.parent_owner !== undefined || args.parent_repo !== undefined) && repositoryOf(args.parent_owner, args.parent_repo) !== repository;
+      (args.parent_owner !== undefined || args.parent_repo !== undefined) && githubRepository(args.parent_owner, args.parent_repo) !== repository;
     return {
       operation: args.method === "create" ? "issue.create" : "issue.update",
       destination,
@@ -243,7 +236,7 @@ const issueWrite: Entry = {
 const createRepository: Entry = {
   params: ["autoInit", "description", "name", "organization", "private"],
   // Sem `organization` o dono e a conta da chave, que a chamada nao diz. E um repositorio novo nao se libera de antemao.
-  classify: (args) => ({ operation: "repository.create", destination: destinationOf(repositoryOf(args.organization, args.name)), certain: false }),
+  classify: (args) => ({ operation: "repository.create", destination: destinationOf(githubRepository(args.organization, args.name)), certain: false }),
 };
 
 const WRITES: Readonly<Record<string, Entry>> = {
@@ -297,7 +290,7 @@ export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): Servic
     async classify(tool, args): Promise<ClassifiedCall> {
       const entry = WRITES[tool];
       if (!entry) throw new Error(`The tool ${tool} is not a write of the GitHub catalog`);
-      const repository = repositoryOf(args.owner, args.repo);
+      const repository = githubRepository(args.owner, args.repo);
       const { operation, destination, certain } = await entry.classify(args, repository, facts);
       const info: OperationInfo = GITHUB_OPERATIONS[operation];
       const known = Object.keys(args).every((key) => entry.params.includes(key));

@@ -149,6 +149,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const ordens = await (await fetch(`${mundo.auth.url}/api/ai/machines/${maquina}/orders`, { headers: s, signal: AbortSignal.timeout(20_000) })).text();
   const ordem = /^id: (\d+)$/m.exec(ordens)?.[1];
   if (!ordem) throw new Error(`a ordem da Ana nao foi entregue: ${JSON.stringify(ordens)}`);
+  // Um repositorio em que o agente dela trabalha sozinho (ADR 0095). O GitHub do teste nao responde: vale a confirmacao.
+  await criar(mundo, "PUT", `/api/ai/repositories/ana/${MARCA}`, s, { confirmed: true });
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,

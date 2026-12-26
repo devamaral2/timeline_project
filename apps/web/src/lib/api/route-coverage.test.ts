@@ -18,6 +18,7 @@ import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { chooseRepository, externalRepositoriesRoutes, listChosenRepositories, removeRepository } from "./external-repositories";
 import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
@@ -56,6 +57,7 @@ const declaredRoutes: string[] = [
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
   ...Object.values(vaultRoutes),
+  ...Object.values(externalRepositoriesRoutes),
   ...Object.values(providersRoutes),
   ...Object.values(personAgentsRoutes),
   ...Object.values(machinesRoutes),
@@ -253,6 +255,11 @@ const cases: Case[] = [
     listVaultKeys: () => listVaultKeys(),
     saveVaultKey: () => saveVaultKey("ID", "sk-test-12345678"),
     deleteVaultKey: () => deleteVaultKey("ID"),
+  }),
+  ...casesOf("repositórios do agente", externalRepositoriesRoutes, {
+    listChosenRepositories: () => listChosenRepositories(),
+    chooseRepository: () => chooseRepository("ID/ID"),
+    removeRepository: () => removeRepository("ID/ID"),
   }),
   ...casesOf("provedores", providersRoutes, {
     listProviders: () => listProviders(),

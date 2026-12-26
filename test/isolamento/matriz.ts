@@ -1,4 +1,5 @@
 import { AGENDAMENTO, RELATO_DE_DEPLOY, REGRA, VIDEO, type Ids, type Meus } from "./dados";
+import { MARCA } from "./mundo";
 
 /**
  * A matriz de isolamento (#547): uma linha por rota do registro real do auth e da API. Cada caso diz o que se pede e o status
@@ -253,6 +254,11 @@ export const API: Matriz = {
   "GET /api/ai/vault": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/vault"))),
   "PUT /api/ai/vault/:name": { semDono: "o nome e o do provedor, e a chave e a de quem pede", casos: [um("401 503 403 403 403 401 401 401", em("/api/ai/vault/openrouter", { value: "sk-or-teste-0000000000" }))] },
   "DELETE /api/ai/vault/:name": { semDono: "o nome e o do provedor, e a chave e a de quem pede", casos: [um("401 204 403 403 403 401 401 401", em("/api/ai/vault/openrouter"))] },
+  // Os repositorios em que o agente trabalha sozinho (spec #569): so a sessao da pessoa os le, escolhe e remove.
+  "GET /api/ai/repositories": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/repositories"))),
+  "PUT /api/ai/repositories/:owner/:repo": { semDono: "o caminho e um repositorio do GitHub, e a escolha e de quem pede", casos: [um("401 200 403 403 403 401 401 401", em("/api/ai/repositories/bruno/app", { confirmed: true }))] },
+  // O Bruno pede o que a Ana escolheu: sai so o dele (que nao ha), e o dela fica.
+  "DELETE /api/ai/repositories/:owner/:repo": { semDono: "o caminho e um repositorio do GitHub, e a escolha e de quem pede", casos: [um("401 204 403 403 403 401 401 401", em(`/api/ai/repositories/ana/${MARCA}`))] },
   "GET /api/ai/connections": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/connections"))),
   "POST /api/ai/connections": linha(um("401 409 403 403 403 401 401 401", em("/api/ai/connections", { toolkit: "gmail" }))),
   "DELETE /api/ai/connections/:connectionId": linha(um("401 409 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/connections/${ids.conexao}` }), { semControle: "nao ha Composio no teste" })),

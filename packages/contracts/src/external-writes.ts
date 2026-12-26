@@ -1,0 +1,36 @@
+/**
+ * As permissoes das escritas num servico externo com a chave da pessoa (ADR 0095): o que a API grava, o worker le e as telas
+ * mostram. E JS de verdade, por isso tem o subpath `@repo/contracts/external-writes`.
+ */
+
+/**
+ * A operacao gravada quando a pessoa escolhe um repositorio: nele vale a linha "Livre" do catalogo do servico, e so ela.
+ * Nenhum catalogo tem operacao com este nome; as demais permissoes gravam a operacao do catalogo (`pull_request.merge`).
+ */
+export const CHOSEN_REPOSITORY_OPERATION = "chosen_repository";
+
+const OWNER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
+const REPO = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** O destino no GitHub: `dono/repositorio` em minusculas (o GitHub nao distingue a caixa), ou nada. */
+export function githubRepository(owner: unknown, repo: unknown): string | undefined {
+  if (typeof owner !== "string" || typeof repo !== "string" || !OWNER.test(owner) || !REPO.test(repo) || repo === "." || repo === "..") return undefined;
+  return `${owner}/${repo}`.toLowerCase();
+}
+
+/** O `code` do 409 de quem escolhe um repositorio publico sem ter confirmado o aviso: nada foi gravado. */
+export const PUBLIC_REPOSITORY_CODE = "public_repository";
+/** O mesmo quando nao deu para saber se o repositorio e publico. */
+export const UNKNOWN_REPOSITORY_VISIBILITY_CODE = "repository_visibility_unknown";
+
+export interface ChosenRepositoryDto {
+  /** `dono/repositorio`, em minusculas. */
+  repository: string;
+  /** O que se sabia ao escolher; `null`: nao deu para conferir. `false` tambem para o que o GitHub nao mostra sem chave. */
+  public: boolean | null;
+  createdAt: string;
+}
+
+export interface ChosenRepositoriesDto {
+  repositories: ChosenRepositoryDto[];
+}

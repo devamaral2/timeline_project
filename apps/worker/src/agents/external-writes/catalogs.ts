@@ -1,5 +1,5 @@
 import type { ServiceCatalog } from "./catalog";
-import { createGithubCatalog } from "./github-catalog";
+import { createGithubCatalog, GITHUB_OPERATIONS } from "./github-catalog";
 import { createGithubFacts } from "./github-facts";
 
 /** As leituras do Firecrawl que o servidor anota como escrita porque abrem um trabalho do lado dele. */
@@ -9,6 +9,15 @@ const firecrawlCatalog: ServiceCatalog = {
   kindOf: (tool) => (FIRECRAWL_READS.has(tool) ? "read" : undefined),
   classify: () => Promise.reject(new Error("The Firecrawl catalog has no writes")),
 };
+
+/**
+ * Se escolher o repositorio em Configuracoes libera esta operacao nele: so a linha "Livre" do catalogo do servico. Servico sem
+ * catalogo, ou operacao fora dele, nao.
+ */
+export function coveredByChoice(service: string, operation: string): boolean {
+  if (service !== "github" || !Object.hasOwn(GITHUB_OPERATIONS, operation)) return false;
+  return GITHUB_OPERATIONS[operation as keyof typeof GITHUB_OPERATIONS].level === "free";
+}
 
 export interface CatalogContext {
   /** Sem ele, o que depende de consultar o GitHub pergunta: e assim que nenhum teste chega ao GitHub de verdade. */

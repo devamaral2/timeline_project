@@ -17,7 +17,7 @@ export type ExternalWriteEntry = AgentRunUpdateData<"external.write">;
 export class ExternalWriteHeldError extends Error {
   constructor(action: string) {
     super(
-      `Não executei. ${action}: precisa do sim da pessoa, e por enquanto não há como aprovar nem liberar. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho: siga com o que não depende disso e diga à pessoa o que ficou por fazer.`,
+      `Não executei. ${action}: precisa do sim da pessoa, e por enquanto não há como aprovar; em Configurações ela só libera o trabalho comum (branch do agente, commit, PR e issue) nos repositórios que escolher. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho: siga com o que não depende disso e diga à pessoa o que ficou por fazer.`,
     );
     this.name = "ExternalWriteHeldError";
   }

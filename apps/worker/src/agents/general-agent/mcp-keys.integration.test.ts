@@ -2,8 +2,9 @@ import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository, SqliteVaultKeyStore, SqliteWritePermissionStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { CHOSEN_REPOSITORY_OPERATION } from "@repo/contracts/external-writes";
 import { Logger, SECRET_PLACEHOLDER } from "@repo/runtime";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
@@ -17,7 +18,7 @@ import { ATTACK_MARK } from "../injection-guard/testing";
 import { createUserBoxDirectory } from "./capabilities/box-directory";
 import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createRunKeys } from "../run-keys/run-keys";
-import { type GeneralAgentEnvironment, MCP_CONFIG_FILE } from "./environment";
+import { type GeneralAgentEnvironment, loadGeneralAgentEnvironment, MCP_CONFIG_FILE } from "./environment";
 import { readMcpConfigFile } from "./mcp/config";
 import { loadPiMcp } from "./mcp/pi-mcp";
 import type { McpRuntime } from "./mcp/runtime";
@@ -58,6 +59,8 @@ let writable = false;
 let written: Record<string, unknown>[];
 /** Quando o teste quer, a escrita chega ao servico e nao responde: chama isto e fica pendurada. */
 let hang: (() => void) | undefined;
+/** Quando o teste quer, corre dentro da escrita, antes de o GitHub de mentira responder. */
+let whileWriting: (() => Promise<void>) | undefined;
 /** Um cache por teste, como o do processo do worker. */
 let cache: ToolListCache;
 
@@ -82,6 +85,7 @@ beforeEach(async () => {
   received = { exa: [], firecrawl: [], github: [], "ai-memory": [] };
   written = [];
   hang = undefined;
+  whileWriting = undefined;
   writable = false;
   fakes = Object.fromEntries(
     await Promise.all(
@@ -101,9 +105,17 @@ beforeEach(async () => {
                 return new Promise<never>(() => undefined);
               },
             };
+            const branch = {
+              name: "create_branch",
+              call: async (args: Record<string, unknown>) => {
+                written.push(args);
+                await whileWriting?.();
+                return { content: [{ type: "text", text: "criada" }] };
+              },
+            };
             return [
               { name: `conta_de_${user}`, annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: `${answer}: a sua chave e ${key}` }] }) },
-              ...(service === "github" && writable ? [merge] : []),
+              ...(service === "github" && writable ? [merge, branch] : []),
             ];
           },
           {
@@ -364,6 +376,31 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     ]);
     expect(bia.writes).toEqual([{ ...entry, outcome: "held" }]);
     expect(ana.stored).not.toContain(keyOf("ana", "github"));
+  });
+
+  test("o repositório escolhido em Configurações, gravado no app.db, libera a linha Livre nele, só para quem escolheu; remover vale na chamada seguinte da mesma execução", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+    await saveKey("bia", "github", keyOf("bia", "github"));
+    const permissions = new SqliteWritePermissionStore(app.db);
+    await permissions.grant({ userId: "ana", service: "github", operation: CHOSEN_REPOSITORY_OPERATION, target: "ana/app", publicDestination: false, createdBy: "ana", now: new Date() });
+    // Como o worker de producao monta o ambiente: a leitura gravada vem dele, e nao do teste.
+    const { externalWrites } = await loadGeneralAgentEnvironment({ writePermissions: permissions });
+    const permissionsOf = externalWrites?.permissionsOf;
+    const branch = (name: string, owner = "ana", repo = "app") => ({ name: "mcp__github__create_branch", args: { owner, repo, branch: name } });
+
+    const bia = await turn("bia", { calls: [branch("agente/x")], permissionsOf });
+    expect(written).toEqual([]);
+    expect(bia.writes).toMatchObject([{ operation: "branch.create", outcome: "held" }]);
+
+    whileWriting = () => permissions.revoke("ana", "github", CHOSEN_REPOSITORY_OPERATION, "ana/app");
+    const ana = await turn("ana", { calls: [branch("agente/x", "Ana", "App"), branch("agente/y")], permissionsOf });
+
+    expect(written).toEqual([{ owner: "Ana", repo: "App", branch: "agente/x" }]);
+    expect(ana.writes).toMatchObject([
+      { toolCallId: "call-0", destination: { target: "ana/app" }, authorizedBy: "rule", outcome: "sent" },
+      { toolCallId: "call-0", authorizedBy: "rule", outcome: "done" },
+      { toolCallId: "call-1", outcome: "held" },
+    ]);
   });
 
   test("o worker que cai no meio de uma escrita nao a repete na retomada, e o log fica no 'sent'", async () => {

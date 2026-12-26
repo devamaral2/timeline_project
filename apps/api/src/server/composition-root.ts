@@ -149,6 +149,9 @@ import { listProvidersRoute } from "../features/providers/providers.route";
 import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
 import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
+import { chooseRepositoryRoute, listChosenRepositoriesRoute, removeRepositoryRoute } from "../features/external-repositories/external-repositories.route";
+import { ExternalRepositoriesUseCase } from "../features/external-repositories/external-repositories.usecase";
+import { createGithubRepositoryVisibility } from "../infrastructure/github/github-repository-visibility";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
@@ -210,7 +213,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -263,6 +266,8 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /** A API do GitHub a que se pergunta se um repositorio e publico, sem chave; os testes apontam para um de mentira. */
+  githubApiUrl?: string;
   /** Onde fica a tela dos computadores (ADR 0065). Sem valor, vem do ambiente; os testes apontam para os boxes deles. */
   screen?: ScreenBoxOptions;
   /**
@@ -389,6 +394,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       new SqliteVaultKeyStore(database),
       vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
       async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
+    );
+    // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
+    const externalRepositories = new ExternalRepositoriesUseCase(
+      new SqliteWritePermissionStore(database),
+      createGithubRepositoryVisibility({ apiUrl: options.githubApiUrl }),
     );
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
@@ -536,6 +546,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listVaultKeysRoute(vault),
       saveVaultKeyRoute(vault),
       deleteVaultKeyRoute(vault),
+      listChosenRepositoriesRoute(externalRepositories),
+      chooseRepositoryRoute(externalRepositories),
+      removeRepositoryRoute(externalRepositories),
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       getDefaultModelRoute(defaultModel),
       setDefaultModelRoute(defaultModel),

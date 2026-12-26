@@ -1,7 +1,7 @@
 import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
-  saveVaultKeyInputSchema,
+  saveVaultKeyInputSchema, chooseRepositoryInputSchema, chosenRepositoriesSchema, chosenRepositorySchema,
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
@@ -107,6 +107,9 @@ export const documentedSchemas = {
   SaveVaultKeyInput: saveVaultKeyInputSchema,
   VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
+  ChooseRepositoryInput: chooseRepositoryInputSchema,
+  ChosenRepository: chosenRepositorySchema,
+  ChosenRepositories: chosenRepositoriesSchema,
   Providers: providersSchema,
   FreeUsage: freeUsageSchema,
   DefaultModel: defaultModelSchema,
@@ -225,6 +228,7 @@ export const documentedTags = [
   { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
+  { name: "Repositórios do agente", description: "Os repositórios do GitHub em que o agente trabalha sozinho com a chave da pessoa (ADR 0095). Só sessão." },
   { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
   { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
@@ -571,6 +575,33 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Lista as chaves que a pessoa guardou",
     description: "Um item por serviço da lista fixa, com a chave em vigor (`current`) e a nova ainda não aceita (`candidate`). Nenhum campo traz a chave: só os 4 últimos caracteres. `ready` é `false` quando o par do vault não está configurado. Só sessão: chave de acesso e chamada interna recebem 403.",
     success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
+  },
+
+  "GET /api/ai/repositories": {
+    tag: "Repositórios do agente",
+    summary: "Lista os repositórios escolhidos",
+    description: "Os repositórios em que o agente cria branch `agente/…`, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar. `public` é o que se sabia ao escolher (`null`: não deu para conferir). Só sessão.",
+    success: { status: 200, description: "Os repositórios da pessoa.", schema: "ChosenRepositories" },
+  },
+
+  "PUT /api/ai/repositories/{owner}/{repo}": {
+    tag: "Repositórios do agente",
+    summary: "Escolhe um repositório",
+    description: "A API pergunta ao GitHub, sem chave nenhuma, se o repositório é público. Sendo público, ou sem dar para conferir, nada é gravado até o pedido vir com `confirmed: true`, depois de a pessoa ler o aviso. Só sessão.",
+    body: "ChooseRepositoryInput",
+    success: { status: 200, description: "O repositório escolhido.", schema: "ChosenRepository" },
+    errors: {
+      400: invalid,
+      409: "Falta a confirmação: `code: public_repository` (é público) ou `repository_visibility_unknown` (não deu para conferir).",
+    },
+  },
+
+  "DELETE /api/ai/repositories/{owner}/{repo}": {
+    tag: "Repositórios do agente",
+    summary: "Remove um repositório escolhido",
+    description: "Vale para a próxima ação, também numa execução em andamento. Só sessão.",
+    success: { status: 204, description: "O repositório saiu, ou já não estava." },
+    errors: { 400: invalid },
   },
 
   "GET /api/ai/providers": {

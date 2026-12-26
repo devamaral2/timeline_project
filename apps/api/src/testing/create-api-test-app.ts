@@ -31,7 +31,7 @@ export function trustAuth(): { keys: AuthPublicKeys; follow(authUrl: string): vo
  * Sobe a API como o `main.ts` sobe: o runtime do composition root e o mesmo
  * Fastify, com o parser de corpo, o error handler e a documentacao. A unica diferenca e a porta efemera no loopback.
  */
-export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "badgeClock" | "agentsDatabasePath" | "agentRunUpdates" | "logger" | "machineOrders"> & { alsoTrust?: AuthPublicKeys } = {}): Promise<ApiTestApp> {
+export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "badgeClock" | "agentsDatabasePath" | "agentRunUpdates" | "logger" | "machineOrders" | "githubApiUrl"> & { alsoTrust?: AuthPublicKeys } = {}): Promise<ApiTestApp> {
   const previous = new Map<string, string | undefined>();
   for (const [key, value] of Object.entries(env)) {
     previous.set(key, process.env[key]);
@@ -59,6 +59,8 @@ export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiR
       agentsDatabasePath: options.agentsDatabasePath,
       agentRunUpdates: options.agentRunUpdates,
       machineOrders: options.machineOrders,
+      // Nenhum teste chega ao GitHub de verdade: sem um de mentira, um endereco onde ninguem escuta.
+      githubApiUrl: options.githubApiUrl ?? "http://127.0.0.1:9",
     });
     await runtime.start();
     withBadges(runtime.fastify);

@@ -1,7 +1,9 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import type { WritePermissionStore } from "@repo/domain";
 import { GITHUB_API_URL } from "../external-writes/github-facts";
 import type { WritePermissions } from "../external-writes/rule";
+import { storedPermissions } from "../external-writes/stored-permissions";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../run-token/run-token-issuer";
 import { type ComputerClient, createComputerClient } from "../computer/computer-client";
 import type { ComputerTiming } from "../computer/acquire-computer";
@@ -69,6 +71,8 @@ export interface LoadGeneralAgentEnvironmentOptions {
   /** O arquivo da credencial de servico do worker (ADR 0069), lido a cada pedido ao auth. */
   authCredentialFile?: string;
   mcpConfigFile?: string;
+  /** As permissoes gravadas no `app.db` (ADR 0095); sem elas nenhuma escrita com chave do vault esta liberada. */
+  writePermissions?: WritePermissionStore;
 }
 
 /**
@@ -124,7 +128,10 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
   return {
     ...base,
     mcp,
-    externalWrites: { githubApiUrl: GITHUB_API_URL },
+    externalWrites: {
+      githubApiUrl: GITHUB_API_URL,
+      ...(options.writePermissions ? { permissionsOf: storedPermissions(options.writePermissions) } : {}),
+    },
     ...(options.authInternalUrl
       ? {
           runTokenIssuer: createRunTokenIssuer({
