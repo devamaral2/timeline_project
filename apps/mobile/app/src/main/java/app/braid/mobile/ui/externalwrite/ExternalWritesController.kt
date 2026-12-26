@@ -1,12 +1,12 @@
 package app.braid.mobile.ui.externalwrite
 
+import app.braid.mobile.domain.externalrepositories.RepositoryConfirmationException
+import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 import app.braid.mobile.domain.externalwrite.ExternalWrite
 import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
 import app.braid.mobile.domain.externalwrite.ExternalWriteFilter
 import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.externalwrite.ExternalWriteStaleException
-import app.braid.mobile.domain.externalwrite.RepositoryConfirmationException
-import app.braid.mobile.domain.externalwrite.RepositoryWarning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

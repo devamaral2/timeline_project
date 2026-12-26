@@ -1,12 +1,12 @@
 package app.braid.mobile.data.externalwrite
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 import app.braid.mobile.domain.externalwrite.AlwaysAllow
 import app.braid.mobile.domain.externalwrite.DECISION_FAILED_TEXT
 import app.braid.mobile.domain.externalwrite.ExternalWriteStatus
 import app.braid.mobile.domain.externalwrite.NOTHING_ALLOWED_TEXT
 import app.braid.mobile.domain.externalwrite.READ_OUTSIDE_WARNING
-import app.braid.mobile.domain.externalwrite.RepositoryWarning
 import app.braid.mobile.domain.externalwrite.WRITES_LOAD_FAILED_TEXT
 import app.braid.mobile.domain.externalwrite.alwaysAllowHint
 import app.braid.mobile.domain.externalwrite.awaitingApprovalText

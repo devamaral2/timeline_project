@@ -11,6 +11,7 @@ import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -82,6 +83,7 @@ class ChatReviewTest {
                 DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
+                externalWrites = NoExternalWrites,
             ).also { created += it }
         chat.state.first { it.ready }
         return chat

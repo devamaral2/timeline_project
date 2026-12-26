@@ -54,7 +54,7 @@ export function ThreadRunRow({ userId, threadId, kind, run, number, now, approva
         runId={run.id}
         reply={asked}
         className={`${styles.openIcon} ${styles.timelineGo}`}
-        attributes={{ "aria-label": asked ? "Responder na conversa" : awaiting ? "Ver o pedido na conversa" : "Abrir na conversa", "data-reply": awaiting ? "true" : "false" }}
+        attributes={{ "aria-label": asked ? "Responder na conversa" : awaiting ? "Ver o pedido de aprovação na conversa" : "Abrir na conversa", "data-reply": awaiting ? "true" : "false" }}
       >
         <ArrowUpRight aria-hidden />
       </ThreadConversationLink>

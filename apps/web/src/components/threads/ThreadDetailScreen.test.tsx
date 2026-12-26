@@ -182,7 +182,7 @@ test("a thread que espera uma aprovacao diz isso e leva ao pedido, sem por o foc
   await screen.findByRole("heading", { name: "organize a semana" });
 
   const notice = screen.getByRole("region", { name: "Aguardando sua aprovação" });
-  const opened = hubOpens(() => fireEvent.click(within(notice).getByRole("link", { name: "Ver o pedido" })));
+  const opened = hubOpens(() => fireEvent.click(within(notice).getByRole("link", { name: "Ver o pedido de aprovação" })));
   expect(opened).toEqual([{ conversation: { id: "t1", runId: "r2" } }]);
 });
 
@@ -281,7 +281,7 @@ test("na lista, a execucao que aguarda aprovacao diz para ver o pedido, sem por 
 
   const rows = within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem");
   expect(within(rows[0]).queryByRole("link", { name: "Responder na conversa" })).toBeNull();
-  const open = within(rows[0]).getByRole("link", { name: "Ver o pedido na conversa" });
+  const open = within(rows[0]).getByRole("link", { name: "Ver o pedido de aprovação na conversa" });
   expect(open).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa#exec-r2");
   expect(open).toHaveAttribute("data-reply", "true");
 });

@@ -9,7 +9,7 @@ import {
   alwaysAllowHint, awaitingApprovalText, DECISION_FAILED_TEXT, eyebrowText, isLongValue, LOAD_FAILED_TEXT, NOTHING_ALLOWED_TEXT,
   READ_OUTSIDE_WARNING, REPOSITORY_WARNINGS, statusText,
 } from "../../../apps/web/src/lib/external-writes/texts";
-import { continuationTurnId, EXTERNAL_WRITE_STATUSES, PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "../../../packages/contracts/src/external-writes";
+import { CONTINUATION_TEXT, continuationTurnId, EXTERNAL_WRITE_STATUSES, PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "../../../packages/contracts/src/external-writes";
 import { externalWriteRequestListSchema, externalWriteRequestSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { PERSONAL_PROJECT } from "./project";
 
@@ -65,9 +65,6 @@ const texts = {
 
 const CONVERSATION = "chat-1";
 const PHRASE = "Preciso do seu sim para continuar:\n- Fazer o merge de um pull request em ana/app (#7)\n\nAprove ou recuse no cartão. Nada foi enviado ao serviço, e responder por texto não aprova.";
-/** O texto do produto no turno que continua: ele nunca aparece como fala da pessoa. */
-const CONTINUATION_TEXT = "Continuação automática depois da decisão nos pedidos de aprovação.";
-
 const asked = {
   id: "message-1", runId: "run-1", route: "model", status: "waiting", text: "faça o merge do PR 7", createdAt: at("10:00:00"),
   steps: [], entities: [], message: PHRASE,
@@ -109,6 +106,16 @@ export function externalWritesFixtures(): Record<string, unknown> {
     "external-writes-statuses": statuses,
     "external-writes-texts": texts,
     "external-writes-codes": { public: PUBLIC_REPOSITORY_CODE, unknown: UNKNOWN_REPOSITORY_VISIBILITY_CODE },
+    /** Os três 409 das decisões (os textos são os de `external-writes.usecase.ts`): o aviso do repositório e o pedido já decidido. */
+    "external-write-refusal-public": {
+      error: "Este repositório é público: o agente poderá fazer isto nele sem perguntar. Confirme para liberar.",
+      code: PUBLIC_REPOSITORY_CODE,
+    },
+    "external-write-refusal-unknown": {
+      error: "Não deu para conferir se este repositório é público. Se for, o agente poderá fazer isto nele sem perguntar. Confirme para liberar.",
+      code: UNKNOWN_REPOSITORY_VISIBILITY_CODE,
+    },
+    "external-write-refusal-stale": { error: "Este pedido já tinha sido decidido, e nada novo foi liberado." },
     "external-writes-empty": list(),
     "external-writes-pending": list(pending),
     "external-writes-approved": list(decided("approved")),

@@ -57,7 +57,7 @@ class ThreadDetailModelTest {
         val approval = asked.copy(meta = asked.meta.copy(askUser = null))
 
         assertEquals("Responder na conversa", conversationLabel(asked))
-        assertEquals("Ver o pedido na conversa", conversationLabel(approval))
+        assertEquals("Ver o pedido de aprovação na conversa", conversationLabel(approval))
         assertEquals("Abrir na conversa", conversationLabel(approval.copy(status = AgentRunStatus.Succeeded)))
     }
 

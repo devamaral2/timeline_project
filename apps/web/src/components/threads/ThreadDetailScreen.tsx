@@ -228,7 +228,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
             <section className={styles.askNotice} aria-label={awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}>
               <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> {awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}</p>
               {awaitingQuestion ? <p className={styles.askQuestion}>{awaitingQuestion}</p> : null}
-              <ThreadConversationLink {...conversation} runId={lastRun.id} reply={Boolean(awaitingQuestion)} className={styles.askReply}>{awaitingQuestion ? "Responder" : "Ver o pedido"}</ThreadConversationLink>
+              <ThreadConversationLink {...conversation} runId={lastRun.id} reply={Boolean(awaitingQuestion)} className={styles.askReply}>{awaitingQuestion ? "Responder" : "Ver o pedido de aprovação"}</ThreadConversationLink>
             </section>
           ) : null}
         </>

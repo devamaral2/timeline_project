@@ -1,0 +1,4 @@
+{
+  "error": "Não deu para conferir se este repositório é público. Se for, o agente poderá fazer isto nele sem perguntar. Confirme para liberar.",
+  "code": "repository_visibility_unknown"
+}

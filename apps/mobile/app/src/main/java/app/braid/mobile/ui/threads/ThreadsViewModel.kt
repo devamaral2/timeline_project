@@ -126,7 +126,7 @@ class ThreadsViewModel
         private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
-        writes: ExternalWriteRepository = ExternalWriteRepository.None,
+        writes: ExternalWriteRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow<ThreadsUiState>(ThreadsUiState.Loading)
         val state: StateFlow<ThreadsUiState> = mutableState.asStateFlow()

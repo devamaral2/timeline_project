@@ -105,6 +105,8 @@ fun AppNavHost(
     onOpenTaskHandled: () -> Unit = {},
     openChat: Boolean = false,
     onOpenChatHandled: () -> Unit = {},
+    openRunId: String? = null,
+    onOpenRunHandled: () -> Unit = {},
     gate: SessionGateViewModel = hiltViewModel(),
     sectionMenu: SectionMenuViewModel = hiltViewModel(),
     chat: ChatViewModel = hiltViewModel(),
@@ -277,6 +279,14 @@ fun AppNavHost(
         if (openTaskId != null && session is SessionState.SignedIn) {
             navController.navigate(TaskDetailRoute(openTaskId))
             onOpenTaskHandled()
+        }
+    }
+
+    // "Ver o pedido de aprovação" do painel do assistente abre a execução que pediu, onde está o cartão.
+    LaunchedEffect(session, openRunId) {
+        if (openRunId != null && session is SessionState.SignedIn) {
+            navController.navigate(AgentRunRoute(openRunId))
+            onOpenRunHandled()
         }
     }
 

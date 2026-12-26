@@ -53,7 +53,7 @@ interface ExternalRepositoriesRepository {
 
     /**
      * Escolhe `dono/nome`. [confirmed]: a pessoa leu o aviso. Sem ele, o público (ou o que não deu para conferir) não é
-     * gravado: [RepositoryConfirmationRequiredException].
+     * gravado: [RepositoryConfirmationException].
      */
     suspend fun choose(
         repository: String,
@@ -66,12 +66,22 @@ interface ExternalRepositoriesRepository {
     suspend fun revoke(permission: WritePermission)
 }
 
-/** O porquê do aviso antes de escolher. */
-enum class RepositoryWarning { Public, Unknown }
+/** Por que o repositório pede confirmação: é público, ou não deu para conferir. [code] é o do 409 do contrato. */
+enum class RepositoryWarning(
+    val code: String,
+) {
+    Public("public_repository"),
+    Unknown("repository_visibility_unknown"),
+    ;
 
-/** Nada foi gravado: a pessoa precisa ler o aviso antes. */
-class RepositoryConfirmationRequiredException(
-    val reason: RepositoryWarning,
+    companion object {
+        fun fromCode(code: String?): RepositoryWarning? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** Falta a pessoa confirmar o aviso do repositório (ao escolher ou ao "sempre permitir"): nada foi gravado. */
+class RepositoryConfirmationException(
+    val warning: RepositoryWarning,
     cause: Throwable,
 ) : Exception(cause)
 

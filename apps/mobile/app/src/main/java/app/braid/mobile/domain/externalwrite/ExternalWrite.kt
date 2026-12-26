@@ -75,27 +75,8 @@ sealed interface ExternalWriteFilter {
 /** [AllowConfirmed] é o "sempre permitir" com o aviso do repositório público lido. */
 enum class ExternalWriteDecision { Approve, Reject, Allow, AllowConfirmed }
 
-/** Por que o "sempre permitir" pede confirmação: o repositório é público, ou não deu para conferir. */
-enum class RepositoryWarning(
-    val code: String,
-) {
-    Public("public_repository"),
-    Unknown("repository_visibility_unknown"),
-    ;
-
-    companion object {
-        fun fromCode(code: String?): RepositoryWarning? = entries.firstOrNull { it.code == code }
-    }
-}
-
 /** A API recusou a decisão porque o pedido já tinha sido decidido ou não vale mais (409). */
 class ExternalWriteStaleException(
-    cause: Throwable,
-) : Exception(cause)
-
-/** Falta a pessoa confirmar o aviso do repositório: nada foi gravado. */
-class RepositoryConfirmationException(
-    val warning: RepositoryWarning,
     cause: Throwable,
 ) : Exception(cause)
 
@@ -108,16 +89,6 @@ interface ExternalWriteRepository {
         id: String,
         decision: ExternalWriteDecision,
     ): ExternalWrite
-
-    /** Sem pedidos: os testes das telas que não olham para eles. */
-    object None : ExternalWriteRepository {
-        override suspend fun list(filter: ExternalWriteFilter): List<ExternalWrite> = emptyList()
-
-        override suspend fun decide(
-            id: String,
-            decision: ExternalWriteDecision,
-        ): ExternalWrite = error("Sem pedidos para decidir.")
-    }
 }
 
 /** A identidade do turno que o sistema abre depois dos pedidos da execução [runId] (`continuationTurnId` do contrato). */

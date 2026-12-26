@@ -17,6 +17,7 @@ import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionText
+import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.TestBackend
@@ -86,6 +87,7 @@ class ChatTranscriptionTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            externalWrites = NoExternalWrites,
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }

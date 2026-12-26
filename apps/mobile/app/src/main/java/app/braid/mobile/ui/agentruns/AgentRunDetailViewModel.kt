@@ -71,7 +71,7 @@ class AgentRunDetailViewModel
         private val runs: AgentRunRepository,
         private val clock: AppClock,
         private val runLog: RunLog = RunLog.None,
-        externalWrites: ExternalWriteRepository = ExternalWriteRepository.None,
+        externalWrites: ExternalWriteRepository,
     ) : ViewModel() {
         private val runId: String = checkNotNull(savedState["runId"]) { "A execução abre com o id dela" }
         private val mutableState = MutableStateFlow<AgentRunDetailUiState>(AgentRunDetailUiState.Loading)

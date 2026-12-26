@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.externalwrite
 
+import app.braid.mobile.domain.externalrepositories.RepositoryWarning
+
 /*
  * Os textos e as regras do cartão, iguais aos de `apps/web/src/lib/external-writes/texts.ts`; a fixture
  * `external-writes-texts` confere.

@@ -33,7 +33,7 @@ fun asksReply(run: AgentRun): Boolean = run.status.awaitsReply && !run.meta.askU
 fun conversationLabel(run: AgentRun): String =
     when {
         asksReply(run) -> "Responder na conversa"
-        run.status.awaitsReply -> "Ver o pedido na conversa"
+        run.status.awaitsReply -> "Ver o pedido de aprovação na conversa"
         else -> "Abrir na conversa"
     }
 

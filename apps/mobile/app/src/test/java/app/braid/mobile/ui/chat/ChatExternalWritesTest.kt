@@ -11,11 +11,10 @@ import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
 import app.braid.mobile.domain.externalwrite.ExternalWriteStatus
-import app.braid.mobile.domain.externalwrite.RepositoryWarning
 import app.braid.mobile.domain.time.AppClock
-import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -25,13 +24,9 @@ import app.braid.mobile.support.resetTestMain
 import app.braid.mobile.support.runTest
 import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
+import app.braid.mobile.ui.assistant.runAwaitingApproval
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,15 +130,8 @@ class ChatExternalWritesTest {
 
     private fun sentTo(action: String) = backend.requestsTo("POST", "$writesPath/w1/$action").map { it.body.clone().readUtf8() }
 
-    private fun refusal(code: String? = null) =
-        MockResponse().setResponseCode(409).setBody(buildJsonObject { code?.let { put("code", JsonPrimitive(it)) } }.toString())
-
-    private fun code(name: String) =
-        Fixtures
-            .json("external-writes-codes")
-            .jsonObject
-            .getValue(name)
-            .jsonPrimitive.content
+    /** O 409 como a API o manda: `stale` é o pedido já decidido, sem `code`. */
+    private fun refusal(kind: String = "stale") = fixture("external-write-refusal-$kind", 409)
 
     @Test
     fun `the card waits right below the answer of the turn that asked, with everything the worker built`() =
@@ -167,6 +155,8 @@ class ChatExternalWritesTest {
             assertEquals("ana/app", card.alwaysAllow?.target)
             assertEquals(ExternalWriteStatus.Pending, card.status)
             assertTrue(state.unplacedWrites.isEmpty())
+            // O painel do assistente não desenha o cartão: leva à execução que pediu.
+            assertEquals("run-1", runAwaitingApproval(state.writes))
             val read = backend.requestsTo("GET", writesPath).first().requestUrl!!
             assertEquals(setOf("threadId"), read.queryParameterNames)
             assertEquals(chatId, read.queryParameter("threadId"))
@@ -235,8 +225,8 @@ class ChatExternalWritesTest {
             backend.route(
                 "POST",
                 "$writesPath/w1/permission",
-                refusal(code("public")),
-                refusal(code("unknown")),
+                refusal("public"),
+                refusal("unknown"),
                 fixture("external-write-approved"),
             )
             val chat = openedWithCard()

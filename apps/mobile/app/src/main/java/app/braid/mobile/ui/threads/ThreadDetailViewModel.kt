@@ -86,7 +86,7 @@ class ThreadDetailViewModel
         private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
-        writes: ExternalWriteRepository = ExternalWriteRepository.None,
+        writes: ExternalWriteRepository,
     ) : ViewModel() {
         private val threadId: String = checkNotNull(savedState["threadId"]) { "A thread abre com o id dela" }
         private val mutableState = MutableStateFlow<ThreadDetailUiState>(ThreadDetailUiState.Loading)

@@ -68,7 +68,7 @@ class ChatViewModel
         runLog: RunLog = RunLog.None,
         personAgents: PersonAgentsStore,
         machines: MachinesRepository,
-        externalWrites: ExternalWriteRepository = ExternalWriteRepository.None,
+        externalWrites: ExternalWriteRepository,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)

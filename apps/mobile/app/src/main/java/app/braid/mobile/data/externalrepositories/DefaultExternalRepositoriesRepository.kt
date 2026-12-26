@@ -6,7 +6,7 @@ import app.braid.mobile.data.http.HTTP_UNAUTHORIZED
 import app.braid.mobile.domain.externalrepositories.ChosenRepository
 import app.braid.mobile.domain.externalrepositories.ExternalRepositoriesRepository
 import app.braid.mobile.domain.externalrepositories.RepositoriesSessionExpiredException
-import app.braid.mobile.domain.externalrepositories.RepositoryConfirmationRequiredException
+import app.braid.mobile.domain.externalrepositories.RepositoryConfirmationException
 import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 import app.braid.mobile.domain.externalrepositories.WritePermission
 import kotlinx.serialization.Serializable
@@ -15,25 +15,19 @@ import kotlinx.serialization.json.put
 import retrofit2.HttpException
 import javax.inject.Inject
 
-/** Os `code` dos 409 que só pedem o aviso (`PUBLIC_REPOSITORY_CODE` e `UNKNOWN_REPOSITORY_VISIBILITY_CODE`). */
-private val WARNINGS =
-    mapOf(
-        "public_repository" to RepositoryWarning.Public,
-        "repository_visibility_unknown" to RepositoryWarning.Unknown,
-    )
-
 @Serializable
 private data class RepositoryRefusalDto(
     val code: String? = null,
 )
 
-private fun warning(failure: HttpException): RepositoryWarning? {
+/** O aviso que o 409 pede, ou nada: o 409 sem um desses `code` é outra recusa. */
+internal fun repositoryWarningOf(failure: HttpException): RepositoryWarning? {
     if (failure.code() != HTTP_CONFLICT) return null
     val refusal =
         runCatching {
             BraidJson.decodeFromString(RepositoryRefusalDto.serializer(), checkNotNull(failure.response()?.errorBody()).string())
         }.getOrNull()
-    return WARNINGS[refusal?.code]
+    return RepositoryWarning.fromCode(refusal?.code)
 }
 
 /** Um 401 que a renovação não resolveu vira [RepositoriesSessionExpiredException]. */
@@ -63,7 +57,7 @@ class DefaultExternalRepositoriesRepository
             return try {
                 expiring { api.choose(owner, name, body).toDomain() }
             } catch (failure: HttpException) {
-                throw warning(failure)?.let { RepositoryConfirmationRequiredException(it, failure) } ?: failure
+                throw repositoryWarningOf(failure)?.let { RepositoryConfirmationException(it, failure) } ?: failure
             }
         }
 

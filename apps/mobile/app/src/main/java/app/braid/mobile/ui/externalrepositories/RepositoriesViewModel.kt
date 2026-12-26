@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.externalrepositories.ChosenRepository
 import app.braid.mobile.domain.externalrepositories.ExternalRepositoriesRepository
 import app.braid.mobile.domain.externalrepositories.RepositoriesSessionExpiredException
-import app.braid.mobile.domain.externalrepositories.RepositoryConfirmationRequiredException
+import app.braid.mobile.domain.externalrepositories.RepositoryConfirmationException
 import app.braid.mobile.domain.externalrepositories.RepositoryTexts
 import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 import app.braid.mobile.domain.externalrepositories.WritePermission
@@ -127,8 +127,8 @@ class RepositoriesViewModel
                     chosen(repositories.choose(value, confirmed = false))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (refusal: RepositoryConfirmationRequiredException) {
-                    mutableState.update { it.copy(warning = PendingChoice(value, refusal.reason)) }
+                } catch (refusal: RepositoryConfirmationException) {
+                    mutableState.update { it.copy(warning = PendingChoice(value, refusal.warning)) }
                 } catch (_: RepositoriesSessionExpiredException) {
                     expire()
                 } catch (_: Exception) {

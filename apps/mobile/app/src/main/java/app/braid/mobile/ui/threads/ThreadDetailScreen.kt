@@ -357,7 +357,7 @@ private fun AwaitingNotice(
             Text(question, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
         }
         UnderlinedAction(
-            if (asked) "Responder" else "Ver o pedido",
+            if (asked) "Responder" else "Ver o pedido de aprovação",
             onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = asked)) },
         )
     }
