@@ -85,6 +85,7 @@ async function lerTudoDaDona(): Promise<Record<string, string>> {
     `/api/recurrences/${ana.recorrencia}`, `/api/projects/${ana.projeto}`, `/api/requests/${ana.pedido}`, `/api/requests/scheduled/${ana.agendada}`,
     `/api/agent-runs/${ana.deploy}/deploy`, `/api/agent-runs/${ana.deploy}/deploy/steps/unit/log`,
     "/api/tasks", "/api/artifacts", "/api/recurrences", "/api/projects", "/api/threads", "/api/agent-runs", "/api/ai/agents", "/auth/access-keys",
+    `/api/external-writes?runId=${ana.execucao}`,
   ];
   const lidos: Record<string, string> = {};
   for (const caminho of caminhos) {

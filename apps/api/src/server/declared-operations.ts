@@ -39,6 +39,7 @@ import { deleteScheduledTaskOperation } from "../features/delete-scheduled-task/
 import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { runScheduledTaskOperation } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { activateScheduledTaskOperation } from "../features/activate-scheduled-task/activate-scheduled-task.route";
+import { approveExternalWriteOperation, listExternalWritesOperation, rejectExternalWriteOperation } from "../features/external-writes/external-writes.route";
 import { updateScheduledTaskOperation } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { listTrackedTasksOperation } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { readAgentFileOperation } from "../features/read-agent-file/read-agent-file.route";
@@ -180,6 +181,9 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   deleteScheduledTaskOperation,
   runScheduledTaskOperation,
   activateScheduledTaskOperation,
+  listExternalWritesOperation,
+  approveExternalWriteOperation,
+  rejectExternalWriteOperation,
   reportLocalChatOperation,
   getRequestOperation,
   cancelRequestOperation,

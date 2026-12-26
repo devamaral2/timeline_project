@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
 import { sql } from "@repo/sqlite";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { PostgresDeviceKeyRepository } from "../../apps/auth/src/auth-core/persistence/postgres-device-key.repository";
@@ -61,6 +62,8 @@ export interface Mundo {
   pedir(metodo: string, caminho: string, cabecalhos: Record<string, string>, corpo?: unknown, base?: string): Promise<Resposta>;
   /** Para o turno de uma conversa numa pergunta com uma opcao (`1`), como o worker faria, e devolve a execucao dele. */
   perguntar(pessoa: Credenciais, conversa: string): Promise<string>;
+  /** Grava um pedido de aprovacao de escrita da pessoa, como o worker faria, e devolve o id dele. */
+  reter(pessoa: Credenciais, runId: string, threadId: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -177,6 +180,15 @@ export async function montarMundo(): Promise<Mundo> {
       await agentsDatabase.execute(sql`UPDATE agent_jobs SET status = 'succeeded' WHERE run_id = ${run.id}`);
       await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
       return run.id;
+    },
+    async reter(pessoa, runId, threadId) {
+      const agora = new Date();
+      const { id } = await new SqliteWriteRequestStore(ctx.db).create({
+        userId: pessoa.userId, runId, threadId, toolCallId: "call-0", service: "github", tool: "create_issue", operation: "issue.create",
+        destination: { target: "ana/app" }, allowable: true, args: JSON.stringify({ title: MARCA }), digest: "0".repeat(64),
+        card: { action: MARCA, fields: [{ label: "Título", value: MARCA }] }, origin: "model", createdAt: agora, expiresAt: new Date(agora.getTime() + 3_600_000),
+      });
+      return id;
     },
     async close() {
       await interno.close();

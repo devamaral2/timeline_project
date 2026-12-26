@@ -28,6 +28,8 @@ export interface Ids {
   ordem: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
+  /** O pedido de aprovacao de uma escrita da dona, de `execucao` e `thread` (ADR 0095). */
+  pedidoDeEscrita: string;
   /** A propria dona, para o pedido que se diz dela. */
   pessoa: string;
 }
@@ -73,6 +75,7 @@ export const INEXISTENTES: Ids = {
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
   pergunta: AUSENTE("T"),
+  pedidoDeEscrita: AUSENTE("X"),
   pessoa: AUSENTE("V"),
 };
 
@@ -160,6 +163,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     maquina,
     conversaDoComputador,
     ordem,
+    pedidoDeEscrita: await mundo.reter(ana, execucao, thread),
     pessoa: ana.userId,
   };
 }

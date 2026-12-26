@@ -11,7 +11,7 @@ export function policyFor(method: string, path: string): {
     : path.startsWith("/api/tags") ? "tag"
     : path.startsWith("/api/artifacts") ? "artifact"
     : path.startsWith("/api/recurrences") ? "recurrence"
-    : path.startsWith("/api/computer") || path.startsWith("/api/ai") || path.startsWith("/api/requests") || path.startsWith("/api/agent-runs") || path.startsWith("/api/threads") ? "agent"
+    : path.startsWith("/api/computer") || path.startsWith("/api/ai") || path.startsWith("/api/requests") || path.startsWith("/api/agent-runs") || path.startsWith("/api/threads") || path.startsWith("/api/external-writes") ? "agent"
     : null;
   if (!resource) throw new Error(`No gateway policy for ${path}`);
   const action = method === "GET" ? "read"

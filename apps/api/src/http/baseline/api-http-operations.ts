@@ -129,6 +129,9 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/threads", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/threads/{threadId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/threads/{threadId}/situation", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/external-writes", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/external-writes/{requestId}/approval", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/external-writes/{requestId}/rejection", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   // O stream (SSE) responde 204, sem corpo, a quem pede o de uma execucao que ja acabou e nao tem nada depois do cursor.
   { method: "GET", path: "/api/agent-runs/{runId}/stream", successStatuses: [200], responseFormat: "event-stream", authentication: "gateway-session" },
 ] as const;
