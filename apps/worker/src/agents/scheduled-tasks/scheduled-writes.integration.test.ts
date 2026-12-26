@@ -346,7 +346,7 @@ describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
       const vault = new SqliteVaultKeyStore(app.db);
       await vault.refuseCurrent((await vault.findUsable("ana", "github"))!.id, new Date());
     }],
-    ["que o GitHub recusa ao conectar", async () => void (denied = 401)],
+    ["que o GitHub recusa ao conectar", async () => { denied = 401; }],
   ])("com a chave %s recusada a tarefa agendada segue sem as ferramentas dele e o agente é avisado", async (_how, refuse) => {
     await saveKey();
     await refuse();
