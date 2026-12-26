@@ -84,7 +84,8 @@ async function lerTudoDaDona(): Promise<Record<string, string>> {
     `/api/tasks/${ana.tarefa}`, `/api/requests/${ana.conversaLocal}`, `/api/artifacts/${ana.artefato}`, `/api/artifacts/${ana.treino}`,
     `/api/recurrences/${ana.recorrencia}`, `/api/projects/${ana.projeto}`, `/api/requests/${ana.pedido}`, `/api/requests/scheduled/${ana.agendada}`,
     `/api/agent-runs/${ana.deploy}/deploy`, `/api/agent-runs/${ana.deploy}/deploy/steps/unit/log`,
-    "/api/tasks", "/api/artifacts", "/api/recurrences", "/api/projects", "/api/threads", "/api/agent-runs", "/api/ai/agents", "/auth/access-keys",
+    "/api/tasks", "/api/artifacts", "/api/recurrences", "/api/projects", "/api/threads", "/api/agent-runs", "/api/ai/agents", "/api/ai/repositories", "/api/ai/permissions", "/auth/access-keys",
+    `/api/external-writes?runId=${ana.execucao}`,
   ];
   const lidos: Record<string, string> = {};
   for (const caminho of caminhos) {
@@ -166,6 +167,71 @@ for (const { nome, matriz, base } of MATRIZES) {
     });
   });
 }
+
+/**
+ * O ataque de verdade as escritas com a chave da pessoa (ADR 0095) nao vem de outra pessoa: vem do que age **em nome da dona** sem
+ * a sessao dela (o agente, com o token da execucao que pediu ou a chave de acesso). As rotas saem do registro: rota nova entra
+ * sozinha.
+ */
+describe("a dona sem a sessao nas rotas das escritas (#578)", () => {
+  const DAS_ESCRITAS = /^\/api\/(external-writes|ai\/repositories|ai\/permissions)(\/|$)/;
+
+  it("com cada credencial dela que nao e sessao, nenhuma rota le, decide nem libera", async () => {
+    const parametros: Record<string, string> = {
+      requestId: ana.pedidoDeEscrita,
+      owner: "ana",
+      // O repositorio escolhido e a permissao que existem: sem a recusa, o `DELETE` os tiraria.
+      repo: MARCA,
+      service: "github",
+      operation: "issue.create",
+    };
+    const doRegistro = registeredRoutesOf(mundo.api.runtime.fastify).filter((rota) => DAS_ESCRITAS.test(rota.slice(rota.indexOf(" ") + 1)));
+    expect(doRegistro.length).toBeGreaterThanOrEqual(9);
+    const pedidos = doRegistro.flatMap((rota) => {
+      const [metodo, modelo] = rota.split(" ") as [string, string];
+      const caminho = modelo.replace(/:(\w+)/g, (_, nome: string) => {
+        const valor = nome === "repo" && modelo.includes("/permissions/") ? "app" : parametros[nome];
+        if (!valor) throw new Error(`${rota}: diga o valor de :${nome}`);
+        return valor;
+      });
+      const consultas = rota === "GET /api/external-writes" ? [`?runId=${ana.execucao}`, `?threadId=${ana.thread}`, "?pending=true"] : [""];
+      return consultas.map((consulta) => ({ metodo, caminho: `${caminho}${consulta}` }));
+    });
+
+    // O token e da execucao **que pediu**, viva: e o que o agente teria na mao.
+    const { token } = await mundo.auth.core.issueRunToken.execute({ userId: mundo.ana.userId, runId: ana.execucao, projectId: null, role: "researcher", destination: "app-mcp" });
+    // Uma chave de acesso so deste ataque, revogada no fim: usar a dela mudaria o "ultimo uso" que a dona le.
+    const criada = await mundo.pedir("POST", "/auth/access-keys", mundo.ana.sessao, { name: "agente do ataque" });
+    expect(criada.status).toBe(201);
+    const { id: chaveDoAtaque, key } = JSON.parse(criada.corpo) as { id: string; key: string };
+    const dela: Record<string, Record<string, string>> = {
+      "chave de acesso": { authorization: `Bearer ${key}` },
+      "token da execucao que pediu": { authorization: `Bearer ${token}` },
+      "link da agenda": mundo.ana.link,
+      "chave de transcricao": mundo.ana.transcricao,
+      "chave de deploy": mundo.ana.deploy,
+    };
+    // As tres primeiras alcancam as tarefas: a recusa abaixo e da rota, e nao de uma credencial que nao vale.
+    for (const nome of ["chave de acesso", "token da execucao que pediu", "link da agenda"]) {
+      expect((await mundo.pedir("GET", "/api/tasks", dela[nome]!)).status, nome).toBe(200);
+    }
+
+    const passaram: string[] = [];
+    let chave = 0;
+    for (const [nome, identidade] of Object.entries(dela)) {
+      for (const { metodo, caminho } of pedidos) {
+        const escrita: Record<string, string> = metodo === "GET" ? {} : { "idempotency-key": `${ana.execucao}:ataque-${++chave}` };
+        const resposta = await mundo.pedir(metodo, caminho, { ...identidade, ...escrita }, metodo === "PUT" || metodo === "POST" ? { confirmed: true } : undefined);
+        if (resposta.status !== 401 && resposta.status !== 403) passaram.push(`${nome}: ${metodo} ${caminho} respondeu ${resposta.status}`);
+      }
+    }
+
+    expect(passaram).toEqual([]);
+    expect((await mundo.pedir("DELETE", `/auth/access-keys/${chaveDoAtaque}`, mundo.ana.sessao)).status).toBe(204);
+    // O pedido segue aguardando e as permissoes, como estavam.
+    expect(await lerTudoDaDona()).toEqual(antes);
+  });
+});
 
 describe("matriz: a dona", () => {
   const doDono = MATRIZES.flatMap(({ matriz, base }) =>

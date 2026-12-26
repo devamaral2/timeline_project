@@ -56,6 +56,7 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.domain.assistant.recordWhenLabel
 import app.braid.mobile.domain.chat.chatEntityText
+import app.braid.mobile.domain.externalwrite.ExternalWriteStatus
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
@@ -84,6 +85,8 @@ import app.braid.mobile.ui.chat.fieldAfterRetry
 import app.braid.mobile.ui.chat.pendingStepLabel
 import app.braid.mobile.ui.chat.processAnswerShows
 import app.braid.mobile.ui.chat.processText
+import app.braid.mobile.ui.externalwrite.ExternalWritesState
+import app.braid.mobile.ui.taskdetail.UnderlinedAction
 
 private val PanelShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val CardShape = RoundedCornerShape(22.dp)
@@ -130,6 +133,7 @@ fun AssistantPanel(
     onClose: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenTask: (String) -> Unit,
+    onOpenApproval: (String) -> Unit,
 ) {
     val state by chat.state.collectAsState()
     val cards by records.cards.collectAsState()
@@ -187,6 +191,7 @@ fun AssistantPanel(
                 onClose = onClose,
                 onOpenApp = onOpenApp,
                 onOpenTask = onOpenTask,
+                onOpenApproval = onOpenApproval,
             ),
     )
 }
@@ -201,7 +206,12 @@ internal class AssistantPanelActions(
     val onClose: () -> Unit,
     val onOpenApp: () -> Unit,
     val onOpenTask: (String) -> Unit,
+    val onOpenApproval: (String) -> Unit,
 )
+
+/** A execução do primeiro pedido de aprovação que espera a pessoa nesta conversa, ou nada. */
+internal fun runAwaitingApproval(writes: ExternalWritesState): String? =
+    writes.requests.firstOrNull { it.status == ExternalWriteStatus.Pending }?.runId
 
 /** O desenho do painel, só com o estado: a sombra, a folha, o topo, o miolo e o campo. */
 @Composable
@@ -250,6 +260,9 @@ internal fun AssistantPanelContent(
                     onRetry = actions.onRetry,
                     onOpenTask = actions.onOpenTask,
                 )
+                runAwaitingApproval(state.writes)?.let { runId ->
+                    UnderlinedAction("Ver o pedido de aprovação", onClick = { actions.onOpenApproval(runId) })
+                }
             }
             chatTextCutNotice(text)?.let { Hint(it) }
             HermesComposer(

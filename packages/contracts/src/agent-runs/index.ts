@@ -6,3 +6,4 @@
 export * from "./updates";
 export * from "./kinds";
 export * from "./compaction";
+export * from "./external-write";

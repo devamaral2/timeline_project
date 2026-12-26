@@ -69,6 +69,8 @@ internal object SettingsIcons {
             SvgPart("M22 4h-4"),
             SvgPart(svgCircle(4f, 20f, 2f)),
         )
+    val gitBranch =
+        listOf(SvgPart("M15 6a9 9 0 0 0-9 9V3"), SvgPart(svgCircle(18f, 6f, 3f)), SvgPart(svgCircle(6f, 18f, 3f)))
     val vault =
         listOf(
             SvgPart(svgRect(3f, 3f, 18f, 18f, 2f)),

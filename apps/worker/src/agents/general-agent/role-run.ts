@@ -4,6 +4,8 @@ import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
+import type { AskForApproval } from "../external-writes/approval";
+import type { ExternalWriteEntry } from "../external-writes/gate";
 import type { InternetSource } from "../injection-guard/guard";
 import type { Helper } from "../model-choice/helper";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
@@ -22,12 +24,14 @@ import type { Skill } from "./skills/skills";
 
 /**
  * O que o papel conta ao log da execucao: na montagem, o papel que coube e o que ficou de fora (`capability.unavailable`,
- * `mcp.connected`); no meio dela, uma ferramenta da tela que espera a pessoa (`screen.wait`, #438).
+ * `mcp.connected`); no meio dela, uma ferramenta da tela que espera a pessoa (`screen.wait`, #438) e cada escrita num servico
+ * externo, liberada ou retida (`external.write`, ADR 0095).
  */
 export type RoleUpdate =
   | McpUpdate
   | { type: "role.applied"; requested: AgentRole; applied: AgentRole; reason: string }
-  | { type: "screen.wait"; state: "waiting" | "resumed" };
+  | { type: "screen.wait"; state: "waiting" | "resumed" }
+  | ({ type: "external.write" } & ExternalWriteEntry);
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
@@ -37,6 +41,8 @@ export interface MountRoleOptions {
   agent?: Pick<RoutedAgent, "name" | "how">;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
+  /** Abre o pedido de aprovacao de uma escrita que pergunta (ADR 0095); sem ele (execucao sem conversa) ela fica retida. */
+  askForApproval?: AskForApproval;
   /**
    * As capabilities do turno de conversa que nao sao do papel (as ferramentas da conversa, a tarefa agendada): entram ativas depois
    * das do papel, e fora do codemode (o script so chama as tools que o papel lista).
@@ -348,6 +354,12 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
               servers: serversOf(runtime, role.applied, role.definition.mcpServers),
               allowTools: role.definition.mcpAllowTools,
               keys: options.keys,
+              writes: {
+                permissions: env.externalWrites?.permissionsOf?.(run.userId),
+                githubApiUrl: env.externalWrites?.githubApiUrl,
+                onWrite: (entry) => options.record({ type: "external.write", ...entry }),
+                ask: options.askForApproval,
+              },
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,
               signal,

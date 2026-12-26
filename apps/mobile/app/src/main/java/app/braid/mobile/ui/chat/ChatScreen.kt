@@ -116,6 +116,9 @@ import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
 import app.braid.mobile.ui.computer.ComputerNotice
 import app.braid.mobile.ui.computer.ScreenShortcut
+import app.braid.mobile.ui.externalwrite.ExternalWriteActions
+import app.braid.mobile.ui.externalwrite.ExternalWriteCards
+import app.braid.mobile.ui.externalwrite.ExternalWritesFailure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -125,6 +128,9 @@ private val DockReserve = 90.dp
 
 /** Quanto o turno aberto pela thread fica tingido antes de a cor voltar ao normal (a volta está em `UserBubble`). */
 private val TURN_FLASH_MS = Motion.ms(4_800).toLong()
+
+/** Passado do tamanho de qualquer item: a lista para no fim dele. */
+private const val END_OF_ITEM = 100_000
 
 /** O respiro entre o campo e o teclado aberto (o mesmo do web, `shell.module.css`): o campo não encosta nas teclas. */
 private val KeyboardGap = 12.dp
@@ -161,6 +167,8 @@ fun ChatOverlay(
         onAnswer = { processId, optionId -> chat.answer(processId, optionId) },
         onToggleReview = chat::toggleReview,
         onActivate = chat::activateScheduledTask,
+        writeActions = ExternalWriteActions(chat::decideExternalWrite, chat::dismissExternalWriteWarning),
+        onReloadWrites = chat::reloadExternalWrites,
         onConsumeOpenTarget = chat::consumeOpenTarget,
         onConsumeRefusedText = chat::consumeRefusedText,
         onNewConversation = chat::startNewConversation,
@@ -229,6 +237,9 @@ fun ChatScreen(
     /** Um toque em Revisada ou Guardada, embaixo da última resposta. */
     onToggleReview: (TaskSituation) -> Unit = {},
     onActivate: (String) -> Unit = {},
+    /** As respostas aos pedidos de aprovação da conversa e a releitura quando a lista falhou. */
+    writeActions: ExternalWriteActions = ExternalWriteActions(),
+    onReloadWrites: () -> Unit = {},
     /** Um toque numa opção da pergunta do Roteador: a caixa dela e o id da opção. */
     onAnswer: (String, String) -> Unit = { _, _ -> },
     /** A conversa cumpriu o pedido de turno e de foco (`state.openTarget`): a tela o tira, para o destaque e o foco valerem uma vez. */
@@ -363,6 +374,8 @@ fun ChatScreen(
                             },
                             onToggleReview = onToggleReview,
                             onActivate = onActivate,
+                            writeActions = writeActions,
+                            onReloadWrites = onReloadWrites,
                             onClose = onClose,
                             onFocusField = { runCatching { fieldFocus.requestFocus() } },
                             onConsumeOpenTarget = onConsumeOpenTarget,
@@ -792,6 +805,8 @@ private fun Conversation(
     onRetry: (String) -> Unit,
     onToggleReview: (TaskSituation) -> Unit,
     onActivate: (String) -> Unit,
+    writeActions: ExternalWriteActions,
+    onReloadWrites: () -> Unit,
     onClose: () -> Unit,
     /** Põe o foco no campo de mensagem ("Responder"). */
     onFocusField: () -> Unit,
@@ -823,8 +838,12 @@ private fun Conversation(
     val computer = run?.conversation?.computerNotice(run.active)
     val screen = links.openComputer?.takeIf { run?.conversation?.screenShortcut(run.active) == true }
     val computerShown = run != null && (computer != null || screen != null)
+    // Os cartões ficam no item do turno que os pediu; o que não tem turno na tela, e a falha ao lê-los, vêm depois.
+    val unplaced = state.unplacedWrites
+    val writesShown = unplaced.isNotEmpty() || state.writes.loadFailed
     val count =
-        shown.size + (if (computerShown) 1 else 0) + (if (marks != null) 1 else 0) + (if (status != null) 1 else 0)
+        shown.size + (if (writesShown) 1 else 0) + (if (computerShown) 1 else 0) + (if (marks != null) 1 else 0) +
+            (if (status != null) 1 else 0)
     // Aberta pela thread (spec 364, ticket 367): rola até o turno da execução pedida, o destaca uma vez e, no "Responder", foca
     // o campo. Sem o turno entre os lidos, a conversa fica no fim.
     var flashed by remember { mutableStateOf<String?>(null) }
@@ -849,6 +868,12 @@ private fun Conversation(
     LaunchedEffect(lastId, count) {
         if (count > 0 && targetIndex == null) listState.animateScrollToItem(count - 1)
     }
+    // O cartão que chega embaixo da última resposta cresce para fora da tela: rola até o fim dele.
+    LaunchedEffect(state.writes.requests.size) {
+        if (count > 0 && targetIndex == null && state.writes.requests.isNotEmpty()) {
+            listState.animateScrollToItem(count - 1, END_OF_ITEM)
+        }
+    }
     LazyColumn(
         modifier =
             Modifier.fillMaxSize().semantics {
@@ -862,59 +887,71 @@ private fun Conversation(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         itemsIndexed(shown, key = { _, message -> message.id }) { _, message ->
-            when (message) {
-                is ChatMessage.User -> UserBubble(message, flashed = message.id == flashed)
-                is ChatMessage.Assistant ->
-                    Column {
-                        // A fala é só o texto: sem o robô sobre ela, sem copiar e sem o atalho dos passos.
-                        // Os botões de escolha só valem na última mensagem, com o chat livre.
-                        val choosable = message.id == lastId && state.ready && !state.readOnly && free
-                        // Só a resposta de um modelo leva o nome sobre ela: os avisos do app não.
-                        if (message.model != null) ReplyHeader(replierOf(), message.project)
-                        ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
-                        EntityRows(message.entities, links, onClose)
-                        ScheduledTaskCards(message.scheduledTasks, state.activations, links, onClose, onActivate)
-                        message.model?.let { replyFooter(companies, it, message.local) }?.let { ReplyFooter(it) }
-                    }
-                is ChatMessage.Process ->
-                    message.request?.let {
-                        val choosable = message.id == lastId && state.ready && !state.readOnly && free
-                        val fresh = remember { !still && entrances.isNew(message.id) }
-                        val entrance = rememberEntrance(fresh)
-                        SideEffect { entrances.entered(message.id) }
-                        Box(
-                            Modifier.graphicsLayer {
-                                alpha = entrance.value
-                                translationY = -6.dp.toPx() * (1f - entrance.value)
-                            },
-                        ) {
-                            ProcessAnswer(
-                                it,
-                                links,
-                                onClose,
-                                onChoose = if (choosable) onChoose else null,
-                                activations = state.activations,
-                                onActivate = onActivate,
-                                question = state.questions[message.id],
-                                onAnswer = { option -> onAnswer(message.id, option) },
-                                companies = companies,
-                                fresh = fresh,
-                            )
+            val asked = state.writesOf(message)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (message) {
+                    is ChatMessage.User -> UserBubble(message, flashed = message.id == flashed)
+                    is ChatMessage.Assistant ->
+                        Column {
+                            // A fala é só o texto: sem o robô sobre ela, sem copiar e sem o atalho dos passos.
+                            // Os botões de escolha só valem na última mensagem, com o chat livre.
+                            val choosable = message.id == lastId && state.ready && !state.readOnly && free
+                            // Só a resposta de um modelo leva o nome sobre ela: os avisos do app não.
+                            if (message.model != null) ReplyHeader(replierOf(), message.project)
+                            ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
+                            EntityRows(message.entities, links, onClose)
+                            ScheduledTaskCards(message.scheduledTasks, state.activations, links, onClose, onActivate)
+                            message.model?.let { replyFooter(companies, it, message.local) }?.let { ReplyFooter(it) }
                         }
-                    }
-                is ChatMessage.AgentSteps -> Unit
-                is ChatMessage.Error ->
-                    ErrorBubble(
-                        message,
-                        onRetry = if (free) ({ onRetry(message.id) }) else null,
-                        onOpenModels =
-                            links.openModels?.let { open ->
-                                { target ->
-                                    onClose()
-                                    open(target)
-                                }
-                            },
-                    )
+                    is ChatMessage.Process ->
+                        message.request?.let {
+                            val choosable = message.id == lastId && state.ready && !state.readOnly && free
+                            val fresh = remember { !still && entrances.isNew(message.id) }
+                            val entrance = rememberEntrance(fresh)
+                            SideEffect { entrances.entered(message.id) }
+                            Box(
+                                Modifier.graphicsLayer {
+                                    alpha = entrance.value
+                                    translationY = -6.dp.toPx() * (1f - entrance.value)
+                                },
+                            ) {
+                                ProcessAnswer(
+                                    it,
+                                    links,
+                                    onClose,
+                                    onChoose = if (choosable) onChoose else null,
+                                    activations = state.activations,
+                                    onActivate = onActivate,
+                                    question = state.questions[message.id],
+                                    onAnswer = { option -> onAnswer(message.id, option) },
+                                    companies = companies,
+                                    fresh = fresh,
+                                )
+                            }
+                        }
+                    is ChatMessage.AgentSteps -> Unit
+                    is ChatMessage.Error ->
+                        ErrorBubble(
+                            message,
+                            onRetry = if (free) ({ onRetry(message.id) }) else null,
+                            onOpenModels =
+                                links.openModels?.let { open ->
+                                    { target ->
+                                        onClose()
+                                        open(target)
+                                    }
+                                },
+                        )
+                }
+                ExternalWriteCards(asked, state.writes, writeActions)
+            }
+        }
+        if (writesShown) {
+            item(key = "external-writes") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExternalWriteCards(unplaced, state.writes, writeActions)
+                    if (state.writes.loadFailed) ExternalWritesFailure(onReloadWrites)
+                }
             }
         }
         if (run != null && computerShown) {

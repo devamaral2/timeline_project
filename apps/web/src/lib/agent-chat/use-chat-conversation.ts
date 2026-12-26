@@ -1,20 +1,69 @@
 "use client";
 
-import type { RequestDto } from "@repo/contracts";
+import { continuationTurnId } from "@repo/contracts";
+import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { listMachines } from "@/lib/api/machines";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
 import { type LocalTarget, localTargetByName } from "@/lib/machines/local-turn";
+import { waitForContinuation } from "@/lib/external-writes/continuation";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
-import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
+import type { AgentChatMessage, AgentChatTrace, ChatOpenOptions } from "./chat-types";
 import { agentOf, answerSource, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { chooseLocalModel, currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
+
+/**
+ * As falas de um turno lido do servidor. O turno que continuou a conversa depois da decisao nos pedidos de aprovacao
+ * (`continuation`) nao tem a da pessoa: o texto dele e do produto, e nao ha o que reenviar.
+ */
+function turnMessages(view: RequestDto, turn: RequestTurnDto): AgentChatMessage[] {
+  const as = turnView(view, turn);
+  const agent = agentOf(turn.route);
+  // A resposta do agente, ou a pergunta em que ele parou (a vez e da pessoa).
+  const success = turnAnswered(turn);
+  const code = turnRunning(turn) || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
+  const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
+  const messages: AgentChatMessage[] = [];
+  if (!turn.continuation) {
+    messages.push({ id: turn.id, role: "user", text: turn.text, ...(turn.answerTo ? { answerTo: turn.answerTo } : {}), ...(failed ? { failed: true } : {}) });
+  }
+  if (!agent) messages.push({ id: `${turn.id}-process`, role: "process", request: as });
+  if (success && agent) {
+    messages.push({
+      id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
+      ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
+      ...answerSource(as),
+    });
+  }
+  if (code) {
+    // No modelo do computador (ADR 0093) o motivo da falha vem escrito pelo app, na mensagem do turno.
+    const explained = explainedByServer(code) || (agent && code === "unavailable") || (agent === "local" && failed);
+    const notice = explained ? turn.message?.trim() || undefined : undefined;
+    messages.push({
+      id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.continuation ? "" : turn.text,
+      messageId: turn.id, reuseMessageId: false, failureCode: code,
+    });
+  }
+  return messages;
+}
+
+/** O que a aba "Processo" mostra de um turno lido do servidor. */
+function traceOf(turn: RequestTurnDto): AgentChatTrace {
+  return {
+    id: turn.id,
+    request: turn.continuation ? "Depois da sua decisão" : turn.text,
+    route: agentOf(turn.route) ?? "steps",
+    running: turnRunning(turn),
+    trace: turn.trace ?? null,
+    ...(turn.cache ? { cache: turn.cache } : {}),
+  };
+}
 
 /**
  * A conversa que a tela mostra, de ponta a ponta: deixa-la (o "+"), abrir uma que ja existe, dizer qual e o modelo
@@ -23,11 +72,55 @@ import type { ChatSession } from "./use-chat-session";
 export function useChatConversation(session: ChatSession, following: ChatFollowing, userId: string | undefined) {
   const {
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
-    conversationRef, fixedRef, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
+    conversationRef, fixedRef, localRef, onEntitiesChangedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
     rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setConversationRoute, setTaskId, agentModeRef,
     reviewRef, reviewSavingRef, commitReview, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   } = session;
-  const { applyView, followRequest, watchInBackground } = following;
+  const { applyView, followRequest, watchInBackground, processPollMs } = following;
+
+  /** Um turno em andamento segue como um recem-enviado: o passo vai na linha de status. */
+  const follow = useCallback(
+    (view: RequestDto, turn: RequestTurnDto, requestId: string): void => {
+      const agent = agentOf(turn.route);
+      followingRef.current.add(turn.id);
+      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : "Realizando processos";
+      commitPending({ id: turn.id, label, requestId });
+      applyView(turn.id, turnView(view, turn));
+      void followRequest(turn.id, requestId);
+    },
+    [applyView, commitPending, followRequest, followingRef],
+  );
+
+  /**
+   * Espera e mostra o turno que continua a conversa depois dos pedidos de aprovacao (ADR 0095). So com a conversa na tela, e
+   * depois do turno que estiver andando.
+   */
+  const followContinuation = useCallback(
+    async (askingRunId: string): Promise<void> => {
+      const conversationId = sessionRef.current;
+      if (!conversationId) return;
+      const id = continuationTurnId(askingRunId);
+      const epoch = epochRef.current;
+      const found = await waitForContinuation(conversationId, askingRunId, {
+        pollMs: processPollMs,
+        wanted: () => !disposedRef.current && epochRef.current === epoch && !followingRef.current.has(id) && !messagesRef.current.some((message) => message.id.startsWith(`${id}-`)),
+        busy: () => Boolean(pendingRef.current),
+      });
+      if (!found) return;
+      const { view, turn } = found;
+      if (turn.runId) turnOfRunRef.current.set(turn.runId, turn.id);
+      commitMessages((current) => [...current, ...turnMessages(view, turn)]);
+      // A escrita aprovada saiu depois que o turno que a pediu acabou: o rastro dele se rele junto.
+      const asking = turnsOf(view).find((candidate) => candidate.runId === askingRunId);
+      commitTraces((current) => [
+        ...current.map((trace) => (trace.id === asking?.id ? traceOf(asking) : trace)),
+        traceOf(turn),
+      ]);
+      if (turnRunning(turn)) follow(view, turn, conversationId);
+      else onEntitiesChangedRef.current?.();
+    },
+    [commitMessages, commitTraces, disposedRef, epochRef, follow, followingRef, messagesRef, onEntitiesChangedRef, pendingRef, processPollMs, sessionRef, turnOfRunRef],
+  );
 
   /**
    * Deixa a conversa da tela: limpa a tela, a sessao e volta ao assistente da agenda. A conversa que estava rodando nao
@@ -151,66 +244,19 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       localRef.current = target ? { id, ...target } : null;
       if (target) chooseLocalModel(target);
 
-      const opened: AgentChatMessage[] = [];
-      const last = turns.length - 1;
-      turns.forEach((turn) => {
-        const as = turnView(view, turn);
-        const agent = agentOf(turn.route);
-        const running = turnRunning(turn);
-        // A resposta do agente, ou a pergunta em que ele parou (a vez e da pessoa).
-        const success = turnAnswered(turn);
-        const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
-        const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
-        opened.push({
-          id: turn.id, role: "user", text: turn.text, ...(turn.answerTo ? { answerTo: turn.answerTo } : {}), ...(failed ? { failed: true } : {}),
-        });
-        if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
-        if (success && agent) {
-          opened.push({
-            id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
-            ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
-            ...answerSource(as),
-          });
-        }
-        if (code) {
-          // No modelo do computador (ADR 0093) o motivo da falha vem escrito pelo app, na mensagem do turno.
-          const explained = explainedByServer(code) || (agent && code === "unavailable") || (agent === "local" && failed);
-          const notice = explained ? turn.message?.trim() || undefined : undefined;
-          opened.push({
-            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id,
-            reuseMessageId: false, failureCode: code,
-          });
-        }
-      });
+      const opened = turns.flatMap((turn) => turnMessages(view, turn));
       messagesRef.current = opened;
       setMessages(opened);
-      commitTraces(() =>
-        turns.map((turn) => ({
-          id: turn.id,
-          request: turn.text,
-          route: agentOf(turn.route) ?? "steps",
-          running: turnRunning(turn),
-          trace: turn.trace ?? null,
-          ...(turn.cache ? { cache: turn.cache } : {}),
-        })));
+      commitTraces(() => turns.map(traceOf));
 
-      // Um turno em andamento (o ultimo) segue como um recem-enviado: o passo vai na linha de status.
-      const tail = turns[last];
-      if (tail && turnRunning(tail)) {
-        const tailView = turnView(view, tail);
-        const agent = agentOf(tail.route);
-        followingRef.current.add(tail.id);
-        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : "Realizando processos";
-        commitPending({ id: tail.id, label, requestId: id });
-        applyView(tail.id, tailView);
-        void followRequest(tail.id, id);
-      }
+      const tail = turns.at(-1);
+      if (tail && turnRunning(tail)) follow(view, tail, id);
 
       if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
     },
     [
-      agentModeRef, applyView, backgroundRef, continuableTarget, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
-      disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, requestOpenTarget, sessionRef, setMessages,
+      agentModeRef, backgroundRef, continuableTarget, follow, localRef, commitAgentMode, commitConversation, commitMessages, commitReview, commitTraces,
+      disposedRef, epochRef, leaveScreen, messagesRef, rememberConversation, requestOpenTarget, sessionRef, setMessages,
       setOthers, turnOfRunRef, userId,
     ],
   );
@@ -265,5 +311,5 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const run of deferredRef.current.splice(0)) run();
   }, [deferredRef, disposedRef, recoveringRef, sessionRef, userId, watchInBackground]);
 
-  return { openConversation, startNewConversation, recover, toggleReview };
+  return { openConversation, startNewConversation, recover, toggleReview, followContinuation };
 }

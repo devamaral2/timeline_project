@@ -191,6 +191,8 @@ data class RequestTurnDto(
     val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
     /** Só no turno aberto do modelo do computador: o texto parcial até agora. */
     val draft: String? = null,
+    /** O produto abriu o turno depois da decisão nos pedidos (ADR 0095): o `text` não é mensagem da pessoa. */
+    val continuation: Boolean = false,
 )
 
 @Serializable
@@ -541,6 +543,7 @@ private fun RequestTurnDto.toDomain() =
         answerTo = answerTo?.let { AnswerTo(it.runId, it.optionId) },
         cache = cache?.toDomain(),
         draft = draft,
+        continuation = continuation,
     )
 
 fun TurnCacheSummaryDto.toDomain(): TurnCacheSummary =

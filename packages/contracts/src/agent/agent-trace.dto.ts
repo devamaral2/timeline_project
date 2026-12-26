@@ -14,11 +14,12 @@ import type { LocalResponderDto } from "../tasks/local-chat-report";
  * - `thought`: um raciocinio do modelo;
  * - `agent`: um agente ou subagente trabalhando;
  * - `tool`: uma ferramenta chamada;
+ * - `external_write`: uma escrita num servico externo com a chave da pessoa (ADR 0095);
  * - `message`: um comentario do modelo no meio do trabalho;
  * - `round`: uma rodada do modelo (PI), com tokens, cache e economia;
  * - `answer`: a resposta que fechou o pedido.
  */
-export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "compaction" | "answer";
+export type AgentTraceKind = "request" | "routing" | "thought" | "agent" | "tool" | "message" | "round" | "compaction" | "external_write" | "answer";
 
 export type AgentTraceStatus = "pending" | "running" | "done" | "failed";
 

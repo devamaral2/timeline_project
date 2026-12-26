@@ -18,6 +18,7 @@ import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
+import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -103,6 +104,7 @@ class ChatClaudeCodeTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            externalWrites = NoExternalWrites,
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }

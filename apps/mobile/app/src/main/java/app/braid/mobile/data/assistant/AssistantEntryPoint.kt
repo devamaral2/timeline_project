@@ -4,6 +4,7 @@ import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
@@ -25,6 +26,8 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface AssistantEntryPoint {
     fun chatRepository(): ChatRepository
+
+    fun externalWrites(): ExternalWriteRepository
 
     fun session(): SessionRepository
 

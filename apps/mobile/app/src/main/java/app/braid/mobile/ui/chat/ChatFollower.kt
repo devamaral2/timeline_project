@@ -234,6 +234,7 @@ internal class ChatFollower(
                                 project = view.project,
                                 local = view.local.takeIf { view.route == RequestRoute.Local },
                                 scheduledTasks = view.scheduledTasks,
+                                runId = view.turns.firstOrNull { it.id == id }?.runId ?: view.currentTurn().runId,
                             ),
                         )
                     } else {

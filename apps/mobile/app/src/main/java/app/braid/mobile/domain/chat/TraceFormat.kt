@@ -70,7 +70,7 @@ private fun laneOf(kind: TraceKind): TraceLane =
         TraceKind.Request, TraceKind.Answer -> TraceLane.Talk
         TraceKind.Routing, TraceKind.Thought, TraceKind.Agent, TraceKind.Round, TraceKind.Message, TraceKind.Compaction ->
             TraceLane.Model
-        TraceKind.Tool -> TraceLane.Tool
+        TraceKind.Tool, TraceKind.ExternalWrite -> TraceLane.Tool
     }
 
 /** Onde um passo cai no tempo do pedido, em fração do pedido inteiro. */

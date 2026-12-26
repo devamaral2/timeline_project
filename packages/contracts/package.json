@@ -40,6 +40,11 @@
       "types": "./dist/agent-runs/index.d.ts",
       "default": "./dist/agent-runs/index.js"
     },
+    "./external-writes": {
+      "react-native": "./src/external-writes.ts",
+      "types": "./dist/external-writes.d.ts",
+      "default": "./dist/external-writes.js"
+    },
     "./vault": {
       "react-native": "./src/vault.ts",
       "types": "./dist/vault.d.ts",

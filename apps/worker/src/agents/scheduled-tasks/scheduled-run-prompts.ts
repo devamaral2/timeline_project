@@ -12,6 +12,8 @@ export interface ScheduledRunContext {
   attempt: number;
   /** O instante marcado que motivou a execucao; nulo no "Executar agora". */
   scheduledFor: Date | null;
+  /** A frase de cada chave que o servico recusou: a execucao segue sem as ferramentas dele. */
+  refusedKeys?: readonly string[];
 }
 
 const TRIGGER_TEXT = {
@@ -38,5 +40,8 @@ export function scheduledRunInstructions(context: ScheduledRunContext): string {
     ].join(" "),
     `Now: ${wallClock(context.now, context.timeZone)} (${context.now.toISOString()}), time zone ${context.timeZone}.` +
       (context.scheduledFor ? ` It was scheduled for ${context.scheduledFor.toISOString()}.` : ""),
+    ...(context.refusedKeys?.length
+      ? [`You do not have the tools of these services in this run. Do what does not depend on them, and tell the owner at the end, in their language:\n${context.refusedKeys.map((message) => `- ${message}`).join("\n")}`]
+      : []),
   ].join("\n\n");
 }

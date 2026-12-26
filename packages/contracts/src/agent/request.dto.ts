@@ -207,6 +207,11 @@ export interface RequestTurnDto {
   options?: TurnOptionDto[];
   /** So no turno que nasceu de uma opcao tocada: a pergunta que ele responde, para "Tentar de novo" manda-la de volta. */
   answerTo?: AnswerToInput;
+  /**
+   * O produto abriu este turno depois que a pessoa decidiu os pedidos de aprovacao (spec #569): o `text` nao e mensagem
+   * dela, e a tela nao o mostra como tal.
+   */
+  continuation?: true;
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }

@@ -2,6 +2,7 @@ package app.braid.mobile.ui.threads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.polling.PollingLoop
@@ -25,6 +26,7 @@ import app.braid.mobile.domain.thread.groupThreads
 import app.braid.mobile.domain.thread.isThreadRunning
 import app.braid.mobile.domain.thread.threadFacetDefs
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.ui.externalwrite.PendingApprovals
 import app.braid.mobile.ui.taskedit.ScheduledActivation
 import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,6 +75,8 @@ sealed interface ThreadsUiState {
         val retries: Map<String, Int> = emptyMap(),
         /** O "Ativar" em voo ou recusado, pela thread. */
         val activations: Map<String, ScheduledActivation> = emptyMap(),
+        /** Quantos pedidos de aprovação esperam a pessoa, pela thread. */
+        val approvals: Map<String, Int> = emptyMap(),
     ) : ThreadsUiState {
         /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
         val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
@@ -122,6 +126,7 @@ class ThreadsViewModel
         private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
+        writes: ExternalWriteRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow<ThreadsUiState>(ThreadsUiState.Loading)
         val state: StateFlow<ThreadsUiState> = mutableState.asStateFlow()
@@ -129,6 +134,8 @@ class ThreadsViewModel
         private var visible = false
         private var left = false
         private val polling = PollingLoop(viewModelScope)
+        private val approvals =
+            PendingApprovals(writes, viewModelScope, { it.threadId }) { waiting -> updateContent { it.copy(approvals = waiting) } }
 
         init {
             load()
@@ -158,6 +165,7 @@ class ThreadsViewModel
                     } else {
                         ThreadsUiState.Failed
                     }
+                (mutableState.value as? ThreadsUiState.Content)?.let { approvals.read(it.approvalsKey()) }
                 syncPolling()
             }
         }
@@ -176,6 +184,7 @@ class ThreadsViewModel
                             it.copy(threads = page.items, nextCursor = page.nextCursor, now = clock.now(), notice = null)
                         }
                     }
+                    (mutableState.value as? ThreadsUiState.Content)?.let { approvals.read(it.approvalsKey()) }
                     syncPolling()
                 } finally {
                     updateContent { it.copy(refreshing = false) }
@@ -326,7 +335,9 @@ class ThreadsViewModel
         fun setVisible(value: Boolean) {
             visible = value
             if (!value) left = true
-            if (value && left && mutableState.value is ThreadsUiState.Content) viewModelScope.launch { refreshQuietly() }
+            if (value && left && mutableState.value is ThreadsUiState.Content) {
+                viewModelScope.launch { refreshQuietly(returning = true) }
+            }
             syncPolling()
         }
 
@@ -337,15 +348,22 @@ class ThreadsViewModel
         }
 
         /** Relê a primeira página e a põe na frente das que já estavam; o que a pessoa já carregou além dela fica. */
-        private suspend fun refreshQuietly() {
-            val page = readFirst() ?: return
-            updateContent {
-                val fresh = page.items.map(Thread::id).toSet()
-                val extended = it.threads.size > THREADS_PAGE_SIZE
-                val rest = if (extended) it.threads.filterNot { thread -> thread.id in fresh } else emptyList()
-                it.copy(threads = page.items + rest, nextCursor = if (extended) it.nextCursor else page.nextCursor, now = clock.now())
+        private suspend fun refreshQuietly(returning: Boolean = false) {
+            val page = readFirst()
+            if (page != null) {
+                updateContent {
+                    val fresh = page.items.map(Thread::id).toSet()
+                    val extended = it.threads.size > THREADS_PAGE_SIZE
+                    val rest = if (extended) it.threads.filterNot { thread -> thread.id in fresh } else emptyList()
+                    it.copy(threads = page.items + rest, nextCursor = if (extended) it.nextCursor else page.nextCursor, now = clock.now())
+                }
             }
+            val content = mutableState.value as? ThreadsUiState.Content ?: return
+            if (returning) approvals.read(content.approvalsKey()) else approvals.readIfChanged(content.approvalsKey())
         }
+
+        // Muda quando uma thread anda ou termina: é quando um pedido pode ter nascido ou sido decidido.
+        private fun ThreadsUiState.Content.approvalsKey(): String = threads.joinToString { "${it.id}:${it.status}:${it.updatedAt}" }
 
         private suspend fun readFirst() =
             try {

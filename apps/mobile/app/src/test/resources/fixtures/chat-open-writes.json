@@ -1,0 +1,115 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "completed",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "abra a issue e faça o merge",
+  "steps": [],
+  "entities": [],
+  "message": "Abri a issue; o merge espera a sua aprovação.",
+  "turnId": "t1",
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-1",
+      "route": "steps",
+      "status": "completed",
+      "text": "abra a issue e faça o merge",
+      "createdAt": "2026-09-14T14:53:00.000Z",
+      "finishedAt": "2026-09-14T14:53:40.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Abri a issue; o merge espera a sua aprovação.",
+      "trace": {
+        "route": "steps",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "run-1-write-1",
+            "kind": "external_write",
+            "label": "Criar uma issue em dono/repo",
+            "source": "issue_write",
+            "summary": "Feita · Saiu pela regra do repositório escolhido",
+            "status": "done",
+            "startedAt": "2026-09-14T14:53:10.000Z",
+            "fields": [
+              {
+                "label": "Ação",
+                "value": "Criar uma issue"
+              },
+              {
+                "label": "Destino",
+                "value": "dono/repo"
+              },
+              {
+                "label": "Desfecho",
+                "value": "Feita"
+              },
+              {
+                "label": "Liberação",
+                "value": "Saiu pela regra do repositório escolhido"
+              }
+            ],
+            "raw": {
+              "toolCallId": "c1",
+              "service": "github",
+              "tool": "issue_write",
+              "operation": "issue.create",
+              "destination": {
+                "target": "dono/repo"
+              },
+              "outcome": "done",
+              "authorizedBy": "rule"
+            }
+          },
+          {
+            "id": "run-1-write-2",
+            "kind": "external_write",
+            "label": "Fazer o merge de um pull request em dono/repo (#3)",
+            "source": "merge_pull_request",
+            "summary": "Retida, não foi enviada",
+            "status": "pending",
+            "startedAt": "2026-09-14T14:53:20.000Z",
+            "fields": [
+              {
+                "label": "Ação",
+                "value": "Fazer o merge de um pull request"
+              },
+              {
+                "label": "Destino",
+                "value": "dono/repo (#3)"
+              },
+              {
+                "label": "Desfecho",
+                "value": "Retida, não foi enviada"
+              }
+            ],
+            "raw": {
+              "toolCallId": "c2",
+              "service": "github",
+              "tool": "merge_pull_request",
+              "operation": "pull_request.merge",
+              "destination": {
+                "target": "dono/repo",
+                "number": 3
+              },
+              "outcome": "held"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

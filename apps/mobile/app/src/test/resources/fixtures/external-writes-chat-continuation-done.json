@@ -1,0 +1,94 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "model",
+  "status": "completed",
+  "title": "faça o merge do PR 7",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-12-20T10:00:00.000Z",
+  "updatedAt": "2026-12-20T10:05:00.000Z",
+  "text": "Continuação automática depois da decisão nos pedidos de aprovação.",
+  "steps": [],
+  "entities": [],
+  "message": "Fiz o merge do pull request #7.",
+  "turnId": "external-writes:run-1",
+  "turns": [
+    {
+      "id": "message-1",
+      "runId": "run-1",
+      "route": "model",
+      "status": "waiting",
+      "text": "faça o merge do PR 7",
+      "createdAt": "2026-12-20T10:00:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Preciso do seu sim para continuar:\n- Fazer o merge de um pull request em ana/app (#7)\n\nAprove ou recuse no cartão. Nada foi enviado ao serviço, e responder por texto não aprova.",
+      "trace": {
+        "route": "model",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "run-1-write-1",
+            "kind": "external_write",
+            "label": "Fazer o merge de um pull request em ana/app (#7)",
+            "source": "merge_pull_request",
+            "summary": "Feita · Saiu com a sua aprovação",
+            "status": "done",
+            "startedAt": "2026-12-20T10:00:05.000Z",
+            "fields": [
+              {
+                "label": "Ação",
+                "value": "Fazer o merge de um pull request"
+              },
+              {
+                "label": "Destino",
+                "value": "ana/app (#7)"
+              },
+              {
+                "label": "Desfecho",
+                "value": "Feita"
+              },
+              {
+                "label": "Liberação",
+                "value": "Saiu com a sua aprovação"
+              }
+            ],
+            "raw": {
+              "toolCallId": "c1",
+              "service": "github",
+              "tool": "merge_pull_request",
+              "operation": "pull_request.merge",
+              "destination": {
+                "target": "ana/app",
+                "number": 7
+              },
+              "outcome": "done",
+              "authorizedBy": "approval"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "external-writes:run-1",
+      "runId": "run-2",
+      "route": "model",
+      "status": "completed",
+      "text": "Continuação automática depois da decisão nos pedidos de aprovação.",
+      "createdAt": "2026-12-20T10:05:00.000Z",
+      "finishedAt": "2026-12-20T10:05:09.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Fiz o merge do pull request #7.",
+      "continuation": true
+    }
+  ]
+}

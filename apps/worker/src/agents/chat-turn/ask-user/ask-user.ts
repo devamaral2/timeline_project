@@ -31,6 +31,11 @@ function questionArgument(params: unknown): string {
   return question;
 }
 
+/**
+ * Se a execucao perguntou: a espera dela e so da resposta da pessoa, e o fim dos pedidos de aprovacao (ADR 0095) nao a encerra.
+ */
+export const askedOwner = (run: Pick<AgentRun, "meta">): boolean => Boolean(run.meta[ASK_USER_META_KEY]);
+
 /** A pergunta que o turno fez, ou `undefined` se ele nao perguntou. E o que o handler le para deixar a execucao Aguardando resposta. */
 export async function askedQuestion(store: Pick<AgentsStore, "runs">, run: Pick<AgentRun, "id" | "userId">): Promise<string | undefined> {
   const asked = (await store.runs.get(run.id, run.userId))?.meta[ASK_USER_META_KEY] as { question?: unknown } | undefined;

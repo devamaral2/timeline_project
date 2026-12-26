@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { ChatOpenOptions } from "@/lib/agent-chat/use-agent-chat";
 import { resetPersonAgentsStore } from "@/lib/model-picker/person-agents-store";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { externalWritesArea } from "@/test/fake-api/external-writes";
 import { personAgentsArea } from "@/test/fake-api/person-agents";
 import { advanceRequest, advanceTurn, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { transcriptionArea } from "@/test/fake-api/transcription";
@@ -39,7 +40,7 @@ const bodies = () => posts().map((call) => call.body as Record<string, unknown>)
 
 function setup(seed?: { turns: RequestTurnDto[] }) {
   api = createFakeApi({
-    areas: [requestsArea({ model: "on", modelOptions: modelOptionsFixture() }), personAgentsArea(), transcriptionArea],
+    areas: [requestsArea({ model: "on", modelOptions: modelOptionsFixture() }), personAgentsArea(), transcriptionArea, externalWritesArea()],
     ...(seed
       ? {
         seed: {

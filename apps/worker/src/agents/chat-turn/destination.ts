@@ -46,7 +46,7 @@ export interface TurnOutcome {
 /**
  * Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime.
  * `role.applied`, `capability.unavailable` e `mcp.connected` sao o que a montagem do papel do agente geral conta (ADR 0051);
- * `screen.wait`, a ferramenta da tela que espera a pessoa (#438).
+ * `screen.wait`, a ferramenta da tela que espera a pessoa (#438); `external.write`, a escrita num servico externo (ADR 0095).
  */
 export const TURN_UPDATE_TYPES = [
   "routing.decision",
@@ -64,6 +64,7 @@ export const TURN_UPDATE_TYPES = [
   // O computador da pessoa ligando, esperando vaga, pronto ou que nao ligou (ADR 0064).
   "computer.state",
   "screen.wait",
+  "external.write",
 ] as const satisfies readonly AgentRunUpdateType[];
 
 export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];

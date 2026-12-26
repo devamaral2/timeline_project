@@ -42,3 +42,13 @@ describe("quem respondeu o turno", () => {
       .toEqual({ provider: "openrouter", model: "x-ai/grok-4.7", effort: "high" });
   });
 });
+
+describe("o turno que o produto abriu depois da decisao dos pedidos de aprovacao", () => {
+  test("e marcado, para a tela nao mostrar o texto dele como mensagem da pessoa", async () => {
+    const asked = { ...failed(""), status: "succeeded" as const, error: null };
+    const continued = { ...asked, payload: { route: "steps", text: "Continuação automática.", continues: "run-0" } };
+
+    expect((await buildTurn({ run: continued, updates: [], withTrace: false }, app))?.continuation).toBe(true);
+    expect((await buildTurn({ run: asked, updates: [], withTrace: false }, app))?.continuation).toBeUndefined();
+  });
+});

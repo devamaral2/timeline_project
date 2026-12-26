@@ -1,6 +1,7 @@
 package app.braid.mobile.data.requests
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.support.Fixtures
@@ -32,5 +33,25 @@ class ChatRequestDtoTest {
         assertFalse(read("request-chat-skip-off").skipReview)
         // Conversas anteriores à opção e os pedidos que não são conversa não trazem o campo: vale ligada.
         assertTrue(read("request-done").skipReview)
+    }
+
+    @Test
+    fun `the trace of a turn lists each external write with its outcome and what released it`() {
+        val request = BraidJson.decodeFromString(RequestDto.serializer(), Fixtures.text("chat-open-writes")).toDomain()
+
+        val writes =
+            request.turns
+                .single()
+                .trace!!
+                .entries
+                .filter { it.kind == TraceKind.ExternalWrite }
+        assertEquals(
+            listOf("Criar uma issue em dono/repo", "Fazer o merge de um pull request em dono/repo (#3)"),
+            writes.map { it.label },
+        )
+        assertEquals(
+            listOf("Feita · Saiu pela regra do repositório escolhido", "Retida, não foi enviada"),
+            writes.map { it.summary },
+        )
     }
 }

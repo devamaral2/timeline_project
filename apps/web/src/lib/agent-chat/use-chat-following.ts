@@ -9,7 +9,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, RESUMABLE, endCode, explainedByServer, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
-import { agentOf, answerSource, currentTurnView, turnAnswered, turnRunning } from "./chat-turns";
+import { agentOf, answerSource, currentTurnView, ownTurnView, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
@@ -223,7 +223,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       let failures = 0;
       while (!disposedRef.current && followingRef.current.has(id)) {
         try {
-          const view = await getRequest(requestId);
+          const view = ownTurnView(await getRequest(requestId), id);
           failures = 0;
           // O modelo do computador pode ser lento (ele abre, carrega e escreve palavra a palavra): espera como o Claude Code.
           if (isClaudeCode(view.model) || view.route === "local") deadline = started + CLAUDE_CODE_TIMEOUT_MS;
@@ -261,7 +261,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
     const { id, requestId } = current;
     cancelRequest(requestId).then(
       (view) => {
-        if (pendingRef.current?.id === id) finishRequest(id, view);
+        if (pendingRef.current?.id === id) finishRequest(id, ownTurnView(view, id));
       },
       () => {
         // Sem resposta do cancelamento não se sabe o estado: o reenvio retoma o mesmo pedido.
@@ -270,7 +270,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
     );
   }, [fail, finishRequest, pendingRef]);
 
-  return { watchInBackground, fail, applyView, finishRequest, followRequest, cancel };
+  return { watchInBackground, fail, applyView, finishRequest, followRequest, cancel, processPollMs };
 }
 
 /** O que `useChatFollowing` entrega a quem envia e a quem abre conversas. */

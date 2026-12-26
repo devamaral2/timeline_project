@@ -24,6 +24,13 @@ describe("policyFor", () => {
     ["/api/agent-runs/run-1/situation", "agent"],
     ["/api/threads", "agent"],
     ["/api/threads/thread-1/situation", "agent"],
+    ["/api/ai/repositories", "agent"],
+    ["/api/ai/repositories/ana/app", "agent"],
+    ["/api/external-writes", "agent"],
+    ["/api/external-writes/request-1/approval", "agent"],
+    ["/api/external-writes/request-1/permission", "agent"],
+    ["/api/ai/permissions", "agent"],
+    ["/api/ai/permissions/github/pull_request.merge/ana/app", "agent"],
   ])("maps %s to the %s resource", (path, resource) => {
     expect(policyFor("GET", path).resource).toBe(resource);
   });

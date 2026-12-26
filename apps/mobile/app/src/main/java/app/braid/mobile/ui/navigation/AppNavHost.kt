@@ -63,6 +63,7 @@ import app.braid.mobile.ui.connections.ConnectionsScreen
 import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
+import app.braid.mobile.ui.externalrepositories.RepositoriesScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.providers.ProvidersScreen
@@ -104,6 +105,8 @@ fun AppNavHost(
     onOpenTaskHandled: () -> Unit = {},
     openChat: Boolean = false,
     onOpenChatHandled: () -> Unit = {},
+    openRunId: String? = null,
+    onOpenRunHandled: () -> Unit = {},
     gate: SessionGateViewModel = hiltViewModel(),
     sectionMenu: SectionMenuViewModel = hiltViewModel(),
     chat: ChatViewModel = hiltViewModel(),
@@ -276,6 +279,14 @@ fun AppNavHost(
         if (openTaskId != null && session is SessionState.SignedIn) {
             navController.navigate(TaskDetailRoute(openTaskId))
             onOpenTaskHandled()
+        }
+    }
+
+    // "Ver o pedido de aprovação" do painel do assistente abre a execução que pediu, onde está o cartão.
+    LaunchedEffect(session, openRunId) {
+        if (openRunId != null && session is SessionState.SignedIn) {
+            navController.navigate(AgentRunRoute(openRunId))
+            onOpenRunHandled()
         }
     }
 
@@ -584,6 +595,9 @@ fun AppNavHost(
                         onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
                     )
                 }
+                composable<RepositoriesRoute> {
+                    RepositoriesScreen(onBack = backToSettings, onOpenProviders = openProvidersFromScreen)
+                }
                 composable<ConnectionDetailRoute> {
                     ConnectionDetailScreen(onBack = { navController.popBackStack() })
                 }
@@ -621,6 +635,7 @@ fun AppNavHost(
                                 SettingsLink.Agents -> navController.navigate(AgentsRoute())
                                 SettingsLink.Providers -> navController.navigate(ProvidersRoute())
                                 SettingsLink.Vault -> navController.navigate(VaultRoute)
+                                SettingsLink.Repositories -> navController.navigate(RepositoriesRoute)
                             }
                         },
                     )

@@ -2,7 +2,7 @@ import type { LocalResponderDto,
   AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, CacheTtlKind, ModelProvider,
   RequestEntityDto, RequestRoute, RequestStatus, TurnCacheSummaryDto,
 } from "@repo/contracts";
-import { COMPACTION_TRIGGER_LABELS, compactionLine } from "@repo/contracts/agent-runs";
+import { COMPACTION_TRIGGER_LABELS, compactionLine, externalWriteTraceEntry } from "@repo/contracts/agent-runs";
 import type { FoldedCompaction, FoldedUpdates, FoldedUsageRound } from "./update-fold";
 import { isFinalRequestStatus, isOpenRequestStatus } from "./status-map";
 import { PROVIDER_NAMES, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
@@ -382,6 +382,7 @@ export function buildTrace(input: TraceInput): AgentTraceDto {
     ...input.tools.map((tool) => ({ seq: tool.seq, entry: toolEntry(tool) })),
     ...input.folded.usage.rounds.map((round) => ({ seq: round.seq, entry: roundEntry(input.runId, round) })),
     ...input.folded.compactions.map((compaction, index) => ({ seq: compaction.seq, entry: compactionEntry(input.runId, compaction, index) })),
+    ...input.folded.writes.map((write, index) => ({ seq: write.seq, entry: externalWriteTraceEntry(`${input.runId}-write-${index + 1}`, write.at.toISOString(), write.data) })),
     // O raciocinio vem antes do comentario da mesma mensagem (mesmo `seq`; a ordenacao e estavel).
     ...input.folded.thoughts.flatMap((thought, index): { seq: number; entry: AgentTraceEntryDto }[] => {
       const text = clip(thought.text, MAX_THOUGHT);

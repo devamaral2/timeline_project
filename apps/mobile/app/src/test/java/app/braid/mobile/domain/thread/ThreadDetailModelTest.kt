@@ -5,6 +5,7 @@ import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
 import app.braid.mobile.data.threads.ThreadDetailDto
 import app.braid.mobile.data.threads.toDomain
+import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
@@ -47,6 +48,17 @@ class ThreadDetailModelTest {
         assertEquals("Treino de pernas ou de costas?", awaitingQuestion(detail))
         val running = detail.copy(thread = detail.thread.copy(status = null))
         assertNull("only a thread waiting for the answer has the notice", awaitingQuestion(running))
+    }
+
+    @Test
+    fun `the link of a waiting run only offers to reply when the agent asked something, else it waits for approval`() {
+        val detail = BraidJson.decodeFromString(ThreadDetailDto.serializer(), Fixtures.text("thread-detail-awaiting")).toDomain()
+        val asked = detail.runs.last()
+        val approval = asked.copy(meta = asked.meta.copy(askUser = null))
+
+        assertEquals("Responder na conversa", conversationLabel(asked))
+        assertEquals("Ver o pedido de aprovação na conversa", conversationLabel(approval))
+        assertEquals("Abrir na conversa", conversationLabel(approval.copy(status = AgentRunStatus.Succeeded)))
     }
 
     @Test
