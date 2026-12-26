@@ -5,6 +5,7 @@ import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { momentLabel } from "@/lib/tasks/task-read-model";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
 import { agentRunFixture, agentRunsArea, FAKE_ROUTINE_RULE } from "@/test/fake-api/agent-runs";
 import { projectsArea } from "@/test/fake-api/projects";
 import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
@@ -25,7 +26,7 @@ const NEXT_RUN = "2026-12-14T12:00:00.000Z";
 
 function install(seed: Record<string, unknown[]> = {}) {
   api = createFakeApi({
-    areas: [agentRunsArea, threadsArea, projectsArea, scheduledTasksArea],
+    areas: [agentRunsArea, threadsArea, projectsArea, scheduledTasksArea, externalWritesArea()],
     seed: {
       projects: [projectFixture("p-casa", "Casa")],
       "agent-runs": [
@@ -270,6 +271,35 @@ test("a seta de cada execucao abre o turno dela no chat; na que aguarda resposta
   } finally {
     vi.useRealTimers();
   }
+});
+
+// Sem pergunta, o que a execucao espera e a aprovacao (ADR 0095): responder por texto nao aprova.
+test("na lista, a execucao que aguarda aprovacao diz para ver o pedido, sem por o foco no campo", async () => {
+  install({ ...AWAITING, "agent-runs": AWAITING["agent-runs"].map((run) => ({ ...run, meta: {} })) });
+  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+  await screen.findByRole("heading", { name: "organize a semana" });
+
+  const rows = within(screen.getByRole("list", { name: "Execuções da thread" })).getAllByRole("listitem");
+  expect(within(rows[0]).queryByRole("link", { name: "Responder na conversa" })).toBeNull();
+  const open = within(rows[0]).getByRole("link", { name: "Ver o pedido na conversa" });
+  expect(open).toHaveAttribute("href", "/user-1/execucoes/threads/t1/conversa#exec-r2");
+  expect(open).toHaveAttribute("data-reply", "true");
+});
+
+test("a execucao terminada com pedidos esperando diz quantos na lista e leva aos cartoes dela; o decidido nao conta", async () => {
+  install({
+    [EXTERNAL_WRITES]: [
+      externalWriteFixture({ id: "w1", runId: "r1", threadId: "t1" }),
+      externalWriteFixture({ id: "w2", runId: "r1", threadId: "t1" }),
+      externalWriteFixture({ id: "w3", runId: "r2", threadId: "t1", status: "done" }),
+    ],
+  });
+  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+  await screen.findByRole("heading", { name: "organize a semana" });
+
+  const link = await screen.findByRole("link", { name: "2 pedidos aguardando aprovação" });
+  expect(link).toHaveAttribute("href", "/user-1/execucoes/r1");
+  expect(screen.getAllByRole("link", { name: /aguardando aprovação/ })).toHaveLength(1);
 });
 
 test("a rotina tem a marca fixa Rotina no lugar do seletor, a seta da conversa e as Informacoes da agenda", async () => {

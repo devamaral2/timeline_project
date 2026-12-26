@@ -72,8 +72,10 @@ import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadScheduleMode
 import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.asksReply
 import app.braid.mobile.domain.thread.awaitingQuestion
 import app.braid.mobile.domain.thread.blockNumber
+import app.braid.mobile.domain.thread.conversationLabel
 import app.braid.mobile.domain.thread.conversationTarget
 import app.braid.mobile.domain.thread.isScheduled
 import app.braid.mobile.domain.thread.opensReading
@@ -265,7 +267,7 @@ private fun Header(
                             if (opensReading(thread.kind)) {
                                 conversationTarget(thread.kind, thread.id, null, reply = false)
                             } else {
-                                conversationTarget(thread.kind, thread.id, last.id, reply = thread.status?.awaitsReply == true)
+                                conversationTarget(thread.kind, thread.id, last.id, reply = asksReply(last))
                             },
                         )
                     },
@@ -331,6 +333,7 @@ private fun AwaitingNotice(
     val thread = detail.thread
     val status = thread.status ?: return
     val amber = braidTokens().warning
+    val asked = question.isNotEmpty()
     Column(
         Modifier
             .fillMaxWidth()
@@ -342,17 +345,20 @@ private fun AwaitingNotice(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AgentStatusIcon(status = status.taskStatus(), size = 14.dp, decorative = true)
             Text(
-                status.longLabel,
+                if (asked) status.longLabel else "Aguardando sua aprovação",
                 color = amber,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        if (question.isNotEmpty()) {
+        if (asked) {
             Text(question, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        UnderlinedAction("Responder", onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = true)) })
+        UnderlinedAction(
+            if (asked) "Responder" else "Ver o pedido",
+            onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = asked)) },
+        )
     }
 }
 
@@ -460,7 +466,7 @@ private fun Runs(
                         now = now,
                         onOpenRun = { onOpenRun(run.id) },
                         onOpenConversation = {
-                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = run.status.awaitsReply))
+                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = asksReply(run)))
                         },
                     )
                     HorizontalDivider(color = hairlineColor())
@@ -539,7 +545,7 @@ private fun RunLine(
             }
         }
         ConversationArrow(
-            description = if (awaiting) "Responder na conversa" else "Abrir na conversa",
+            description = conversationLabel(run),
             onClick = onOpenConversation,
             tint = if (awaiting) braidTokens().warning else scheme.onSurfaceVariant,
             iconSize = 18,

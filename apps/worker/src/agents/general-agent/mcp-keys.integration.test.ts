@@ -372,19 +372,24 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     writable = true;
   });
 
-  test("sem a quem perguntar a escrita fica retida: nada chega ao GitHub, o agente le a explicacao e o log registra, sem a chave", async () => {
+  test("sem conversa a escrita vira pedido e a execução segue: nada chega ao GitHub, o agente lê que aguarda e o log registra, sem a chave", async () => {
     await saveKey("ana", "github", keyOf("ana", "github"));
+    const api = await startFakeGithubApi({ pulls: { "ana/app#7": { repository: "ana/app", branch: "agente/login", sha: "b".repeat(40) } } });
 
-    // Sem a conferencia de conteudo no ar, o que vem de fora fica retido: a explicacao e do produto e chega mesmo assim.
-    const ana = await turn("ana", { calls: [merge], conversation: false, freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
+    // Sem a conferencia de conteudo no ar, o que vem de fora fica retido: o texto do pedido e do produto e chega mesmo assim.
+    const ana = await turn("ana", { calls: [merge, "mcp__github__conta_de_ana"], conversation: false, githubApiUrl: api.url, freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
+    await api.close();
 
     expect(ana.run?.status).toBe("succeeded");
     expect(written).toEqual([]);
     expect(ana.writes).toEqual([{ ...entry, outcome: "held" }]);
-    expect(ana.results.join("")).toContain("Não executei. Fazer o merge de um pull request em ana/app (#7)");
-    expect(ana.requests).toEqual([]);
+    expect(ana.results[0]).toContain("Ainda não executei. Fazer o merge de um pull request em ana/app (#7)");
+    // O turno nao acabou no pedido: a chamada seguinte aconteceu.
+    expect(ana.results).toHaveLength(2);
+    expect(ana.requests).toMatchObject([{ status: "pending" }]);
     expect(ana.stored).not.toContain(keyOf("ana", "github"));
   });
+
   test("a permissao e de cada pessoa: a da Ana executa, e a mesma chamada da Bia fica retida", async () => {
     await saveKey("ana", "github", keyOf("ana", "github"));
     await saveKey("bia", "github", keyOf("bia", "github"));

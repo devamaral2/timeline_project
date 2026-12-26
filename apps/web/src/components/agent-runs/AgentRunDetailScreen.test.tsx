@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentRunFixture, agentRunsArea, FAKE_CANCEL_LATENCY_MS, runUpdate } from "@/test/fake-api/agent-runs";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
 import { projectsArea } from "@/test/fake-api/projects";
 import { threadFixture } from "@/test/fake-api/threads";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
@@ -24,7 +25,7 @@ let api: FakeApi;
 const home = projectFixture("p-casa", "Casa");
 
 function install(seed: Parameters<typeof createFakeApi>[0]["seed"]) {
-  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea], seed: { projects: [home], ...seed } });
+  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea, externalWritesArea()], seed: { projects: [home], ...seed } });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
@@ -112,6 +113,17 @@ test("a execucao aguardando resposta mostra o nome longo nas fatos, nao se cance
   // O web avisa que conhece o status novo, e a execucao chega com ele; o log foi lido ate o fim e nao ha stream a abrir.
   expect(api.calls.find((call) => call.pathname === "/api/agent-runs/run-1")?.query).toEqual({ acceptStatus: "awaiting_user" });
   expect(FakeStream.last).toBeUndefined();
+});
+
+test("a execucao agendada que ja terminou mostra o cartao do pedido que ficou esperando", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-1", kind: "scheduled-run", status: "succeeded", finishedAt: "2026-12-11T12:00:09.000Z" })],
+    [EXTERNAL_WRITES]: [externalWriteFixture({ id: "w1", runId: "run-1" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+
+  expect(await screen.findByRole("button", { name: "Aprovar" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Recusar" })).toBeInTheDocument();
 });
 
 test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a espera maxima, nao 'cancelada'", async () => {

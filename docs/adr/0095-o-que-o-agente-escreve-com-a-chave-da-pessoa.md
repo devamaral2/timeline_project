@@ -66,9 +66,21 @@ lê, grava e remove só a sessão. Há dois jeitos de ganhá-la:
 
 No log, `authorizedBy` diz `rule` (repositório escolhido), `permission` (o "sempre permitir") ou `approval` (o sim àquele
 pedido). Os outros pedidos que já esperavam, mesmo iguais ao liberado, continuam esperando a decisão de cada um. O que a
-permissão gravada não libera, numa conversa, vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web, o
-aprovado é executado pelo worker e a conversa continua (decisões 9 a 12). Fora de conversa (tarefa agendada, execução sem
-thread) a escrita fica **retida**, e o agente só recebe uma explicação curta. Ainda faltam os cartões no Android.
+permissão gravada não libera vira um pedido no `app.db`: a pessoa decide no cartão do web e o aprovado é executado pelo worker.
+O que acontece com quem pediu depende de haver conversa:
+
+- **Numa conversa**, o turno termina no pedido e a conversa continua depois da decisão (decisões 9 a 12).
+- **Sem conversa** (tarefa agendada e qualquer execução sem conversa que use essas ferramentas), o pedido não encerra nada: o
+  agente recebe que a ação aguarda a pessoa e segue com o que não depende dela, e a aprovação só executa a ação, sem abrir
+  execução nova. Na mesma execução, a mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido, decidido ou
+  não. **A execução que abriu um pedido não é tentada de novo** pela varredura, como a que já agiu: a nova tentativa recomeça o
+  modelo, que não repete os parâmetros letra por letra, e a pessoa ganharia dois cartões da mesma ação. A próxima ocorrência da
+  tarefa é outra execução e pede de novo.
+
+A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault.
+Uma escrita que saiu também conta como efeito, e a varredura não repete a execução.
+
+Ainda faltam os cartões no Android.
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
 para conferir, a escolha (e o "Sempre permitir") só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra

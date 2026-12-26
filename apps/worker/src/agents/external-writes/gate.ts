@@ -34,7 +34,7 @@ export interface WriteGateOptions {
   permissions: WritePermissions;
   /** Grava no log da execucao. Lancar antes da chamada a impede: nada sai sem registro. */
   record(entry: ExternalWriteEntry): Promise<void>;
-  /** So a execucao que tem a quem perguntar (o turno de uma conversa): a escrita que pergunta vira pedido em vez de ficar retida. */
+  /** Com ele a escrita que pergunta vira pedido (`approval.ts`); sem ele, fica retida. */
   ask?: AskForApproval;
 }
 
@@ -65,7 +65,7 @@ export function createWriteGate({ service, catalog, permissions, record, ask }: 
     const decision = await decideWrite({ service, ...call }, permissions);
     if (decision.verdict !== "free") {
       await record({ ...entry, outcome: "held" });
-      // O `never` nunca vira algo aprovavel. O resultado do pedido e do mesmo tipo do da ferramenta, e encerra o turno.
+      // O `never` nunca vira algo aprovavel. O resultado do pedido e do mesmo tipo do da ferramenta.
       if (decision.verdict === "ask" && ask) return (await ask({ toolCallId, service, tool, args, call, catalog })) as T;
       throw new ExternalWriteHeldError(call.summary);
     }

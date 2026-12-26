@@ -126,8 +126,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
-    // So o turno de uma conversa tem onde mostrar o cartao: sem ela a escrita que pergunta fica retida (ADR 0095).
-    ...(ctx.run.conversationId ? { askForApproval: writeApproval(ctx) } : {}),
+    // A escrita que pergunta vira pedido (ADR 0095): na conversa o turno acaba nele; sem conversa a execucao segue.
+    askForApproval: writeApproval(ctx),
     extras: [...customTypeCapabilities(ctx), ...chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY)],
     model: { model: resolved.model, streamFn },
     helper: ctx.helper,

@@ -118,10 +118,22 @@ describe("os pedidos de aprovacao pela API", () => {
     expect((await listed(userId, "threadId=conversa-1")).map((request) => [request.id, request.readOutside])).toEqual([[first.id, false], [second.id, true]]);
   });
 
+  test("lista os que esperam a pessoa, de qualquer execução, sem o decidido nem o de outra pessoa", async () => {
+    const userId = newUser();
+    const other = newUser();
+    const first = await held(userId, { runId: "run-1", threadId: "tarefa-1" });
+    const second = await held(userId, { runId: "run-2", threadId: "conversa-2" });
+    const decided = await held(userId, { runId: "run-3" });
+    await held(other);
+    await reject(userId, decided.id);
+
+    expect((await listed(userId, "pending=true")).map((request) => [request.id, request.runId])).toEqual([[first.id, "run-1"], [second.id, "run-2"]]);
+  });
+
   test("a listagem pede a execução ou a conversa, uma só", async () => {
     const userId = newUser();
 
-    for (const query of ["", "runId=a&threadId=b", "runId="]) {
+    for (const query of ["", "runId=a&threadId=b", "runId=", "pending=false", "pending=true&runId=a"]) {
       expect((await call("GET", `/api/external-writes?${query}`, userId)).status).toBe(400);
     }
   });
@@ -162,6 +174,7 @@ describe("os pedidos de aprovacao pela API", () => {
       expect([403, 401]).toContain((await approve(userId, request.id, identity)).status);
       expect([403, 401]).toContain((await reject(userId, request.id, identity)).status);
       expect([403, 401]).toContain((await call("GET", `/api/external-writes?runId=${request.runId}`, userId, identity)).status);
+      expect([403, 401]).toContain((await call("GET", "/api/external-writes?pending=true", userId, identity)).status);
     }
     expect(await statusOf(userId, request.runId)).toEqual(["pending"]);
   });

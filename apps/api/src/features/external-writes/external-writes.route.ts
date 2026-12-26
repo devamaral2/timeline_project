@@ -15,15 +15,18 @@ export const rejectExternalWriteOperation = { method: "POST", path: "/api/extern
 
 export const allowExternalWriteOperation = { method: "POST", path: "/api/external-writes/:requestId/permission", ...SESSION } as const satisfies ApiRouteOperation;
 
-/** `GET /api/external-writes?runId=` ou `?threadId=`: os pedidos de uma execucao ou de uma conversa da pessoa. */
+
+/** `GET /api/external-writes?runId=`, `?threadId=` ou `?pending=true`: os pedidos de uma execucao, de uma conversa ou os que esperam a pessoa. */
 export function listExternalWritesRoute(writes: Pick<ExternalWritesUseCase, "list">): ApiRoute {
   return {
     ...listExternalWritesOperation,
     handler: ({ query, actor }) => {
-      const { runId, threadId } = query;
-      if (typeof runId === "string" && runId && threadId === undefined) return writes.list(actor.userId, { runId });
-      if (typeof threadId === "string" && threadId && runId === undefined) return writes.list(actor.userId, { threadId });
-      throw new BadRequestError("Informe runId ou threadId.");
+      const { runId, threadId, pending } = query;
+      const asked = [runId, threadId, pending].filter((value) => value !== undefined).length;
+      if (asked === 1 && typeof runId === "string" && runId) return writes.list(actor.userId, { runId });
+      if (asked === 1 && typeof threadId === "string" && threadId) return writes.list(actor.userId, { threadId });
+      if (asked === 1 && pending === "true") return writes.list(actor.userId, { pending: true });
+      throw new BadRequestError("Informe runId, threadId ou pending=true.");
     },
   };
 }

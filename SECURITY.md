@@ -67,7 +67,9 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   que o próprio modelo, se convencido, mande um pedido para um provedor de modelo, para o Composio/Gmail, para um MCP
   externo ou para um endereço da web que ele pode abrir no papel `researcher`. A conversa com Gmail fecha a web, mas não
   torna o modelo imune a uma ordem que caiba nas ferramentas dela (um rascunho, uma tarefa). O rascunho de e-mail não é
-  enviado: o envio só sai pelo Gmail da pessoa.
+  enviado: o envio só sai pelo Gmail da pessoa. A tarefa agendada, que roda sem ninguém olhando, junta a web e o GitHub da
+  pessoa (leitura sem pergunta, escrita sob a regra [0095]): o que ela lê num repositório privado pode sair num endereço que
+  ela abra.
 - **A lista de destinos do box não inspeciona TLS.** Um `git push` para um repositório alheio no GitHub, uma publicação
   no npm ou uma CDN que atenda outro site pelo mesmo endereço continuam possíveis com uma credencial que o atacante
   trouxe; `http`, `ssh`, portas fora da 443 e ferramentas que ignoram as variáveis de proxy não saem [0084]. O navegador

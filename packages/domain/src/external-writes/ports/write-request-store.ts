@@ -48,6 +48,8 @@ export interface ClaimedExternalWrite extends ExternalWriteRequest {
   claim: string;
 }
 
+export type ExternalWriteListFilter = { runId: string } | { threadId: string } | { pending: true };
+
 export type ExternalWriteDecision = "approve" | "reject";
 
 export type ExternalWriteSettlement = "done" | "failed" | "unknown";
@@ -65,13 +67,14 @@ export interface ExternalWriteRequestStore {
   /**
    * Grava o pedido. A mesma chamada (`runId`, `toolCallId`) volta como esta. A acao identica a um pedido em aberto da mesma
    * thread nao cria outro: o que ainda espera a pessoa passa a ser da execucao de agora (volta com o `runId` dela), e o ja
-   * aprovado ou em execucao volta como esta, com o `runId` de quem o pediu.
+   * aprovado ou em execucao volta como esta, com o `runId` de quem o pediu. Com `withinRun` (execucao sem conversa) so vale o
+   * pedido da propria execucao: cada ocorrencia de uma tarefa agendada pede o dela.
    */
-  create(request: NewExternalWriteRequest): Promise<CreatedWriteRequest>;
+  create(request: NewExternalWriteRequest, options?: { withinRun?: boolean }): Promise<CreatedWriteRequest>;
   /** O pedido da pessoa; o de outra nao existe para ela. */
   find(userId: string, id: string): Promise<ExternalWriteRequest | undefined>;
-  /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */
-  list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]>;
+  /** Os pedidos da pessoa numa execucao ou numa thread, ou os que esperam por ela em qualquer uma, na ordem em que foram feitos. */
+  list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequest[]>;
   /**
    * A decisao da pessoa, numa transicao atomica: so o que ainda espera, dentro do prazo, muda (o vencido passa a `expired`).
    * `changed: false` devolve o pedido como ja estava; `undefined`: ele nao existe para esta pessoa. Com `grant`, a aprovacao

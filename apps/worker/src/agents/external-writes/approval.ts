@@ -8,7 +8,8 @@ import { ExternalWriteHeldError } from "./gate";
 
 /**
  * A escrita que pergunta vira um pedido (spec #569, ADR 0095): os parametros exatos, o cartao montado aqui e o resumo que o
- * worker confere antes de executar. O agente so sabe que o pedido foi feito e o turno acaba.
+ * worker confere antes de executar. O agente so sabe que o pedido foi feito: numa conversa o turno acaba; sem conversa
+ * (a tarefa agendada) a execucao segue com o que nao depende dele.
  */
 
 /** O prazo de um pedido. */
@@ -26,7 +27,7 @@ export interface HeldWrite {
   catalog: ServiceCatalog | undefined;
 }
 
-/** O que a ferramenta devolve ao modelo no lugar da escrita: o pedido foi feito, e o turno acaba. */
+/** O que a ferramenta devolve ao modelo no lugar da escrita. `terminate` so na conversa, que para e espera a pessoa. */
 export interface WriteRequested {
   content: { type: "text"; text: string }[];
   details: { [WRITE_REQUEST_DETAIL]: string };
@@ -87,6 +88,21 @@ const REQUESTED = (action: string) =>
 const IN_FLIGHT = (action: string) =>
   `Não criei outro pedido. ${action}: um pedido igual já foi aprovado pela pessoa e está sendo executado. Não repita a ação nem tente por outro caminho: diga à pessoa que o resultado aparece no cartão.`;
 
+const AWAITING = (action: string) =>
+  `Ainda não executei. ${action}: é um pedido que aguarda a pessoa aprovar num cartão do app. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho, e não diga que foi feito: siga com o que não depende disso e diga no fim que esta ação está esperando a pessoa.`;
+
+/** O pedido igual que ja existia, sem conversa: o que o agente le depende de onde ele esta. Nada do que o servico respondeu entra. */
+const ALREADY_REQUESTED: Record<ExternalWriteRequest["status"], (action: string) => string> = {
+  pending: AWAITING,
+  approved: (action) => `${action}: a pessoa já aprovou este pedido, e o app o executa sem você. Não peça nem tente de novo, e não diga que terminou.`,
+  executing: (action) => `${action}: a pessoa já aprovou este pedido, e o app o está executando. Não peça nem tente de novo, e não diga que terminou.`,
+  done: (action) => `${action}: já foi executado depois do sim da pessoa. Não repita.`,
+  rejected: (action) => `${action}: a pessoa recusou este pedido, e nada foi enviado. Não tente de novo nem por outro caminho.`,
+  failed: (action) => `${action}: a pessoa aprovou e a ação falhou. Não tente de novo nesta execução e diga no fim que ela falhou.`,
+  unknown: (action) => `${action}: a pessoa aprovou e não se sabe se valeu. Não repita: diga no fim que ela precisa conferir no serviço.`,
+  expired: (action) => `${action}: o pedido venceu sem resposta, e nada foi enviado. Diga no fim que ficou por fazer.`,
+};
+
 /** A frase com que o turno acaba quando ha pedidos esperando: montada aqui, e e o que a pessoa le como fala do agente. */
 export function approvalSentence(requests: readonly ExternalWriteRequest[]): string | undefined {
   if (requests.length === 0) return undefined;
@@ -95,16 +111,25 @@ export function approvalSentence(requests: readonly ExternalWriteRequest[]): str
 }
 
 export interface WriteApprovalOptions {
-  requests: Pick<ExternalWriteRequestStore, "create">;
-  run: { id: string; userId: string; threadId: string };
+  requests: Pick<ExternalWriteRequestStore, "create" | "list">;
+  /** Sem `conversationId` o pedido nao encerra a execucao, e nada continua depois da decisao. */
+  run: { id: string; userId: string; threadId: string; conversationId: string | null | undefined };
+  /** Chamado antes de um pedido novo ser gravado. */
+  onRequest?(): Promise<unknown>;
   /** A classe do que a execucao leu ate agora (ADR 0082). */
   origin(): Promise<"model" | "tool">;
-  /** O pendente igual de outra execucao passou a ser desta: aquela pode nao ter mais o que esperar. */
-  moved(fromRunId: string): Promise<void>;
+  /** So na conversa: o pendente igual de outra execucao passou a ser desta, e aquela pode nao ter mais o que esperar. */
+  moved?(fromRunId: string): Promise<void>;
   clock?: () => Date;
 }
 
-export function createWriteApproval({ requests, run, origin, moved, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
+export function createWriteApproval({ requests, run, onRequest, origin, moved, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
+  const answered = (id: string, text: string, terminate: boolean): WriteRequested => ({
+    content: [{ type: "text", text }],
+    details: { [WRITE_REQUEST_DETAIL]: id },
+    terminate,
+  });
+
   return async ({ toolCallId, service, tool, args, call, catalog }) => {
     // A acao que depende de um estado que muda guarda o estado que a pessoa vai ver (o commit do pull request, no merge).
     const state = catalog?.pin ? await catalog.pin(tool, args) : { args };
@@ -114,6 +139,11 @@ export function createWriteApproval({ requests, run, origin, moved, clock = () =
       throw new ExternalWriteHeldError(call.summary, "os parâmetros têm algo com formato de segredo, e um pedido nunca guarda segredo");
     }
     const text = JSON.stringify(pinned);
+    const digest = requestDigest({ userId: run.userId, service, tool, args: text });
+    // Sem conversa, a tentativa do job retoma a mesma execucao: a mesma chamada nao vira um segundo pedido.
+    const known = run.conversationId ? undefined : (await requests.list(run.userId, { runId: run.id })).find((request) => request.digest === digest);
+    if (known) return answered(known.id, ALREADY_REQUESTED[known.status](call.summary), false);
+    await onRequest?.();
     const createdAt = clock();
     const request = await requests.create({
       userId: run.userId,
@@ -126,15 +156,16 @@ export function createWriteApproval({ requests, run, origin, moved, clock = () =
       destination: call.destination,
       allowable: call.allowable,
       args: text,
-      digest: requestDigest({ userId: run.userId, service, tool, args: text }),
+      digest,
       card: buildCard({ call, args: pinned, catalog }),
       origin: await origin(),
       createdAt,
       expiresAt: new Date(createdAt.getTime() + REQUEST_TTL_MS),
-    });
-    if (request.movedFrom) await moved(request.movedFrom);
+    }, { withinRun: !run.conversationId });
+    if (request.movedFrom) await moved?.(request.movedFrom);
+    if (!run.conversationId) return answered(request.id, ALREADY_REQUESTED[request.status](call.summary), false);
     // O pedido de outra execucao que voltou ja foi aprovado: nao ha o que esperar, e o agente segue para responder.
     const mine = request.runId === run.id;
-    return { content: [{ type: "text", text: (mine ? REQUESTED : IN_FLIGHT)(call.summary) }], details: { [WRITE_REQUEST_DETAIL]: request.id }, terminate: mine };
+    return answered(request.id, (mine ? REQUESTED : IN_FLIGHT)(call.summary), mine);
   };
 }

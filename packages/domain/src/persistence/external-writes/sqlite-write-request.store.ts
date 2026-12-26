@@ -6,6 +6,7 @@ import type {
   CreatedWriteRequest,
   ExternalWriteDecision,
   ExternalWriteGrant,
+  ExternalWriteListFilter,
   ExternalWriteRequest,
   ExternalWriteRequestStore,
   ExternalWriteSettlement,
@@ -74,12 +75,14 @@ function actionOf({ args, destination }: Pick<NewExternalWriteRequest, "args" | 
 export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
   constructor(private readonly db: Db) {}
 
-  create(request: NewExternalWriteRequest): Promise<CreatedWriteRequest> {
+  create(request: NewExternalWriteRequest, { withinRun = false }: { withinRun?: boolean } = {}): Promise<CreatedWriteRequest> {
     return this.db.transaction(async (tx) => {
       const [called] = await select(tx, sql`user_id = ${request.userId} AND run_id = ${request.runId} AND tool_call_id = ${request.toolCallId}`);
       if (called) return called;
-      // Uma acao identica ainda em aberto na conversa nao ganha um segundo cartao: aprovar os dois a executaria duas vezes.
-      const open = await select(tx, sql`user_id = ${request.userId} AND thread_id = ${request.threadId} AND service = ${request.service}
+      // Uma acao identica ainda em aberto na conversa nao ganha um segundo cartao: aprovar os dois a executaria duas vezes. Sem
+      // conversa, a thread e a rotina da tarefa agendada, e o pedido de uma ocorrencia nao e o de outra: so vale o da execucao.
+      const scope = withinRun ? sql`run_id = ${request.runId}` : sql`thread_id = ${request.threadId}`;
+      const open = await select(tx, sql`user_id = ${request.userId} AND ${scope} AND service = ${request.service}
         AND tool = ${request.tool} AND (status IN ('approved', 'executing') OR (status = 'pending' AND expires_at > ${request.createdAt}))`);
       const action = actionOf(request);
       const same = open.find((found) => actionOf(found) === action);
@@ -109,8 +112,8 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
     return request;
   }
 
-  list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]> {
-    const where = "runId" in filter ? sql`run_id = ${filter.runId}` : sql`thread_id = ${filter.threadId}`;
+  list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequest[]> {
+    const where = "runId" in filter ? sql`run_id = ${filter.runId}` : "threadId" in filter ? sql`thread_id = ${filter.threadId}` : sql`status = 'pending'`;
     return select(this.db, sql`user_id = ${userId} AND ${where}`);
   }
 

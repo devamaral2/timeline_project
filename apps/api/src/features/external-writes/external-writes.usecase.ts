@@ -8,7 +8,7 @@ import {
   type ExternalOperationInfo,
 } from "@repo/contracts/external-writes";
 import { allowExternalWriteInputSchema } from "@repo/contracts/schemas";
-import type { ExternalWriteDecision, ExternalWriteRequest, ExternalWriteRequestStore, WritePermissionStore } from "@repo/domain";
+import type { ExternalWriteDecision, ExternalWriteListFilter, ExternalWriteRequest, ExternalWriteRequestStore, WritePermissionStore } from "@repo/domain";
 import { BadRequestError, ConflictError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { RepositoryVisibilityLookup } from "../external-repositories/external-repositories.usecase";
 
@@ -66,7 +66,7 @@ export class ExternalWritesUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequestListDto> {
+  async list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequestListDto> {
     const now = this.clock();
     return { requests: (await this.requests.list(userId, filter)).map((request) => toDto(request, now)) };
   }
