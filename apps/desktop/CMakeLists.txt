@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(candeia VERSION 0.1.0 LANGUAGES CXX)
+project(candeia VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,6 +56,8 @@ add_executable(candeia src/main.cpp $<TARGET_OBJECTS:candeia_resources>)
 # Only the app links WebEngine (main.cpp initialises it); the tests never load
 # it, so BrowserWebView.qml's import is resolved only in a real window.
 target_link_libraries(candeia PRIVATE candeia_core Qt6::WebEngineQuick)
+# The version the app reports (`candeia --version`, the computer's report) is the package's.
+target_compile_definitions(candeia PRIVATE CANDEIA_VERSION="${PROJECT_VERSION}")
 
 # Every tests/*_tests.cpp is its own executable and its own ctest entry, so a
 # ticket adds its file and never edits another's. They all carry the resources

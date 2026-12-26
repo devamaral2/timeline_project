@@ -78,7 +78,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("candeia");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion(CANDEIA_VERSION);
     app.setOrganizationName("candeia");
 
     QCommandLineParser parser;
