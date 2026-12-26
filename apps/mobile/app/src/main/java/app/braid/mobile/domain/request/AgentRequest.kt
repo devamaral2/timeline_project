@@ -263,6 +263,8 @@ data class RequestTurn(
     val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     /** Só no turno aberto do modelo do computador (ADR 0093): o texto parcial da resposta até agora. */
     val draft: String? = null,
+    /** O produto abriu o turno depois da decisão nos pedidos de aprovação (ADR 0095): o [text] não é mensagem da pessoa. */
+    val continuation: Boolean = false,
 )
 
 /** O computador a quem pertence a conversa do modelo local: ela continua se ele está ligado e só se lê se não (`LocalMachineDto`). */

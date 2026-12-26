@@ -2,6 +2,7 @@ package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
+import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.LOCAL_MODEL_PROGRAM
@@ -9,11 +10,13 @@ import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.toggledReviewChoice
+import app.braid.mobile.domain.externalwrite.continuationTurnId
 import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.machines.localTargetByName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestTurn
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
@@ -23,10 +26,16 @@ import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.isOpenAgentStatus
+import app.braid.mobile.ui.externalwrite.ExternalWritesState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** O que a aba "Processo" diz do turno que continuou depois da decisão: o texto dele é do produto. */
+private const val CONTINUATION_REQUEST_TEXT = "Depois da sua decisão"
 
 /**
  * A conversa que a tela mostra, de ponta a ponta: deixá-la (o "+"), abrir uma que já existe (o detalhe da tarefa, a faixa
@@ -38,6 +47,9 @@ internal class ChatConversations(
     private val repository: ChatRepository,
     private val machines: MachinesRepository,
     private val scope: CoroutineScope,
+    private val polling: ChatPolling,
+    /** A conversa saiu da tela: quem guarda algo dela por fora do [ChatUiState] o larga. */
+    private val onReset: () -> Unit,
 ) {
     private val mutableState = store.mutableState
     private val following = store.following
@@ -208,45 +220,7 @@ internal class ChatConversations(
         turnOfRun.clear()
         for (turn in turns) turn.runId?.let { turnOfRun[it] = turn.id }
         val mode = turns.firstOrNull()?.let { ChatAgent.of(it.route) }
-        val opened = mutableListOf<ChatMessage>()
-        for (turn in turns) {
-            val agent = ChatAgent.of(turn.route)
-            val open = isTurnRunning(turn.status, turn.message)
-            // A resposta do agente, ou a pergunta em que ele parou (a vez é da pessoa).
-            val success = isTurnAnswered(turn.status, turn.message)
-            val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
-            val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
-            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, answerTo = turn.answerTo)
-            if (agent == null) opened += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
-            if (success &&
-                agent != null
-            ) {
-                opened +=
-                    ChatMessage.Assistant(
-                        "${turn.id}-answer",
-                        turn.message.orEmpty(),
-                        model = answererOf(turn.answeredBy, view.model),
-                        project = view.project,
-                        local = view.local.takeIf { turn.route == RequestRoute.Local },
-                        scheduledTasks = turn.scheduledTasks,
-                    )
-            }
-            if (code != null) {
-                val agentOff = agent != null && turn.errorCode == "unavailable"
-                // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
-                val computerReason = turn.route == RequestRoute.Local && !turn.message.isNullOrBlank()
-                val notice = if (agentOff || computerReason || explainedByServer(turn.errorCode)) turn.message else null
-                opened +=
-                    ChatMessage.Error(
-                        "${turn.id}-error",
-                        notice ?: chatFailureText(code),
-                        turn.text,
-                        turn.id,
-                        reuseMessageId = false,
-                        failureCode = code,
-                    )
-            }
-        }
+        val opened = turns.flatMap { turnMessages(view, it) }
         val tail = turns.lastOrNull()?.takeIf { isTurnRunning(it.status, it.message) }
         // O chat local só se lê: a rota do primeiro turno é a da conversa inteira, e não é um modo em que se escreve.
         val local = mode == ChatAgent.Local
@@ -262,17 +236,7 @@ internal class ChatConversations(
                 messages = opened,
                 // A conversa relida diz o que ainda aguarda.
                 activations = emptyMap(),
-                turns =
-                    turns.map { turn ->
-                        ChatTurn(
-                            turn.id,
-                            turn.text,
-                            ChatAgent.of(turn.route)?.route ?: RequestRoute.Steps,
-                            isTurnRunning(turn.status, turn.message),
-                            turn.trace,
-                            turn.cache,
-                        )
-                    },
+                turns = turns.map(::chatTurnOf),
                 agentMode = shownMode,
                 taskId = id,
                 conversation =
@@ -288,22 +252,149 @@ internal class ChatConversations(
                 conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,
                 // Um turno em andamento segue como um recém-enviado: o passo vai na linha de status.
-                pending =
-                    tail?.let { open ->
-                        ChatPending(
-                            open.id,
-                            ChatAgent.of(open.route)?.let { store.pendingLabel(it, view) } ?: STEPS_PENDING_LABEL,
-                            id,
-                        )
-                    },
+                pending = tail?.let { open -> pendingOf(view, open, id) },
             )
         }
         openingId = null
-        if (tail != null) {
-            following += tail.id
-            follower.applyView(tail.id, view.asTurn(tail))
-            scope.launch { follower.followRequest(tail.id, id) }
+        if (tail != null) follow(view, tail, id)
+    }
+
+    /**
+     * As falas de um turno lido do servidor. O turno que continuou a conversa depois da decisão nos pedidos de aprovação
+     * (`continuation`) não tem a da pessoa: o texto dele é do produto, e não há o que reenviar.
+     */
+    private fun turnMessages(
+        view: AgentRequest,
+        turn: RequestTurn,
+    ): List<ChatMessage> {
+        val agent = ChatAgent.of(turn.route)
+        val open = isTurnRunning(turn.status, turn.message)
+        // A resposta do agente, ou a pergunta em que ele parou (a vez é da pessoa).
+        val success = isTurnAnswered(turn.status, turn.message)
+        val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
+        val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
+        val messages = mutableListOf<ChatMessage>()
+        if (!turn.continuation) {
+            messages += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, answerTo = turn.answerTo)
         }
+        if (agent == null) messages += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
+        if (success && agent != null) {
+            messages +=
+                ChatMessage.Assistant(
+                    "${turn.id}-answer",
+                    turn.message.orEmpty(),
+                    model = answererOf(turn.answeredBy, view.model),
+                    project = view.project,
+                    local = view.local.takeIf { turn.route == RequestRoute.Local },
+                    scheduledTasks = turn.scheduledTasks,
+                    runId = turn.runId,
+                )
+        }
+        if (code != null) {
+            val agentOff = agent != null && turn.errorCode == "unavailable"
+            // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+            val computerReason = turn.route == RequestRoute.Local && !turn.message.isNullOrBlank()
+            val notice = if (agentOff || computerReason || explainedByServer(turn.errorCode)) turn.message else null
+            messages +=
+                ChatMessage.Error(
+                    "${turn.id}-error",
+                    notice ?: chatFailureText(code),
+                    if (turn.continuation) "" else turn.text,
+                    turn.id,
+                    reuseMessageId = false,
+                    failureCode = code,
+                )
+        }
+        return messages
+    }
+
+    /** O que a aba "Processo" mostra de um turno lido do servidor. */
+    private fun chatTurnOf(turn: RequestTurn) =
+        ChatTurn(
+            turn.id,
+            if (turn.continuation) CONTINUATION_REQUEST_TEXT else turn.text,
+            ChatAgent.of(turn.route)?.route ?: RequestRoute.Steps,
+            isTurnRunning(turn.status, turn.message),
+            turn.trace,
+            turn.cache,
+        )
+
+    /**
+     * Decididos os pedidos de aprovação da execução [askingRunId] (ADR 0095), o worker abre um turno que continua a
+     * conversa: o chat o espera e o mostra. Só com a conversa na tela, e depois do turno que estiver andando.
+     */
+    fun followContinuation(askingRunId: String) {
+        val conversationId = sessionId ?: return
+        val id = continuationTurnId(askingRunId)
+        val sent = epoch
+
+        fun shown() = id in following || mutableState.value.messages.any { it.id.startsWith("$id-") }
+
+        fun wanted() = epoch == sent && sessionId == conversationId && !shown()
+        scope.launch {
+            var waited = 0L
+            while (wanted() && waited < polling.continuationTimeoutMs) {
+                store.visible.first { it }
+                if (mutableState.value.pending != null) {
+                    waited = 0
+                } else {
+                    val view =
+                        try {
+                            repository.request(conversationId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: ChatRequestException) {
+                            // Sem a leitura, tenta de novo até o prazo.
+                            null
+                        }
+                    val turn = view?.turns?.firstOrNull { it.id == id }
+                    if (turn != null && wanted() && mutableState.value.pending == null) {
+                        showContinuation(view, turn, conversationId)
+                        return@launch
+                    }
+                }
+                delay(polling.intervalMs)
+                waited += polling.intervalMs
+            }
+        }
+    }
+
+    private fun showContinuation(
+        view: AgentRequest,
+        turn: RequestTurn,
+        conversationId: String,
+    ) {
+        turn.runId?.let { turnOfRun[it] = turn.id }
+        val running = isTurnRunning(turn.status, turn.message)
+        store.commit {
+            it.copy(
+                messages = it.messages + turnMessages(view, turn),
+                turns = store.upsertTurn(it.turns, chatTurnOf(turn)),
+                pending = if (running) pendingOf(view, turn, conversationId) else it.pending,
+            )
+        }
+        if (running) follow(view, turn, conversationId) else store.mutableEntitiesChanged.tryEmit(Unit)
+    }
+
+    private fun pendingOf(
+        view: AgentRequest,
+        turn: RequestTurn,
+        conversationId: String,
+    ) = ChatPending(
+        turn.id,
+        ChatAgent.of(turn.route)?.let { store.pendingLabel(it, view) } ?: STEPS_PENDING_LABEL,
+        conversationId,
+    )
+
+    /** Um turno em andamento segue como um recém-enviado. */
+    private fun follow(
+        view: AgentRequest,
+        turn: RequestTurn,
+        conversationId: String,
+    ) {
+        following += turn.id
+        follower.applyView(turn.id, view.asTurn(turn))
+        scope.launch { follower.followRequest(turn.id, conversationId) }
     }
 
     /** Um toque nos ícones de situação: a escolha nova já aparece e a gravação desfaz se falhar (ver [ChatViewModel.toggleReview]). */
@@ -352,6 +443,7 @@ internal class ChatConversations(
         openingId = null
         fixed = null
         local = null
+        onReset()
         // O seletor volta ao padrão da pessoa: o modelo da conversa que saiu não vai para a próxima.
         store.models.reset()
         turnOfRun.clear()
@@ -371,6 +463,7 @@ internal class ChatConversations(
                 conversationRoute = null,
                 review = null,
                 savingReview = false,
+                writes = ExternalWritesState(),
             )
         }
     }

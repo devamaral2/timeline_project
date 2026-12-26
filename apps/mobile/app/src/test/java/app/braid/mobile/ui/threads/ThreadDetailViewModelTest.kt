@@ -1,6 +1,8 @@
 package app.braid.mobile.ui.threads
 
 import androidx.lifecycle.SavedStateHandle
+import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
+import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
@@ -78,6 +80,7 @@ class ThreadDetailViewModelTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
             AppClock { now },
+            DefaultExternalWriteRepository(graph.apis.create(ExternalWritesApi::class.java)),
         ).also(created::add)
 
     private suspend fun ThreadDetailViewModel.content() = state.first { it is ThreadDetailUiState.Content } as ThreadDetailUiState.Content
@@ -94,6 +97,22 @@ class ThreadDetailViewModelTest {
             assertEquals(listOf("run-chat-1", "run-chat-2"), content.detail.runs.map { it.id })
             assertEquals(ThreadSituation.AwaitingReview, content.detail.thread.situation)
             assertEquals("diario", content.project?.name)
+        }
+
+    @Test
+    fun `it says which runs have requests waiting for approval, and reads them again when the screen comes back`() =
+        runTest {
+            val writes = "/api/external-writes"
+            backend.route("GET", routine, fixture("thread-detail-schedule-repeat"))
+            backend.route("GET", writes, fixture("external-writes-waiting"), fixture("external-writes-empty"))
+            val viewModel = newViewModel("routine-diaria")
+
+            viewModel.state.first { it is ThreadDetailUiState.Content && it.approvals == mapOf("run-comum" to 1, "run-diaria-2" to 2) }
+
+            viewModel.setVisible(false)
+            viewModel.setVisible(true)
+
+            viewModel.state.first { it is ThreadDetailUiState.Content && it.approvals.isEmpty() }
         }
 
     @Test

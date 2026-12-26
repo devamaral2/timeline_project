@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.threads
 
+import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
+import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
@@ -73,6 +75,7 @@ class ThreadsViewModelTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
             AppClock { now },
+            DefaultExternalWriteRepository(graph.apis.create(ExternalWritesApi::class.java)),
         ).also(created::add)
 
     private suspend fun ThreadsViewModel.content() = state.first { it is ThreadsUiState.Content } as ThreadsUiState.Content
@@ -177,6 +180,70 @@ class ThreadsViewModelTest {
             runCurrent()
 
             assertEquals(after, reads())
+        }
+
+    private val writes = "/api/external-writes"
+
+    private suspend fun ThreadsViewModel.approvals(expected: Map<String, Int>) =
+        state.first { it is ThreadsUiState.Content && it.approvals == expected }
+
+    @Test
+    fun `it says which threads have requests waiting for approval, and reads them again when the screen comes back`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-empty"))
+            backend.route("GET", writes, fixture("external-writes-waiting"), fixture("external-writes-empty"))
+            val viewModel = newViewModel()
+
+            viewModel.approvals(mapOf("thread-comum" to 1, "routine-diaria" to 2))
+            assertEquals(
+                "true",
+                backend
+                    .requestsTo("GET", writes)
+                    .single()
+                    .requestUrl!!
+                    .queryParameter("pending"),
+            )
+
+            viewModel.setVisible(false)
+            viewModel.setVisible(true)
+
+            viewModel.approvals(emptyMap())
+        }
+
+    @Test
+    fun `the requests that could not be read leave the list as it is, and are read again on pull`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-list"))
+            backend.route("GET", writes, status(500), fixture("external-writes-waiting"))
+            val viewModel = newViewModel()
+            assertEquals(7, viewModel.content().threads.size)
+
+            viewModel.pull()
+
+            viewModel.approvals(mapOf("thread-comum" to 1, "routine-diaria" to 2))
+        }
+
+    @Test
+    fun `while a thread runs, the requests are read again only when the list changes`() =
+        runTest {
+            var finished = false
+            backend.route("GET", path) { if (finished) fixture("threads-empty") else fixture("threads-list") }
+            backend.route("GET", writes, fixture("external-writes-waiting"), fixture("external-writes-empty"))
+            val viewModel = newViewModel()
+            viewModel.approvals(mapOf("thread-comum" to 1, "routine-diaria" to 2))
+            val before = reads()
+
+            viewModel.setVisible(true)
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitReads(before + 1)
+            finished = true
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitReads(before + 2)
+            viewModel.approvals(emptyMap())
+
+            assertEquals(2, backend.requestsTo("GET", writes).size)
         }
 
     @Test

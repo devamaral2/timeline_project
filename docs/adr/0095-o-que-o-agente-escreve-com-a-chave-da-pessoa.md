@@ -88,8 +88,6 @@ O que acontece com quem pediu depende de haver conversa:
 A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault.
 Uma escrita que saiu também conta como efeito, e a varredura não repete a execução.
 
-Ainda faltam os cartões no Android.
-
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
 para conferir, a escolha (e o "Sempre permitir") só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra
 direto. A situação gravada é a do momento da escolha: um repositório que vira público depois não avisa de novo.

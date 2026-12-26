@@ -3,6 +3,7 @@ package app.braid.mobile.ui.threads
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
@@ -16,6 +17,7 @@ import app.braid.mobile.domain.thread.canChangeSituation
 import app.braid.mobile.domain.thread.isScheduled
 import app.braid.mobile.domain.thread.isThreadRunning
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.ui.externalwrite.PendingApprovals
 import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -59,6 +61,8 @@ sealed interface ThreadDetailUiState {
         /** O "Ativar" está em voo, e por que a última tentativa não passou. */
         val activating: Boolean = false,
         val activationError: String? = null,
+        /** Quantos pedidos de aprovação esperam a pessoa, pela execução. */
+        val approvals: Map<String, Int> = emptyMap(),
     ) : ThreadDetailUiState {
         /** A tarefa agendada desta thread só roda depois de ativada. */
         val awaitingActivation: Boolean get() = detail.thread.awaitingActivation
@@ -82,6 +86,7 @@ class ThreadDetailViewModel
         private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
+        writes: ExternalWriteRepository = ExternalWriteRepository.None,
     ) : ViewModel() {
         private val threadId: String = checkNotNull(savedState["threadId"]) { "A thread abre com o id dela" }
         private val mutableState = MutableStateFlow<ThreadDetailUiState>(ThreadDetailUiState.Loading)
@@ -90,6 +95,8 @@ class ThreadDetailViewModel
         private var visible = false
         private var left = false
         private val polling = PollingLoop(viewModelScope)
+        private val approvals =
+            PendingApprovals(writes, viewModelScope, { it.runId }) { waiting -> updateContent { it.copy(approvals = waiting) } }
 
         // Cada leitura leva um número ao começar; uma escrita aceita (cancelar a rotina, decidir a situação) leva o seguinte e vira o
         // piso: a leitura que começou antes dele nunca substitui o que a escrita deixou, mesmo chegando depois.
@@ -118,6 +125,7 @@ class ThreadDetailViewModel
                     } catch (_: Exception) {
                         ThreadDetailUiState.Failed
                     }
+                readApprovals()
                 syncPolling()
             }
         }
@@ -133,6 +141,7 @@ class ThreadDetailViewModel
                         Reread.Applied -> updateContent { it.copy(notice = null) }
                         Reread.Dropped -> Unit
                     }
+                    readApprovals()
                     syncPolling()
                 } finally {
                     updateContent { it.copy(refreshing = false) }
@@ -253,6 +262,7 @@ class ThreadDetailViewModel
                 left = false
                 viewModelScope.launch {
                     reread()
+                    readApprovals()
                     syncPolling()
                 }
             }
@@ -271,6 +281,12 @@ class ThreadDetailViewModel
                 reread()
             }
         }
+
+        private fun readApprovals() {
+            (mutableState.value as? ThreadDetailUiState.Content)?.let { approvals.read(it.approvalsKey()) }
+        }
+
+        private fun ThreadDetailUiState.Content.approvalsKey(): String = detail.runs.joinToString { "${it.id}:${it.status}" }
 
         private enum class Reread { Applied, Dropped, Failed }
 
@@ -295,6 +311,7 @@ class ThreadDetailViewModel
             if (generation <= accepted || content.saving) return Reread.Dropped
             accepted = generation
             updateContent { it.copy(detail = loaded, project = project, now = clock.now()) }
+            (mutableState.value as? ThreadDetailUiState.Content)?.let { approvals.readIfChanged(it.approvalsKey()) }
             return Reread.Applied
         }
 

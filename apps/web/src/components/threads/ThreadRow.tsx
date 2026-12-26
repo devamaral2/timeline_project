@@ -2,11 +2,11 @@
 
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import Link from "next/link";
-import { awaitingApprovalText } from "@/components/external-writes/external-writes";
 import { ProjectLine } from "@/components/projects/project-line";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
+import { awaitingApprovalText } from "@/lib/external-writes/texts";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { localName } from "@/lib/tasks/local-chat";
 import { type SwipeAction, swipeTarget, threadTitle } from "@/lib/threads/thread-groups";
