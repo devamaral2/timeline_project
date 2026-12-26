@@ -155,11 +155,11 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node, o campo `hookEventName`/`hook_event_name` da resposta e da entrada de um hook do Claude Code e, so no catalogo do GitHub (`noArquivo`), o parametro `event` da ferramenta `pull_request_review_write`, o nome que o servidor dele anuncia",
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node, o campo `hookEventName`/`hook_event_name` da resposta e da entrada de um hook do Claude Code e, so no catalogo do GitHub e no teste do executor dele (`noArquivo`), o parametro `event` da ferramenta `pull_request_review_write`, o nome que o servidor dele anuncia",
     linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']|\bhook_event_name\b/,
     palavras: /^(event|events|Events|hookEventName|hook_event_name)$/,
     noArquivo: {
-      arquivo: /^apps\/worker\/src\/agents\/external-writes\/(github-catalog(\.test)?\.ts|testing\/github-tools\.json)$/,
+      arquivo: /^apps\/worker\/src\/agents\/external-writes\/(github-catalog(\.test)?\.ts|executor\.integration\.test\.ts|testing\/github-tools\.json)$/,
       // So com os valores que a ferramenta aceita (`MERGE` e o desconhecido do teste), na lista de parametros dela e no rotulo do cartao.
       linha: /\bargs\.event === (undefined\b|"(COMMENT|APPROVE|REQUEST_CHANGES)")|\bevent"?: (\[)?"(COMMENT|APPROVE|REQUEST_CHANGES|MERGE)"|"commitID", "event", "method"|\bevent: "Tipo da revisão"/,
     },

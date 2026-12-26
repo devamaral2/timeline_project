@@ -344,7 +344,7 @@ function pinsOf(facts: GithubFacts) {
   async function pinReview(args: Readonly<Record<string, unknown>>): Promise<PinnedCall | { reason: string }> {
     const submitting = args.method === "submit_pending";
     const warnings = submitting ? [DRAFTS_WARNING] : [];
-    if (args.event !== "APPROVE") return { args, fields: warnings };
+    if (!(args.event === "APPROVE")) return { args, fields: warnings };
     const seen = await pullRequestOf(args);
     if (!seen) return { reason: UNKNOWN_COMMIT };
     if (submitting) {
