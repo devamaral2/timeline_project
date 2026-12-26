@@ -55,6 +55,12 @@ export type ExternalWriteSettlement = "done" | "failed" | "unknown";
 /** O pedido que `create` devolve: `movedFrom` e a execucao de quem um pendente igual acabou de sair. */
 export type CreatedWriteRequest = ExternalWriteRequest & { movedFrom?: string };
 
+/** O "sempre permitir": a permissao que se grava junto com a aprovacao, na mesma transacao. */
+export interface ExternalWriteGrant {
+  /** O que se sabe do destino; `null`: nao deu para conferir. */
+  publicDestination: boolean | null;
+}
+
 export interface ExternalWriteRequestStore {
   /**
    * Grava o pedido. A mesma chamada (`runId`, `toolCallId`) volta como esta. A acao identica a um pedido em aberto da mesma
@@ -67,10 +73,12 @@ export interface ExternalWriteRequestStore {
   /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */
   list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]>;
   /**
-   * A decisao da pessoa, numa transicao atomica: so o que ainda espera, dentro do prazo, muda (o vencido passa a `expired`). `changed: false` devolve o pedido como ja estava;
-   * `undefined`: ele nao existe para esta pessoa.
+   * A decisao da pessoa, numa transicao atomica: so o que ainda espera, dentro do prazo, muda (o vencido passa a `expired`).
+   * `changed: false` devolve o pedido como ja estava; `undefined`: ele nao existe para esta pessoa. Com `grant`, a aprovacao
+   * tambem libera a operacao no destino, os dois tirados do pedido gravado: ou as duas coisas sao gravadas ou nenhuma, e o
+   * pedido que nao cabe liberar (`allowable` falso ou sem destino) nao muda.
    */
-  decide(input: { userId: string; id: string; decision: ExternalWriteDecision; now: Date }): Promise<{ request: ExternalWriteRequest; changed: boolean } | undefined>;
+  decide(input: { userId: string; id: string; decision: ExternalWriteDecision; now: Date; grant?: ExternalWriteGrant }): Promise<{ request: ExternalWriteRequest; changed: boolean } | undefined>;
   /** O que ainda pode vir a rodar (esperando ou aprovado), de todas as pessoas: o worker confere a execucao de cada um. */
   listOpen(): Promise<ExternalWriteRequest[]>;
   /** O que esperava e passou do prazo passa a `expired`. */

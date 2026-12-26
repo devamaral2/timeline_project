@@ -34,6 +34,55 @@ export function githubRepository(owner: unknown, repo: unknown): string | undefi
   return `${owner}/${repo}`.toLowerCase();
 }
 
+export interface ExternalOperationInfo {
+  /** O padrao: `free` e a linha que escolher um repositorio libera; `ask` so com "sempre permitir" daquela operacao. */
+  level: "free" | "ask" | "never";
+  /** `false`: permissao nenhuma libera, mesmo com o destino certo. */
+  allowable?: false;
+  /** A acao em poucas palavras, escrita pelo codigo: nunca o texto do modelo. */
+  label: string;
+}
+
+/**
+ * As operacoes de escrita no GitHub. A permissao da pessoa e (operacao, `dono/repositorio`): por isso o que a branch ou o
+ * caminho mudam entra no nome da operacao, e liberar o commit numa branch comum nao libera o da principal.
+ */
+export const GITHUB_OPERATIONS = {
+  "branch.create": { level: "free", label: "Criar uma branch do agente" },
+  "branch.create_other": { level: "ask", label: "Criar uma branch que não é do agente" },
+  "commit.agent_branch": { level: "free", label: "Fazer commit numa branch do agente" },
+  "commit.default_branch": { level: "ask", label: "Fazer commit na branch principal" },
+  "commit.other_branch": { level: "ask", label: "Fazer commit numa branch que não é do agente" },
+  // Um workflow novo roda com os segredos do repositorio: nem na branch do agente, nem com "sempre permitir".
+  "commit.workflows": { level: "ask", allowable: false, label: "Alterar a pasta .github/" },
+  "file.delete_agent_branch": { level: "ask", label: "Apagar um arquivo numa branch do agente" },
+  "file.delete_default_branch": { level: "ask", label: "Apagar um arquivo na branch principal" },
+  "file.delete_other_branch": { level: "ask", label: "Apagar um arquivo numa branch que não é do agente" },
+  "pull_request.create": { level: "free", label: "Abrir o pull request de uma branch do agente" },
+  "pull_request.create_other": { level: "ask", label: "Abrir um pull request de uma branch que não é do agente" },
+  "pull_request.update": { level: "free", label: "Atualizar o pull request de uma branch do agente" },
+  "pull_request.update_other": { level: "ask", label: "Atualizar um pull request que não é do agente" },
+  "pull_request.update_branch": { level: "ask", label: "Trazer a base para o pull request do agente" },
+  "pull_request.update_branch_other": { level: "ask", label: "Trazer a base para um pull request que não é do agente" },
+  "pull_request.merge": { level: "ask", label: "Fazer o merge de um pull request" },
+  "pull_request.comment": { level: "free", label: "Comentar um pull request" },
+  "pull_request.review": { level: "ask", label: "Aprovar um pull request ou pedir mudanças" },
+  "pull_request.review_delete": { level: "ask", label: "Apagar uma revisão pendente" },
+  "pull_request.resolve_thread": { level: "ask", label: "Resolver ou reabrir uma discussão de revisão" },
+  "issue.create": { level: "free", label: "Criar uma issue" },
+  "issue.comment": { level: "free", label: "Comentar uma issue ou um pull request" },
+  "issue.comment_edit": { level: "ask", label: "Editar um comentário" },
+  "issue.update": { level: "ask", label: "Alterar uma issue" },
+  "issue.sub_issue": { level: "ask", label: "Alterar as sub-issues de uma issue" },
+  "workflow.run": { level: "ask", label: "Disparar um workflow" },
+  "workflow.rerun": { level: "ask", label: "Repetir um workflow" },
+  "workflow.cancel": { level: "ask", label: "Cancelar um workflow" },
+  "workflow.delete_logs": { level: "ask", label: "Apagar os registros de um workflow" },
+  "repository.create": { level: "ask", label: "Criar um repositório" },
+  "repository.fork": { level: "ask", label: "Fazer um fork" },
+  "repository.delete": { level: "ask", label: "Apagar um repositório" },
+} satisfies Record<string, ExternalOperationInfo>;
+
 /** O `code` do 409 de quem escolhe um repositorio publico sem ter confirmado o aviso: nada foi gravado. */
 export const PUBLIC_REPOSITORY_CODE = "public_repository";
 /** O mesmo quando nao deu para saber se o repositorio e publico. */
@@ -83,8 +132,29 @@ export interface ExternalWriteRequestDto extends ExternalWriteCardDto {
   createdAt: string;
   /** O que o servico respondeu, ou por que a acao nao rodou. */
   detail?: string;
+  /** So quando a pessoa pode "sempre permitir" o que este pedido faz: o que seria liberado. */
+  alwaysAllow?: { action: string; target: string };
 }
 
 export interface ExternalWriteRequestListDto {
   requests: ExternalWriteRequestDto[];
+}
+
+/** Uma permissao que a pessoa deu pelo cartao ("sempre permitir"): aquela operacao, naquele destino. */
+export interface ExternalWritePermissionDto {
+  service: string;
+  operation: string;
+  /** No GitHub, `dono/repositorio`. */
+  target: string;
+  /** O nome da operacao como a pessoa o le. */
+  action: string;
+  /** O que se sabia do destino ao liberar; `null`: nao deu para conferir. */
+  public: boolean | null;
+  createdAt: string;
+  /** A operacao e da linha "Livre": escolher o repositorio em Configuracoes tambem a libera. */
+  freeLine: boolean;
+}
+
+export interface ExternalWritePermissionsDto {
+  permissions: ExternalWritePermissionDto[];
 }

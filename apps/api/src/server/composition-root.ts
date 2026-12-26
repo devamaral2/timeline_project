@@ -33,7 +33,9 @@ import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-sche
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
 import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
-import { approveExternalWriteRoute, listExternalWritesRoute, rejectExternalWriteRoute } from "../features/external-writes/external-writes.route";
+import { allowExternalWriteRoute, approveExternalWriteRoute, listExternalWritesRoute, rejectExternalWriteRoute } from "../features/external-writes/external-writes.route";
+import { listExternalPermissionsRoute, removeExternalPermissionRoute } from "../features/external-permissions/external-permissions.route";
+import { ExternalPermissionsUseCase } from "../features/external-permissions/external-permissions.usecase";
 import { ExternalWritesUseCase } from "../features/external-writes/external-writes.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
@@ -383,6 +385,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const writePermissions = new SqliteWritePermissionStore(database);
+    // Sem chave: se o repositorio e publico, perguntado ao GitHub antes de liberar (ADR 0095).
+    const repositoryVisibility = createGithubRepositoryVisibility({ apiUrl: options.githubApiUrl });
+    const externalPermissions = new ExternalPermissionsUseCase(writePermissions);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -398,10 +404,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
     );
     // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
-    const externalRepositories = new ExternalRepositoriesUseCase(
-      new SqliteWritePermissionStore(database),
-      createGithubRepositoryVisibility({ apiUrl: options.githubApiUrl }),
-    );
+    const externalRepositories = new ExternalRepositoriesUseCase(writePermissions, repositoryVisibility);
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
     const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
@@ -475,7 +478,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
-    const externalWrites = new ExternalWritesUseCase(new SqliteWriteRequestStore(database), agents ? agentRuntime : undefined, options.clock);
+    const externalWrites = new ExternalWritesUseCase(
+      new SqliteWriteRequestStore(database), writePermissions, repositoryVisibility, agents ? agentRuntime : undefined, options.clock,
+    );
     const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery, reserveUsage);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
@@ -600,6 +605,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listExternalWritesRoute(externalWrites),
       approveExternalWriteRoute(externalWrites),
       rejectExternalWriteRoute(externalWrites),
+      allowExternalWriteRoute(externalWrites),
+      listExternalPermissionsRoute(externalPermissions),
+      removeExternalPermissionRoute(externalPermissions),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),

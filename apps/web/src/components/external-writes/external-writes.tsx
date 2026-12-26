@@ -3,7 +3,8 @@
 import type { ExternalWriteFieldDto, ExternalWriteRequestDto, ExternalWriteStatus } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { approveExternalWrite, type ExternalWriteFilter, listExternalWrites, rejectExternalWrite } from "@/lib/api/external-writes";
+import { RepositoryConfirmationError } from "@/lib/api/external-repositories";
+import { allowExternalWrite, approveExternalWrite, type ExternalWriteFilter, listExternalWrites, rejectExternalWrite } from "@/lib/api/external-writes";
 import styles from "./external-writes.module.css";
 
 /**
@@ -51,14 +52,30 @@ export function useSettledRuns(requests: readonly ExternalWriteRequestDto[], onS
   }, [requests, onSettled]);
 }
 
-export type ExternalWriteDecision = "approve" | "reject";
+/** `allow`: "sempre permitir neste repositório"; `allow-confirmed`: o mesmo, com o aviso do repositório público lido. */
+export type ExternalWriteDecision = "approve" | "reject" | "allow" | "allow-confirmed";
+
+const SEND: Record<ExternalWriteDecision, (requestId: string) => Promise<ExternalWriteRequestDto>> = {
+  approve: approveExternalWrite,
+  reject: rejectExternalWrite,
+  allow: (requestId) => allowExternalWrite(requestId),
+  "allow-confirmed": (requestId) => allowExternalWrite(requestId, true),
+};
+
+const WARNINGS: Record<RepositoryConfirmationError["reason"], string> = {
+  public: "O repositório é público: o agente poderá fazer isto nele sem perguntar.",
+  unknown: "Não deu para conferir se o repositório é público. Se for, o agente poderá fazer isto nele sem perguntar.",
+};
 
 export interface ExternalWrites {
   requests: readonly ExternalWriteRequestDto[];
   failed: boolean;
   reload(): Promise<void>;
-  /** Lança quando a resposta não foi registrada; a que já tinha sido decidida em outro lugar é só relida. */
-  decide(request: ExternalWriteRequestDto, decision: ExternalWriteDecision): Promise<void>;
+  /**
+   * Lança quando a resposta não foi registrada (`RepositoryConfirmationError`: falta o aviso do repositório público). A que já
+   * tinha sido decidida em outro lugar é relida e volta como `"stale"`.
+   */
+  decide(request: ExternalWriteRequestDto, decision: ExternalWriteDecision): Promise<"stale" | undefined>;
 }
 
 export interface UseExternalWritesOptions {
@@ -122,13 +139,14 @@ export function useExternalWrites(filter: ExternalWriteFilter | undefined, { ref
 
   const decide = useCallback(async (request: ExternalWriteRequestDto, decision: ExternalWriteDecision) => {
     try {
-      const decided = await (decision === "approve" ? approveExternalWrite : rejectExternalWrite)(request.id);
+      const decided = await SEND[decision](request.id);
       sent.current += 1;
       applied.current = sent.current;
       setState((previous) => ({ ...previous, requests: previous.requests.map((item) => (item.id === decided.id ? decided : item)) }));
     } catch (error) {
       if (!(error instanceof ApiRequestError && error.kind === "conflict")) throw error;
       await reload();
+      return "stale";
     }
   }, [reload]);
 
@@ -148,19 +166,25 @@ export function ExternalWritesFailure({ onRetry }: { onRetry: () => void }) {
 export function ExternalWriteCard({ request, onDecide }: { request: ExternalWriteRequestDto; onDecide: ExternalWrites["decide"] }) {
   const [deciding, setDeciding] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [warning, setWarning] = useState<RepositoryConfirmationError["reason"]>();
+  const [nothingAllowed, setNothingAllowed] = useState(false);
 
   async function decide(decision: ExternalWriteDecision) {
     setDeciding(true);
     setFailed(false);
     try {
-      await onDecide(request, decision);
-    } catch {
-      setFailed(true);
+      const outcome = await onDecide(request, decision);
+      setWarning(undefined);
+      setNothingAllowed(outcome === "stale" && decision.startsWith("allow"));
+    } catch (error) {
+      if (error instanceof RepositoryConfirmationError) setWarning(error.reason);
+      else setFailed(true);
     } finally {
       setDeciding(false);
     }
   }
 
+  const { alwaysAllow } = request;
   return (
     <article className={styles.card} data-status={request.status} aria-label={request.action}>
       <p className={styles.eyebrow}>Pedido de aprovação · {SERVICE_NAMES[request.service] ?? request.service}</p>
@@ -174,15 +198,34 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
           <Field key={index} field={field} />
         ))}
       </dl>
-      {request.status === "pending" ? (
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} disabled={deciding} onClick={() => void decide("approve")}>Aprovar</button>
-          <button type="button" className={styles.secondary} disabled={deciding} onClick={() => void decide("reject")}>Recusar</button>
-        </div>
-      ) : (
+      {request.status !== "pending" ? (
         <p className={styles.status} role="status">{statusText(request.status, request.detail)}</p>
+      ) : warning ? (
+        <>
+          <p className={styles.warning} role="alert">{WARNINGS[warning]}</p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} disabled={deciding} onClick={() => void decide("allow-confirmed")}>Liberar mesmo assim</button>
+            <button type="button" className={styles.secondary} disabled={deciding} onClick={() => setWarning(undefined)}>Cancelar</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} disabled={deciding} onClick={() => void decide("approve")}>Aprovar</button>
+            <button type="button" className={styles.secondary} disabled={deciding} onClick={() => void decide("reject")}>Recusar</button>
+            {alwaysAllow ? (
+              <button type="button" className={styles.secondary} disabled={deciding} onClick={() => void decide("allow")}>Sempre permitir neste repositório</button>
+            ) : null}
+          </div>
+          {alwaysAllow ? (
+            <p className={styles.hint}>
+              Sempre permitir libera “{alwaysAllow.action}” em {alwaysAllow.target}, sem perguntar de novo. Dá para desfazer em Configurações › Repositórios.
+            </p>
+          ) : null}
+        </>
       )}
       {request.detail ? <pre className={styles.detail}>{request.detail}</pre> : null}
+      {nothingAllowed ? <p className={styles.failure} role="alert">Este pedido já tinha sido decidido: nada novo foi liberado.</p> : null}
       {failed ? <p className={styles.failure} role="alert">Não foi possível registrar a sua resposta. Tente de novo.</p> : null}
     </article>
   );

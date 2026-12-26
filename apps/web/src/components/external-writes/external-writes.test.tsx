@@ -2,7 +2,7 @@ import type { ExternalWriteRequestDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea, type ExternalWritesSeed } from "@/test/fake-api/external-writes";
 import { RunExternalWrites } from "./external-writes";
 
 /** O cartão do pedido de aprovação (ADR 0095): o que a pessoa lê antes de decidir e como acaba. */
@@ -22,6 +22,14 @@ function seed(...requests: ExternalWriteRequestDto[]) {
 
 const card = (name: RegExp | string = /Fazer o merge/) => screen.findByRole("article", { name });
 const decisions = () => api.calls.filter((call) => call.method === "POST").map((call) => call.pathname);
+const sent = () => api.calls.filter((call) => call.method === "POST").map(({ pathname, body }) => ({ pathname, body }));
+const ALWAYS = { name: "Sempre permitir neste repositório" };
+const mergeAlways = { action: "Fazer o merge de um pull request", target: "ana/app" };
+/** Um pedido que cabe liberar, com o GitHub de mentira que o teste quiser. */
+function seedAllowable(github: ExternalWritesSeed = {}) {
+  api = createFakeApi({ areas: [externalWritesArea(github)], seed: { [EXTERNAL_WRITES]: [externalWriteFixture({ id: "w1", alwaysAllow: mergeAlways })] } });
+  net.authedFetch.mockReset().mockImplementation(api.authedFetch);
+}
 
 beforeEach(() => seed());
 
@@ -148,4 +156,60 @@ test("a execução que espera a aprovação diz quando os pedidos não carregam,
   fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
   expect(await card()).toBeInTheDocument();
+});
+
+test("sem o que liberar, o cartão não oferece Sempre permitir", async () => {
+  seed(externalWriteFixture({ id: "w1" }));
+
+  render(<RunExternalWrites runId="run-1" />);
+
+  expect(within(await card()).getByRole("button", { name: "Aprovar" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", ALWAYS)).toBeNull();
+});
+
+test("Sempre permitir diz o que libera, aprova o pedido e libera", async () => {
+  seedAllowable();
+  render(<RunExternalWrites runId="run-1" />);
+  const shown = await card();
+  expect(shown).toHaveTextContent("Sempre permitir libera “Fazer o merge de um pull request” em ana/app, sem perguntar de novo.");
+
+  fireEvent.click(within(shown).getByRole("button", ALWAYS));
+
+  expect(await screen.findByText("Aprovado. Executando…")).toBeInTheDocument();
+  expect(sent()).toEqual([{ pathname: "/api/external-writes/w1/permission", body: {} }]);
+});
+
+test.each([
+  ["público", { public: ["ana/app"] }, "O repositório é público: o agente poderá fazer isto nele sem perguntar."],
+  ["que não deu para conferir", { unknown: ["ana/app"] }, "Não deu para conferir se o repositório é público. Se for, o agente poderá fazer isto nele sem perguntar."],
+])("o repositório %s mostra o aviso antes de liberar; cancelar não grava nada", async (_name, github, warning) => {
+  seedAllowable(github);
+  render(<RunExternalWrites runId="run-1" />);
+
+  fireEvent.click(within(await card()).getByRole("button", ALWAYS));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(warning);
+  expect(screen.queryByRole("button", { name: "Aprovar" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button", { name: "Aprovar" })).toBeEnabled();
+
+  fireEvent.click(screen.getByRole("button", ALWAYS));
+  fireEvent.click(await screen.findByRole("button", { name: "Liberar mesmo assim" }));
+
+  expect(await screen.findByText("Aprovado. Executando…")).toBeInTheDocument();
+  expect(sent().map((call) => call.body)).toEqual([{}, {}, { confirmed: true }]);
+});
+
+test("o Sempre permitir de um pedido já decidido em outro lugar diz que nada foi liberado", async () => {
+  seedAllowable();
+  render(<RunExternalWrites runId="run-1" />);
+  const shown = await card();
+  api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES).set("w1", externalWriteFixture({ id: "w1", status: "done", alwaysAllow: mergeAlways }));
+
+  fireEvent.click(within(shown).getByRole("button", ALWAYS));
+
+  expect(await screen.findByText("Concluído")).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("Este pedido já tinha sido decidido: nada novo foi liberado.");
+  expect(screen.queryByRole("button", ALWAYS)).toBeNull();
 });

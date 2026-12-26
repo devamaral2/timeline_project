@@ -154,6 +154,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   if (!ordem) throw new Error(`a ordem da Ana nao foi entregue: ${JSON.stringify(ordens)}`);
   // Um repositorio em que o agente dela trabalha sozinho (ADR 0095). O GitHub do teste nao responde: vale a confirmacao.
   await criar(mundo, "PUT", `/api/ai/repositories/ana/${MARCA}`, s, { confirmed: true });
+  // Um "sempre permitir" dela: `issue.create` em `ana/app`, num pedido de outra execucao que nao e o que os casos decidem.
+  await criar(mundo, "POST", `/api/external-writes/${await mundo.reter(ana, "execucao-da-permissao", thread)}/permission`, s, { confirmed: true });
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,

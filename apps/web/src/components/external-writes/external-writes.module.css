@@ -17,6 +17,7 @@
 .secondary { composes: outlineButton from "../ui/controls.module.css"; }
 /* Vence o `.shell button:disabled` do painel do chat. */
 .card .primary:disabled, .card .secondary:disabled { opacity: .6; cursor: not-allowed; }
+.hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
 .status { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 18px; }
 .card[data-status="done"] .status { color: var(--success); }
 .card[data-status="failed"] .status { color: var(--destructive); }

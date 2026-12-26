@@ -60,6 +60,9 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   limita o dano é a lista de repositórios e de operações. O CI dele pode rodar o código da branch do agente com segredos, e num
   repositório público o que o agente escreve fica à vista. As regras do app não substituem a proteção de branch nem o escopo do
   token no GitHub. O aviso de público usa o que o GitHub mostrava na hora da escolha.
+- **"Sempre permitir" vale para a operação inteira naquele repositório** [0095]: qualquer pull request, issue, workflow ou
+  branch daquele tipo, e não só o do cartão que a pessoa leu. Vale até ela remover, e também para o que o agente pedir depois de
+  ler conteúdo de fora.
 - **O que sai por uma fronteira permitida pode levar dados.** A conferência olha o texto que chega ao modelo, não impede
   que o próprio modelo, se convencido, mande um pedido para um provedor de modelo, para o Composio/Gmail, para um MCP
   externo ou para um endereço da web que ele pode abrir no papel `researcher`. A conversa com Gmail fecha a web, mas não

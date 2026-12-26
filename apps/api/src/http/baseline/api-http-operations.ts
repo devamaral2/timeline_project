@@ -60,6 +60,8 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/repositories", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/ai/repositories/{owner}/{repo}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/ai/repositories/{owner}/{repo}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/permissions", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "DELETE", path: "/api/ai/permissions/{service}/{operation}/{owner}/{repo}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/providers", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/free-usage", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/default-model", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
@@ -135,6 +137,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/external-writes", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/external-writes/{requestId}/approval", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/external-writes/{requestId}/rejection", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/external-writes/{requestId}/permission", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   // O stream (SSE) responde 204, sem corpo, a quem pede o de uma execucao que ja acabou e nao tem nada depois do cursor.
   { method: "GET", path: "/api/agent-runs/{runId}/stream", successStatuses: [200], responseFormat: "event-stream", authentication: "gateway-session" },
 ] as const;

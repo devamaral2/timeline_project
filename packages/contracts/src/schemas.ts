@@ -1435,6 +1435,24 @@ export const externalWriteRequestSchema = z
     action: z.string(),
     fields: z.array(z.object({ label: z.string(), value: z.string() }).strict()),
     detail: z.string().optional(),
+    alwaysAllow: z.object({ action: z.string(), target: z.string() }).strict().optional(),
   })
   .strict();
 export const externalWriteRequestListSchema = z.object({ requests: z.array(externalWriteRequestSchema) }).strict();
+
+/** "Sempre permitir": `confirmed` e a pessoa dizendo que leu o aviso do repositorio publico. */
+export const allowExternalWriteInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
+
+export const externalWritePermissionSchema = z
+  .object({
+    service: z.string(),
+    operation: z.string(),
+    target: z.string(),
+    action: z.string(),
+    public: z.boolean().nullable(),
+    createdAt: z.string(),
+    freeLine: z.boolean(),
+  })
+  .strict();
+
+export const externalWritePermissionsSchema = z.object({ permissions: z.array(externalWritePermissionSchema) }).strict();

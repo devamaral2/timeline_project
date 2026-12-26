@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChosenRepositoryDto } from "@repo/contracts/external-writes";
+import type { ChosenRepositoryDto, ExternalWritePermissionDto } from "@repo/contracts/external-writes";
 import { githubRepository } from "@repo/contracts/external-writes";
 import { GitBranch } from "lucide-react";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailS
 import { ConfirmRemoveDialog } from "@/components/providers/confirm-remove-dialog";
 import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiError } from "@/lib/api/authed-fetch";
+import { listExternalPermissions, removeExternalPermission } from "@/lib/api/external-permissions";
 import { chooseRepository, listChosenRepositories, removeRepository, RepositoryConfirmationError } from "@/lib/api/external-repositories";
 import { REPOSITORIES_TEXTS as TEXTS } from "@/lib/external-repositories/texts";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -25,11 +26,12 @@ interface Warning {
 }
 
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
+const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const byName = (a: ChosenRepositoryDto, b: ChosenRepositoryDto) => a.repository.localeCompare(b.repository);
 
 /**
- * "Repositórios" (Configurações > Repositórios): onde o agente trabalha sozinho no GitHub (ADR 0095). O repositório público, ou
- * o que não deu para conferir, só entra depois do aviso, que o servidor exige.
+ * "Repositórios" (Configurações > Repositórios): onde o agente trabalha sozinho no GitHub e o que a pessoa sempre permitiu
+ * (ADR 0095). O repositório público, ou o que não deu para conferir, só entra depois do aviso, que o servidor exige.
  */
 export function RepositoriesScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
@@ -41,6 +43,8 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
   const [problem, setProblem] = useState<string>();
   const [warning, setWarning] = useState<Warning | null>(null);
   const [removeProblem, setRemoveProblem] = useState<string>();
+  const [permissions, setPermissions] = useState<ExternalWritePermissionDto[]>([]);
+  const [permissionProblem, setPermissionProblem] = useState<string>();
   /** O que o leitor de tela anuncia (escolhido, removido). */
   const [announcement, setAnnouncement] = useState("");
   const round = useRef(0);
@@ -50,9 +54,10 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     const mine = ++round.current;
     try {
-      const chosen = await listChosenRepositories();
+      const [chosen, granted] = await Promise.all([listChosenRepositories(), listExternalPermissions()]);
       if (mine !== round.current) return;
       setRepositories(chosen.repositories);
+      setPermissions(granted.permissions);
       setListError(false);
       setState("ready");
     } catch (error) {
@@ -131,6 +136,24 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
     }
   }
 
+  const stillChosen = (permission: ExternalWritePermissionDto) =>
+    permission.freeLine && repositories.some((item) => item.repository === permission.target);
+
+  async function revoke(permission: ExternalWritePermissionDto) {
+    const { action, target } = permission;
+    setPermissionProblem(undefined);
+    try {
+      await removeExternalPermission(permission);
+      round.current += 1;
+      setPermissions((current) => current.filter((item) => item !== permission));
+      setAnnouncement(stillChosen(permission) ? TEXTS.permissionRemovedStillChosen(action, target) : TEXTS.permissionRemoved(action, target));
+      requestAnimationFrame(() => field.current?.focus());
+    } catch (error) {
+      if (sessionExpired(error)) setState("expired");
+      else setPermissionProblem(TEXTS.removePermissionFailed(action, target));
+    }
+  }
+
   const frame = { leadLabel: "Resumo dos repositórios", bodyLabel: "Repositórios do agente" };
   const lead = (
     <div className={styles.headBlock}>
@@ -205,6 +228,29 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
               </li>
             ))}
           </ul>
+        )}
+      </DetailSection>
+      <DetailSection title={TEXTS.permissionsTitle} count={permissions.length} labelId="sempre-permitidas">
+        {permissionProblem ? <p className={styles.notice} role="alert">{permissionProblem}</p> : null}
+        {permissions.length === 0 ? <p className={styles.empty}>{TEXTS.permissionsEmpty}</p> : (
+          <>
+            <p className={styles.fact}>{TEXTS.permissionsIntro}</p>
+            <ul className={styles.list}>
+              {permissions.map((item) => (
+                <li key={`${item.service}/${item.operation}/${item.target}`} className={styles.row}>
+                  <div className={styles.text}>
+                    <span className={styles.name}>{item.action}</span>
+                    <span className={styles.fact}>{item.target} · {TEXTS.since(day(item.createdAt))}</span>
+                    {item.public === false ? null : <span className={styles.fact} data-alert={item.public || undefined}>{item.public ? TEXTS.publicPermission : TEXTS.unknownRow}</span>}
+                    {stillChosen(item) ? <span className={styles.fact}>{TEXTS.stillChosen}</span> : null}
+                  </div>
+                  <button type="button" className={styles.action} data-danger aria-label={TEXTS.removePermissionLabel(item.action, item.target)} onClick={() => void revoke(item)}>
+                    {TEXTS.remove}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </DetailSection>
       {warning ? (

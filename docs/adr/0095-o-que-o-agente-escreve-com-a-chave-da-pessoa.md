@@ -52,15 +52,26 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 ## O que já vale
 
 A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8), a permissão pelos **repositórios escolhidos** em
-Configurações e o **pedido de aprovação** na conversa (decisões 6 e 7). A permissão é uma linha `chosen_repository` por pessoa
-e repositório (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada e que vale a linha "Livre" do
-catálogo, só nele; lê, grava e remove só a sessão (`/api/ai/repositories`). O que a permissão gravada não libera, numa conversa,
-vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web, o aprovado é executado pelo worker e a
-conversa continua (decisões 9 a 12). Fora de conversa (tarefa agendada, execução sem thread) a escrita fica **retida**, e o
-agente só recebe uma explicação curta. Ainda faltam: o "Sempre permitir" e os cartões no Android.
+Configurações, o **pedido de aprovação** na conversa (decisões 6 e 7) e o **"Sempre permitir neste repositório"**. A permissão
+é uma linha por pessoa, serviço, operação e destino (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada;
+lê, grava e remove só a sessão. Há dois jeitos de ganhá-la:
+
+- o repositório escolhido é a linha `chosen_repository`, que vale a linha "Livre" do catálogo, só nele
+  (`/api/ai/repositories`);
+- o "Sempre permitir" do cartão é a linha com a operação exata do pedido, no repositório dele, gravada **na mesma transação** da
+  aprovação (`POST /api/external-writes/{requestId}/permission`). Operação e destino saem do pedido gravado, nunca de quem
+  decide, e a API recusa sozinha o que não cabe liberar: fora do catálogo, `.github/`, parâmetro desconhecido ou destino
+  indeterminado. Repositório público, ou que não deu para conferir, pede a confirmação do aviso. A pessoa vê e remove essas
+  linhas em Configurações (`/api/ai/permissions`); remover o repositório escolhido não as apaga.
+
+No log, `authorizedBy` diz `rule` (repositório escolhido), `permission` (o "sempre permitir") ou `approval` (o sim àquele
+pedido). Os outros pedidos que já esperavam, mesmo iguais ao liberado, continuam esperando a decisão de cada um. O que a
+permissão gravada não libera, numa conversa, vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web, o
+aprovado é executado pelo worker e a conversa continua (decisões 9 a 12). Fora de conversa (tarefa agendada, execução sem
+thread) a escrita fica **retida**, e o agente só recebe uma explicação curta. Ainda faltam os cartões no Android.
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
-para conferir, a escolha só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra
+para conferir, a escolha (e o "Sempre permitir") só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra
 direto. A situação gravada é a do momento da escolha: um repositório que vira público depois não avisa de novo.
 
 ## Consequências e limites

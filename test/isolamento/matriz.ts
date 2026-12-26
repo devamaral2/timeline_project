@@ -238,6 +238,7 @@ export const API: Matriz = {
   ),
   "POST /api/external-writes/:requestId/approval": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/approval` }))),
   "POST /api/external-writes/:requestId/rejection": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/rejection` }))),
+  "POST /api/external-writes/:requestId/permission": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/permission`, corpo: { confirmed: true } }))),
 
   // O log antes do relato: quem pede ainda nao tem execucao propria com o id da dona.
   "PUT /api/deploy-report/runs/:runId/steps/:stepId/log": linha(um("401 401 401 403 401 403 404 401", (ids) => ({ caminho: `/api/deploy-report/runs/${ids.relatoDeDeploy}/steps/unit/log`, corpo: { offset: 3, bytes: 3, text: "ok\n" } }), { comoDono: "deploy" })),
@@ -266,6 +267,9 @@ export const API: Matriz = {
   "PUT /api/ai/repositories/:owner/:repo": { semDono: "o caminho e um repositorio do GitHub, e a escolha e de quem pede", casos: [um("401 200 403 403 403 401 401 401", em("/api/ai/repositories/bruno/app", { confirmed: true }))] },
   // O Bruno pede o que a Ana escolheu: sai so o dele (que nao ha), e o dela fica.
   "DELETE /api/ai/repositories/:owner/:repo": { semDono: "o caminho e um repositorio do GitHub, e a escolha e de quem pede", casos: [um("401 204 403 403 403 401 401 401", em(`/api/ai/repositories/ana/${MARCA}`))] },
+  // As permissoes do "sempre permitir": a lista e a de quem pede, e o Bruno nao tira a linha da Ana.
+  "GET /api/ai/permissions": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/permissions"))),
+  "DELETE /api/ai/permissions/:service/:operation/:owner/:repo": { semDono: "o caminho e uma operacao num repositorio do GitHub, e a permissao e de quem pede", casos: [um("401 204 403 403 403 401 401 401", em("/api/ai/permissions/github/issue.create/ana/app"))] },
   "GET /api/ai/connections": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/connections"))),
   "POST /api/ai/connections": linha(um("401 409 403 403 403 401 401 401", em("/api/ai/connections", { toolkit: "gmail" }))),
   "DELETE /api/ai/connections/:connectionId": linha(um("401 409 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/connections/${ids.conexao}` }), { semControle: "nao ha Composio no teste" })),

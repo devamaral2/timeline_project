@@ -26,6 +26,12 @@ const REASONS: Readonly<Record<string, RepositoryConfirmationError["reason"]>> =
   [UNKNOWN_REPOSITORY_VISIBILITY_CODE]: "unknown",
 };
 
+/** A recusa que so pede o aviso do repositorio vira `RepositoryConfirmationError`; o resto segue como veio. */
+export function asRepositoryConfirmation(error: unknown): unknown {
+  const reason = error instanceof ApiRequestError && error.code ? REASONS[error.code] : undefined;
+  return reason ? new RepositoryConfirmationError(reason) : error;
+}
+
 const pathOf = (repository: string) => `/api/ai/repositories/${repository.split("/").map(encodeURIComponent).join("/")}`;
 
 export function listChosenRepositories(): Promise<ChosenRepositoriesDto> {
@@ -37,9 +43,7 @@ export async function chooseRepository(repository: string, confirmed = false): P
   try {
     return await apiRequest<ChosenRepositoryDto>("PUT", pathOf(repository), { body: confirmed ? { confirmed } : {} });
   } catch (error) {
-    const reason = error instanceof ApiRequestError && error.code ? REASONS[error.code] : undefined;
-    if (reason) throw new RepositoryConfirmationError(reason);
-    throw error;
+    throw asRepositoryConfirmation(error);
   }
 }
 

@@ -1,11 +1,12 @@
 import type { ExternalWriteRequestDto } from "@repo/contracts";
-import { externalWriteRequestListSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
+import { PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
+import { allowExternalWriteInputSchema, externalWriteRequestListSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 
 /**
  * Área dos pedidos de aprovação (ADR 0095): listar por execução ou conversa e decidir, com as regras da API (repetir a mesma
  * decisão não muda nada; a contrária é conflito). O aprovado fica `approved`; quem o executa é o worker, que o teste faz
- * trocando a linha na coleção.
+ * trocando a linha na coleção. "Sempre permitir" exige a confirmação para o repositório público ou não conferido.
  */
 
 export const EXTERNAL_WRITES = "externalWrites";
@@ -37,7 +38,27 @@ function decide(status: "approved" | "rejected") {
   };
 }
 
-export function externalWritesArea(): FakeArea {
+export interface ExternalWritesSeed {
+  /** Os destinos que o GitHub mostra como públicos. */
+  public?: readonly string[];
+  /** Os que não dá para conferir. */
+  unknown?: readonly string[];
+}
+
+function allow(seed: ExternalWritesSeed) {
+  return ({ params, body }: FakeRequest, store: FakeStore): FakeResult => {
+    const request = table(store).get(params.requestId ?? "");
+    if (!request) return { status: 404 };
+    if (!request.alwaysAllow) return { status: 400 };
+    if (request.status !== "pending") return { status: 409 };
+    const { confirmed } = body as { confirmed?: boolean };
+    if (!confirmed && seed.public?.includes(request.alwaysAllow.target)) return { status: 409, code: PUBLIC_REPOSITORY_CODE };
+    if (!confirmed && seed.unknown?.includes(request.alwaysAllow.target)) return { status: 409, code: UNKNOWN_REPOSITORY_VISIBILITY_CODE };
+    return decide("approved")({ params } as FakeRequest, store);
+  };
+}
+
+export function externalWritesArea(seed: ExternalWritesSeed = {}): FakeArea {
   return {
     name: "external-writes",
     routes: [
@@ -55,6 +76,7 @@ export function externalWritesArea(): FakeArea {
       },
       { method: "POST", path: "/api/external-writes/:requestId/approval", output: externalWriteRequestSchema, handle: decide("approved") },
       { method: "POST", path: "/api/external-writes/:requestId/rejection", output: externalWriteRequestSchema, handle: decide("rejected") },
+      { method: "POST", path: "/api/external-writes/:requestId/permission", input: allowExternalWriteInputSchema, output: externalWriteRequestSchema, handle: allow(seed) },
     ],
   };
 }

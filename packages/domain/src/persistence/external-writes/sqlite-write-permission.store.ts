@@ -1,4 +1,4 @@
-import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
+import { c, type Db, rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import type { GrantWritePermissionInput, StoredWritePermission, WritePermissionStore } from "../../external-writes/ports/write-permission-store";
 
 const permissionRow = rowDecoder({
@@ -11,6 +11,13 @@ const permissionRow = rowDecoder({
 });
 const COLUMNS = sql.raw('service, operation, target, public_destination AS "publicDestination", created_by AS "createdBy", created_at AS "createdAt"');
 
+/** O INSERT de uma permissao, para quem a grava dentro de outra transacao (o "sempre permitir" de um pedido). */
+export async function upsertPermission(tx: SqlExecutor, { userId, service, operation, target, publicDestination, createdBy, now }: GrantWritePermissionInput): Promise<void> {
+  await tx.execute(sql`INSERT INTO external_write_permissions (user_id, service, operation, target, created_by, created_at, public_destination)
+    VALUES (${userId}, ${service}, ${operation}, ${target}, ${createdBy}, ${now}, ${publicDestination})
+    ON CONFLICT (user_id, service, operation, target) DO UPDATE SET public_destination = excluded.public_destination`);
+}
+
 /** As permissoes de escrita no `app.db`. Sem cache: remover vale para a proxima leitura, de qualquer processo. */
 export class SqliteWritePermissionStore implements WritePermissionStore {
   constructor(private readonly db: Db) {}
@@ -19,11 +26,10 @@ export class SqliteWritePermissionStore implements WritePermissionStore {
     return this.db.all(sql`SELECT ${COLUMNS} FROM external_write_permissions WHERE user_id = ${userId} ORDER BY service, target, operation`, permissionRow);
   }
 
-  grant({ userId, service, operation, target, publicDestination, createdBy, now }: GrantWritePermissionInput): Promise<StoredWritePermission> {
+  grant(input: GrantWritePermissionInput): Promise<StoredWritePermission> {
+    const { userId, service, operation, target } = input;
     return this.db.transaction(async (tx) => {
-      await tx.execute(sql`INSERT INTO external_write_permissions (user_id, service, operation, target, created_by, created_at, public_destination)
-        VALUES (${userId}, ${service}, ${operation}, ${target}, ${createdBy}, ${now}, ${publicDestination})
-        ON CONFLICT (user_id, service, operation, target) DO UPDATE SET public_destination = excluded.public_destination`);
+      await upsertPermission(tx, input);
       const [stored] = await tx.all(
         sql`SELECT ${COLUMNS} FROM external_write_permissions
             WHERE user_id = ${userId} AND service = ${service} AND operation = ${operation} AND target = ${target}`,
