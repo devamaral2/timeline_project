@@ -235,6 +235,7 @@ export const API: Matriz = {
   "GET /api/external-writes": linha(
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes?runId=${ids.execucao}` })),
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes?threadId=${ids.thread}` })),
+    um("401 200 403 403 403 401 401 401", em("/api/external-writes?pending=true")),
   ),
   "POST /api/external-writes/:requestId/approval": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/approval` }))),
   "POST /api/external-writes/:requestId/rejection": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/rejection` }))),
