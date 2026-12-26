@@ -136,3 +136,53 @@ test("a sessão vencida pede para entrar de novo, e quem veio pelo link da agend
   expect(screen.getByText(/Só quem entrou na própria conta/)).toBeInTheDocument();
   expect(net.authedFetch).not.toHaveBeenCalled();
 });
+
+const granted = () => within(screen.getByRole("region", { name: /Sempre permitidas/ }));
+const grantedRow = (action: string) => granted().getByText(action).closest("li")!;
+const MERGE = { operation: "pull_request.merge", target: "ana/app", action: "Fazer o merge de um pull request" };
+const ISSUE = { operation: "issue.create", target: "ana/app", action: "Criar uma issue", freeLine: true };
+
+test("lista o que foi sempre permitido com a operação, o repositório e a data, e remove uma linha só", async () => {
+  await open({ permissions: [MERGE, { ...ISSUE, target: "ana/outro", public: true }] });
+
+  expect(screen.getByRole("region", { name: /Sempre permitidas/ })).toHaveTextContent("Cada linha libera só aquela ação naquele repositório,");
+  expect(grantedRow(MERGE.action)).toHaveTextContent("ana/app");
+  expect(grantedRow(MERGE.action)).toHaveTextContent("desde 26/12/2026");
+  expect(grantedRow(ISSUE.action)).toHaveTextContent("Público");
+
+  fireEvent.click(granted().getByRole("button", { name: "Remover Fazer o merge de um pull request em ana/app" }));
+
+  await waitFor(() => expect(granted().queryByText(MERGE.action)).toBeNull());
+  expect(grantedRow(ISSUE.action)).toBeInTheDocument();
+  expect(writes()).toEqual([{ method: "DELETE", pathname: "/api/ai/permissions/github/pull_request.merge/ana/app", body: undefined }]);
+  expect(screen.getByRole("status")).toHaveTextContent("o agente volta a perguntar");
+});
+
+test("avisa quando o repositório escolhido também libera a linha, e remover o repositório não apaga as permissões", async () => {
+  await open({ chosen: [{ repository: "ana/app" }], permissions: [MERGE, ISSUE] });
+  const stillFree = /O repositório também está escolhido: remover esta linha não faz o agente voltar a perguntar\./;
+  expect(grantedRow(ISSUE.action)).toHaveTextContent(stillFree);
+  expect(grantedRow(MERGE.action)).not.toHaveTextContent(stillFree);
+
+  fireEvent.click(screen.getByRole("button", { name: "Remover ana/app" }));
+
+  await waitFor(() => expect(chosen().queryByText("ana/app")).toBeNull());
+  expect(grantedRow(ISSUE.action)).not.toHaveTextContent(stillFree);
+  expect(grantedRow(MERGE.action)).toBeInTheDocument();
+});
+
+test("sem nada sempre permitido, diz como se ganha uma linha", async () => {
+  await open();
+
+  expect(granted().getByText(/Nada sempre permitido/)).toHaveTextContent("“Sempre permitir neste repositório”");
+});
+
+test("a falha ao remover uma permissão fica escrita, e a linha continua", async () => {
+  await open({ permissions: [MERGE] });
+  api.failNext("DELETE", "/api/ai/permissions/github/pull_request.merge/ana/app", 500);
+
+  fireEvent.click(granted().getByRole("button", { name: /Remover Fazer o merge/ }));
+
+  expect(await granted().findByRole("alert")).toHaveTextContent("Não foi possível remover");
+  expect(grantedRow(MERGE.action)).toBeInTheDocument();
+});
