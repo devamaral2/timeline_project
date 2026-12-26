@@ -76,8 +76,9 @@ function repositoryOf(owner: unknown, repo: unknown): string | undefined {
   return `${owner}/${repo}`.toLowerCase();
 }
 
+// `refs/heads/main` poderia ser a principal escrita de outro jeito: a referencia por extenso nao se compara com o nome dela.
 const branchOf = (value: unknown): string | undefined =>
-  typeof value === "string" && BRANCH.test(value) && !value.includes("..") && !value.includes("//") && !value.includes("/.") && !/(\/|\.|\.lock)$/.test(value)
+  typeof value === "string" && BRANCH.test(value) && !/^(refs|heads)\//.test(value) && !value.includes("..") && !value.includes("//") && !value.includes("/.") && !/(\/|\.|\.lock)$/.test(value)
     ? value
     : undefined;
 
@@ -131,7 +132,7 @@ function byMethod(params: readonly string[], methods: Readonly<Record<string, Gi
   return {
     params,
     classify: (args, repository) => {
-      const operation = typeof args.method === "string" ? methods[args.method] : undefined;
+      const operation = typeof args.method === "string" && Object.hasOwn(methods, args.method) ? methods[args.method] : undefined;
       const number = numberParam ? numberOf(args[numberParam]) : undefined;
       return { operation: operation ?? fallback, destination: destinationOf(repository, { number }), certain: operation !== undefined };
     },
@@ -180,8 +181,10 @@ function onPullRequest(params: readonly string[], own: GithubOperation, other: G
     classify: async (args, repository, facts) => {
       const number = numberOf(args.pullNumber);
       const head = repository && number ? await facts.pullRequestHead(repository, number) : undefined;
-      const agent = head !== undefined && head.repository.toLowerCase() === repository && isAgentBranch(head.branch);
-      return { operation: agent ? own : other, destination: destinationOf(repository, { branch: head?.branch, number }), certain: head !== undefined };
+      const local = head?.repository.toLowerCase() === repository ? branchOf(head?.branch) : undefined;
+      // O nome do head e texto de quem abriu o PR, e o destino vai na mensagem ao modelo: so a branch do agente entra nele.
+      const branch = local && isAgentBranch(local) ? local : undefined;
+      return { operation: branch ? own : other, destination: destinationOf(repository, { branch, number }), certain: head !== undefined };
     },
   };
 }
@@ -191,8 +194,9 @@ const createPullRequest: Entry = {
   classify: (args, repository) => {
     // `dono:branch` aponta o repositorio de um fork; o proprio dono e a mesma coisa que so a branch.
     const head = typeof args.head === "string" ? args.head : "";
-    const [first = "", second] = head.split(":", 2);
-    const own = second === undefined || (repository !== undefined && first.toLowerCase() === repository.split("/")[0]);
+    const parts = head.split(":");
+    const [first = "", second] = parts;
+    const own = parts.length === 1 || (parts.length === 2 && repository !== undefined && first.toLowerCase() === repository.split("/")[0]);
     const branch = own ? branchOf(second ?? first) : undefined;
     return {
       operation: branch && isAgentBranch(branch) ? "pull_request.create" : "pull_request.create_other",

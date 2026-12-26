@@ -39,6 +39,8 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["commit em outra branch", "create_or_update_file", file("release"), "commit.other_branch ask ana/app@release"],
     ["sem saber a principal, a branch do agente pergunta", "create_or_update_file", { ...file("agente/x"), repo: "outro" }, "commit.agent_branch free ana/outro@agente/x !"],
     ["branch que sobe de pasta", "create_or_update_file", file("agente/../main"), "commit.other_branch ask ana/app !"],
+    ["a principal escrita como referencia", "create_or_update_file", file("refs/heads/main"), "commit.other_branch ask ana/app !"],
+    ["a principal com `heads/`", "create_or_update_file", file("heads/main"), "commit.other_branch ask ana/app !"],
     ["sem branch", "create_or_update_file", { ...repo, path: "a", content: "x", message: "m" }, "commit.other_branch ask ana/app !"],
     ["`.github/` na branch do agente", "create_or_update_file", file("agente/x", ".github/workflows/ci.yml"), "commit.workflows ask ana/app@agente/x !"],
     ["`.github/` com outra caixa", "create_or_update_file", file("agente/x", ".GitHub/dependabot.yml"), "commit.workflows ask ana/app@agente/x !"],
@@ -66,16 +68,17 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["abrir o PR da branch do agente", "create_pull_request", { ...repo, head: "agente/x", base: "main", title: "t" }, "pull_request.create free ana/app@agente/x"],
     ["head com o proprio dono", "create_pull_request", { ...repo, head: "ana:agente/x", base: "main", title: "t" }, "pull_request.create free ana/app@agente/x"],
     ["head de um fork", "create_pull_request", { ...repo, head: "bia:agente/x", base: "main", title: "t" }, "pull_request.create_other ask ana/app !"],
+    ["head com dois `:`", "create_pull_request", { ...repo, head: "ana:agente/x:main", base: "main", title: "t" }, "pull_request.create_other ask ana/app !"],
     ["abrir o PR de outra branch", "create_pull_request", { ...repo, head: "feature", base: "main", title: "t" }, "pull_request.create_other ask ana/app@feature"],
 
     ["atualizar o PR do agente", "update_pull_request", { ...repo, pullNumber: 7, title: "t" }, "pull_request.update free ana/app@agente/x#7"],
-    ["atualizar o PR de outra branch", "update_pull_request", { ...repo, pullNumber: 8, title: "t" }, "pull_request.update_other ask ana/app@feature#8"],
-    ["o PR de um fork nao e do agente, mesmo com o prefixo", "update_pull_request", { ...repo, pullNumber: 9, title: "t" }, "pull_request.update_other ask ana/app@agente/x#9"],
+    ["atualizar o PR de outra branch", "update_pull_request", { ...repo, pullNumber: 8, title: "t" }, "pull_request.update_other ask ana/app#8"],
+    ["o PR de um fork nao e do agente, mesmo com o prefixo", "update_pull_request", { ...repo, pullNumber: 9, title: "t" }, "pull_request.update_other ask ana/app#9"],
     ["PR que nao se le", "update_pull_request", { ...repo, pullNumber: 10, title: "t" }, "pull_request.update_other ask ana/app#10 !"],
     ["numero que nao e numero", "update_pull_request", { ...repo, pullNumber: "7", title: "t" }, "pull_request.update_other ask ana/app !"],
 
     ["trazer a base para o PR do agente", "update_pull_request_branch", { ...repo, pullNumber: 7 }, "pull_request.update_branch ask ana/app@agente/x#7"],
-    ["trazer a base para outro PR", "update_pull_request_branch", { ...repo, pullNumber: 8 }, "pull_request.update_branch_other ask ana/app@feature#8"],
+    ["trazer a base para outro PR", "update_pull_request_branch", { ...repo, pullNumber: 8 }, "pull_request.update_branch_other ask ana/app#8"],
 
     ["merge", "merge_pull_request", { ...repo, pullNumber: 7 }, "pull_request.merge ask ana/app#7"],
     ["comentar", "add_issue_comment", { ...repo, issue_number: 3, body: "oi" }, "issue.comment free ana/app#3"],
@@ -104,6 +107,7 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["repetir", "actions_run_trigger", { ...repo, method: "rerun_failed_jobs", run_id: 1 }, "workflow.rerun ask ana/app"],
     ["cancelar", "actions_run_trigger", { ...repo, method: "cancel_workflow_run", run_id: 1 }, "workflow.cancel ask ana/app"],
     ["apagar os registros", "actions_run_trigger", { ...repo, method: "delete_workflow_run_logs", run_id: 1 }, "workflow.delete_logs ask ana/app"],
+    ["metodo com nome que todo objeto tem", "actions_run_trigger", { ...repo, method: "toString", run_id: 1 }, "workflow.run ask ana/app !"],
     ["metodo de workflow desconhecido", "actions_run_trigger", { ...repo, method: "approve", run_id: 1 }, "workflow.run ask ana/app !"],
 
     ["criar repositorio numa organizacao", "create_repository", { organization: "Acme", name: "novo" }, "repository.create ask acme/novo !"],
