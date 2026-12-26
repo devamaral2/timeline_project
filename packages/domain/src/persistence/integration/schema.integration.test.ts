@@ -88,6 +88,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "artifact_tags",
       "artifact_types",
       "artifacts",
+      "external_write_requests",
       "idempotency_keys",
       "machine_model_requests",
       "machine_orders",
