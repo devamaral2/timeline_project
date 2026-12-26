@@ -1,19 +1,15 @@
 import {
   CHOSEN_REPOSITORY_OPERATION,
-  GITHUB_OPERATIONS,
+  externalOperationInfo,
   githubRepository,
-  type ExternalOperationInfo,
   type ExternalWritePermissionDto,
   type ExternalWritePermissionsDto,
 } from "@repo/contracts/external-writes";
 import type { StoredWritePermission, WritePermissionStore } from "@repo/domain";
 import { BadRequestError } from "../../common/http-errors";
 
-const infoOf = (service: string, operation: string): ExternalOperationInfo | undefined =>
-  service === "github" && Object.hasOwn(GITHUB_OPERATIONS, operation) ? GITHUB_OPERATIONS[operation as keyof typeof GITHUB_OPERATIONS] : undefined;
-
 function dtoOf({ service, operation, target, publicDestination, createdAt }: StoredWritePermission): ExternalWritePermissionDto {
-  const info = infoOf(service, operation);
+  const info = externalOperationInfo(service, operation);
   return {
     service,
     operation,

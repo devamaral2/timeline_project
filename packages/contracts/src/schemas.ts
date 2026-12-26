@@ -1414,8 +1414,11 @@ export const createPersonAgentInputSchema = z
 
 export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();
 
-/** O `PUT` de um repositorio em que o agente trabalha sozinho (ADR 0095): `confirmed` diz que a pessoa leu o aviso. */
-export const chooseRepositoryInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
+/**
+ * O corpo de quem libera escritas num repositorio (ADR 0095), ao escolhe-lo ou no "Sempre permitir": `confirmed` diz que a
+ * pessoa leu o aviso de repositorio publico.
+ */
+export const repositoryConfirmationInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
 
 export const chosenRepositorySchema = z
   .object({ repository: z.string(), public: z.boolean().nullable(), createdAt: z.string() })
@@ -1439,9 +1442,6 @@ export const externalWriteRequestSchema = z
   })
   .strict();
 export const externalWriteRequestListSchema = z.object({ requests: z.array(externalWriteRequestSchema) }).strict();
-
-/** "Sempre permitir": `confirmed` e a pessoa dizendo que leu o aviso do repositorio publico. */
-export const allowExternalWriteInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
 
 export const externalWritePermissionSchema = z
   .object({

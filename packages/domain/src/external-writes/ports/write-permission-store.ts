@@ -21,6 +21,6 @@ export interface WritePermissionStore {
   grant(input: GrantWritePermissionInput): Promise<StoredWritePermission>;
   /** Remove; a que nao existe nao e erro. */
   revoke(userId: string, service: string, operation: string, target: string): Promise<void>;
-  /** Se a pessoa tem, no destino, alguma destas operacoes. */
-  holds(userId: string, service: string, operations: readonly string[], target: string): Promise<boolean>;
+  /** Se a pessoa tem a operacao no destino. */
+  holds(userId: string, service: string, operation: string, target: string): Promise<boolean>;
 }

@@ -6,7 +6,7 @@ import { storedPermissions } from "./stored-permissions";
 /** As linhas gravadas de mentira: (pessoa, servico, operacao, destino). */
 const stored = (...rows: [string, string, string, string][]) =>
   storedPermissions({
-    holds: async (userId, service, operations, target) => rows.some(([u, s, o, t]) => u === userId && s === service && t === target && operations.includes(o)),
+    holds: async (userId, service, operation, target) => rows.some(([u, s, o, t]) => u === userId && s === service && t === target && o === operation),
   });
 
 const released = async (permissions: ReturnType<typeof storedPermissions>, userId: string, target: string, service = "github") => {

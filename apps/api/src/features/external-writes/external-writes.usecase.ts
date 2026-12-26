@@ -1,13 +1,6 @@
 import type { ExternalWriteRequestDto, ExternalWriteRequestListDto } from "@repo/contracts";
-import {
-  GITHUB_OPERATIONS,
-  githubRepository,
-  PUBLIC_REPOSITORY_CODE,
-  UNKNOWN_REPOSITORY_VISIBILITY_CODE,
-  voidedRequestDetail,
-  type ExternalOperationInfo,
-} from "@repo/contracts/external-writes";
-import { allowExternalWriteInputSchema } from "@repo/contracts/schemas";
+import { externalOperationInfo, githubRepository, voidedRequestDetail } from "@repo/contracts/external-writes";
+import { repositoryConfirmationInputSchema } from "@repo/contracts/schemas";
 import type {
   ExternalWriteDecision,
   ExternalWriteGrant,
@@ -16,8 +9,8 @@ import type {
   ExternalWriteRequestStore,
   WritePermissionStore,
 } from "@repo/domain";
-import { BadRequestError, ConflictError, HttpError, NotFoundError } from "../../common/http-errors";
-import type { RepositoryVisibilityLookup } from "../external-repositories/external-repositories.usecase";
+import { BadRequestError, ConflictError, NotFoundError } from "../../common/http-errors";
+import { publicDestinationOf, type RepositoryVisibilityLookup } from "../external-repositories/external-repositories.usecase";
 
 /** As situacoes em que repetir a mesma decisao nao muda nada. */
 const ALREADY: Record<ExternalWriteDecision, ReadonlySet<ExternalWriteRequest["status"]>> = {
@@ -33,8 +26,8 @@ const UNKNOWN_WARNING = "Não deu para conferir se este repositório é público
  * operacoes, sem confiar no botao: fora do catalogo, `.github/`, parametro desconhecido ou destino indeterminado nao cabem.
  */
 function alwaysAllowOf({ service, operation, destination, allowable }: ExternalWriteRequest): { action: string; target: string } | undefined {
-  if (service !== "github" || !allowable || !destination || !Object.hasOwn(GITHUB_OPERATIONS, operation)) return undefined;
-  const info: ExternalOperationInfo = GITHUB_OPERATIONS[operation as keyof typeof GITHUB_OPERATIONS];
+  const info = externalOperationInfo(service, operation);
+  if (!info || !allowable || !destination) return undefined;
   const [owner, repo] = destination.target.split("/");
   if (info.level === "never" || info.allowable === false || githubRepository(owner, repo) !== destination.target) return undefined;
   return { action: info.label, target: destination.target };
@@ -96,7 +89,7 @@ export class ExternalWritesUseCase {
    * conferir, so com o aviso confirmado.
    */
   async allow(userId: string, id: string, body: unknown): Promise<ExternalWriteRequestDto> {
-    const input = allowExternalWriteInputSchema.safeParse(body ?? {});
+    const input = repositoryConfirmationInputSchema.safeParse(body ?? {});
     if (!input.success) throw new BadRequestError('Envie só "confirmed": verdadeiro ou falso.');
     const request = await this.requests.find(userId, id);
     if (!request) throw new NotFoundError("Pedido não encontrado.");
@@ -107,12 +100,7 @@ export class ExternalWritesUseCase {
     await this.refuseVoided(userId, request);
     // Fora da transacao: e uma chamada de rede.
     const seen = request.expiresAt <= this.clock() ? undefined : await this.visibility.lookup(allowed.target);
-    if (!input.data.confirmed && seen !== undefined && seen !== "not_public") {
-      throw seen === "public"
-        ? new HttpError(409, PUBLIC_WARNING, { code: PUBLIC_REPOSITORY_CODE })
-        : new HttpError(409, UNKNOWN_WARNING, { code: UNKNOWN_REPOSITORY_VISIBILITY_CODE });
-    }
-    const grant = { publicDestination: seen === undefined || seen === "unknown" ? null : seen === "public" };
+    const grant = { publicDestination: publicDestinationOf(seen, input.data.confirmed, { public: PUBLIC_WARNING, unknown: UNKNOWN_WARNING }) };
     const result = await this.transition(userId, request, "approve", grant);
     return result.changed ? toDto(result.request, result.now) : this.alreadyAllowed(userId, result.request);
   }
@@ -152,7 +140,7 @@ export class ExternalWritesUseCase {
   /** O pedido ja decidido so responde como liberado se a permissao esta gravada: aprovar so uma vez nao a grava. */
   private async alreadyAllowed(userId: string, request: ExternalWriteRequest): Promise<ExternalWriteRequestDto> {
     const { service, operation, destination, status } = request;
-    if (destination && ALREADY.approve.has(status) && (await this.permissions.holds(userId, service, [operation], destination.target))) {
+    if (destination && ALREADY.approve.has(status) && (await this.permissions.holds(userId, service, operation, destination.target))) {
       return toDto(request, this.clock());
     }
     throw new ConflictError(status === "expired" || (status === "pending" && request.expiresAt <= this.clock())

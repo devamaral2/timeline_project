@@ -1,4 +1,4 @@
-import { chooseRepositoryInputSchema, chosenRepositoriesSchema, chosenRepositorySchema, externalWritePermissionsSchema } from "@repo/contracts/schemas";
+import { repositoryConfirmationInputSchema, chosenRepositoriesSchema, chosenRepositorySchema, externalWritePermissionsSchema } from "@repo/contracts/schemas";
 import { type ChosenRepositoryDto, type ExternalWritePermissionDto, PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
 import type { FakeArea, FakeStore } from ".";
 
@@ -58,7 +58,7 @@ export function repositoriesArea(seed: RepositoriesSeed = {}): FakeArea {
         handle: (_request, store) => ({ status: 200, body: { repositories: [...rows(store).values()] } }),
       },
       {
-        method: "PUT", path: "/api/ai/repositories/:owner/:repo", input: chooseRepositoryInputSchema, output: chosenRepositorySchema,
+        method: "PUT", path: "/api/ai/repositories/:owner/:repo", input: repositoryConfirmationInputSchema, output: chosenRepositorySchema,
         handle: ({ params, body }, store) => {
           const repository = `${params.owner}/${params.repo}`.toLowerCase();
           const { confirmed } = body as { confirmed?: boolean };

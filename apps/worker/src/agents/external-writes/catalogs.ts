@@ -1,5 +1,6 @@
+import { externalOperationInfo } from "@repo/contracts/external-writes";
 import type { ServiceCatalog } from "./catalog";
-import { createGithubCatalog, GITHUB_OPERATIONS } from "./github-catalog";
+import { createGithubCatalog } from "./github-catalog";
 import { createGithubFacts } from "./github-facts";
 
 /** As leituras do Firecrawl que o servidor anota como escrita porque abrem um trabalho do lado dele. */
@@ -15,8 +16,7 @@ const firecrawlCatalog: ServiceCatalog = {
  * catalogo, ou operacao fora dele, nao.
  */
 export function coveredByChoice(service: string, operation: string): boolean {
-  if (service !== "github" || !Object.hasOwn(GITHUB_OPERATIONS, operation)) return false;
-  return GITHUB_OPERATIONS[operation as keyof typeof GITHUB_OPERATIONS].level === "free";
+  return externalOperationInfo(service, operation)?.level === "free";
 }
 
 export interface CatalogContext {

@@ -1,4 +1,4 @@
-import { GITHUB_OPERATIONS, githubRepository } from "@repo/contracts/external-writes";
+import { GITHUB_OPERATIONS, type GithubOperation, githubRepository } from "@repo/contracts/external-writes";
 import type { ExternalWriteTarget } from "@repo/domain";
 import { type ClassifiedCall, describeAction, type OperationInfo, type PinnedCall, type PinnedState, type ServiceCatalog } from "./catalog";
 
@@ -7,8 +7,6 @@ import { type ClassifiedCall, describeAction, type OperationInfo, type PinnedCal
  * As operacoes, com o padrao e o nome de cada uma, sao de `@repo/contracts/external-writes`: a API tambem as le.
  */
 export { GITHUB_OPERATIONS };
-
-export type GithubOperation = keyof typeof GITHUB_OPERATIONS;
 
 /** As branches que o agente cria e em que trabalha. */
 export const AGENT_BRANCH_PREFIX = "agente/";

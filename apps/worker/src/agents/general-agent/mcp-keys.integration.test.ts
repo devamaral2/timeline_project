@@ -551,6 +551,7 @@ describe("o pedido de aprovacao na conversa (#572)", () => {
         { label: "Número do pull request", value: "7" },
         { label: "Título do commit do merge", value: "Fecha o login" },
         { label: "Commit do pull request", value: HEAD },
+        { label: "Branch de destino (base)", value: "main" },
       ],
     });
     expect(request!.expiresAt.getTime() - request!.createdAt.getTime()).toBe(7 * 24 * 60 * 60_000);

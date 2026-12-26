@@ -93,6 +93,13 @@ export const GITHUB_OPERATIONS = {
   "repository.delete": { level: "ask", label: "Apagar um repositório" },
 } satisfies Record<string, ExternalOperationInfo>;
 
+export type GithubOperation = keyof typeof GITHUB_OPERATIONS;
+
+/** O que o catalogo do servico diz da operacao; nada quando o servico nao tem catalogo ou a operacao nao esta nele. */
+export function externalOperationInfo(service: string, operation: string): ExternalOperationInfo | undefined {
+  return service === "github" && Object.hasOwn(GITHUB_OPERATIONS, operation) ? GITHUB_OPERATIONS[operation as GithubOperation] : undefined;
+}
+
 /** O `code` do 409 de quem escolhe um repositorio publico sem ter confirmado o aviso: nada foi gravado. */
 export const PUBLIC_REPOSITORY_CODE = "public_repository";
 /** O mesmo quando nao deu para saber se o repositorio e publico. */

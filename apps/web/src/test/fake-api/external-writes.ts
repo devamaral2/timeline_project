@@ -1,6 +1,6 @@
 import type { ExternalWriteRequestDto } from "@repo/contracts";
 import { PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
-import { allowExternalWriteInputSchema, externalWriteRequestListSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
+import { repositoryConfirmationInputSchema, externalWriteRequestListSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 
 /**
@@ -78,7 +78,7 @@ export function externalWritesArea(seed: ExternalWritesSeed = {}): FakeArea {
       },
       { method: "POST", path: "/api/external-writes/:requestId/approval", output: externalWriteRequestSchema, handle: decide("approved") },
       { method: "POST", path: "/api/external-writes/:requestId/rejection", output: externalWriteRequestSchema, handle: decide("rejected") },
-      { method: "POST", path: "/api/external-writes/:requestId/permission", input: allowExternalWriteInputSchema, output: externalWriteRequestSchema, handle: allow(seed) },
+      { method: "POST", path: "/api/external-writes/:requestId/permission", input: repositoryConfirmationInputSchema, output: externalWriteRequestSchema, handle: allow(seed) },
     ],
   };
 }

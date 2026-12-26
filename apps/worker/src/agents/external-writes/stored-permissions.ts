@@ -11,8 +11,8 @@ import type { WritePermissions } from "./rule";
 export function storedPermissions(store: Pick<WritePermissionStore, "holds">): (userId: string) => WritePermissions {
   return (userId) => ({
     async allows(service, operation, target) {
-      if (await store.holds(userId, service, [operation], target)) return "permission";
-      return coveredByChoice(service, operation) && (await store.holds(userId, service, [CHOSEN_REPOSITORY_OPERATION], target)) ? "rule" : false;
+      if (await store.holds(userId, service, operation, target)) return "permission";
+      return coveredByChoice(service, operation) && (await store.holds(userId, service, CHOSEN_REPOSITORY_OPERATION, target)) ? "rule" : false;
     },
   });
 }

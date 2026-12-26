@@ -6,7 +6,7 @@ import {
   type ChosenRepositoriesDto,
   type ChosenRepositoryDto,
 } from "@repo/contracts/external-writes";
-import { chooseRepositoryInputSchema } from "@repo/contracts/schemas";
+import { repositoryConfirmationInputSchema } from "@repo/contracts/schemas";
 import type { StoredWritePermission, WritePermissionStore } from "@repo/domain";
 import { BadRequestError, HttpError } from "../../common/http-errors";
 
@@ -15,6 +15,23 @@ export type RepositoryVisibility = "public" | "not_public" | "unknown";
 
 export interface RepositoryVisibilityLookup {
   lookup(repository: string): Promise<RepositoryVisibility>;
+}
+
+/**
+ * A trava de quem libera escritas num repositorio: publico, ou sem dar para conferir, so com o aviso confirmado. Devolve o que
+ * se grava da situacao dele (`null`: nao se sabe). Sem `seen`, nada se conferiu.
+ */
+export function publicDestinationOf(
+  seen: RepositoryVisibility | undefined,
+  confirmed: boolean | undefined,
+  warnings: { public: string; unknown: string },
+): boolean | null {
+  if (!confirmed && seen !== undefined && seen !== "not_public") {
+    throw seen === "public"
+      ? new HttpError(409, warnings.public, { code: PUBLIC_REPOSITORY_CODE })
+      : new HttpError(409, warnings.unknown, { code: UNKNOWN_REPOSITORY_VISIBILITY_CODE });
+  }
+  return seen === undefined || seen === "unknown" ? null : seen === "public";
 }
 
 const SERVICE = "github";
@@ -42,20 +59,15 @@ export class ExternalRepositoriesUseCase {
 
   async choose(userId: string, owner: string, repo: string, body: unknown): Promise<ChosenRepositoryDto> {
     const target = targetOf(owner, repo);
-    const input = chooseRepositoryInputSchema.safeParse(body ?? {});
+    const input = repositoryConfirmationInputSchema.safeParse(body ?? {});
     if (!input.success) throw new BadRequestError('Envie só "confirmed": verdadeiro ou falso.');
-    const seen = await this.visibility.lookup(target);
-    if (!input.data.confirmed && seen !== "not_public") {
-      throw seen === "public"
-        ? new HttpError(409, PUBLIC_WARNING, { code: PUBLIC_REPOSITORY_CODE })
-        : new HttpError(409, UNKNOWN_WARNING, { code: UNKNOWN_REPOSITORY_VISIBILITY_CODE });
-    }
+    const publicDestination = publicDestinationOf(await this.visibility.lookup(target), input.data.confirmed, { public: PUBLIC_WARNING, unknown: UNKNOWN_WARNING });
     const stored = await this.store.grant({
       userId,
       service: SERVICE,
       operation: CHOSEN_REPOSITORY_OPERATION,
       target,
-      publicDestination: seen === "unknown" ? null : seen === "public",
+      publicDestination,
       createdBy: userId,
       now: this.now(),
     });
