@@ -125,6 +125,21 @@ export const agentRunUpdateDataSchemas = {
    * conversa mostra a espera com o atalho para a tela; o fim da execucao tambem a encerra.
    */
   "screen.wait": z.object({ state: z.enum(["waiting", "resumed"]) }).strict(),
+  /**
+   * Uma escrita num servico externo com a chave da pessoa (ADR 0095): a operacao, o destino e o que aconteceu. `held`: retida,
+   * nada saiu; `sent`: liberada e a caminho; `done` e `failed`: o desfecho (um `sent`
+   * sem desfecho e uma chamada interrompida, que pode ou nao ter valido). `authorizedBy` diz o que a liberou (a regra da
+   * pessoa; a aprovacao de um pedido entra com o cartao). Nunca os parametros, o conteudo nem a chave.
+   */
+  "external.write": z.object({
+    toolCallId: z.string().min(1),
+    service: z.string().min(1),
+    tool: z.string().min(1),
+    operation: z.string().min(1),
+    destination: z.object({ target: z.string().min(1), branch: z.string().min(1).optional(), number: z.number().int().min(1).optional() }).strict().optional(),
+    outcome: z.enum(["held", "sent", "done", "failed"]),
+    authorizedBy: z.enum(["rule"]).optional(),
+  }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),

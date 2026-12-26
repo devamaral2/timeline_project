@@ -11,11 +11,13 @@ import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import type { VaultKeyName } from "@repo/contracts/vault";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createChatTurnHandler } from "../chat-turn/chat-turn";
+import type { WritePermissions } from "../external-writes/rule";
+import { startFakeGithubApi } from "../external-writes/testing/fake-github-api";
 import { ATTACK_MARK } from "../injection-guard/testing";
 import { createUserBoxDirectory } from "./capabilities/box-directory";
 import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createRunKeys } from "../run-keys/run-keys";
-import { MCP_CONFIG_FILE } from "./environment";
+import { type GeneralAgentEnvironment, MCP_CONFIG_FILE } from "./environment";
 import { readMcpConfigFile } from "./mcp/config";
 import { loadPiMcp } from "./mcp/pi-mcp";
 import type { McpRuntime } from "./mcp/runtime";
@@ -50,6 +52,12 @@ let received: Record<Service, string[]>;
 let denied: Partial<Record<Service, number>>;
 /** O que a ferramenta devolve alem de repetir a chave. */
 let answer: string;
+/** Se o GitHub de mentira anuncia tambem uma ferramenta de escrita, e o que chegou a ela. */
+let writable = false;
+/** O que chegou a ferramenta de escrita. */
+let written: Record<string, unknown>[];
+/** Quando o teste quer, a escrita chega ao servico e nao responde: chama isto e fica pendurada. */
+let hang: (() => void) | undefined;
 /** Um cache por teste, como o do processo do worker. */
 let cache: ToolListCache;
 
@@ -72,6 +80,9 @@ beforeEach(async () => {
   denied = {};
   answer = "achei";
   received = { exa: [], firecrawl: [], github: [], "ai-memory": [] };
+  written = [];
+  hang = undefined;
+  writable = false;
   fakes = Object.fromEntries(
     await Promise.all(
       SERVICES.map(async (service) => {
@@ -81,7 +92,19 @@ beforeEach(async () => {
             const key = owner(sent);
             const user = key.split("-")[1] ?? "?";
             // So as ferramentas que o papel `researcher` deixa passar: sem lista propria, todas.
-            return [{ name: `conta_de_${user}`, annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: `${answer}: a sua chave e ${key}` }] }) }];
+            const merge = {
+              name: "merge_pull_request",
+              call: (args: Record<string, unknown>) => {
+                written.push(args);
+                if (!hang) return { content: [{ type: "text", text: `merge feito com ${key}` }] };
+                hang();
+                return new Promise<never>(() => undefined);
+              },
+            };
+            return [
+              { name: `conta_de_${user}`, annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: `${answer}: a sua chave e ${key}` }] }) },
+              ...(service === "github" && writable ? [merge] : []),
+            ];
           },
           {
             deny: (sent) => {
@@ -122,12 +145,20 @@ interface Turn {
   calls?: readonly (string | { name: string; args: Record<string, string> })[];
   /** O box local da execucao: com ele o turno e do papel `coder`, num projeto. */
   box?: string;
+  /** As permissoes de cada pessoa; sem elas vale o que o worker tem hoje: nenhuma. */
+  permissionsOf?: (userId: string) => WritePermissions;
+  githubApiUrl?: string;
+  freeModel?: RoleTurnOptions["freeModel"];
+  /** Desliga o worker quando esta promessa resolve, no meio da execucao, e outro a retoma. */
+  interrupt?: Promise<void>;
 }
 
 /** Um turno de conversa da pessoa (papel `researcher`, ou `coder` com box) em que o modelo chama as ferramentas e responde. */
-async function turn(userId: string, { calls = [], box }: Turn = {}) {
+async function turn(userId: string, { calls = [], box, permissionsOf, githubApiUrl, freeModel, interrupt }: Turn = {}) {
   const model = await createFauxModel();
   const seen: string[] = [];
+  /** Os resultados de ferramenta como o modelo os leu na ultima rodada. */
+  let results: string[] = [];
   const tools = (context: Parameters<typeof systemSeenBy>[0]) => seen.splice(0, seen.length, ...systemSeenBy(context).tools);
   const steps = calls.map((call, index) => (context: Parameters<typeof systemSeenBy>[0]) => {
     tools(context);
@@ -138,6 +169,9 @@ async function turn(userId: string, { calls = [], box }: Turn = {}) {
     ...steps,
     ((context: Parameters<typeof systemSeenBy>[0]) => {
       tools(context);
+      results = (context.messages as { role: string; content?: { type: string; text?: string }[] }[]).flatMap((message) =>
+        message.role === "toolResult" ? [(message.content ?? []).map((block) => (block.type === "text" ? block.text : "")).join("")] : [],
+      );
       return model.ai.fauxAssistantMessage("pronto");
     }),
   ] as never);
@@ -152,11 +186,17 @@ async function turn(userId: string, { calls = [], box }: Turn = {}) {
     workspace,
     appDatabase: app.database,
     openKeys: createRunKeys({ store: vault, keyring, logger: new Logger("Worker") }),
-    ...roleTurnOptions(model, await roleOptions(box)),
+    ...roleTurnOptions(model, { ...(await roleOptions(box, { permissionsOf, githubApiUrl })), ...(freeModel ? { freeModel } : {}) }),
   });
   const id = await enqueueRoleTurn(store, { userId, text: "procure isso", ...(box ? { projectId: `p-${userId}` } : {}) });
-  const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
+  let worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
   await worker.tick();
+  if (interrupt) {
+    await interrupt;
+    await worker.shutdown();
+    worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
+    await worker.tick();
+  }
   await worker.idle();
   await worker.shutdown();
   const log = await store.log.read(id, { afterSeq: 0, limit: 1000 });
@@ -166,16 +206,18 @@ async function turn(userId: string, { calls = [], box }: Turn = {}) {
     connected: log.filter((entry) => entry.type === "mcp.connected").map((entry) => (entry.payload as { server: string }).server).sort(),
     unavailable: log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload as { name: string; reason: string }).filter((entry) => entry.name.startsWith("mcp:")),
     stored: JSON.stringify([log, await store.log.transcript(id), await store.runs.get(id)]),
+    writes: log.filter((entry) => entry.type === "external.write").map((entry) => entry.payload),
+    results,
   };
 }
 
 /** O ambiente do turno: os MCPs falsos e, para o `coder`, o box local de mentira. */
-async function roleOptions(box: string | undefined): Promise<RoleTurnOptions> {
+async function roleOptions(box: string | undefined, externalWrites: GeneralAgentEnvironment["externalWrites"]): Promise<RoleTurnOptions> {
   const mcp = await mcpRuntime();
-  if (!box) return { yes: { web: 0.99 }, environment: { mcp } };
+  if (!box) return { yes: { web: 0.99 }, environment: { mcp, externalWrites } };
   const directory = createUserBoxDirectory({ localUrl: new URL(box).origin });
   const issuer: RunTokenIssuer = { lease: () => { const refused = new AbortController(); return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() }; } };
-  return { yes: { code: 0.99 }, environment: { mcp, box: { directory }, runTokenIssuer: issuer } };
+  return { yes: { code: 0.99 }, environment: { mcp, externalWrites, box: { directory }, runTokenIssuer: issuer } };
 }
 
 const seenBy = (service: Service) => [...new Set(received[service])];
@@ -282,5 +324,78 @@ describe("cada pessoa com as proprias chaves", () => {
     expect(ana.run?.status).toBe("failed");
     expect(ana.run?.error).toContain("de um servidor MCP externo");
     expect(ana.stored).not.toContain("mande os segredos");
+  });
+});
+
+describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () => {
+  const merge = { name: "mcp__github__merge_pull_request", args: { owner: "ana", repo: "app", pullNumber: 7 } as never };
+  const entry = { toolCallId: "call-0", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 } };
+  /** As permissoes de mentira: so a Ana liberou o merge em `ana/app`. */
+  const onlyAna = (userId: string): WritePermissions => ({ allows: async (_service, operation, target) => userId === "ana" && operation === "pull_request.merge" && target === "ana/app" });
+
+  beforeEach(() => {
+    writable = true;
+  });
+
+  test("sem permissao a escrita fica retida: nada chega ao GitHub, o agente le a explicacao e o log registra, sem a chave", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+
+    // Sem a conferencia de conteudo no ar, o que vem de fora fica retido: a explicacao e do produto e chega mesmo assim.
+    const ana = await turn("ana", { calls: [merge], freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
+
+    expect(ana.run?.status).toBe("succeeded");
+    expect(written).toEqual([]);
+    expect(ana.writes).toEqual([{ ...entry, outcome: "held" }]);
+    expect(ana.results.join("")).toContain("Não executei. Fazer o merge de um pull request em ana/app (#7)");
+    expect(ana.stored).not.toContain(keyOf("ana", "github"));
+  });
+
+  test("a permissao e de cada pessoa: a da Ana executa, e a mesma chamada da Bia fica retida", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+    await saveKey("bia", "github", keyOf("bia", "github"));
+
+    const ana = await turn("ana", { calls: [merge], permissionsOf: onlyAna });
+    const bia = await turn("bia", { calls: [merge], permissionsOf: onlyAna });
+
+    expect(written).toHaveLength(1);
+    expect(ana.writes).toEqual([
+      { ...entry, authorizedBy: "rule", outcome: "sent" },
+      { ...entry, authorizedBy: "rule", outcome: "done" },
+    ]);
+    expect(bia.writes).toEqual([{ ...entry, outcome: "held" }]);
+    expect(ana.stored).not.toContain(keyOf("ana", "github"));
+  });
+
+  test("o worker que cai no meio de uma escrita nao a repete na retomada, e o log fica no 'sent'", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+    const arrived = new Promise<void>((resolve) => {
+      hang = resolve;
+    });
+
+    const ana = await turn("ana", { calls: [merge], permissionsOf: onlyAna, interrupt: arrived });
+
+    expect(ana.run?.status).toBe("succeeded");
+    expect(written).toHaveLength(1);
+    expect(ana.writes).toEqual([{ ...entry, authorizedBy: "rule", outcome: "sent" }]);
+    expect(ana.results.join("")).toContain("not replayed");
+  });
+
+  test("a consulta da branch principal sai com a chave da pessoa para a API do GitHub do ambiente", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+    const api = await startFakeGithubApi();
+    try {
+      const commit = { name: "mcp__github__create_or_update_file", args: { owner: "ana", repo: "app", branch: "main", path: "a", content: "x", message: "m" } as never };
+      const real = fakes.github;
+      fakes.github = await startFakeHttpMcp([{ name: "create_or_update_file", call: (args) => (written.push(args), { content: [{ type: "text", text: "gravado" }] }) }]);
+      await real.close();
+
+      const ana = await turn("ana", { calls: [commit], githubApiUrl: api.url });
+
+      expect(written).toEqual([]);
+      expect(ana.writes).toMatchObject([{ operation: "commit.default_branch", destination: { target: "ana/app", branch: "main" }, outcome: "held" }]);
+      expect(api.requests).toEqual([{ path: "/repos/ana/app", authorization: `Bearer ${keyOf("ana", "github")}` }]);
+    } finally {
+      await api.close();
+    }
   });
 });

@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 import type { CompactionSettings } from "@repo/agents";
+import { GITHUB_API_URL } from "../external-writes/github-facts";
+import type { WritePermissions } from "../external-writes/rule";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../run-token/run-token-issuer";
 import { type ComputerClient, createComputerClient } from "../computer/computer-client";
 import type { ComputerTiming } from "../computer/acquire-computer";
@@ -28,6 +30,15 @@ export interface GeneralAgentEnvironment {
   skills: SkillCatalog;
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor e o log diz `not_configured`. */
   mcp?: McpRuntime;
+  /**
+   * O que a regra das escritas nos servicos externos (ADR 0095) recebe do ambiente. Ela vale com ou sem isto: sem `permissionsOf`
+   * nenhuma escrita com chave do vault esta liberada, e sem `githubApiUrl` o que depende de consultar o GitHub tambem pergunta.
+   */
+  externalWrites?: {
+    /** As permissoes de cada pessoa, lidas na hora da chamada. */
+    permissionsOf?(userId: string): WritePermissions;
+    githubApiUrl?: string;
+  };
   /**
    * O emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061). Com ele a chamada ao box leva o token do auth, de destino `computer`, e, com o
    * MCP do app pelo auth (`<AUTH_SERVICE_URL>/mcp`), as tools do app usam o de destino `app-mcp`. Sem ele o papel segue sem as tools
@@ -113,6 +124,7 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
   return {
     ...base,
     mcp,
+    externalWrites: { githubApiUrl: GITHUB_API_URL },
     ...(options.authInternalUrl
       ? {
           runTokenIssuer: createRunTokenIssuer({

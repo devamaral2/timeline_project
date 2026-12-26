@@ -4,6 +4,7 @@ import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
+import type { ExternalWriteEntry } from "../external-writes/gate";
 import type { InternetSource } from "../injection-guard/guard";
 import type { Helper } from "../model-choice/helper";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
@@ -22,12 +23,14 @@ import type { Skill } from "./skills/skills";
 
 /**
  * O que o papel conta ao log da execucao: na montagem, o papel que coube e o que ficou de fora (`capability.unavailable`,
- * `mcp.connected`); no meio dela, uma ferramenta da tela que espera a pessoa (`screen.wait`, #438).
+ * `mcp.connected`); no meio dela, uma ferramenta da tela que espera a pessoa (`screen.wait`, #438) e cada escrita num servico
+ * externo, liberada ou retida (`external.write`, ADR 0095).
  */
 export type RoleUpdate =
   | McpUpdate
   | { type: "role.applied"; requested: AgentRole; applied: AgentRole; reason: string }
-  | { type: "screen.wait"; state: "waiting" | "resumed" };
+  | { type: "screen.wait"; state: "waiting" | "resumed" }
+  | ({ type: "external.write" } & ExternalWriteEntry);
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
@@ -348,6 +351,11 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
               servers: serversOf(runtime, role.applied, role.definition.mcpServers),
               allowTools: role.definition.mcpAllowTools,
               keys: options.keys,
+              writes: {
+                permissions: env.externalWrites?.permissionsOf?.(run.userId),
+                githubApiUrl: env.externalWrites?.githubApiUrl,
+                onWrite: (entry) => options.record({ type: "external.write", ...entry }),
+              },
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,
               signal,
