@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { setReadOnly } from "@/lib/session/read-only-store";
@@ -187,4 +188,20 @@ test("a falha ao remover uma permissão fica escrita, e a linha continua", async
 
   expect(await granted().findByRole("alert")).toHaveTextContent("Não foi possível remover");
   expect(grantedRow(MERGE.action)).toBeInTheDocument();
+});
+
+test("a permissão removida sai da lista mesmo se a tela releu enquanto a remoção ia", async () => {
+  await open({ permissions: [MERGE] });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  net.authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
+    if (init?.method === "DELETE") await held;
+    return api.authedFetch(input, init);
+  });
+
+  fireEvent.click(granted().getByRole("button", { name: /Remover Fazer o merge/ }));
+  await act(async () => { await currentPullRefresh()?.(); });
+  release();
+
+  await waitFor(() => expect(granted().queryByText(MERGE.action)).toBeNull());
 });

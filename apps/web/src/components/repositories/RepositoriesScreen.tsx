@@ -28,6 +28,7 @@ interface Warning {
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const byName = (a: ChosenRepositoryDto, b: ChosenRepositoryDto) => a.repository.localeCompare(b.repository);
+const permissionKey = (permission: ExternalWritePermissionDto) => `${permission.service}/${permission.operation}/${permission.target}`;
 
 /**
  * "Repositórios" (Configurações > Repositórios): onde o agente trabalha sozinho no GitHub e o que a pessoa sempre permitiu
@@ -145,7 +146,8 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
     try {
       await removeExternalPermission(permission);
       round.current += 1;
-      setPermissions((current) => current.filter((item) => item !== permission));
+      // Pela chave, e não pelo objeto: uma releitura no meio da remoção traz a mesma linha em outro.
+      setPermissions((current) => current.filter((item) => permissionKey(item) !== permissionKey(permission)));
       setAnnouncement(stillChosen(permission) ? TEXTS.permissionRemovedStillChosen(action, target) : TEXTS.permissionRemoved(action, target));
       requestAnimationFrame(() => field.current?.focus());
     } catch (error) {
@@ -237,7 +239,7 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
             <p className={styles.fact}>{TEXTS.permissionsIntro}</p>
             <ul className={styles.list}>
               {permissions.map((item) => (
-                <li key={`${item.service}/${item.operation}/${item.target}`} className={styles.row}>
+                <li key={permissionKey(item)} className={styles.row}>
                   <div className={styles.text}>
                     <span className={styles.name}>{item.action}</span>
                     <span className={styles.fact}>{item.target} · {TEXTS.since(day(item.createdAt))}</span>
