@@ -6,6 +6,7 @@ import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
 import type { ChoiceCompletion, ChoiceImage, NoAnswerReason } from "@repo/routing";
 import { Logger, type LogSink, type SecretMask } from "@repo/runtime";
 import { maskSensitiveData, sanitizeEntries } from "@repo/sanitizer";
+import { isWriteRequest } from "../external-writes/approval";
 import { ExternalWriteHeldError } from "../external-writes/gate";
 import { BoxNoticeError } from "../general-agent/capabilities/box-notice";
 import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
@@ -373,6 +374,8 @@ export function createInjectionTripwire(check: ContentCheck, options: InjectionT
         if (withheld) throw new Error(`${UNVERIFIED_ERROR_MESSAGE} ${withheld}`);
         throw error;
       }
+      // O pedido de aprovacao (ADR 0095) tambem e texto do produto, e conferir tiraria dele o fim do turno.
+      if (source === "mcp" && isWriteRequest(result)) return result;
       const text = textOf(result);
       // O texto e cada imagem do resultado, ao mesmo tempo: um sim em qualquer um para a execucao, e basta uma sem resposta para o
       // resultado inteiro ficar retido.

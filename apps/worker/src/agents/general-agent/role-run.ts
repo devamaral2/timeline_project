@@ -4,6 +4,7 @@ import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
+import type { AskForApproval } from "../external-writes/approval";
 import type { ExternalWriteEntry } from "../external-writes/gate";
 import type { InternetSource } from "../injection-guard/guard";
 import type { Helper } from "../model-choice/helper";
@@ -40,6 +41,8 @@ export interface MountRoleOptions {
   agent?: Pick<RoutedAgent, "name" | "how">;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
+  /** Abre o pedido de aprovacao de uma escrita que pergunta (ADR 0095); sem ele (execucao sem conversa) ela fica retida. */
+  askForApproval?: AskForApproval;
   /**
    * As capabilities do turno de conversa que nao sao do papel (as ferramentas da conversa, a tarefa agendada): entram ativas depois
    * das do papel, e fora do codemode (o script so chama as tools que o papel lista).
@@ -355,6 +358,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
                 permissions: env.externalWrites?.permissionsOf?.(run.userId),
                 githubApiUrl: env.externalWrites?.githubApiUrl,
                 onWrite: (entry) => options.record({ type: "external.write", ...entry }),
+                ask: options.askForApproval,
               },
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,

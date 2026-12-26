@@ -1,4 +1,5 @@
 import type { AgentRunUpdateData } from "@repo/contracts/agent-runs";
+import type { AskForApproval } from "./approval";
 import type { ClassifiedCall, ServiceCatalog } from "./catalog";
 import { decideWrite, type WritePermissions } from "./rule";
 
@@ -10,14 +11,16 @@ import { decideWrite, type WritePermissions } from "./rule";
 /** O que o log da execucao guarda de cada escrita: nunca os parametros, o conteudo ou a chave. */
 export type ExternalWriteEntry = AgentRunUpdateData<"external.write">;
 
+const NO_ONE_TO_ASK = "precisa do sim da pessoa, e esta execução não tem como pedi-lo";
+
 /**
  * A acao ficou retida. A mensagem e um texto do produto, sem nada que veio de fora: a conferencia de conteudo a deixa passar,
  * como o recado do box.
  */
 export class ExternalWriteHeldError extends Error {
-  constructor(action: string) {
+  constructor(action: string, reason = NO_ONE_TO_ASK) {
     super(
-      `Não executei. ${action}: precisa do sim da pessoa, e por enquanto não há como aprovar nem liberar. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho: siga com o que não depende disso e diga à pessoa o que ficou por fazer.`,
+      `Não executei. ${action}: ${reason}. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho: siga com o que não depende disso e diga à pessoa o que ficou por fazer.`,
     );
     this.name = "ExternalWriteHeldError";
   }
@@ -30,6 +33,8 @@ export interface WriteGateOptions {
   permissions: WritePermissions;
   /** Grava no log da execucao. Lancar antes da chamada a impede: nada sai sem registro. */
   record(entry: ExternalWriteEntry): Promise<void>;
+  /** So a execucao que tem a quem perguntar (o turno de uma conversa): a escrita que pergunta vira pedido em vez de ficar retida. */
+  ask?: AskForApproval;
 }
 
 export interface GatedCall {
@@ -52,12 +57,15 @@ const outsideCatalog = (service: string, tool: string): ClassifiedCall => ({
   summary: `Usar ${tool} (${service}), uma ferramenta de escrita fora do catálogo`,
 });
 
-export function createWriteGate({ service, catalog, permissions, record }: WriteGateOptions): WriteGate {
-  return async ({ toolCallId, tool, args, signal }, send) => {
+export function createWriteGate({ service, catalog, permissions, record, ask }: WriteGateOptions): WriteGate {
+  return async <T>({ toolCallId, tool, args, signal }: GatedCall, send: () => Promise<T>): Promise<T> => {
     const call = catalog?.kindOf(tool) === "write" ? await catalog.classify(tool, args) : outsideCatalog(service, tool);
     const entry = { toolCallId, service, tool, operation: call.operation, ...(call.destination ? { destination: call.destination } : {}) };
-    if ((await decideWrite({ service, ...call }, permissions)) !== "free") {
+    const verdict = await decideWrite({ service, ...call }, permissions);
+    if (verdict !== "free") {
       await record({ ...entry, outcome: "held" });
+      // O `never` nunca vira algo aprovavel. O resultado do pedido e do mesmo tipo do da ferramenta, e encerra o turno.
+      if (verdict === "ask" && ask) return (await ask({ toolCallId, service, tool, args, call, catalog })) as T;
       throw new ExternalWriteHeldError(call.summary);
     }
     const authorized = { ...entry, authorizedBy: "rule" as const };

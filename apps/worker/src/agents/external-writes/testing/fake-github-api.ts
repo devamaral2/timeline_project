@@ -5,8 +5,8 @@ import type { AddressInfo } from "node:net";
 export interface FakeGithubApiOptions {
   /** `dono/repositorio` e a branch principal dele; padrao: `ana/app` em `main`. */
   repositories?: Record<string, string>;
-  /** `dono/repositorio#numero` e o head do PR. */
-  pulls?: Record<string, { repository: string; branch: string }>;
+  /** `dono/repositorio#numero` e o head do PR; `sha`, o commit dele. */
+  pulls?: Record<string, { repository: string; branch: string; sha?: string }>;
   /** Todo pedido responde este status. */
   status?: number;
 }
@@ -20,7 +20,7 @@ export async function startFakeGithubApi({ repositories = { "ana/app": "main" },
     if (status !== undefined) return void response.writeHead(status, status === 301 ? { location: `/moved${path}` } : {}).end();
     const [, owner, repo, pull] = /^\/repos\/([^/]+)\/([^/]+)(?:\/pulls\/(\d+))?$/.exec(path) ?? [];
     const head = pulls[`${owner}/${repo}#${pull}`];
-    if (pull) return void (head ? json(200, { head: { ref: head.branch, repo: { full_name: head.repository } } }) : json(404, {}));
+    if (pull) return void (head ? json(200, { head: { ref: head.branch, sha: head.sha, repo: { full_name: head.repository } } }) : json(404, {}));
     const principal = repositories[`${owner}/${repo}`];
     return void (principal ? json(200, { default_branch: principal }) : json(404, {}));
   });

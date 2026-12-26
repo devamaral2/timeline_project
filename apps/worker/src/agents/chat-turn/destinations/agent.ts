@@ -1,7 +1,10 @@
 import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
+import { SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
+import { createWriteApproval } from "../../external-writes/approval";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
@@ -89,6 +92,14 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   }
 }
 
+function writeApproval(ctx: TurnContext) {
+  return createWriteApproval({
+    requests: new SqliteWriteRequestStore(ctx.domain.database),
+    run: ctx.run,
+    origin: () => runOriginPort(ctx.store.runs, ctx.run.id, ctx.run.userId).current(),
+  });
+}
+
 async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOutcome> {
   const { choice, resolved, requested, agent, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
@@ -107,6 +118,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
+    // So o turno de uma conversa tem onde mostrar o cartao: sem ela a escrita que pergunta fica retida (ADR 0095).
+    ...(ctx.run.conversationId ? { askForApproval: writeApproval(ctx) } : {}),
     extras: [...customTypeCapabilities(ctx), ...chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY)],
     model: { model: resolved.model, streamFn },
     helper: ctx.helper,

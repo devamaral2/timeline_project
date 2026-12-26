@@ -34,6 +34,13 @@ export interface ServiceCatalog {
   kindOf(tool: string): ToolKind | undefined;
   /** So para `write`. `args` sao os parametros que vao na chamada. */
   classify(tool: string, args: Readonly<Record<string, unknown>>): Promise<ClassifiedCall>;
+  /**
+   * Os parametros de um pedido, com o estado que a aprovacao prende (o commit do pull request, no merge); `undefined` quando
+   * nao deu para saber qual e. Sem o metodo, os parametros ficam como estao.
+   */
+  pin?(tool: string, args: Readonly<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>> | undefined>;
+  /** O nome de um parametro como a pessoa o le no cartao; sem ele, o do proprio parametro. */
+  fieldLabel?(param: string): string | undefined;
 }
 
 /** A acao por extenso: o rotulo da operacao e o destino ja normalizado. */
