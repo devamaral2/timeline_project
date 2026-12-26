@@ -111,6 +111,18 @@ export function useExternalWrites(filter: ExternalWriteFilter | undefined, { ref
   return { requests: current ? state.requests : [], failed: current && state.failed, reload, decide };
 }
 
+const PENDING: ExternalWriteFilter = { pending: true };
+
+/**
+ * Os pedidos que esperam a pessoa, para as listas de execuções dizerem onde há um, também na que já terminou. `refreshKey`:
+ * vazio enquanto a lista não chegou (nada se lê); quando muda, os pedidos são relidos.
+ */
+export function usePendingApprovals(refreshKey: string) {
+  return useExternalWrites(refreshKey ? PENDING : undefined, { refreshKey });
+}
+
+export const awaitingApprovalText = (count: number) => (count === 1 ? "Pedido aguardando aprovação" : `${count} pedidos aguardando aprovação`);
+
 /** A falha ao ler os pedidos, para onde a pessoa está esperando um. */
 export function ExternalWritesFailure({ onRetry }: { onRetry: () => void }) {
   return (

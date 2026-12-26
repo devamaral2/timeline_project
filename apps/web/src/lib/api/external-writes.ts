@@ -8,8 +8,8 @@ export const externalWritesRoutes = {
   rejectExternalWrite: "POST /api/external-writes/{requestId}/rejection",
 } as const;
 
-/** De qual execução ou de qual conversa são os pedidos. */
-export type ExternalWriteFilter = { runId: string } | { threadId: string };
+/** De qual execução ou de qual conversa são os pedidos, ou só os que esperam a pessoa, de qualquer uma. */
+export type ExternalWriteFilter = { runId: string } | { threadId: string } | { pending: true };
 
 /** Os pedidos de aprovação de escrita num serviço externo (ADR 0095), do mais antigo para o mais novo. */
 export async function listExternalWrites(filter: ExternalWriteFilter): Promise<ExternalWriteRequestDto[]> {

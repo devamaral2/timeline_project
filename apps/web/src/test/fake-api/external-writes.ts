@@ -3,7 +3,7 @@ import { externalWriteRequestListSchema, externalWriteRequestSchema } from "@rep
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 
 /**
- * Área dos pedidos de aprovação (ADR 0095): listar por execução ou conversa e decidir, com as regras da API (repetir a mesma
+ * Área dos pedidos de aprovação (ADR 0095): listar por execução, conversa ou só os que esperam, e decidir, com as regras da API (repetir a mesma
  * decisão não muda nada; a contrária é conflito). O aprovado fica `approved`; quem o executa é o worker, que o teste faz
  * trocando a linha na coleção.
  */
@@ -49,7 +49,9 @@ export function externalWritesArea(): FakeArea {
           status: 200,
           body: {
             requests: [...table(store).values()].filter((request) =>
-              query.has("runId") ? request.runId === query.get("runId") : request.threadId === query.get("threadId")),
+              query.has("runId") ? request.runId === query.get("runId")
+              : query.has("threadId") ? request.threadId === query.get("threadId")
+              : query.get("pending") === "true" && request.status === "pending"),
           },
         }),
       },

@@ -9,6 +9,7 @@ import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, MenuItem, MenuLink, detailIcon,
 } from "@/components/detail/detail-parts";
+import { usePendingApprovals } from "@/components/external-writes/external-writes";
 import { ProjectMark } from "@/components/projects/project-line";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { ACTIVATION_NOTICE, useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
@@ -96,7 +97,9 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
     };
   }, [thread?.projectId]);
 
-  usePullRefresh(load);
+  const approvals = usePendingApprovals(thread?.runs.map((run) => `${run.id}:${run.status}`).join() ?? "");
+  const reloadApprovals = approvals.reload;
+  usePullRefresh(useCallback(async () => { await Promise.all([load(), reloadApprovals()]); }, [load, reloadApprovals]));
   useOpenAgentRefresh(Boolean(thread && isThreadRunning(thread)), load, REFRESH_MS);
 
   async function choose(next: SetThreadSituationInput["situation"]) {
@@ -269,6 +272,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
                 run={run}
                 number={blockNumber({ runCount: thread.runCount, loaded: runs.length, index: runs.length - 1 - offset })}
                 now={now}
+                approvals={approvals.requests.filter((request) => request.runId === run.id).length}
               />
             ))}
           </ol>
