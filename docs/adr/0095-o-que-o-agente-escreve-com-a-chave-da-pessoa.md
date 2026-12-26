@@ -40,12 +40,23 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 ## O que já vale
 
 A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8), a permissão pelos **repositórios escolhidos** em
-Configurações e o **pedido de aprovação** na conversa (decisões 6 e 7). A permissão é uma linha `chosen_repository` por pessoa
-e repositório (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada e que vale a linha "Livre" do
-catálogo, só nele; lê, grava e remove só a sessão (`/api/ai/repositories`). O que a permissão gravada não libera, numa conversa,
-vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web e o aprovado é executado pelo worker. Fora de
-conversa (tarefa agendada, execução sem thread) a escrita fica **retida**, e o agente só recebe uma explicação curta. Ainda
-faltam: a continuação da conversa depois da decisão, o vencimento aplicado e o "Sempre permitir".
+Configurações e o **pedido de aprovação** (decisões 6 e 7). A permissão é uma linha `chosen_repository` por pessoa e
+repositório (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada e que vale a linha "Livre" do
+catálogo, só nele; lê, grava e remove só a sessão (`/api/ai/repositories`). O que a permissão gravada não libera vira um pedido
+no `app.db`: a pessoa decide no cartão do web e o aprovado é executado pelo worker. O que acontece com quem pediu depende de
+haver conversa:
+
+- **Numa conversa**, o turno termina no pedido.
+- **Sem conversa** (tarefa agendada e qualquer execução sem conversa que use essas ferramentas), o pedido não encerra nada: o
+  agente recebe que a ação aguarda a pessoa e segue com o que não depende dela, e a aprovação só executa a ação, sem abrir
+  execução nova. A mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido na própria execução nem nas
+  novas tentativas da varredura, decidido ou não. A próxima ocorrência da tarefa é outra execução e pede de novo.
+
+A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault.
+Uma escrita que a regra liberou e saiu conta como efeito, e a varredura não repete a execução; a que saiu pelo sim da pessoa
+não conta, para o resultado não depender de ela ter respondido antes ou depois da falha.
+
+Ainda faltam: a continuação da conversa depois da decisão, o vencimento aplicado e o "Sempre permitir".
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
 para conferir, a escolha só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra
