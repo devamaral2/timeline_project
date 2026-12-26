@@ -21,6 +21,7 @@ enum class TraceKind(
     Message("message"),
     Answer("answer"),
     Compaction("compaction"),
+    ExternalWrite("external_write"),
     ;
 
     companion object {

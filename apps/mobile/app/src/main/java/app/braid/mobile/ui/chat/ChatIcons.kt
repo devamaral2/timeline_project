@@ -62,6 +62,8 @@ internal object ChatIcons {
             SvgPart("m15 19-3-3-3 3"),
             SvgPart("m15 5-3 3-3-3"),
         )
+    val traceExternalWrite =
+        listOf(SvgPart("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"), SvgPart("m17 8-5-5-5 5"), SvgPart("M12 3v12"))
     val traceRound =
         listOf(
             SvgPart("M12 3l9 4.5-9 4.5-9-4.5z"),
