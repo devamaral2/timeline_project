@@ -32,7 +32,8 @@ administrador por cima, e "comandos" são os dois tipos, os programas do termina
 6. **Programas do terminal.** Qualquer um, ou só os da lista da pessoa. O worker lê o comando antes de mandá-lo ao box e recusa o
    programa fora da lista e o comando que não dá para conferir só lendo. Vale também para o que a tela inteira abre.
 7. **Comandos do chat** (`/email` e `/compact`). Chegam antes de haver agente para o turno; vale o ajuste de agora do último agente que
-   respondeu na conversa. Sem nenhum, com ele removido ou no modo modelo, o comando é livre.
+   respondeu na conversa. Sem nenhum, com ele removido, no modo modelo ou na conversa que já ligou o Gmail, o
+   comando é livre.
 8. **Só quem recebe pedidos tem recursos.** O Verificador não usa ferramentas, e o Subagente só lê páginas, quando quem o chamou pode.
 
 ## Limites

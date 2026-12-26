@@ -3,6 +3,7 @@ import { readPersonAgents } from "@repo/domain";
 import { SqlitePersonAgentStore } from "@repo/domain/persistence";
 import { hasEmailCommand, parseCompactCommand } from "./commands";
 import type { TurnContext } from "./destination";
+import { GMAIL_META_KEY } from "./gmail";
 import { recordedDecision } from "./route";
 
 /** Quantas execucoes da conversa se olham para achar o ultimo agente que respondeu. */
@@ -13,6 +14,12 @@ function commandOf(text: string): { name: string; feature: AgentFeatureId } | un
   if (hasEmailCommand(text)) return { name: "/email", feature: "command.email" };
   if (parseCompactCommand(text)) return { name: "/compact", feature: "command.compact" };
   return undefined;
+}
+
+/** A conversa ja ligou o Gmail num turno anterior: nenhum agente a atende mais (ADR 0049). O `/email` deste turno nao conta. */
+async function alreadyWithGmail({ store, run }: TurnContext): Promise<boolean> {
+  if (!run.conversationId) return false;
+  return (await store.conversations.get(run.conversationId, run.userId))?.meta[GMAIL_META_KEY] === true;
 }
 
 /** O ultimo agente da pessoa que respondeu nesta conversa. */
@@ -31,12 +38,12 @@ async function lastAgentId(ctx: TurnContext): Promise<string | undefined> {
 /**
  * O que responder no lugar de um comando com barra que a pessoa desligou no agente; `undefined` quando o comando pode seguir. O
  * comando chega antes de haver agente para o turno, entao vale o ultimo que respondeu na conversa, como esta agora; sem nenhum (ou
- * com ele removido) o comando e livre, como na conversa com um modelo, que nao tem agente.
+ * com ele removido) o comando e livre, como na conversa com um modelo ou com o Gmail, que nao tem agente.
  */
 export async function refusedCommand(ctx: TurnContext): Promise<string | undefined> {
   if (ctx.turn.route === "model") return undefined;
   const command = commandOf(ctx.turn.text);
-  if (!command) return undefined;
+  if (!command || (await alreadyWithGmail(ctx))) return undefined;
   const id = await lastAgentId(ctx);
   if (!id) return undefined;
   const { agents } = await readPersonAgents(new SqlitePersonAgentStore(ctx.domain.database), ctx.run.userId);

@@ -80,6 +80,17 @@ test("vale o ajuste de agora, nao o de quando o agente respondeu", async () => {
   expect(await meta(conversation)).toMatchObject({ [GMAIL_META_KEY]: true });
 });
 
+test("na conversa que ja ligou o Gmail nenhum agente atende, e o comando desligado no ultimo deles vale", async () => {
+  await turnOff("command.compact");
+  const conversation = await newConversation();
+  await say(conversation, "confira isto");
+  await say(conversation, "/email ha algo novo?");
+  await turnOff("command.compact", "command.email");
+
+  expect((await say(conversation, "/compact")).text).not.toContain("está desligado");
+  expect((await say(conversation, "/email e agora?")).tools).toContain("search_emails");
+});
+
 test("sem agente na conversa, ou com ele removido, o comando segue livre", async () => {
   await turnOff("command.email");
   const fresh = await say(await newConversation(), "/email ha algo novo?");

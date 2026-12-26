@@ -275,4 +275,16 @@ describe("o computador", () => {
     expect(results[3]?.error).toBe(true);
     expect(ran.map((call) => call.command ?? call.app)).toEqual(["git status && ls"]);
   });
+
+  it("sem o terminal, a lista de programas vale para o que a tela inteira abre, e o prompt nao fala do terminal", async () => {
+    const { ran, environment } = await fakeBox();
+    await limit("Programador", { features: without("Programador", "computer.terminal"), programs: ["firefox"] });
+
+    const { results, text } = await ask("Programador", environment, [{ name: "desktop_launch", args: { app: "xterm" } }]);
+
+    expect(text).toContain("Na tela, só abra: firefox.");
+    expect(text).not.toContain("No terminal, só rode");
+    expect(results[0]?.error).toBe(true);
+    expect(ran).toEqual([]);
+  });
 });

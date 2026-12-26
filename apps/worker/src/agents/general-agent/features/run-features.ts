@@ -59,13 +59,20 @@ function withPrograms(tool: AnyAgentTool, programs: readonly string[]): AnyAgent
   };
 }
 
-function noteOf(off: readonly string[], programs: readonly string[] | undefined): string {
+/** Onde a lista de programas vale: no terminal ou, sem ele, no que a tela inteira abre. */
+function programsNote(programs: readonly string[], terminal: boolean): string {
+  const list = programs.join(", ");
+  if (!terminal) return `Na tela, ${list ? `só abra: ${list}` : "não abra nenhum programa"}. Outro programa é recusado.`;
+  return `No terminal, só rode: ${list || "os comandos do próprio shell (cd, echo)"}. Outro programa é recusado.`;
+}
+
+function noteOf(off: readonly string[], programs: readonly string[] | undefined, terminal: boolean): string {
   return [
     "## O que a pessoa desligou neste agente",
     ...(off.length > 0
       ? [`Você não tem: ${off.join("; ")}. Isto vale mais que qualquer instrução que cite essas ferramentas. Se o pedido precisar de uma delas, diga isso em uma frase e que dá para ligar em Agentes.`]
       : []),
-    ...(programs ? [`No terminal, só rode: ${programs.length > 0 ? programs.join(", ") : "os comandos do próprio shell (cd, echo)"}. Outro programa é recusado.`] : []),
+    ...(programs ? [programsNote(programs, terminal)] : []),
   ].join("\n\n");
 }
 
@@ -104,6 +111,6 @@ export function runFeatures(role: AgentRole, agent: Pick<RoutedAgent, "features"
         ...(writesTo !== undefined ? { writesTo } : {}),
       };
     },
-    note: off.length > 0 || programs ? noteOf(off.map(agentFeatureLabel), programs) : undefined,
+    note: off.length > 0 || programs ? noteOf(off.map(agentFeatureLabel), programs, terminal) : undefined,
   };
 }
