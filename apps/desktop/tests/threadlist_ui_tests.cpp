@@ -145,7 +145,7 @@ private slots:
         QQuickItem *word = testsupport::item(o.h.find("threadRow-A"), "threadStatus");
         QVERIFY(glyph && glyph->isVisible());
         QCOMPARE(glyph->property("kind").toString(), QString("completed"));
-        QVERIFY(glyph->mapToScene({0, 0}).x() >= word->mapToScene({word->width(), 0}).x());
+        QTRY_VERIFY(glyph->mapToScene({0, 0}).x() >= word->mapToScene({word->width(), 0}).x());
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

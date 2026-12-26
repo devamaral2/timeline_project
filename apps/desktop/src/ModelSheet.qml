@@ -333,7 +333,7 @@ FocusScope {
                         Text {
                             visible: search.text === "" && search.preeditText === ""
                             width: parent.width
-                            text: qsTr("Search in %n model(s)", "", root.picker.total)
+                            text: qsTr("Search in %n models", "", root.picker.total)
                             color: theme.muted
                             font.pixelSize: theme.textTitle
                             elide: Text.ElideRight
@@ -341,7 +341,7 @@ FocusScope {
                     }
                     Text {
                         visible: root.picker.searching
-                        text: qsTr("%n model(s)", "", root.picker.found)
+                        text: qsTr("%n models", "", root.picker.found)
                         color: theme.muted
                         font.pixelSize: theme.textBody
                     }

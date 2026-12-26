@@ -138,7 +138,7 @@ private slots:
         }
         for (const char *key : {"searchPlaceholder", "modelCount"})
             for (const QJsonValue &item : web.value(key).toArray())
-                QCOMPARE(QCoreApplication::translate("ModelSheet", QString(key) == "modelCount" ? "%n model(s)" : "Search in %n model(s)", nullptr,
+                QCOMPARE(QCoreApplication::translate("ModelSheet", QString(key) == "modelCount" ? "%n models" : "Search in %n models", nullptr,
                                                      item.toObject().value("args").toArray().first().toInt()),
                          item.toObject().value("result").toString());
     }

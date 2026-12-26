@@ -11,9 +11,9 @@ namespace {
 
 const QStringList kScale = {"none", "minimal", "low", "medium", "high", "xhigh", "max"};
 
-QString tr(const char *text, int n = -1) {
+const auto tr = [](const char *text, const char * = nullptr, int n = -1) {
     return QCoreApplication::translate("ModelRules", text, nullptr, n);
-}
+};
 
 QString connectionKey(const ModelChoice &choice) {
     return choice.provider + '|' + choice.model;
@@ -532,7 +532,7 @@ QList<ComputerRow> favoriteComputerRows(const ComputerGroup &group, const QStrin
 QString freeRowNote(const FreeUsage &free, const ModelConnection &connection) {
     if (connection.provider != kFreeProvider || free.model != connection.model || free.status.isEmpty() || free.status == "off")
         return {};
-    return free.status == "unlimited" ? tr("no limit") : tr("%n left", free.remaining);
+    return free.status == "unlimited" ? tr("no limit") : tr("%n left", nullptr, free.remaining);
 }
 
 QString chatOffText(const FreeUsage &free) {

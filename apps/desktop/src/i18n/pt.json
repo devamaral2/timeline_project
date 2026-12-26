@@ -1,7 +1,7 @@
 {
-  "%n model(s)": {"one": "%n modelo", "other": "%n modelos"},
+  "%n left": {"one": "resta %n", "many": "restam %n", "other": "restam %n"},
+  "%n models": {"one": "%n modelo", "many": "%n modelos", "other": "%n modelos"},
   "%1. Click, or write /model, to change": "%1. Clique, ou escreva /model, para trocar",
-  "%n left": {"one": "resta %n", "other": "restam %n"},
   "%1 effort": "esforço %1",
   "%1 GB": "%1 GB",
   "%1 min %2 s": "%1 min %2 s",
@@ -185,7 +185,7 @@
   "Same as the conversation": "Igual à conversa",
   "Search": "Buscar",
   "Search a model": "Buscar modelo",
-  "Search in %n model(s)": {"one": "Buscar em %n modelo", "other": "Buscar em %n modelos"},
+  "Search in %n models": {"one": "Buscar em %n modelo", "many": "Buscar em %n modelos", "other": "Buscar em %n modelos"},
   "Send": "Enviar",
   "Send a line to the command": "Envie uma linha ao comando",
   "Send anyway": "Enviar mesmo assim",

@@ -1,7 +1,7 @@
 {
-  "%n model(s)": {"one": "%n model", "other": "%n models"},
-  "%1. Click, or write /model, to change": "%1. Click, or write /model, to change",
   "%n left": {"one": "%n left", "other": "%n left"},
+  "%n models": {"one": "%n model", "other": "%n models"},
+  "%1. Click, or write /model, to change": "%1. Click, or write /model, to change",
   "%1 effort": "%1 effort",
   "%1 GB": "%1 GB",
   "%1 min %2 s": "%1 min %2 s",
@@ -181,7 +181,7 @@
   "Same as the conversation": "Same as the conversation",
   "Search": "Search",
   "Search a model": "Search a model",
-  "Search in %n model(s)": {"one": "Search in %n model", "other": "Search in %n models"},
+  "Search in %n models": {"one": "Search in %n model", "other": "Search in %n models"},
   "Send": "Send",
   "Send a line to the command": "Send a line to the command",
   "Send anyway": "Send anyway",
