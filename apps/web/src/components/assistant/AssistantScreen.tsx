@@ -42,6 +42,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
   // Uma chave por mensagem: repetir o envio (rede que caiu) devolve a mesma execução, não outra.
   const keyRef = useRef(newIdempotencyKey());
   const endRef = useRef<HTMLDivElement>(null);
+  const awaited = useRef(new Set<string>());
 
   const load = useCallback(async () => {
     setRuns(await listAgentRuns());
@@ -170,7 +171,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
               <p>Escreva o pedido embaixo. Cada pedido vira uma execução que você acompanha aqui, ao vivo, e depois encontra no histórico.</p>
             </div>
           ) : (
-            turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="conversa" number={index + 1} onInfo={onInfo} onSettled={followContinuation} />)
+            turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="conversa" number={index + 1} awaited={awaited} onInfo={onInfo} onSettled={followContinuation} />)
           )}
           {!pending && lastSituation ? (
             <fieldset className={styles.review} aria-label="Situação da conversa">
@@ -184,7 +185,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
           ) : null}
         </PanePanel>
         <PanePanel idPrefix="chat" id="processo" current={pane}>
-          {turns.length === 0 ? <p className={styles.aside}>Nenhuma etapa registrada ainda.</p> : turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="processo" number={index + 1} onInfo={onInfo} onSettled={followContinuation} />)}
+          {turns.length === 0 ? <p className={styles.aside}>Nenhuma etapa registrada ainda.</p> : turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="processo" number={index + 1} awaited={awaited} onInfo={onInfo} onSettled={followContinuation} />)}
         </PanePanel>
         <div ref={endRef} />
       </div>

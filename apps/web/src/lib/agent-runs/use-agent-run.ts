@@ -132,7 +132,8 @@ export function useAgentRun(runId: string): AgentRunView {
             const latest = await getAgentRun(runId);
             if (!aliveRef.current) return;
             setDetail(latest);
-            // Aguardando resposta (ADR 0046) tambem fecha o stream: nada mais chega a este log, a resposta abre outra execucao.
+            // Aguardando resposta (ADR 0046) tambem fecha o stream: a resposta abre outra execucao, e o que ainda entra neste log
+            // (a escrita aprovada) se le com `refreshUpdates`.
             if (!isOpenAgentRun(latest.status)) {
               setConnection("closed");
               return;

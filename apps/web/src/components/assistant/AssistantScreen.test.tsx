@@ -255,3 +255,46 @@ test("o pedido de aprovação do turno aparece na conversa, e decidido a respost
   expect(await within(next).findByText("Merge feito.")).toBeInTheDocument();
   expect(screen.queryByText(continuation)).toBeNull();
 }, 20_000);
+
+test("aprovado o pedido e aberta a aba Processo enquanto executa, o desfecho aparece nela e a conversa continua", async () => {
+  const CHAT = "01JCHAT0000000000000000001";
+  const merge = { toolCallId: "c1", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 } };
+  const asking = agentRunFixture({ id: "run-1", kind: "chat-turn", status: "succeeded", prompt: "faça o merge", conversationId: CHAT });
+  const chat = (turns: object[]) => requestFixture({ id: CHAT, kind: "chat", title: "Merge", turns: turns as never });
+  const turn = (id: string, runId: string, extra: object = {}) => ({
+    id, runId, route: "steps", status: "completed", text: "faça o merge", createdAt: "2026-12-11T12:00:00.000Z", steps: [], entities: [], ...extra,
+  });
+  install({
+    "agent-runs": [asking],
+    "agent-run-updates": [
+      runUpdate("run-1", 1, "message", { role: "user", text: "faça o merge" }),
+      runUpdate("run-1", 2, "external.write", { ...merge, outcome: "held" }),
+      runUpdate("run-1", 3, "run.finished", { status: "succeeded", error: null }),
+    ],
+    requests: [chat([turn("t1", "run-1")])],
+    [EXTERNAL_WRITES]: [externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Fazer o merge em ana/app" })],
+  });
+  startThread(["run-1"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  const card = await screen.findByRole("article", { name: "Fazer o merge em ana/app" });
+  fireEvent.click(within(card).getByRole("button", { name: "Aprovar" }));
+  await screen.findByText("Aprovado. Executando…");
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  await screen.findByText("Retida, não foi enviada");
+
+  const continuation = "Continuação automática depois da decisão nos pedidos de aprovação.";
+  api.store.table("agent-runs").set("run-2", agentRunFixture({ id: "run-2", kind: "chat-turn", status: "succeeded", prompt: continuation, conversationId: CHAT }));
+  for (const row of [
+    runUpdate("run-1", 4, "external.write", { ...merge, outcome: "done", authorizedBy: "approval" }),
+    runUpdate("run-2", 1, "message", { role: "assistant", text: "Merge feito." }),
+    runUpdate("run-2", 2, "run.finished", { status: "succeeded", error: null }),
+  ]) api.store.table("agent-run-updates").set(row.id, row);
+  api.store.table("requests").set(CHAT, chat([turn("t1", "run-1"), turn(continuationTurnId("run-1"), "run-2", { continuation: true, text: continuation, message: "Merge feito." })]));
+  api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES).set("w1", externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Fazer o merge em ana/app", status: "done" }));
+
+  expect(await screen.findByText("Feita · Saiu com a sua aprovação", {}, { timeout: 8000 })).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Processo do turno 2" }, { timeout: 8000 })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Conversa" }));
+  expect(await within(screen.getByRole("region", { name: "Turno 2" })).findByText("Merge feito.")).toBeInTheDocument();
+}, 20_000);

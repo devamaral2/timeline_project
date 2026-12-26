@@ -1,7 +1,7 @@
 "use client";
 
 import type { ExternalWriteFieldDto, ExternalWriteRequestDto } from "@repo/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { RepositoryConfirmationError } from "@/lib/api/external-repositories";
 import { allowExternalWrite, approveExternalWrite, type ExternalWriteFilter, listExternalWrites, rejectExternalWrite } from "@/lib/api/external-writes";
@@ -27,10 +27,12 @@ const open = (request: ExternalWriteRequestDto) => request.status === "pending" 
 
 /**
  * Chama `onSettled` uma vez para cada execução cujos pedidos estavam em aberto nesta tela e acabaram todos: é quando o
- * worker abre o turno que continua a conversa.
+ * worker abre o turno que continua a conversa. `kept`: a lembrança dos que estavam em aberto, para a tela que desmonta e
+ * remonta quem os lê.
  */
-export function useSettledRuns(requests: readonly ExternalWriteRequestDto[], onSettled: (runId: string) => void) {
-  const waiting = useRef(new Set<string>());
+export function useSettledRuns(requests: readonly ExternalWriteRequestDto[], onSettled: (runId: string) => void, kept?: RefObject<Set<string>>) {
+  const own = useRef(new Set<string>());
+  const waiting = kept ?? own;
   useEffect(() => {
     for (const request of requests) if (open(request)) waiting.current.add(request.runId);
     for (const runId of waiting.current) {
@@ -39,7 +41,7 @@ export function useSettledRuns(requests: readonly ExternalWriteRequestDto[], onS
       waiting.current.delete(runId);
       onSettled(runId);
     }
-  }, [requests, onSettled]);
+  }, [requests, onSettled, waiting]);
 }
 
 /** `allow`: "sempre permitir neste repositório"; `allow-confirmed`: o mesmo, com o aviso do repositório público lido. */
@@ -252,6 +254,11 @@ export function RunExternalWrites({ runId, refreshKey, waiting = false, pollMs, 
 }) {
   const writes = useExternalWrites({ runId }, { refreshKey, expected: waiting, pollMs });
   useSettledRuns(writes.requests, onSettled);
+  return <ExternalWriteCards writes={writes} />;
+}
+
+/** Os cartões de uma leitura que a tela já faz, ou a falha dela. */
+export function ExternalWriteCards({ writes }: { writes: ExternalWrites }) {
   if (writes.failed && writes.requests.length === 0) return <ExternalWritesFailure onRetry={() => void writes.reload()} />;
   return writes.requests.map((request) => <ExternalWriteCard key={request.id} request={request} onDecide={writes.decide} />);
 }
