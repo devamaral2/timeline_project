@@ -2,7 +2,10 @@
 
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
+#include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
+
+#include "brandmarks.h"
 
 namespace {
 
@@ -31,4 +34,6 @@ AppEngine::AppEngine(QObject *parent) : QQmlApplicationEngine(parent) {
     // One for the whole run: the engine keeps the pointer for as long as it and its threads live.
     static OfflineNetworkFactory factory;
     setNetworkAccessManagerFactory(&factory);
+    addImageProvider(QStringLiteral("marks"), new BrandMarkProvider); // the engine deletes it
+    rootContext()->setContextProperty(QStringLiteral("brandMarks"), new BrandMarks(this));
 }

@@ -25,6 +25,7 @@ struct ApiError {
     int status = 0;
     int retryAfterSeconds = 0;
     QString message; // the server's "error" text when it sent one
+    QString code{};  // the server's "code": which refusal it is ("sensitive_data", "machine_offline")
 
     bool ok() const { return kind == None; }
 };
@@ -105,6 +106,20 @@ public:
     virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
     // GET /api/artifacts?limit=20: what "@ Anexar" lists.
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
+    // GET /api/ai/free-usage: what is left of the free use, asked when there are no options (the 404 does not say).
+    virtual void freeUsage(ApiCallback<FreeUsage> done) = 0;
+    // GET /api/ai/machines: the computers of the person, with their models.
+    virtual void listMachines(ApiCallback<MachineList> done) = 0;
+    // POST /api/ai/machines/{id}/turns: a message to a model of a computer that is on. Answers with the conversation's id, which
+    // `getRequest` follows; 409 with a `code` (machine_offline, model_not_ready, conversation_elsewhere, turn_open, turn_id_reused).
+    virtual void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) = 0;
+    // POST /api/tasks/transcription-requests: a message that is only the link of a YouTube video.
+    virtual void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) = 0;
+    // GET /api/ai/agents, PATCH /api/ai/agents/{id} {model} and PUT or DELETE /api/ai/router-model: an invalid `model` takes the
+    // agent's (or the router's) own model away.
+    virtual void personAgents(ApiCallback<PersonAgents> done) = 0;
+    virtual void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) = 0;
+    virtual void setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) = 0;
 
     // ---- Threads and tasks of the left bar ----
 

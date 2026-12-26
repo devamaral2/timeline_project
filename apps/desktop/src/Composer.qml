@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // The message box under the conversation: `@` chips, the text (Enter sends,
-// Shift+Enter breaks the line), the route, model and effort of the message, an
+// Shift+Enter breaks the line), the model that answers (its sheet is ModelSheet.qml), an
 // "@ Attach" list of artifacts, Cancel while a turn runs, and Send. The state
 // is `chat`'s; this only draws it.
 Item {
@@ -17,14 +17,10 @@ Item {
     // another program is read only: the box says so and offers a copy ("Continue here")
     // instead of a field that does nothing.
     readonly property bool claude: chat.activeKind === "claude"
-    // A local chat of another computer, or without its session or folder here, is only read (ticket 288):
-    // the Claude of the server is never offered in its place.
-    readonly property bool elsewhereChat: !claude && chat.route === "local"
+    // A chat of another computer that is off, or without its session or folder here, is only read (ticket 288).
+    readonly property bool elsewhereChat: chat.elsewhere
     readonly property bool readOnly: elsewhereChat || (claude && chat.activeClaude.readOnly === true)
     property bool attachOpen: false
-    property bool modelOpen: false
-    // The models as the list was opened: it keeps its place while one and its connection are chosen.
-    property var modelRows: []
     // Ticket 275: the Claude model list, and the `/` list of commands.
     property bool claudeModelOpen: false
     property bool claudeEffortOpen: false
@@ -39,8 +35,12 @@ Item {
     function errorText(code) {
         switch (code) {
         case "tooLong": return qsTr("Messages are limited to %1 characters").arg(chat.maxTextLength);
-        case "modelOff": return qsTr("Model mode is not available on this server");
+        case "modelOff": return chat.picker.statusText;
         case "forbidden": return qsTr("Model mode is not allowed for this account");
+        case "sensitive":
+        case "refused": return chat.sendErrorText;
+        case "machineGone": return qsTr("That computer is no longer on your list.");
+        case "notAVideo": return qsTr("That link is not of a YouTube video.");
         case "invalid": return qsTr("The server refused this message");
         case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
         case "modelRefused": return qsTr("%1 did not accept this model").arg(wording.programName());
@@ -49,26 +49,10 @@ Item {
         }
     }
     function toggleAttach() {
-        modelOpen = false;
         attachOpen = !attachOpen;
         if (attachOpen)
             chat.loadAttachChoices();
     }
-    function toggleModel() {
-        attachOpen = false;
-        if (!modelOpen)
-            modelRows = chat.modelChoices;
-        modelOpen = !modelOpen;
-    }
-
-    function pickModel(provider, model, done) {
-        chat.chooseModel(provider, model);
-        if (done) {
-            modelOpen = false;
-            input.forceActiveFocus();
-        }
-    }
-
     // Ticket 276: in a Claude Code Session, `@` cites a file of its folder (fileMentions) and a
     // picture can be pasted or dropped (chat.images).
     function updateMentions() {
@@ -129,7 +113,6 @@ Item {
     // A tab brought up (a new one, or another picked) takes the keyboard.
     onFrontKeyChanged: {
         attachOpen = false;
-        modelOpen = false;
         claudeModelOpen = false;
         claudeEffortOpen = false;
         if (ready && !readOnly)
@@ -145,10 +128,18 @@ Item {
         target: chat
         function onClaudeModelPickerRequested() {
             root.attachOpen = false;
-            root.modelOpen = false;
             root.claudeEffortOpen = false;
             root.claudeModelOpen = true;
             chat.prepareClaude();
+        }
+    }
+    // The model was chosen: back to the message.
+    Connections {
+        target: chat.picker
+        function onOpenChanged() {
+            root.attachOpen = false;
+            if (!chat.picker.open && !root.readOnly)
+                input.forceActiveFocus();
         }
     }
     // No focus grab at startup: single-key shortcuts (`]`, `?`) work until the
@@ -191,7 +182,7 @@ Item {
         }
     }
 
-    // "@ Attach" and the model list open above the box.
+    // "@ Attach" opens above the box.
     Rectangle {
         id: attachPopover
 
@@ -309,166 +300,6 @@ Item {
         anchors.bottom: box.top
         anchors.bottomMargin: 8
         onPicked: index => root.pickMention(index)
-    }
-
-    Rectangle {
-        id: modelPopover
-
-        objectName: "modelPopover"
-        visible: root.modelOpen
-        z: 2
-        anchors.left: box.left
-        anchors.bottom: box.top
-        anchors.bottomMargin: 8
-        width: Math.round(310 * theme.textScale)
-        height: Math.min(modelList.contentHeight, 220) + 12
-        radius: theme.corners[8]
-        color: theme.surface
-        border.width: 1
-        border.color: theme.border
-
-        ListView {
-            id: modelList
-
-            objectName: "modelList"
-            anchors.fill: parent
-            anchors.margins: 6
-            clip: true
-            model: root.modelRows
-            boundsBehavior: Flickable.StopAtBounds
-
-            // A model, under its company's name when it is the first of it, and over its
-            // connections when it is the chosen one and has more than one.
-            delegate: Column {
-                id: choice
-
-                required property var modelData
-                required property int index
-                // The connection in use, when this is the chosen model.
-                readonly property var used: modelData.connections.find(connection => connection.provider === chat.modelChoice.provider
-                                                                       && connection.model === chat.modelChoice.model)
-                readonly property bool current: used !== undefined
-
-                // The pills of a row near the foot of the box open below what is in sight.
-                function reveal() {
-                    pills.forceLayout();
-                    forceLayout();
-                    modelList.forceLayout();
-                    modelList.positionViewAtIndex(index, ListView.Contain);
-                }
-
-                width: modelList.width
-
-                Text {
-                    objectName: "modelCompany_" + choice.modelData.company
-                    visible: choice.modelData.heading
-                    width: parent.width
-                    leftPadding: 8
-                    topPadding: 6
-                    bottomPadding: 2
-                    text: choice.modelData.companyName
-                    color: theme.muted
-                    font.pixelSize: theme.textSmall
-                    font.weight: Font.DemiBold
-                    textFormat: Text.PlainText
-                }
-
-                Rectangle {
-                    objectName: "modelOption_" + choice.modelData.model
-                    width: parent.width
-                    height: 30
-                    radius: theme.corners[4]
-                    color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
-
-                        StatusDot {
-                            tone: choice.current ? theme.brand : "transparent"
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: choice.modelData.name
-                            color: theme.fg
-                            font.pixelSize: theme.textLabel
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            text: (choice.used || choice.modelData.connections[0]).name
-                            color: theme.muted
-                            font.pixelSize: theme.textSmall
-                        }
-                    }
-                    HoverHandler {
-                        id: choiceHover
-                        cursorShape: Qt.PointingHandCursor
-                    }
-                    TapHandler {
-                        // A newly chosen model with several connections stays open, to say by which.
-                        onTapped: {
-                            const several = !choice.current && choice.modelData.connections.length > 1;
-                            const way = choice.used || choice.modelData;
-                            root.pickModel(way.provider, way.model, !several);
-                            if (several)
-                                Qt.callLater(choice.reveal);
-                        }
-                    }
-                }
-
-                Flow {
-                    id: pills
-
-                    visible: connections.count > 0
-                    width: parent.width
-                    leftPadding: 24
-                    bottomPadding: 6
-                    spacing: 6
-
-                    Repeater {
-                        id: connections
-
-                        model: choice.current && choice.modelData.connections.length > 1 ? choice.modelData.connections : []
-
-                        Rectangle {
-                            id: connectionChip
-
-                            required property var modelData
-                            readonly property bool inUse: modelData.provider === chat.modelChoice.provider
-
-                            objectName: "modelConnection_" + modelData.provider
-                            implicitWidth: connectionLabel.implicitWidth + 16
-                            implicitHeight: 24
-                            radius: theme.corners[14]
-                            color: connectionHover.hovered ? theme.surfaceAlt : "transparent"
-                            border.width: 1
-                            border.color: inUse ? theme.fg : theme.border
-
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData.name
-
-                            Text {
-                                id: connectionLabel
-                                anchors.centerIn: parent
-                                text: connectionChip.modelData.name
-                                color: theme.fg
-                                font.pixelSize: theme.textSmall
-                                textFormat: Text.PlainText
-                            }
-                            HoverHandler {
-                                id: connectionHover
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: root.pickModel(connectionChip.modelData.provider, connectionChip.modelData.model, true)
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     Rectangle {
@@ -853,15 +684,41 @@ Item {
                 wrapMode: Text.Wrap
             }
 
+            // What the chat did with a command, or with the link of a video.
             Text {
-                objectName: "composerError"
+                objectName: "composerNotice"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: chat.notice !== ""
+                text: chat.notice
+                textFormat: Text.PlainText
+                color: theme.muted
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 visible: chat.sendError !== ""
-                text: root.errorText(chat.sendError)
-                color: theme.destructive
-                font.pixelSize: theme.textBody
-                wrapMode: Text.Wrap
+                spacing: 12
+
+                Text {
+                    objectName: "composerError"
+                    Layout.fillWidth: true
+                    visible: chat.sendError !== ""
+                    text: root.errorText(chat.sendError)
+                    textFormat: Text.PlainText
+                    color: theme.destructive
+                    font.pixelSize: theme.textBody
+                    wrapMode: Text.Wrap
+                }
+                PanelButton {
+                    objectName: "composerSendAnyway"
+                    visible: chat.sendError === "sensitive"
+                    text: qsTr("Send anyway")
+                    onClicked: chat.sendAnyway()
+                }
             }
 
             RowLayout {
@@ -869,23 +726,19 @@ Item {
                 visible: !root.readOnly
                 spacing: 6
 
-                // Route: fixed once the conversation exists.
+                // The program of this computer that answers the chat, from start to end.
                 Rectangle {
-                    id: routeChip
-
-                    objectName: "composerRoute"
-                    implicitWidth: routeRow.implicitWidth + 20
+                    objectName: "composerProgram"
+                    visible: root.claude
+                    implicitWidth: programRow.implicitWidth + 20
                     implicitHeight: 28
                     radius: theme.corners[4]
-                    color: !chat.routeLocked && routeHover.hovered ? theme.hover : theme.surfaceAlt
+                    color: theme.surfaceAlt
                     border.width: 1
                     border.color: theme.border
 
-                    Accessible.role: Accessible.Button
-                    Accessible.name: routeLabel.text
-
                     RowLayout {
-                        id: routeRow
+                        id: programRow
                         anchors.centerIn: parent
                         spacing: 6
 
@@ -893,32 +746,20 @@ Item {
                             tone: theme.brand
                         }
                         Text {
-                            id: routeLabel
-                            objectName: "composerRouteLabel"
-                            text: wording.routeName(chat.route)
+                            objectName: "composerProgramLabel"
+                            text: wording.routeName("local")
                             color: theme.fg
                             font.pixelSize: theme.textBody
                             font.weight: Font.Medium
                         }
                     }
-                    HoverHandler {
-                        id: routeHover
-                        cursorShape: chat.routeLocked ? Qt.ArrowCursor : Qt.PointingHandCursor
-                    }
-                    TapHandler {
-                        enabled: !chat.routeLocked
-                        onTapped: chat.cycleRoute()
-                    }
-                    ToolTip.visible: routeHover.hovered
-                    ToolTip.text: chat.routeLocked ? qsTr("The route is fixed for this conversation")
-                                                   : qsTr("Change the route (click to switch)")
-                    ToolTip.delay: 700
                 }
 
+                // Which model answers; a click, or `/model`, opens the choice.
                 Rectangle {
                     objectName: "composerModel"
-                    visible: chat.modelApplies && !root.claude
-                    implicitWidth: modelLabel.implicitWidth + 20
+                    visible: !root.claude
+                    implicitWidth: modelRow.implicitWidth + 20
                     implicitHeight: 28
                     radius: theme.corners[4]
                     color: modelHover.hovered ? theme.hover : "transparent"
@@ -926,53 +767,46 @@ Item {
                     border.color: theme.border
 
                     Accessible.role: Accessible.Button
-                    Accessible.name: modelLabel.text
+                    Accessible.name: qsTr("Model: %1").arg(modelLabel.text)
 
-                    Text {
-                        id: modelLabel
+                    RowLayout {
+                        id: modelRow
                         anchors.centerIn: parent
-                        text: chat.modelChoice.name !== undefined ? chat.modelChoice.name : qsTr("Model")
-                        color: theme.muted
-                        font.pixelSize: theme.textBody
+                        spacing: 6
+
+                        BrandMark {
+                            visible: !!chat.picker.current.mark
+                            mark: chat.picker.current.mark || ""
+                            size: 15
+                        }
+                        Text {
+                            id: modelLabel
+                            objectName: "composerModelLabel"
+                            text: chat.picker.current.name || qsTr("Model")
+                            textFormat: Text.PlainText
+                            color: theme.fg
+                            font.pixelSize: theme.textBody
+                            Layout.maximumWidth: Math.round(220 * theme.textScale)
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            objectName: "composerModelEffort"
+                            visible: text !== ""
+                            text: chat.picker.current.effort || ""
+                            color: theme.muted
+                            font.pixelSize: theme.textBody
+                        }
                     }
                     HoverHandler {
                         id: modelHover
                         cursorShape: Qt.PointingHandCursor
                     }
                     TapHandler {
-                        onTapped: root.toggleModel()
+                        onTapped: chat.picker.show()
                     }
-                }
-
-                Rectangle {
-                    objectName: "composerEffort"
-                    visible: chat.modelApplies && chat.efforts.length > 0 && !root.claude
-                    implicitWidth: effortLabel.implicitWidth + 20
-                    implicitHeight: 28
-                    radius: theme.corners[4]
-                    color: effortHover.hovered ? theme.hover : "transparent"
-                    border.width: 1
-                    border.color: theme.border
-
-                    Accessible.role: Accessible.Button
-                    Accessible.name: effortLabel.text
-
-                    Text {
-                        id: effortLabel
-                        anchors.centerIn: parent
-                        text: qsTr("Effort: %1").arg(wording.effortName(chat.effort))
-                        color: theme.muted
-                        font.pixelSize: theme.textBody
-                    }
-                    HoverHandler {
-                        id: effortHover
-                        cursorShape: Qt.PointingHandCursor
-                    }
-                    TapHandler {
-                        onTapped: chat.cycleEffort()
-                    }
-                    ToolTip.visible: effortHover.hovered
-                    ToolTip.text: qsTr("Reasoning effort (click to switch)")
+                    ToolTip.visible: modelHover.hovered
+                    ToolTip.text: chat.picker.current.note ? qsTr("%1. Click, or write /model, to change").arg(chat.picker.current.note)
+                                                           : qsTr("Choose the model (/model)")
                     ToolTip.delay: 700
                 }
 

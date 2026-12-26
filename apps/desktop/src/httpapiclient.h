@@ -37,6 +37,13 @@ public:
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+    void freeUsage(ApiCallback<FreeUsage> done) override;
+    void listMachines(ApiCallback<MachineList> done) override;
+    void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) override;
+    void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) override;
+    void personAgents(ApiCallback<PersonAgents> done) override;
+    void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) override;
+    void setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) override;
 
     void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
     void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;

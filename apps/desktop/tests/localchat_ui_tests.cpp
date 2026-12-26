@@ -190,78 +190,6 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
-    // Story 20, the assistant's route too: a new chat does not offer the server's Claude there either.
-    void theAssistantRouteOffersNoServerClaudeInANewChat() {
-        Local l;
-        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"companies":[
-                 {"id":"anthropic","name":"Anthropic","models":[
-                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
-                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
-                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
-                 {"id":"qwen","name":"Qwen","models":[
-                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
-                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
-        l.start();
-        QCOMPARE(l.h.chat.route(), QString("steps"));
-        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
-        QCOMPARE(l.h.chat.modelChoice().value("model").toString(), QString("qwen/q"));
-        l.h.chat.chooseModel("anthropic", "claude-opus-5-5");
-        l.h.chat.setDraft("oi");
-        l.h.chat.send();
-        QTRY_COMPARE(l.h.api.callCount("sendRequest"), 1);
-        QVariantMap sent;
-        for (const FakeApiClient::Call &call : l.h.api.calls())
-            if (call.method == "sendRequest")
-                sent = call.args;
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("qwen/q"));
-    }
-
-    // Story 20: the Claude of model mode runs on the server, and the desktop does not offer it.
-    void withoutAFolderTheModelRouteOffersNoServerClaude() {
-        Local l;
-        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"companies":[
-                 {"id":"anthropic","name":"Anthropic","models":[
-                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
-                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
-                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
-                 {"id":"qwen","name":"Qwen","models":[
-                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
-                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
-        l.start();
-        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
-        l.h.chat.chooseRoute("model");
-        QCOMPARE(l.h.chat.modelChoices().size(), 1);
-        QCOMPARE(l.h.chat.modelChoice().value("model").toString(), QString("qwen/q"));
-        l.h.chat.chooseModel("anthropic", "claude-opus-5-5");
-        l.h.chat.setDraft("oi");
-        l.h.chat.send();
-        QTRY_COMPARE(l.h.api.callCount("sendRequest"), 1);
-        QVariantMap sent;
-        for (const FakeApiClient::Call &call : l.h.api.calls())
-            if (call.method == "sendRequest")
-                sent = call.args;
-        QCOMPARE(sent.value("model").toMap().value("provider").toString(), QString("openrouter"));
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("qwen/q"));
-    }
-
-    void aServerWithOnlyItsClaudeHasNoModelRouteHere() {
-        Local l;
-        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"companies":[{"id":"anthropic","name":"Anthropic","models":[
-                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
-                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
-        l.start();
-        QTRY_VERIFY(!l.h.chat.routes().at(1).toMap().value("available").toBool()); // "model", once the options are in
-        QVERIFY(l.h.chat.modelChoices().isEmpty()); // nothing but its Claude: the assistant picks its own
-        l.h.chat.chooseRoute("model");
-        QCOMPARE(l.h.chat.route(), QString("steps"));
-        for (const QVariant &route : l.h.chat.routes())
-            if (route.toMap().value("id") == "model")
-                QVERIFY(!route.toMap().value("available").toBool());
-    }
-
     // ---- The statuses ----
 
     void whileClaudeIsStillStartingTheTurnIsPreparing() {
@@ -587,9 +515,8 @@ private slots:
         QTRY_COMPARE(textOf(l.h.window()->contentItem(), "rightBarItem-project-label"), QString("Casa"));
         QCOMPARE(textOf(l.h.window()->contentItem(), "chatWelcomeTitle"), QString("New chat task"));
         // The route is fixed and says where it runs; the controls of the local engine stay.
-        QTRY_VERIFY(laidOut(l.h, "composerRoute"));
-        QCOMPARE(textOf(l.h.find("composerRoute"), "composerRouteLabel"), QString("Claude (local)"));
-        QVERIFY(l.h.chat.routeLocked());
+        QTRY_VERIFY(laidOut(l.h, "composerProgram"));
+        QCOMPARE(textOf(l.h.find("composerProgram"), "composerProgramLabel"), QString("Claude (local)"));
         QVERIFY(!l.h.shown("composerModel"));
         QTRY_VERIFY(laidOut(l.h, "composerClaudeModel"));
         QVERIFY(laidOut(l.h, "composerMode"));
@@ -753,7 +680,7 @@ private slots:
         QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs on"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
         QVERIFY(!l.h.shown("composerInput"));
-        QVERIFY(!l.h.shown("composerRoute")); // no server Claude in its place
+        QVERIFY(!l.h.shown("composerModel")); // nothing else answers in its place
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 

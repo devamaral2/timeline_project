@@ -154,11 +154,11 @@ void seedChats(FakeApiClient &api) {
     api.setRequests({parse(kFinished), parse(kRunning)});
     const QStringList levels{"low", "medium", "high", "max"};
     const auto anthropic = [&levels](const QString &name, const QString &id) {
-        return CompanyModel{name, {{"anthropic", "Anthropic", id, levels}}};
+        return CompanyModel{"anthropic/" + id, name, {{"anthropic", "Anthropic", id, levels}}};
     };
     ModelOptions options;
     options.companies = {{"openai", "OpenAI",
-                          {{"GPT 6.2 Sol",
+                          {{"openai/gpt-6.2-sol", "GPT 6.2 Sol",
                             {{"openai", "OpenAI", "gpt-6.2-sol", levels},
                              {"openrouter", "OpenRouter", "openai/gpt-6.2-sol", {"none", "low", "high"}}}}}},
                          {"anthropic", "Anthropic",

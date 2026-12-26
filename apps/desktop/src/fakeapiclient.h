@@ -38,6 +38,10 @@ public:
     // options answer 404 like a server with no provider key.
     void setRequests(const QList<RequestDto> &requests);
     void setModelOptions(const ModelOptions &options) { m_modelOptions = options; }
+    void setFreeUsage(const FreeUsage &usage) { m_freeUsage = usage; }
+    void setMachines(const MachineList &machines) { m_machines = machines; }
+    void setPersonAgents(const PersonAgents &agents) { m_personAgents = agents; }
+    PersonAgents personAgentsNow() const { return m_personAgents; }
     void setArtifactChoices(const QList<ArtifactChoice> &choices) { m_artifactChoices = choices; }
     // A copy of the conversation as the server holds it now (invalid: none).
     RequestDto request(const QString &id) const;
@@ -62,7 +66,7 @@ public:
     // While held, replies queue up instead of arriving.
     void holdReplies(bool hold);
     int heldCount() const { return int(m_held.size()); }
-    // The next `times` calls of `method` fail with `error` (-1: every call).
+    // The next `times` calls of `method` fail with `error` (-1: every call; 0: none from now on).
     void failNext(const QString &method, const ApiError &error, int times = 1);
     // What a refresh does: new tokens, handed to the renewal sink first.
     void simulateRenewal(const QString &access, const QString &refresh);
@@ -102,6 +106,13 @@ public:
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+    void freeUsage(ApiCallback<FreeUsage> done) override;
+    void listMachines(ApiCallback<MachineList> done) override;
+    void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) override;
+    void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) override;
+    void personAgents(ApiCallback<PersonAgents> done) override;
+    void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) override;
+    void setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) override;
 
     // Ticket 264: GET /api/projects/{id} answers what was seeded for the id
     // (404 otherwise); GET /api/artifacts/{id} looks the id up in the artifacts
@@ -200,6 +211,10 @@ private:
     QJsonObject m_markCatalog;
     QList<RequestDto> m_requests;
     ModelOptions m_modelOptions;
+    FreeUsage m_freeUsage;
+    MachineList m_machines;
+    PersonAgents m_personAgents;
+    QStringList m_transcriptions;
     QList<ArtifactChoice> m_artifactChoices;
     int m_requestCount = 0;
     QList<ThreadItem> m_threads;

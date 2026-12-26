@@ -296,13 +296,23 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   permission, and every session is started with `--permission-mode` so the user's own default cannot choose bypass; a session
   the CLI reports in bypass gets a warning with a way back to Default); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
-- Model and effort of a chat task (`ModelOptions`, `Chat::modelChoices`, the popover of `Composer.qml`):
-  `GET /api/requests/model/options` is read by company (`companies`), each model once with the connections that reach it
-  (provider, the model's id there and the levels it takes there); `default` is the first choice. The list is split by
-  company and, under the chosen model, offers its connections when there is more than one. The level asked for is kept
-  and a request carries it, else the highest the connection takes below it, else its lowest (`effectiveEffort`, the rule
-  of `@repo/contracts`); a model with no levels shows no effort chip. A turn that one of the person's agents answered
-  shows its name on top (`agent` of the turn). The local Claude chat has its own list, from Claude Code itself.
+- The route of a chat message (`chatrules`, `Chat::dispatch`): a message goes where the web's would. A new conversation goes to
+  `POST /api/requests` (the assistant), or to `POST /api/requests/model` when the chosen model is the Claude of the subscription
+  (ADR 0037) or the person entered model mode; an open one stays on its route. The commands are the web's: `/modelo`, `/claude`,
+  `/openai` and `/openrouter` (with or without a message) enter model mode, `/app` leaves it, `/model` opens the choice of the model.
+  A message that is only the link of a YouTube video asks for its transcription, and a model of a computer of the person goes to
+  `POST /api/ai/machines/{id}/turns` (ADR 0093), never to a server in its place. A message refused for sensitive data comes back with
+  "Send anyway"; the refusals only the server can explain (a missing key, a computer that is off) show its own words.
+- Which model answers (`modelpicker`, `modelrules`, `ModelSheet.qml`, as `chat.picker`): the web's sheet, opened by the chip of the
+  composer or by `/model`. A tab for the favourites (kept in the local settings), one for the models of the person's computers and one
+  for each connected provider; each model once, with its connections when there is more than one; the effort, "Think before answering",
+  the fast mode and Ultracode as the connection takes them; the search. The button at the top changes whose model it is: the
+  conversation's (each tab has its own), the router's or an agent's, saved at once. A new agent and a new provider are made on the web.
+  `modelrules` is the web's `lib/model-picker`, and `modelrules_tests` and `chatrules_tests` run the cases the web's own code
+  answered (`apps/mobile/app/src/test/resources/fixtures`, read through `CANDEIA_WEB_FIXTURES`): a rule changed there fails here. The logos
+  (`src/marks`, `src/brandart.h`, drawn by `brandmarks`) are generated from the web's by `pnpm --filter @repo/mobile run generate:marks`.
+  A turn that one of the person's agents answered shows its name on top (`agent` of the turn). The local Claude chat has its own list,
+  from Claude Code itself.
 - `claudecommands`: the `/` list of a local chat. The session announces its commands, skills and agents on
   `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
   ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
@@ -340,8 +350,8 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   last row makes a new one from a name of 1 to 60 characters), reuses a project whose name is the typed one
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
   `Chat::openNewChat(project, folder)`: a tab whose first message goes with that `projectId` (and `tabs()` entry
-  `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route is
-  still chosen in the composer (assistant or model, ADR 0019). That first message also puts the chat's card in the
+  `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route
+  follows the model chosen in the composer. That first message also puts the chat's card in the
   execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `ThreadList` pending rows), until the list of the API has
   the thread with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
@@ -357,9 +367,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
   computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
   question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
-  folder the server's routes are used, and the Claude of the VPS is never offered: the assistant and model mode leave out
-  the `anthropic` and `claude_code` providers and the `anthropic/*` models for a new chat and for one that never used them (a conversation
-  that already did keeps them). `LocalChatReporter` sends each turn to
+  folder the server's routes are used, with the same models as the web. `LocalChatReporter` sends each turn to
   `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`: `claude` or `opencode`, as the tab says; a conversation is
   person, program and session; the outbox entries carry it too): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the

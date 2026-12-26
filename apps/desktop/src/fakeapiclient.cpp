@@ -26,7 +26,10 @@ void FakeApiClient::holdReplies(bool hold) {
 }
 
 void FakeApiClient::failNext(const QString &method, const ApiError &error, int times) {
-    m_failures.insert(method, {error, times});
+    if (times == 0)
+        m_failures.remove(method);
+    else
+        m_failures.insert(method, {error, times});
 }
 
 int FakeApiClient::callCount(const QString &method) const {
@@ -145,6 +148,8 @@ void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto>
                      {"clientMessageId", send.clientMessageId}, {"projectId", send.projectId}};
     if (send.model.isValid())
         args.insert("model", send.model.toVariant());
+    if (send.allowSensitive)
+        args.insert("allowSensitive", true);
     if (!send.contextScreen.isEmpty())
         args.insert("context", QVariantMap{{"screen", send.contextScreen}, {"entityId", send.contextEntityId}});
     respond<RequestDto>("sendRequest", args, std::move(done), [this, send] {
@@ -240,6 +245,105 @@ void FakeApiClient::modelOptions(ApiCallback<ModelOptions> done) {
         else
             reply.error = {ApiError::NotFound, 404, 0, {}};
         return reply;
+    });
+}
+
+void FakeApiClient::freeUsage(ApiCallback<FreeUsage> done) {
+    answer<FreeUsage>("freeUsage", {}, std::move(done), [this] { return m_freeUsage; });
+}
+
+void FakeApiClient::listMachines(ApiCallback<MachineList> done) {
+    answer<MachineList>("listMachines", {}, std::move(done), [this] { return m_machines; });
+}
+
+void FakeApiClient::sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) {
+    QVariantMap args = turn.toJson().toVariantMap();
+    args.insert("machineId", machineId);
+    respond<RequestDto>("sendMachineTurn", args, std::move(done), [this, machineId, turn] {
+        ApiReply<RequestDto> reply;
+        const auto refuse = [&reply](const char *code, const QString &text) {
+            reply.error = {ApiError::Conflict, 409, 0, text, QString::fromLatin1(code)};
+            return reply;
+        };
+        const MachineInfo *machine = nullptr;
+        for (const MachineInfo &candidate : std::as_const(m_machines.machines))
+            if (candidate.id == machineId)
+                machine = &candidate;
+        if (!machine) {
+            reply.error = {ApiError::NotFound, 404, 0, {}, {}};
+            return reply;
+        }
+        if (!machine->online)
+            return refuse("machine_offline", "Esse computador está desligado. Abra o app dele e tente de novo.");
+        QString name;
+        for (const MachineModelInfo &model : machine->models)
+            if (model.id == turn.modelId && model.state == "ready")
+                name = model.name;
+        if (name.isEmpty())
+            return refuse("model_not_ready", "Esse modelo não está baixado nesse computador.");
+        RequestDto *target = nullptr;
+        for (RequestDto &existing : m_requests)
+            if (!turn.sessionId.isEmpty() && existing.id == turn.sessionId)
+                target = &existing;
+        if (target && target->machineId != machineId)
+            return refuse("conversation_elsewhere", "Essa conversa só continua no computador em que ela começou.");
+        if (!target) {
+            RequestDto created;
+            created.id = turn.id;
+            created.kind = "chat";
+            created.route = "local";
+            created.title = turn.message.left(60);
+            created.localProgram = "local-model";
+            created.machineId = machineId;
+            created.machineOnline = true;
+            for (const Project &project : std::as_const(m_projects))
+                if (project.id == turn.projectId)
+                    created.project = project;
+            m_requests << created;
+            target = &m_requests.last();
+        }
+        Turn asked;
+        asked.id = turn.id;
+        asked.route = "local";
+        asked.status = "running";
+        asked.text = turn.message;
+        asked.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        target->turns << asked;
+        target->status = "running";
+        target->text = turn.message;
+        target->turnId = asked.id;
+        target->localModel = name;
+        reply.value.id = target->id; // the answer is only the ids
+        return reply;
+    });
+}
+
+void FakeApiClient::requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) {
+    const bool again = m_transcriptions.contains(url);
+    respond<TranscriptionRequest>("requestTranscription", {{"url", url}}, std::move(done), [this, url, again] {
+        if (!again)
+            m_transcriptions << url;
+        return ApiReply<TranscriptionRequest>{{}, {!again, "01FAKEDAILYREADING"}};
+    });
+}
+
+void FakeApiClient::personAgents(ApiCallback<PersonAgents> done) {
+    answer<PersonAgents>("personAgents", {}, std::move(done), [this] { return m_personAgents; });
+}
+
+void FakeApiClient::setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) {
+    respond<Unit>("setAgentModel", {{"agentId", agentId}, {"model", model.toVariant()}}, std::move(done), [this, agentId, model] {
+        for (PersonAgent &agent : m_personAgents.agents)
+            if (agent.id == agentId)
+                agent.model = model;
+        return ApiReply<Unit>{};
+    });
+}
+
+void FakeApiClient::setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) {
+    respond<Unit>("setRouterModel", {{"model", model.toVariant()}}, std::move(done), [this, model] {
+        m_personAgents.router = model;
+        return ApiReply<Unit>{};
     });
 }
 

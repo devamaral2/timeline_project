@@ -55,10 +55,15 @@ static QString serverMessage(const QByteArray &body) {
     return QJsonDocument::fromJson(body).object().value("error").toString();
 }
 
+static QString serverCode(const QByteArray &body) {
+    return QJsonDocument::fromJson(body).object().value("code").toString();
+}
+
 ApiError HttpApiClient::errorFor(const Raw &raw) {
     ApiError error;
     error.status = raw.status;
     error.message = serverMessage(raw.body);
+    error.code = serverCode(raw.body);
     if (raw.network) {
         error.kind = ApiError::Network;
         error.message = raw.message;
@@ -256,6 +261,8 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
         body.insert("projectId", request.projectId);
     if (request.model.isValid())
         body.insert("model", request.model.toJson());
+    if (request.allowSensitive)
+        body.insert("allowSensitive", true);
     if (request.route == "steps" && !request.contextScreen.isEmpty()) {
         QJsonObject context{{"screen", request.contextScreen}};
         if (!request.contextEntityId.isEmpty())
@@ -280,6 +287,49 @@ void HttpApiClient::modelOptions(ApiCallback<ModelOptions> done) {
     call("GET", "/api/requests/model/options", QJsonValue(), [done](const Result &result) {
         done({result.error, result.error.ok() ? ModelOptions::fromJson(result.json.object()) : ModelOptions()});
     });
+}
+
+void HttpApiClient::freeUsage(ApiCallback<FreeUsage> done) {
+    call("GET", "/api/ai/free-usage", QJsonValue(), [done](const Result &result) {
+        done({result.error, result.error.ok() ? FreeUsage::fromJson(result.json.object()) : FreeUsage()});
+    });
+}
+
+void HttpApiClient::listMachines(ApiCallback<MachineList> done) {
+    call("GET", "/api/ai/machines", QJsonValue(), [done](const Result &result) {
+        done({result.error, result.error.ok() ? MachineList::fromJson(result.json.object()) : MachineList()});
+    });
+}
+
+void HttpApiClient::sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) {
+    call("POST", "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/turns", turn.toJson(),
+         [done](const Result &result) { answerRequest(done, result.error, result.json); });
+}
+
+void HttpApiClient::requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) {
+    call("POST", "/api/tasks/transcription-requests", QJsonObject{{"url", url}}, [done](const Result &result) {
+        const QJsonObject object = result.json.object();
+        done({result.error, {object.value("created").toBool(), object.value("taskId").toString()}});
+    });
+}
+
+void HttpApiClient::personAgents(ApiCallback<PersonAgents> done) {
+    call("GET", "/api/ai/agents", QJsonValue(), [done](const Result &result) {
+        done({result.error, result.error.ok() ? PersonAgents::fromJson(result.json.object()) : PersonAgents()});
+    });
+}
+
+void HttpApiClient::setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) {
+    const QJsonValue value = model.isValid() ? QJsonValue(model.toJson()) : QJsonValue(QJsonValue::Null);
+    call("PATCH", "/api/ai/agents/" + QString::fromUtf8(QUrl::toPercentEncoding(agentId)), QJsonObject{{"model", value}},
+         [done](const Result &result) { done({result.error, {}}); });
+}
+
+void HttpApiClient::setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) {
+    const QJsonValue body = model.isValid() ? QJsonValue(QJsonObject{{"provider", model.provider}, {"model", model.model}})
+                                            : QJsonValue();
+    call(model.isValid() ? "PUT" : "DELETE", "/api/ai/router-model", body,
+         [done](const Result &result) { done({result.error, {}}); });
 }
 
 void HttpApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) {

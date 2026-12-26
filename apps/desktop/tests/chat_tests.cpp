@@ -48,20 +48,6 @@ const char *const kOptionsJson = R"json({
   "default": {"provider": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}
 })json";
 
-// One model with a level this app does not know, one that two connections reach (the second lists its
-// levels out of order) and one with no levels to choose.
-const char *const kCompaniesJson = R"json({
-  "companies": [{"id": "openai", "name": "OpenAI", "models": [
-    {"id": "openai/gpt-x", "name": "GPT X", "connections": [
-      {"provider": "openai", "name": "OpenAI", "model": "gpt-x", "efforts": ["none", "low", "xhigh", "ultra"], "fast": false, "ultracode": false}]},
-    {"id": "openai/gpt-y", "name": "GPT Y", "connections": [
-      {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": ["low", "medium"], "fast": false, "ultracode": false},
-      {"provider": "openrouter", "name": "OpenRouter", "model": "openai/gpt-y", "efforts": ["low", "minimal"], "fast": false, "ultracode": false}]},
-    {"id": "openai/gpt-z", "name": "GPT Z", "connections": [
-      {"provider": "openai", "name": "OpenAI", "model": "gpt-z", "efforts": [], "fast": false, "ultracode": false}]}]}],
-  "default": {"provider": "openai", "model": "gpt-x", "effort": "medium"}
-})json";
-
 RequestDto requestFrom(const char *json) {
     return RequestDto::fromJson(QJsonDocument::fromJson(json).object());
 }
@@ -103,7 +89,7 @@ struct Rig {
         chat.setPollInterval(10);
         // The model options arrive once signed in.
         if (withModels)
-            static_cast<void>(QTest::qWaitFor([this] { return !chat.efforts().isEmpty(); }, 5000));
+            static_cast<void>(QTest::qWaitFor([this] { return chat.picker()->status() == "ready"; }, 5000));
     }
 
     void type(const QString &text) { chat.setDraft(text); }
@@ -321,9 +307,8 @@ private slots:
         QCOMPARE(sent.value("text").toString(), QString("oi, tudo bem?"));
         QCOMPARE(sent.value("sessionId").toString(), QString());
         QVERIFY(QRegularExpression("^[A-Za-z0-9_-]{1,128}$").match(sent.value("clientMessageId").toString()).hasMatch());
-        // The model of the composer goes along with its effort: not the server's default here, which is
-        // its Claude (never offered in a new chat of the desktop).
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
+        // The model of the composer goes along with its effort: the person's default, as on the web.
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("claude-haiku-5-5"));
         QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("medium"));
     }
 
@@ -338,71 +323,6 @@ private slots:
         QTRY_COMPARE(r.api.callCount("sendRequest"), 2);
         QCOMPARE(r.lastCall("sendRequest").value("sessionId").toString(), id);
         QTRY_COMPARE(r.chat.activeTurns().size(), 2);
-    }
-
-    void theModelRouteCarriesTheChoice() {
-        Rig r;
-        r.chat.chooseRoute("model");
-        r.chat.chooseModel("openai", "gpt-x"); // the server's Claude is not offered on the desktop
-        r.chat.cycleEffort(); // medium -> high
-        r.type("faca");
-        r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        const QVariantMap sent = r.lastCall("sendRequest");
-        QCOMPARE(sent.value("route").toString(), QString("model"));
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
-        QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("high"));
-    }
-
-    void theEffortIsOneTheChosenModelTakes() {
-        Rig r(true, kCompaniesJson);
-        r.chat.chooseRoute("model");
-        QCOMPARE(r.chat.efforts(), QStringList({"none", "low", "xhigh", "ultra"}));
-        QCOMPARE(r.chat.effort(), QString("low")); // "medium" asked: the highest the model takes below it
-        r.chat.cycleEffort();
-        QCOMPARE(r.chat.effort(), QString("xhigh"));
-        r.chat.chooseModel("openai", "gpt-y");
-        QCOMPARE(r.chat.effort(), QString("medium"));
-        r.type("faca");
-        r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        QCOMPARE(r.lastCall("sendRequest").value("model").toMap().value("effort").toString(), QString("medium"));
-        r.chat.chooseModel("openai", "gpt-x"); // what was asked stays
-        QCOMPARE(r.chat.effort(), QString("xhigh"));
-    }
-
-    void aModelIsListedOnceWithTheConnectionsThatReachIt() {
-        Rig r(true, kCompaniesJson);
-        r.chat.chooseRoute("model");
-        QCOMPARE(r.chat.modelChoices().size(), 3);
-        const QVariantMap row = r.chat.modelChoices().at(1).toMap();
-        QCOMPARE(row.value("name").toString(), QString("GPT Y"));
-        QCOMPARE(row.value("companyName").toString(), QString("OpenAI"));
-        QCOMPARE(row.value("connections").toList().size(), 2);
-        // Each connection has its own levels: the second takes no "medium", so the highest below it goes.
-        r.chat.chooseModel("openrouter", "openai/gpt-y");
-        QCOMPARE(r.chat.modelChoice().value("providerName").toString(), QString("OpenRouter"));
-        QCOMPARE(r.chat.modelChoice().value("name").toString(), QString("GPT Y"));
-        QCOMPARE(r.chat.efforts(), QStringList({"low", "minimal"}));
-        QCOMPARE(r.chat.effort(), QString("low"));
-        r.type("faca");
-        r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        const QVariantMap sent = r.lastCall("sendRequest").value("model").toMap();
-        QCOMPARE(sent.value("provider").toString(), QString("openrouter"));
-        QCOMPARE(sent.value("model").toString(), QString("openai/gpt-y"));
-        QCOMPARE(sent.value("effort").toString(), QString("low"));
-    }
-
-    void aModelWithoutLevelsShowsNoneAndCarriesTheAskedOne() {
-        Rig r(true, kCompaniesJson);
-        r.chat.chooseRoute("model");
-        r.chat.chooseModel("openai", "gpt-z");
-        QVERIFY(r.chat.efforts().isEmpty());
-        r.type("faca");
-        r.chat.send();
-        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        QCOMPARE(r.lastCall("sendRequest").value("model").toMap().value("effort").toString(), QString("medium"));
     }
 
     void aTurnNamesTheAgentThatAnswered() {
@@ -450,7 +370,8 @@ private slots:
 
         // The model route has no context field.
         r.workspace.requestNewTab();
-        r.chat.chooseRoute("model");
+        r.type("/modelo");
+        r.chat.send();
         r.chat.addChip("01ART1", "Notas");
         r.type("de novo");
         r.chat.send();
@@ -641,24 +562,6 @@ private slots:
 
     // ---- Routes ----
 
-    void aConversationKeepsItsRoute() {
-        Rig r;
-        r.api.setRequests({requestFrom(kRequestJson)}); // a model conversation
-        r.workspace.openConversation("01CHAT", "x");
-        QTRY_COMPARE(r.chat.route(), QString("model"));
-        QVERIFY(r.chat.routeLocked());
-        r.chat.cycleRoute();
-        r.chat.chooseRoute("steps");
-        QCOMPARE(r.chat.route(), QString("model"));
-        // A new tab chooses again, and `hermes` is not a route any more.
-        r.workspace.requestNewTab();
-        QVERIFY(!r.chat.routeLocked());
-        r.chat.chooseRoute("hermes");
-        QCOMPARE(r.chat.route(), QString("steps"));
-        r.chat.chooseRoute("model");
-        QCOMPARE(r.chat.route(), QString("model"));
-    }
-
     void aConversationOfTheRemovedHermesRouteGoesOnAsTheAssistente() {
         Rig r;
         QByteArray legacy = kRequestJson;
@@ -666,44 +569,10 @@ private slots:
         r.api.setRequests({requestFrom(legacy)});
         r.workspace.openConversation("01CHAT", "x");
         QTRY_COMPARE(r.chat.route(), QString("steps"));
-        QVERIFY(r.chat.routeLocked());
         r.type("de novo");
         r.chat.send();
         QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
         QCOMPARE(r.lastCall("sendRequest").value("route").toString(), QString("steps"));
-    }
-
-    void cyclingTheRouteGoesAssistenteModelAndBack() {
-        Rig r;
-        QCOMPARE(r.chat.route(), QString("steps"));
-        r.chat.cycleRoute();
-        QCOMPARE(r.chat.route(), QString("model"));
-        r.chat.cycleRoute();
-        QCOMPARE(r.chat.route(), QString("steps"));
-    }
-
-    void aServerWithNoModelKeyMakesTheModelRouteUnavailable() {
-        Rig r(false); // model/options answers 404
-        QTRY_VERIFY(!r.chat.routes().at(1).toMap().value("available").toBool());
-        QVERIFY(!r.chat.modelApplies());
-        r.chat.chooseRoute("model");
-        QCOMPARE(r.chat.route(), QString("steps"));
-        r.chat.cycleRoute(); // skips the unavailable one
-        QCOMPARE(r.chat.route(), QString("steps"));
-    }
-
-    void theModelRouteBeingOffIsLearnedFromTheSend() {
-        Rig r;
-        r.chat.chooseRoute("model");
-        r.api.failNext("sendRequest", {ApiError::NotFound, 404, 0, {}});
-        r.type("oi");
-        r.chat.send();
-        QTRY_COMPARE(r.chat.sendError(), QString("modelOff"));
-        QCOMPARE(r.chat.draft(), QString("oi"));
-        for (const QVariant &route : r.chat.routes())
-            if (route.toMap().value("id") == "model")
-                QVERIFY(!route.toMap().value("available").toBool());
-        QVERIFY(!r.chat.canSend()); // that route is out
     }
 
     // ---- Attach list ----
@@ -792,14 +661,103 @@ private slots:
         std::optional<ApiReply<ModelOptions>> options;
         client.modelOptions([&](const ApiReply<ModelOptions> &r) { options = r; });
         QTRY_VERIFY(options.has_value());
-        QCOMPARE(options->value.effortsOf({"openai", "gpt-x", {}}), QStringList({"low", "medium", "high", "max"}));
+        QCOMPARE(options->value.companies.last().models.first().connections.first().efforts, QStringList({"low", "medium", "high", "max"}));
         QCOMPARE(options->value.defaults.model, QString("claude-haiku-5-5"));
-        QCOMPARE(options->value.choices().size(), 3);
+        QCOMPARE(options->value.companies.size(), 2);
 
         std::optional<ApiReply<QList<ArtifactChoice>>> artifacts;
         client.listArtifactChoices([&](const ApiReply<QList<ArtifactChoice>> &r) { artifacts = r; });
         QTRY_VERIFY(artifacts.has_value());
         QCOMPARE(artifacts->value.first().name, QString("Notas"));
+    }
+
+    // The routes of the web the composer also uses, on the bodies of the web's own fixtures.
+    void theHttpClientSpeaksTheComputersTheTranscriptionAndTheAgents() {
+        const auto fixture = [](const QString &name) {
+            QFile file(QStringLiteral(CANDEIA_WEB_FIXTURES "/%1.json").arg(name));
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        const QByteArray machines = fixture("machines-models-list");
+        QVERIFY(!machines.isEmpty());
+        HttpStub server;
+        server.setHandler([&](const HttpStub::Request &request) {
+            if (request.path == "/api/ai/machines")
+                return HttpStub::Response{200, machines, {}};
+            if (request.path == "/api/ai/machines/m-1/turns")
+                return HttpStub::Response{202, R"j({"requestId":"01LOCAL","turnId":"msg-1"})j", {}};
+            if (request.path == "/api/ai/machines/m-2/turns")
+                return HttpStub::Response{409, R"j({"error":"desligado","code":"machine_offline"})j", {}};
+            if (request.path == "/api/tasks/transcription-requests")
+                return HttpStub::Response{200, R"j({"created":true,"task":{"id":"01DAILY"}})j", {}};
+            if (request.path == "/api/requests")
+                return HttpStub::Response{422, R"j({"error":"Parece ter um CPF.","code":"sensitive_data"})j", {}};
+            if (request.path == "/api/ai/free-usage")
+                return HttpStub::Response{200, R"j({"status":"limited","model":"m","limit":10,"remaining":7})j", {}};
+            return HttpStub::Response{200, "{}", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession({"access", "refresh", "01USER", "me@x.io", "Me", server.url()});
+        const auto bodyOf = [&server](const QByteArray &path) {
+            return QJsonDocument::fromJson(server.requestsTo(path).last().body).object();
+        };
+
+        std::optional<ApiReply<MachineList>> list;
+        client.listMachines([&](const ApiReply<MachineList> &r) { list = r; });
+        QTRY_VERIFY(list.has_value());
+        QVERIFY(list->ok() && !list->value.machines.isEmpty());
+
+        std::optional<ApiReply<RequestDto>> turn, refused, sensitive;
+        MachineTurn message{"msg-1", "bonsai", "oi", "01PROJ", {}, true};
+        client.sendMachineTurn("m-1", message, [&](const ApiReply<RequestDto> &r) { turn = r; });
+        QTRY_VERIFY(turn.has_value());
+        QCOMPARE(turn->value.id, QString("01LOCAL"));
+        const QJsonObject asked = bodyOf("/api/ai/machines/m-1/turns");
+        QCOMPARE(asked, QJsonObject({{"id", "msg-1"}, {"modelId", "bonsai"}, {"message", "oi"}, {"projectId", "01PROJ"}, {"allowSensitive", true}}));
+        client.sendMachineTurn("m-2", message, [&](const ApiReply<RequestDto> &r) { refused = r; });
+        QTRY_VERIFY(refused.has_value());
+        QCOMPARE(refused->error.code, QString("machine_offline"));
+        QCOMPARE(refused->error.message, QString("desligado"));
+
+        SendRequest send;
+        send.route = "steps";
+        send.userId = "01USER";
+        send.text = "oi";
+        send.clientMessageId = "msg-2";
+        send.model = {"claude_code", "opus", "high", true, true};
+        send.allowSensitive = true;
+        client.sendRequest(send, [&](const ApiReply<RequestDto> &r) { sensitive = r; });
+        QTRY_VERIFY(sensitive.has_value());
+        QCOMPARE(sensitive->error.code, QString("sensitive_data"));
+        QCOMPARE(bodyOf("/api/requests").value("allowSensitive").toBool(), true);
+        QCOMPARE(bodyOf("/api/requests").value("model").toObject().value("fast").toBool(), true);
+        QCOMPARE(bodyOf("/api/requests").value("model").toObject().value("ultracode").toBool(), true);
+
+        std::optional<ApiReply<TranscriptionRequest>> video;
+        client.requestTranscription("https://youtu.be/dQw4w9WgXcQ", [&](const ApiReply<TranscriptionRequest> &r) { video = r; });
+        QTRY_VERIFY(video.has_value());
+        QVERIFY(video->value.created);
+        QCOMPARE(bodyOf("/api/tasks/transcription-requests").value("url").toString(), QString("https://youtu.be/dQw4w9WgXcQ"));
+
+        std::optional<ApiReply<FreeUsage>> free;
+        client.freeUsage([&](const ApiReply<FreeUsage> &r) { free = r; });
+        QTRY_VERIFY(free.has_value());
+        QCOMPARE(free->value.remaining, 7);
+
+        int written = 0;
+        const auto count = [&written](const ApiReply<Unit> &r) { written += r.ok(); };
+        client.setAgentModel("a1", {"openai", "gpt-x", "low"}, count);
+        QTRY_COMPARE(written, 1);
+        QCOMPARE(server.requestsTo("/api/ai/agents/a1").last().method, QByteArray("PATCH"));
+        QCOMPARE(bodyOf("/api/ai/agents/a1").value("model").toObject().value("model").toString(), QString("gpt-x"));
+        client.setAgentModel("a1", {}, count);
+        QTRY_COMPARE(written, 2);
+        QVERIFY(bodyOf("/api/ai/agents/a1").contains("model") && bodyOf("/api/ai/agents/a1").value("model").isNull());
+        client.setRouterModel({"openai", "gpt-x", "low"}, count);
+        QTRY_COMPARE(written, 3);
+        QCOMPARE(server.requestsTo("/api/ai/router-model").last().method, QByteArray("PUT"));
+        client.setRouterModel({}, count);
+        QTRY_COMPARE(written, 4);
+        QCOMPARE(server.requestsTo("/api/ai/router-model").last().method, QByteArray("DELETE"));
     }
 };
 

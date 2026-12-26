@@ -9,6 +9,7 @@ Item {
     property string name
     property real size: 15
     property color color: theme.fg
+    property color fill: "transparent"
     property real strokeWidth: 1.6
 
     readonly property var paths: ({
@@ -41,6 +42,10 @@ Item {
         "context": "M5 12A7 7 0 1 0 19 12A7 7 0 1 0 5 12Z",
         "close": "M6 6L18 18M18 6L6 18",
         "models": "M6 4H18A2 2 0 0 1 20 6V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V6A2 2 0 0 1 6 4ZM9 9H15V15H9ZM9 1V4M15 1V4M9 20V23M15 20V23M20 9H23M20 14H23M1 9H4M1 14H4",
+        "star": "M12 3L14.8 8.7L21 9.6L16.5 14L17.6 20.2L12 17.2L6.4 20.2L7.5 14L3 9.6L9.2 8.7Z",
+        "link": "M9 17H7A5 5 0 0 1 7 7H9M15 7H17A5 5 0 0 1 17 17H15M8 12H16",
+        "check": "M20 6L9 17L4 12",
+        "computer": "M4 4H20A2 2 0 0 1 22 6V15A2 2 0 0 1 20 17H4A2 2 0 0 1 2 15V6A2 2 0 0 1 4 4ZM8 21H16M12 17V21",
         "claude": "M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
     })
 
@@ -56,7 +61,7 @@ Item {
         ShapePath {
             strokeColor: root.color
             strokeWidth: root.strokeWidth
-            fillColor: "transparent"
+            fillColor: root.fill
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin
 

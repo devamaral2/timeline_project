@@ -16,7 +16,9 @@
 
 #include "agentsession.h"
 #include "apiclient.h"
+#include "chatrules.h"
 #include "imageattach.h"
+#include "modelpicker.h"
 #include "session.h"
 #include "workspace.h"
 
@@ -111,26 +113,26 @@ class Chat : public QObject {
 
     // Composer (of the front tab).
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
-    // "steps" (Assistente) | "model"; fixed once the tab has a conversation.
+    // What answers in the front tab: "steps" (the assistant), "model" (model mode) or "local" (a computer: this one's program, or a
+    // model of any computer of the person). In a new conversation it is where the next message goes.
     Q_PROPERTY(QString route READ route NOTIFY composerChanged)
+    // Which model answers, and the sheet it is chosen in; the same choice as on the web (modelpicker.h).
+    Q_PROPERTY(QObject *picker READ pickerObject CONSTANT)
+    // A conversation of a computer that cannot be written to from here: that computer is off, or its model is not there.
+    Q_PROPERTY(bool elsewhere READ elsewhere NOTIFY composerChanged)
     // The program that answers the local chat in front (a row of AgentPrograms: "claude", "opencode"), "" for a tab that is no
     // local chat. A chat read from the list is the program its report names.
     Q_PROPERTY(QString activeProgram READ activeProgram NOTIFY composerChanged)
-    Q_PROPERTY(bool routeLocked READ routeLocked NOTIFY composerChanged)
-    // [{id, available}] in the order the chip cycles.
-    Q_PROPERTY(QVariantList routes READ routes NOTIFY composerChanged)
-    // Model and effort apply to the Assistente and Modelo routes (not to a local Claude chat).
-    Q_PROPERTY(bool modelApplies READ modelApplies NOTIFY composerChanged)
-    Q_PROPERTY(QVariantList modelChoices READ modelChoices NOTIFY composerChanged)
-    Q_PROPERTY(QVariantMap modelChoice READ modelChoice NOTIFY composerChanged)
-    Q_PROPERTY(QStringList efforts READ efforts NOTIFY composerChanged)
-    Q_PROPERTY(QString effort READ effort NOTIFY composerChanged)
     // [{id, name}]
     Q_PROPERTY(QVariantList chips READ chips NOTIFY composerChanged)
     Q_PROPERTY(bool canSend READ canSend NOTIFY composerChanged)
     Q_PROPERTY(bool sending READ sending NOTIFY composerChanged)
-    // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable"
+    // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable" | "sensitive" | "refused" | "machineGone" | "notAVideo"
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
+    // The server's own words for a refusal only it can explain ("sensitive", "refused"), else empty.
+    Q_PROPERTY(QString sendErrorText READ sendErrorText NOTIFY composerChanged)
+    // What the chat did with a message that asks nothing of an agent (a mode entered or left, a video queued); empty for nothing.
+    Q_PROPERTY(QString notice READ notice NOTIFY composerChanged)
     Q_PROPERTY(int maxTextLength READ maxTextLength CONSTANT)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
@@ -182,18 +184,15 @@ public:
     Q_INVOKABLE QString programLoginCommand(const QString &program) const;
     // What to run in a terminal to update the program ("" when none is offered).
     Q_INVOKABLE QString programUpdateCommand(const QString &program) const;
-    bool routeLocked() const;
-    QVariantList routes() const;
-    bool modelApplies() const;
-    QVariantList modelChoices() const;
-    QVariantMap modelChoice() const;
-    // Those of the chosen model, and the one in effect in it; the asked one stays in `m_effort`.
-    QStringList efforts() const { return m_options.effortsOf(choiceFor(route())); }
-    QString effort() const { return m_options.effectiveEffort(choiceFor(route()), m_effort); }
+    QObject *pickerObject() const { return m_picker; }
+    ModelPicker *picker() const { return m_picker; }
+    bool elsewhere() const;
     QVariantList chips() const;
     bool canSend() const;
     bool sending() const;
     QString sendError() const;
+    QString sendErrorText() const;
+    QString notice() const;
     QVariantList attachChoices() const { return m_attachChoices; }
     bool attachLoading() const { return m_attachLoading; }
     QVariantMap claudeSlash() const;
@@ -339,17 +338,14 @@ public:
     Q_INVOKABLE void toggleEntry(const QString &turnId, const QString &entryId);
 
     // ---- Composer ----
-    // Cycles through the routes that are available (a tab with a conversation
-    // keeps its route).
-    Q_INVOKABLE void cycleRoute();
-    Q_INVOKABLE void chooseRoute(const QString &route);
-    Q_INVOKABLE void cycleEffort();
-    Q_INVOKABLE void chooseModel(const QString &provider, const QString &model);
     Q_INVOKABLE void addChip(const QString &id, const QString &name);
     Q_INVOKABLE void removeChip(const QString &id);
     Q_INVOKABLE void loadAttachChoices();
-    // Sends the draft (with the chips) as a new turn.
+    // Sends the draft (with the chips) as a new turn, or does what it says: the commands of the web (`/model`, `/modelo`, `/claude`,
+    // `/app`...) and the link of a video, which goes to the transcription.
     Q_INVOKABLE void send();
+    // "Send anyway": the message the server refused for its sensitive data, after the person read why.
+    Q_INVOKABLE void sendAnyway();
     // Ticket 276. Pictures for the message of a writable Claude Code Session tab: files (local
     // urls or paths, from a drop), the clipboard (Ctrl+V; false when it holds text, so the text
     // pastes), or bytes. Each returns whether at least one picture was attached.
@@ -369,9 +365,6 @@ public:
     void setClipboardReader(std::function<ClipboardContent()> reader) { m_clipboard = std::move(reader); }
     // Stops the running turn of the front conversation.
     Q_INVOKABLE void cancel();
-    // Reads the model options once the user is signed in (also called by the
-    // session's state change).
-    Q_INVOKABLE void ensureOptions();
 
 signals:
     void tabsChanged();
@@ -408,11 +401,16 @@ private:
         QString draft;
         QList<Chip> chips;
         QList<ImageAttachment> images;
-        QString chosenRoute; // a tab with no conversation chooses
+        ChatRules::Mode mode = ChatRules::Mode::Follow;
         QString folder; // ticket 286: the linked folder a new chat was started with
         QSet<QString> openTraces;
         bool sending = false;
         QString sendError;
+        QString sendErrorText;
+        QString notice;
+        // The conversation was written to through the API, as the turns of a computer (`/api/ai/machines/{id}/turns`): the app of that
+        // computer runs them, so this tab never takes up the session on disk (two processes must not write one history).
+        bool viaMachine = false;
         // A failed send keeps its message id, so retrying the same text is the
         // same message (the server dedupes by id).
         QString pendingId;
@@ -474,10 +472,27 @@ private:
     QString titleOf(const Tab &tab) const;
     QVariantMap turnVariant(const Tab &tab, const Turn &turn) const;
     QString effectiveRoute(const Tab &tab) const;
-    bool routeAvailable(const QString &route) const;
-    bool hidesServerClaude(const QString &route) const;
-    ModelChoice choiceFor(const QString &route) const;
     QString encodedText(const Tab &tab) const;
+    // A message on its way: what left the composer, and goes back to it when the message does not get there.
+    struct Outgoing {
+        QString key; // the tab's
+        QString text;
+        QString draft;
+        QList<Chip> chips;
+        bool allowSensitive = false;
+    };
+    void dispatch(bool allowSensitive);
+    Outgoing begin(Tab &tab, bool allowSensitive);
+    void fail(const Outgoing &out, const QString &error, const QString &text = {});
+    void failWith(const Outgoing &out, const ApiError &error, const QString &route);
+    void done(const QString &key, const QString &notice);
+    void enterModelMode(const Outgoing &out, const QString &provider);
+    void sendToServer(const Outgoing &out);
+    void sendToComputer(const Outgoing &out);
+    void sendVideo(const Outgoing &out, const QString &link);
+    QString messageIdFor(Tab &tab, const QString &signature);
+    void leaveConversation(Tab &tab);
+    void accepted(const Outgoing &out, const RequestDto &answer, const RequestDto &fresh, const QString &messageId);
     void fetch(const QString &key);
     void applyRequest(const QString &key, const RequestDto &request);
     void poll();
@@ -538,14 +553,7 @@ private:
     QTimer m_poll;
     int m_activePollMs = 1000;
     int m_inactivePollMs = 5000;
-    // Composer choices shared by the tabs.
-    ModelOptions m_options;
-    bool m_optionsLoaded = false;
-    bool m_optionsLoading = false;
-    bool m_modelOff = false; // model/options answered 404
-    QString m_defaultRoute = "steps";
-    ModelChoice m_model;
-    QString m_effort;
+    ModelPicker *m_picker;
     QVariantList m_attachChoices;
     bool m_attachLoading = false;
     QString m_imageError;

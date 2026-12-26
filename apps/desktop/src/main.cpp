@@ -201,6 +201,7 @@ int main(int argc, char *argv[]) {
     }
     ModelLibrary modelLibrary(&llamaHost, libraryOptions);
     Chat chat(api.get(), &session, &workspace);
+    chat.picker()->setSettings(demo ? nullptr : &settings); // the favourite models of this computer
     Inspector inspector(api.get(), &workspace, &chat);
     // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
     // ~/.claude): the sessions of the local chats and the recent folders. `--demo`

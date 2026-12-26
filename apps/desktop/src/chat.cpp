@@ -70,13 +70,12 @@ void TurnModel::setTurns(const QVariantList &turns) {
 
 namespace {
 
-const QStringList kRoutes = {"steps", "model"};
-
-// The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
-// offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
-bool isServerClaude(const QString &provider, const QString &model) {
-    return provider == "anthropic" || provider == "claude_code" || model.startsWith("anthropic/");
-}
+// The refusals only the server can explain: which sensitive data, which provider, how many requests (the web's `chat-failures.ts` and
+// `local-turn.ts`).
+const QStringList kExplained = {"model_key_missing", "model_key_refused", "model_retired",        "model_no_credit",
+                                "free_limit_reached", "free_step_limit",  "free_unavailable",     "admin_only_model",
+                                "open_run_limit",     "machine_offline",  "conversation_elsewhere", "turn_open",
+                                "model_not_ready",    "turn_id_reused"};
 
 QString newMessageId() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -104,7 +103,8 @@ void splitChips(const QString &text, QVariantList *chips, QString *body) {
 } // namespace
 
 Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *parent)
-    : QObject(parent), m_api(api), m_session(session), m_workspace(workspace) {
+    : QObject(parent), m_api(api), m_session(session), m_workspace(workspace),
+      m_picker(new ModelPicker(api, session, this)) {
     m_poll.setInterval(m_activePollMs);
     connect(&m_poll, &QTimer::timeout, this, &Chat::poll);
     connect(m_workspace, &Workspace::windowActiveChanged, this, [this] {
@@ -121,12 +121,15 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
     connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
     connect(m_workspace, &Workspace::interruptRequested, this, &Chat::interruptActive);
-    connect(m_session, &Session::stateChanged, this, &Chat::ensureOptions);
+    connect(m_picker, &ModelPicker::changed, this, [this] {
+        changed(); // where a new conversation goes follows the model
+        emit composerChanged();
+    });
 
     addTab({}, {});
+    m_picker->setFront(activeKey());
     changed();
     refreshActive();
-    ensureOptions();
 }
 
 // ---- Accessors of the front tab ----
@@ -202,6 +205,7 @@ void Chat::activateIndex(int index) {
     const bool moved = index != m_active;
     m_active = index;
     Tab &now = m_tabs[index];
+    m_picker->setFront(now.key);
     if (now.gaveUp && !now.id.isEmpty()) {
         now.gaveUp = false;
         now.failures = 0;
@@ -218,7 +222,6 @@ void Chat::activateIndex(int index) {
 
 void Chat::newTab() {
     addTab({}, {});
-    ensureOptions();
     activateIndex(int(m_tabs.size()) - 1);
 }
 
@@ -233,7 +236,6 @@ QString Chat::openNewChat(const Project &project, const QString &folder) {
     target.request.project = project;
     target.folder = folder;
     const QString key = target.key;
-    ensureOptions();
     m_active = -1; // force a full refresh even when the index is unchanged
     activateIndex(index);
     return key;
@@ -268,6 +270,7 @@ void Chat::removeTab(const QString &key) {
     }
     releaseClaudeTab(m_tabs[index]);
     m_tabs.removeAt(index);
+    m_picker->forget(key);
     if (m_tabs.isEmpty())
         addTab({}, {});
     // The tab that was in front stays in front; closing it brings its right
@@ -331,41 +334,15 @@ QString Chat::effectiveRoute(const Tab &candidate) const {
         return "local";
     if (!candidate.id.isEmpty()) // a conversation of the removed `hermes` route goes on as the Assistant's
         return candidate.request.route == "hermes" ? QStringLiteral("steps") : candidate.request.route;
-    return candidate.chosenRoute.isEmpty() ? m_defaultRoute : candidate.chosenRoute;
+    if (m_picker->computerOf(candidate.key).isValid())
+        return "local";
+    return ChatRules::routeOf(candidate.mode, {}, m_picker->sent(candidate.key).provider);
 }
 
-bool Chat::routeAvailable(const QString &route) const {
-    if (route == "model") // not when the server has nothing but its Claude
-        return !m_modelOff && (!m_options.isValid() || choiceFor(route).isValid());
-    return route == "steps";
-}
-
-// Whether the assistant and model mode leave the server's Claude out, for the tab in front: in a new
-// chat, and in one that never used it. A conversation already on it (started on the web or the phone)
-// goes on as it is. With nothing else on the server, model mode is off and the assistant is sent no
-// model (it picks its own).
-bool Chat::hidesServerClaude(const QString &route) const {
-    if (route != "model" && route != "steps")
-        return false;
+bool Chat::elsewhere() const {
     const Tab *current = front();
-    if (!current || current->id.isEmpty())
-        return true;
-    bool onIt = isServerClaude(current->request.model.provider, current->request.model.model);
-    for (const Turn &turn : current->request.turns)
-        onIt = onIt || isServerClaude(turn.answeredBy.provider, turn.answeredBy.model);
-    return !onIt;
-}
-
-// The model that goes with a message of this route: the one picked, unless it is not offered here.
-ModelChoice Chat::choiceFor(const QString &route) const {
-    if (!hidesServerClaude(route) || !isServerClaude(m_model.provider, m_model.model))
-        return m_model;
-    for (const ModelCompany &company : m_options.companies)
-        for (const CompanyModel &model : company.models)
-            for (const ModelConnection &connection : model.connections)
-                if (!isServerClaude(connection.provider, connection.model))
-                    return {connection.provider, connection.model, m_model.effort};
-    return {};
+    return current && !current->isClaude() && !current->id.isEmpty() && current->request.route == "local"
+           && m_picker->onComputer(current->key) && !m_picker->computerOf(current->key).isValid();
 }
 
 QString Chat::activeProgram() const {
@@ -402,33 +379,6 @@ QString Chat::route() const {
     return front() ? effectiveRoute(*front()) : QString();
 }
 
-bool Chat::routeLocked() const {
-    return front() && (front()->isClaude() || !front()->id.isEmpty());
-}
-
-QVariantList Chat::routes() const {
-    QVariantList list;
-    for (const QString &route : kRoutes)
-        list << QVariantMap{{"id", route}, {"available", routeAvailable(route)}};
-    return list;
-}
-
-bool Chat::modelApplies() const {
-    // A local chat has Claude Code's own model chip (`claudeModelInfo`).
-    return route() != "local" && m_options.isValid();
-}
-
-QVariantList Chat::modelChoices() const {
-    const bool hide = hidesServerClaude(route());
-    return m_options.choices([hide](const ModelConnection &connection) {
-        return hide && isServerClaude(connection.provider, connection.model);
-    });
-}
-
-QVariantMap Chat::modelChoice() const {
-    return m_options.describe(choiceFor(route()));
-}
-
 QVariantList Chat::chips() const {
     QVariantList list;
     if (front())
@@ -445,6 +395,14 @@ QString Chat::sendError() const {
     return front() ? front()->sendError : QString();
 }
 
+QString Chat::sendErrorText() const {
+    return front() ? front()->sendErrorText : QString();
+}
+
+QString Chat::notice() const {
+    return front() ? front()->notice : QString();
+}
+
 bool Chat::sending() const {
     return front() && front()->sending;
 }
@@ -456,10 +414,7 @@ bool Chat::canSend() const {
     if (current && current->isClaude())
         return claudeWritable(*current) && !current->sending
                && (!current->draft.trimmed().isEmpty() || !current->images.isEmpty());
-    if (!current || current->sending || current->draft.trimmed().isEmpty())
-        return false;
-    const QString route = effectiveRoute(*current);
-    return !route.isEmpty() && routeAvailable(route);
+    return current && !current->sending && !current->draft.trimmed().isEmpty() && !elsewhere();
 }
 
 void Chat::changed(bool tabsToo) {
@@ -859,7 +814,11 @@ void Chat::fetch(const QString &key) {
             return;
         }
         t->failures = 0;
+        const bool first = !t->loaded;
         const bool wasOpen = t->loaded && t->request.isOpen();
+        // The composer shows the conversation's own model, or its computer's.
+        if (first)
+            m_picker->showConversation(key, reply.value);
         applyRequest(key, reply.value);
         if (wasOpen && !reply.value.isOpen())
             m_workspace->notifyTasksChanged();
@@ -914,9 +873,12 @@ void Chat::setDraft(const QString &text) {
     if (!current || current->draft == text)
         return;
     current->draft = text;
-    if (current->sendError == "tooLong" || current->sendError == "terminalOnly" || current->sendError == "modelRefused"
-        || current->sendError == "effortRefused")
+    // What was refused is not what is written now: consent to send sensitive data is for the text the person was warned about.
+    static const QStringList about = {"tooLong", "terminalOnly", "modelRefused", "effortRefused", "sensitive", "notAVideo"};
+    if (about.contains(current->sendError)) {
         current->sendError.clear();
+        current->sendErrorText.clear();
+    }
     current->slashIndex = 0;
     static const QRegularExpression slashWord("^/\\S*$");
     if (current->isClaude() && slashWord.match(text).hasMatch()) {
@@ -932,48 +894,6 @@ void Chat::setDraft(const QString &text) {
         current->prepareTried = false;
     }
     emit draftChanged();
-    emit composerChanged();
-}
-
-void Chat::chooseRoute(const QString &route) {
-    Tab *current = front();
-    if (!current || routeLocked() || !kRoutes.contains(route) || !routeAvailable(route))
-        return;
-    current->chosenRoute = route;
-    m_defaultRoute = route;
-    current->sendError.clear();
-    changed();
-    emit composerChanged();
-}
-
-void Chat::cycleRoute() {
-    const Tab *current = front();
-    if (!current || routeLocked())
-        return;
-    const QString now = effectiveRoute(*current);
-    for (int step = 1; step <= kRoutes.size(); ++step) {
-        const QString candidate = kRoutes[(kRoutes.indexOf(now) + step) % kRoutes.size()];
-        if (routeAvailable(candidate)) {
-            chooseRoute(candidate);
-            return;
-        }
-    }
-}
-
-void Chat::cycleEffort() {
-    const QStringList levels = efforts();
-    if (levels.isEmpty())
-        return;
-    const int at = int(levels.indexOf(effort()));
-    m_effort = levels[(at + 1) % levels.size()];
-    emit composerChanged();
-}
-
-void Chat::chooseModel(const QString &provider, const QString &model) {
-    if (hidesServerClaude(route()) && isServerClaude(provider, model))
-        return;
-    m_model.provider = provider;
-    m_model.model = model;
     emit composerChanged();
 }
 
@@ -1113,26 +1033,6 @@ void Chat::loadAttachChoices() {
     });
 }
 
-void Chat::ensureOptions() {
-    if (m_optionsLoaded || m_optionsLoading || m_modelOff || m_session->state() != "signedIn")
-        return;
-    m_optionsLoading = true;
-    m_api->modelOptions([this](const ApiReply<ModelOptions> &reply) {
-        m_optionsLoading = false;
-        if (reply.ok()) {
-            m_options = reply.value;
-            m_optionsLoaded = true;
-            if (!m_model.isValid())
-                m_model = m_options.defaults;
-            m_effort = m_options.defaults.effort;
-        } else if (reply.error.kind == ApiError::NotFound || reply.error.kind == ApiError::Forbidden) {
-            m_modelOff = true;
-        }
-        emit composerChanged();
-        changed();
-    });
-}
-
 QString Chat::encodedText(const Tab &candidate) const {
     QStringList lines;
     for (const Chip &chip : candidate.chips)
@@ -1142,69 +1042,267 @@ QString Chat::encodedText(const Tab &candidate) const {
 }
 
 void Chat::send() {
+    dispatch(false);
+}
+
+void Chat::sendAnyway() {
+    if (sendError() == "sensitive")
+        dispatch(true);
+}
+
+// What the message is, in the order of the web (`use-chat-sending.ts`): a command, the link of a video, a message to the model of a
+// computer, or one to the server.
+void Chat::dispatch(bool allowSensitive) {
     Tab *current = front();
-    if (!current)
-        return;
-    if (!canSend())
+    if (!current || !canSend())
         return;
     if (current->isClaude()) {
         sendClaude(*current);
         return;
     }
-    const QString key = current->key;
-    const QString route = effectiveRoute(*current);
-    const QString payload = encodedText(*current);
-    if (payload.size() > kMaxTextLength) {
+    if (encodedText(*current).size() > kMaxTextLength) {
         current->sendError = "tooLong";
+        current->sendErrorText.clear();
         emit composerChanged();
         return;
     }
+    const bool plain = current->chips.isEmpty();
+    const ChatRules::Command command = plain ? ChatRules::parseCommand(current->draft) : ChatRules::Command();
+    const QString conversationRoute = current->id.isEmpty() ? QString() : current->request.route;
+    if (command.kind == "picker") {
+        done(begin(*current, false).key, {});
+        m_picker->show();
+        return;
+    }
+    if (command.kind == "leave" && ChatRules::routeOf(current->mode, conversationRoute, {}) == "model") {
+        current->mode = ChatRules::Mode::App;
+        done(begin(*current, false).key, tr("Back to the agenda's assistant."));
+        return;
+    }
+    const QString link = plain ? ChatRules::soleYouTubeLink(current->draft) : QString();
+    Outgoing out = begin(*current, allowSensitive);
+    if (!link.isEmpty()) {
+        sendVideo(out, link);
+    } else if (command.kind == "model") {
+        out.text = command.text;
+        enterModelMode(out, command.provider);
+    } else if (m_picker->computerOf(out.key).isValid()) {
+        sendToComputer(out);
+    } else {
+        sendToServer(out);
+    }
+}
 
-    SendRequest request;
-    request.route = route;
-    request.userId = m_session->userId();
-    request.text = payload;
-    request.sessionId = current->id;
-    // The same message tried again keeps its id, so the server counts it once.
-    const QString signature = route + '\n' + payload;
-    if (current->pendingId.isEmpty() || current->pendingPayload != signature) {
-        current->pendingId = newMessageId();
-        current->pendingPayload = signature;
-    }
-    request.clientMessageId = current->pendingId;
-    // A new conversation starts in the project the new chat flow chose (ticket 285); the next
-    // messages of it stay where the server holds it.
-    const bool startsConversation = current->id.isEmpty();
-    if (startsConversation)
-        request.projectId = current->request.project.id;
-    if (m_options.isValid() && m_model.isValid()) {
-        request.model = choiceFor(route);
-        request.model.effort = m_options.effectiveEffort(request.model, m_effort);
-    }
-    if (route == "steps" && !current->chips.isEmpty()) {
-        request.contextScreen = "artifact";
-        request.contextEntityId = current->chips.first().id;
-    }
-
-    const QString sentDraft = current->draft;
-    const QList<Chip> sentChips = current->chips;
-    current->sending = true;
-    current->sendError.clear();
-    current->draft.clear();
-    current->chips.clear();
+// The message leaves the composer.
+Chat::Outgoing Chat::begin(Tab &t, bool allowSensitive) {
+    const Outgoing out{t.key, encodedText(t), t.draft, t.chips, allowSensitive};
+    t.sending = true;
+    t.sendError.clear();
+    t.sendErrorText.clear();
+    t.notice.clear();
+    t.draft.clear();
+    t.chips.clear();
     changed();
     emit draftChanged();
     emit composerChanged();
+    return out;
+}
 
-    // The card of a new chat is in the execution drawer from now on, "preparing" (ticket 285),
-    // under the message's id until the server says which task it is.
-    if (startsConversation)
-        emit m_workspace->chatRunStarted(request.clientMessageId, payload.section('\n', -1).left(60),
-                                         current->request.project);
+// There is nothing more to do for it.
+void Chat::done(const QString &key, const QString &notice) {
+    Tab *t = tab(key);
+    if (!t)
+        return;
+    t->sending = false;
+    t->notice = notice;
+    changed();
+    emit composerChanged();
+}
 
-    m_api->sendRequest(request, [this, key, route, payload, sentDraft, sentChips, startsConversation,
-                                 messageId = request.clientMessageId](const ApiReply<RequestDto> &reply) {
-        Tab *t = tab(key);
+// It did not get there: the message goes back in the box, to be sent again.
+void Chat::fail(const Outgoing &out, const QString &error, const QString &text) {
+    Tab *t = tab(out.key);
+    if (!t)
+        return;
+    t->sending = false;
+    t->sendError = error;
+    t->sendErrorText = text;
+    if (t->draft.isEmpty() && t->chips.isEmpty()) {
+        t->draft = out.draft;
+        t->chips = out.chips;
+    }
+    changed();
+    emit draftChanged();
+    emit composerChanged();
+}
+
+void Chat::failWith(const Outgoing &out, const ApiError &error, const QString &route) {
+    if (error.code == "sensitive_data") {
+        fail(out, "sensitive", error.message);
+    } else if (kExplained.contains(error.code) && !error.message.isEmpty()) {
+        fail(out, "refused", error.message);
+    } else if (route == "model" && error.kind == ApiError::NotFound) {
+        if (Tab *t = tab(out.key))
+            t->mode = ChatRules::Mode::Follow;
+        m_picker->noteOff();
+        fail(out, "modelOff");
+    } else if (route == "local" && error.kind == ApiError::NotFound) {
+        fail(out, "machineGone");
+    } else if (error.kind == ApiError::Forbidden && route == "model") {
+        fail(out, "forbidden");
+    } else {
+        fail(out, error.kind == ApiError::Invalid ? "invalid" : "unavailable");
+    }
+}
+
+// `/modelo`, `/claude`, `/openai`, `/openrouter`: the conversation goes on with the model itself, and so does what came after the command.
+void Chat::enterModelMode(const Outgoing &out, const QString &provider) {
+    m_picker->whenRead([this, out, provider] {
+        Tab *t = tab(out.key);
+        if (!t)
+            return;
+        if (m_picker->status() == "error") {
+            fail(out, "unavailable");
+            return;
+        }
+        if (!m_picker->options().isValid()) {
+            fail(out, "modelOff");
+            return;
+        }
+        if (provider.isEmpty()) {
+            m_picker->leaveComputer(out.key);
+        } else if (!m_picker->chooseProvider(out.key, provider)) {
+            fail(out, "refused", ModelRules::providerOffText(provider));
+            return;
+        }
+        t = tab(out.key);
+        t->mode = ChatRules::Mode::Model;
+        if (out.text.isEmpty())
+            done(out.key, m_picker->enteredText(out.key));
+        else
+            sendToServer(out);
+    }, true);
+}
+
+// A message that is only the link of a video is a request for its transcription, with no model in the way.
+void Chat::sendVideo(const Outgoing &out, const QString &link) {
+    m_api->requestTranscription(link, [this, out](const ApiReply<TranscriptionRequest> &reply) {
+        if (!reply.ok()) {
+            if (reply.error.kind == ApiError::Invalid)
+                fail(out, "notAVideo");
+            else
+                failWith(out, reply.error, "steps");
+            return;
+        }
+        done(out.key, reply.value.created ? tr("The video is in the transcription queue. The artifact is already in today's Daily reading, and "
+                                               "the text arrives when the transcription ends.")
+                                          : tr("This video was already in the transcription queue. Nothing was duplicated."));
+        m_workspace->notifyTasksChanged();
+    });
+}
+
+// The same message tried again keeps its id, so the server counts it once.
+QString Chat::messageIdFor(Tab &t, const QString &signature) {
+    if (t.pendingId.isEmpty() || t.pendingPayload != signature) {
+        t.pendingId = newMessageId();
+        t.pendingPayload = signature;
+    }
+    return t.pendingId;
+}
+
+// A conversation of a computer goes on only there (ADR 0093): a message to a model of the list starts another, in the same project.
+void Chat::leaveConversation(Tab &t) {
+    const Project project = t.request.project;
+    t.id.clear();
+    t.title.clear();
+    t.request = RequestDto();
+    t.request.project = project;
+    t.loaded = false;
+    t.gaveUp = false;
+    t.viaMachine = false;
+    t.openTraces.clear();
+    m_picker->leaveComputer(t.key);
+}
+
+void Chat::sendToServer(const Outgoing &out) {
+    // The first message may leave before the models were read: the choice decides the route.
+    m_picker->whenRead([this, out] {
+        Tab *t = tab(out.key);
+        if (!t)
+            return;
+        if (!t->id.isEmpty() && t->request.route == "local")
+            leaveConversation(*t);
+        t = tab(out.key);
+        const ModelChoice model = m_picker->sent(out.key);
+        const QString route = ChatRules::routeOf(t->mode, t->id.isEmpty() ? QString() : t->request.route, model.provider);
+        if (route == "model" && !model.isValid()) {
+            t->mode = ChatRules::Mode::Follow;
+            fail(out, m_picker->status() == "error" ? "unavailable" : "modelOff");
+            return;
+        }
+        SendRequest request;
+        request.route = route;
+        request.userId = m_session->userId();
+        request.text = out.text;
+        request.sessionId = t->id;
+        request.clientMessageId = messageIdFor(*t, route + '\n' + out.text);
+        request.model = model;
+        request.allowSensitive = out.allowSensitive;
+        // A new conversation starts in the project the new chat flow chose (ticket 285); the next
+        // messages of it stay where the server holds it.
+        const bool startsConversation = t->id.isEmpty();
+        if (startsConversation)
+            request.projectId = t->request.project.id;
+        if (route == "steps" && !out.chips.isEmpty()) {
+            request.contextScreen = "artifact";
+            request.contextEntityId = out.chips.first().id;
+        }
+        const QString messageId = request.clientMessageId;
+        // The card of a new chat is in the execution drawer from now on, "preparing" (ticket 285),
+        // under the message's id until the server says which task it is.
+        if (startsConversation)
+            emit m_workspace->chatRunStarted(messageId, out.text.section('\n', -1).left(60), t->request.project);
+        m_api->sendRequest(request, [this, out, route, startsConversation, messageId](const ApiReply<RequestDto> &reply) {
+            if (startsConversation) {
+                if (reply.ok())
+                    emit m_workspace->chatRunIdentified(messageId, reply.value.id);
+                else
+                    emit m_workspace->chatRunFailed(messageId);
+            }
+            if (!reply.ok()) {
+                failWith(out, reply.error, route);
+                return;
+            }
+            RequestDto fresh;
+            fresh.route = route;
+            fresh.status = route == "steps" ? "preparing" : "queued";
+            accepted(out, reply.value, fresh, messageId);
+        });
+    });
+}
+
+// The API opens the turn and hands it to the app of that computer (this one's too), which runs the model there; from here on the
+// conversation is followed like any other. Only the text goes.
+void Chat::sendToComputer(const Outgoing &out) {
+    Tab *t = tab(out.key);
+    const ComputerTarget target = m_picker->computerOf(out.key);
+    // Of another computer, or of the server: the message starts one there.
+    if (!t->id.isEmpty() && (t->request.route != "local" || t->request.machineId != target.machineId)) {
+        leaveConversation(*t);
+        m_picker->useComputer(out.key, target);
+    }
+    MachineTurn turn;
+    turn.id = messageIdFor(*t, "local\n" + target.machineId + '\n' + target.modelId + '\n' + out.text);
+    turn.modelId = target.modelId;
+    turn.message = out.text;
+    turn.sessionId = t->id;
+    turn.allowSensitive = out.allowSensitive;
+    const bool startsConversation = t->id.isEmpty();
+    if (startsConversation) {
+        turn.projectId = t->request.project.id;
+        emit m_workspace->chatRunStarted(turn.id, out.text.section('\n', -1).left(60), t->request.project);
+    }
+    m_api->sendMachineTurn(target.machineId, turn, [this, out, target, startsConversation, messageId = turn.id](const ApiReply<RequestDto> &reply) {
         if (startsConversation) {
             if (reply.ok())
                 emit m_workspace->chatRunIdentified(messageId, reply.value.id);
@@ -1212,70 +1310,55 @@ void Chat::send() {
                 emit m_workspace->chatRunFailed(messageId);
         }
         if (!reply.ok()) {
-            if (!t)
-                return;
-            t->sending = false;
-            if (route == "model" && reply.error.kind == ApiError::NotFound) {
-                m_modelOff = true;
-                t->sendError = "modelOff";
-            } else if (reply.error.kind == ApiError::Forbidden) {
-                t->sendError = route == "model" ? "forbidden" : "unavailable";
-            } else if (reply.error.kind == ApiError::Invalid) {
-                t->sendError = "invalid";
-            } else {
-                t->sendError = "unavailable";
-            }
-            // The message goes back in the box, to be sent again.
-            if (t->draft.isEmpty() && t->chips.isEmpty()) {
-                t->draft = sentDraft;
-                t->chips = sentChips;
-            }
-            changed();
-            emit draftChanged();
-            emit composerChanged();
+            failWith(out, reply.error, "local");
             return;
         }
-        if (t) {
-            t->sending = false;
-            t->pendingId.clear();
-            t->pendingPayload.clear();
-            RequestDto next;
-            if (!reply.value.turns.isEmpty())
-                next = reply.value;
-            else if (t->request.id == reply.value.id && !t->id.isEmpty())
-                next = t->request;
-            else {
-                next.id = reply.value.id;
-                next.kind = "chat";
-            }
-            next.id = reply.value.id;
-            next.route = route;
-            bool known = false;
-            for (const Turn &turn : std::as_const(next.turns))
-                known = known || turn.id == messageId;
-            if (!known) {
-                // The message shows at once, before the next read brings the real turn.
-                Turn local;
-                local.id = messageId;
-                local.route = route;
-                local.status = "running";
-                local.text = payload;
-                local.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-                next.turns << local;
-            }
-            if (!next.isOpen())
-                next.status = route == "steps" ? "preparing" : "queued";
-            t->id = next.id;
-            applyRequest(key, next);
-            if (next.title.isEmpty() && t->title.isEmpty()) {
-                t->title = payload.section('\n', -1).left(60);
-                changed();
-            }
-        }
-        m_workspace->notifyTasksChanged();
-        fetch(key);
-        updatePolling();
+        if (Tab *t = tab(out.key))
+            t->viaMachine = true;
+        RequestDto fresh;
+        fresh.route = "local";
+        fresh.status = "queued";
+        fresh.localProgram = "local-model";
+        fresh.localModel = target.name;
+        fresh.machineId = target.machineId;
+        fresh.machineOnline = true;
+        accepted(out, reply.value, fresh, messageId);
     });
+}
+
+// The server took the message: `answer` is the conversation it is in, maybe only its id; `fresh`, what is known of one just made.
+void Chat::accepted(const Outgoing &out, const RequestDto &answer, const RequestDto &fresh, const QString &messageId) {
+    if (Tab *t = tab(out.key)) {
+        t->sending = false;
+        t->pendingId.clear();
+        t->pendingPayload.clear();
+        const bool same = t->id == answer.id;
+        RequestDto next = !answer.turns.isEmpty() ? answer : same ? t->request : fresh;
+        next.id = answer.id;
+        next.route = fresh.route;
+        if (next.kind.isEmpty())
+            next.kind = "chat";
+        // The message shows at once, before the next read brings the real turn.
+        const bool known = std::any_of(next.turns.cbegin(), next.turns.cend(), [&](const Turn &turn) { return turn.id == messageId; });
+        if (!known) {
+            Turn sent;
+            sent.id = messageId;
+            sent.route = fresh.route;
+            sent.status = "running";
+            sent.text = out.text;
+            sent.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+            next.turns << sent;
+        }
+        if (!next.isOpen())
+            next.status = fresh.status;
+        t->id = next.id;
+        if (!same) // a message of another route is in another conversation, with another name
+            t->title = out.text.section('\n', -1).left(60);
+        applyRequest(out.key, next);
+    }
+    m_workspace->notifyTasksChanged();
+    fetch(out.key);
+    updatePolling();
 }
 
 void Chat::cancel() {
@@ -1708,7 +1791,7 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
 // session and the folder of its project is here, the session is resumed; else it is only read.
 void Chat::afterRequestRead(const QString &key) {
     Tab *t = tab(key);
-    if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
+    if (!t || t->isClaude() || t->viaMachine || t->request.route != "local" || t->request.localSessionId.isEmpty())
         return;
     const QString program = t->request.localProgram;
     if (!AgentPrograms::find(program) || !clientOf(program))
