@@ -48,6 +48,7 @@ const MACHINE_ORDERS = "0035_ordens_ao_computador.sql";
 const WRITE_PERMISSIONS = "0036_permissoes_de_escrita.sql";
 const WRITE_REQUESTS = "0037_pedidos_de_escrita.sql";
 const WRITE_CONTINUATION = "0038_continuacao_dos_pedidos_de_escrita.sql";
+const WRITE_PINNED_STATE = "0039_estado_preso_dos_pedidos.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
   test("um banco que parou na 0018 so tem as que vieram depois pendentes, sem ser visto como mais novo ou editado", () => {
@@ -58,7 +59,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, WRITE_PERMISSIONS, WRITE_REQUESTS, WRITE_CONTINUATION]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, WRITE_PERMISSIONS, WRITE_REQUESTS, WRITE_CONTINUATION, WRITE_PINNED_STATE]);
   });
 });
 
