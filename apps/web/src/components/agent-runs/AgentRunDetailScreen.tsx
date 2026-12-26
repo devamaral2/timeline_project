@@ -63,7 +63,7 @@ const tokens = (count: number) => (count >= 1000 ? `${(count / 1000).toFixed(1).
 export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId: string }) {
   const now = useNow();
   const router = useMotionRouter();
-  const { detail, timeline, status, connection, error, refreshDetail } = useAgentRun(runId);
+  const { detail, timeline, status, connection, error, refreshDetail, refreshUpdates } = useAgentRun(runId);
   // A escolha vai ao servidor; aceita, o detalhe é relido (a falha da releitura deixa a escolha confirmada valendo).
   const situations = useRunSituations(() => refreshDetail(true));
   const [pane, setPane] = useState("conversa");
@@ -216,7 +216,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       ) : null}
 
       {/* Os pedidos de aprovação desta execução (ADR 0095): decide-se aqui ou na conversa. */}
-      <RunExternalWrites runId={runId} refreshKey={status} waiting={status === "awaiting_user"} />
+      <RunExternalWrites runId={runId} refreshKey={status} waiting={status === "awaiting_user"} onSettled={refreshUpdates} />
 
       <RunKindBody userId={userId} run={detail} status={status} phase={phase} onChanged={refreshDetail} />
 

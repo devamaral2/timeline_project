@@ -9,6 +9,7 @@ import {
   alwaysAllowHint, awaitingApprovalText, DECISION_FAILED_TEXT, eyebrowText, isLongValue, LOAD_FAILED_TEXT, NOTHING_ALLOWED_TEXT,
   READ_OUTSIDE_WARNING, REPOSITORY_WARNINGS, statusText,
 } from "../../../apps/web/src/lib/external-writes/texts";
+import { externalWriteTraceEntry } from "../../../packages/contracts/src/agent-runs/external-write";
 import { CONTINUATION_TEXT, continuationTurnId, EXTERNAL_WRITE_STATUSES, PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "../../../packages/contracts/src/external-writes";
 import { externalWriteRequestListSchema, externalWriteRequestSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { PERSONAL_PROJECT } from "./project";
@@ -70,6 +71,18 @@ const asked = {
   steps: [], entities: [], message: PHRASE,
 };
 
+/** O rastro do turno que pediu: a escrita aprovada entra nele depois que o turno acaba, e a leitura seguinte já a traz. */
+const traced = (outcome: "held" | "done") => ({
+  ...asked,
+  trace: {
+    route: "model", status: "done", fields: [],
+    entries: [externalWriteTraceEntry("run-1-write-1", at("10:00:05"), {
+      toolCallId: "c1", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 },
+      outcome, ...(outcome === "done" ? { authorizedBy: "approval" as const } : {}),
+    })],
+  },
+});
+
 const continuation = (input: Record<string, unknown>) => ({
   id: continuationTurnId("run-1"), runId: "run-2", route: "model", continuation: true, text: CONTINUATION_TEXT, createdAt: at("10:05:00"),
   steps: [], entities: [], ...input,
@@ -126,9 +139,9 @@ export function externalWritesFixtures(): Record<string, unknown> {
     "external-write-approved": decided("approved"),
     "external-write-rejected": decided("rejected"),
     "external-writes-waiting": waiting,
-    "external-writes-chat-asked": conversation(asked),
-    "external-writes-chat-continuation-running": conversation(asked, continuation({ status: "running" })),
-    "external-writes-chat-continuation-done": conversation(asked, done),
+    "external-writes-chat-asked": conversation(traced("held")),
+    "external-writes-chat-continuation-running": conversation(traced("done"), continuation({ status: "running" })),
+    "external-writes-chat-continuation-done": conversation(traced("done"), done),
     "external-writes-chat-continuation-failed": conversation(asked, continuation({ status: "failed", errorCode: "internal", finishedAt: at("10:05:09") })),
   };
 }

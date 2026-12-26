@@ -349,7 +349,7 @@ internal class ChatConversations(
                         }
                     val turn = view?.turns?.firstOrNull { it.id == id }
                     if (turn != null && wanted() && mutableState.value.pending == null) {
-                        showContinuation(view, turn, conversationId)
+                        showContinuation(view, turn, conversationId, askingRunId)
                         return@launch
                     }
                 }
@@ -363,13 +363,17 @@ internal class ChatConversations(
         view: AgentRequest,
         turn: RequestTurn,
         conversationId: String,
+        askingRunId: String,
     ) {
         turn.runId?.let { turnOfRun[it] = turn.id }
+        // A escrita aprovada saiu depois que o turno que a pediu acabou: o rastro dele se relê junto.
+        val asking = view.turns?.firstOrNull { it.runId == askingRunId }
         val running = isTurnRunning(turn.status, turn.message)
         store.commit {
+            val known = if (asking == null) it.turns else store.upsertTurn(it.turns, chatTurnOf(asking))
             it.copy(
                 messages = it.messages + turnMessages(view, turn),
-                turns = store.upsertTurn(it.turns, chatTurnOf(turn)),
+                turns = store.upsertTurn(known, chatTurnOf(turn)),
                 pending = if (running) pendingOf(view, turn, conversationId) else it.pending,
             )
         }

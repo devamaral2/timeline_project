@@ -110,7 +110,12 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       const { view, turn } = found;
       if (turn.runId) turnOfRunRef.current.set(turn.runId, turn.id);
       commitMessages((current) => [...current, ...turnMessages(view, turn)]);
-      commitTraces((current) => [...current, traceOf(turn)]);
+      // A escrita aprovada saiu depois que o turno que a pediu acabou: o rastro dele se rele junto.
+      const asking = turnsOf(view).find((candidate) => candidate.runId === askingRunId);
+      commitTraces((current) => [
+        ...current.map((trace) => (trace.id === asking?.id ? traceOf(asking) : trace)),
+        traceOf(turn),
+      ]);
       if (turnRunning(turn)) follow(view, turn, conversationId);
       else onEntitiesChangedRef.current?.();
     },

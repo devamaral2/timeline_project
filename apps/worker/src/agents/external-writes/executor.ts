@@ -153,9 +153,10 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
 
   async function execute(request: ClaimedExternalWrite): Promise<void> {
     const { status, detail } = await run(request);
-    await requests.settle({ id: request.id, claim: request.claim, status, detail, now: clock() });
-    // O desfecho desconhecido fica no `sent` do log: e o que ele quer dizer.
+    // O log antes do pedido: a tela relê o log quando vê o pedido acabar. O desfecho desconhecido fica no `sent`, que é o
+    // que ele quer dizer.
     if (status !== "unknown") await record(request, status).catch(() => undefined);
+    await requests.settle({ id: request.id, claim: request.claim, status, detail, now: clock() });
   }
 
   /** Tira de cena o que nao pode mais rodar e devolve os aprovados cuja execucao ja acabou. */

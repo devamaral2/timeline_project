@@ -182,6 +182,16 @@ class ChatExternalWritesTest {
 
             assertEquals(asked + "assistant:Fiz o merge do pull request #7.", after.shape())
             assertEquals(listOf("faça o merge do PR 7", "Depois da sua decisão"), after.turns.map { it.request })
+            // O "Processo" do turno que pediu diz o que aconteceu com a escrita, sem reabrir a conversa.
+            assertEquals(
+                "Feita · Saiu com a sua aprovação",
+                after.turns
+                    .first()
+                    .trace
+                    ?.entries
+                    ?.single()
+                    ?.summary,
+            )
             assertEquals(listOf(ExternalWriteStatus.Done), after.statuses())
             assertEquals(
                 "Merge feito.",

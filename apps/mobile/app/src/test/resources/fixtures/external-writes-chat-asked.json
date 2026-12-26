@@ -18,6 +18,47 @@
   "steps": [],
   "entities": [],
   "message": "Preciso do seu sim para continuar:\n- Fazer o merge de um pull request em ana/app (#7)\n\nAprove ou recuse no cartão. Nada foi enviado ao serviço, e responder por texto não aprova.",
+  "trace": {
+    "route": "model",
+    "status": "done",
+    "fields": [],
+    "entries": [
+      {
+        "id": "run-1-write-1",
+        "kind": "external_write",
+        "label": "Fazer o merge de um pull request em ana/app (#7)",
+        "source": "merge_pull_request",
+        "summary": "Retida, não foi enviada",
+        "status": "pending",
+        "startedAt": "2026-12-20T10:00:05.000Z",
+        "fields": [
+          {
+            "label": "Ação",
+            "value": "Fazer o merge de um pull request"
+          },
+          {
+            "label": "Destino",
+            "value": "ana/app (#7)"
+          },
+          {
+            "label": "Desfecho",
+            "value": "Retida, não foi enviada"
+          }
+        ],
+        "raw": {
+          "toolCallId": "c1",
+          "service": "github",
+          "tool": "merge_pull_request",
+          "operation": "pull_request.merge",
+          "destination": {
+            "target": "ana/app",
+            "number": 7
+          },
+          "outcome": "held"
+        }
+      }
+    ]
+  },
   "turnId": "message-1",
   "turns": [
     {
@@ -29,7 +70,48 @@
       "createdAt": "2026-12-20T10:00:00.000Z",
       "steps": [],
       "entities": [],
-      "message": "Preciso do seu sim para continuar:\n- Fazer o merge de um pull request em ana/app (#7)\n\nAprove ou recuse no cartão. Nada foi enviado ao serviço, e responder por texto não aprova."
+      "message": "Preciso do seu sim para continuar:\n- Fazer o merge de um pull request em ana/app (#7)\n\nAprove ou recuse no cartão. Nada foi enviado ao serviço, e responder por texto não aprova.",
+      "trace": {
+        "route": "model",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "run-1-write-1",
+            "kind": "external_write",
+            "label": "Fazer o merge de um pull request em ana/app (#7)",
+            "source": "merge_pull_request",
+            "summary": "Retida, não foi enviada",
+            "status": "pending",
+            "startedAt": "2026-12-20T10:00:05.000Z",
+            "fields": [
+              {
+                "label": "Ação",
+                "value": "Fazer o merge de um pull request"
+              },
+              {
+                "label": "Destino",
+                "value": "ana/app (#7)"
+              },
+              {
+                "label": "Desfecho",
+                "value": "Retida, não foi enviada"
+              }
+            ],
+            "raw": {
+              "toolCallId": "c1",
+              "service": "github",
+              "tool": "merge_pull_request",
+              "operation": "pull_request.merge",
+              "destination": {
+                "target": "ana/app",
+                "number": 7
+              },
+              "outcome": "held"
+            }
+          }
+        ]
+      }
     }
   ]
 }

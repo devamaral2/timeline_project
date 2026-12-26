@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { continuationTurnId, type ExternalWriteRequestDto, type RequestDto, type RequestTurnDto } from "@repo/contracts";
+import { externalWriteTraceEntry } from "@repo/contracts/agent-runs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef, ChatOpenOptions } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -143,6 +144,35 @@ test("depois da decisão, a resposta que continua a conversa chega sem a pessoa 
   expect(await within(screen.getByRole("log")).findByText("Merge feito.")).toBeInTheDocument();
   expect(spoken()).toEqual(["Faça o merge", "Preciso do seu sim para continuar.", "Merge feito."]);
   expect(screen.queryByText(/Continuação automática/)).toBeNull();
+});
+
+// A escrita aprovada sai depois que o turno que a pediu já acabou: o rastro dele só muda no servidor.
+test("aprovado o pedido, o Processo do turno que pediu mostra o desfecho sem reabrir a conversa", async () => {
+  pollMs = 20;
+  const merge = { toolCallId: "c1", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 } } as const;
+  const traced = (write: Parameters<typeof externalWriteTraceEntry>[2]) => turn({
+    ...ASKING,
+    trace: { route: "model", status: "done", fields: [], entries: [externalWriteTraceEntry("c1", "2026-11-28T07:42:00-03:00", write)] },
+  });
+  const held = traced({ ...merge, outcome: "held" });
+  seed({ turns: [held] });
+  const writes = api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES);
+  const pending = externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Fazer o merge em ana/app" });
+  writes.set("w1", pending);
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Aprovar" }));
+  await screen.findByText("Aprovado. Executando…");
+  writes.set("w1", { ...pending, status: "done" });
+  const requests = api.store.table<RequestDto>("requests");
+  const done = traced({ ...merge, outcome: "done", authorizedBy: "approval" });
+  requests.set(CHAT, { ...(requests.get(CHAT) as RequestDto), turns: [done, CONTINUATION], turnId: CONTINUATION.id, text: CONTINUATION.text, message: CONTINUATION.message });
+  expect(await within(screen.getByRole("log")).findByText("Merge feito.", {}, { timeout: 4000 })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /^Processo/ }));
+  expect(await screen.findByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
+  expect(screen.queryByText("Retida, não foi enviada")).toBeNull();
 });
 
 test("na rota por passos, o turno que ainda está na fila é acompanhado até a resposta, que entra uma vez só", async () => {

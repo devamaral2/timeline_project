@@ -2009,5 +2009,18 @@ describe("a busca pelo id (leitura dupla)", () => {
       { label: "Desfecho", value: "Feita" },
       { label: "Liberação", value: "Saiu pela regra do repositório escolhido" },
     ]);
+
+    // A escrita aprovada sai depois que o turno que a pediu acabou, e entra no log dele.
+    await store.log.append(run.id, sanitizeEntries([
+      write({ ...merge, outcome: "sent", authorizedBy: "approval" }),
+      write({ ...merge, outcome: "done", authorizedBy: "approval" }),
+    ]));
+
+    const after = await model.get(USER, conversation.id);
+    expect(after.found).toBe(true);
+    if (!after.found) return;
+    const writes = contract(after.request).trace?.entries.filter((entry) => entry.kind === "external_write") ?? [];
+    expect(writes).toHaveLength(3);
+    expect([writes[1]?.summary, writes[1]?.status]).toEqual(["Feita · Saiu com a sua aprovação", "done"]);
   });
 });

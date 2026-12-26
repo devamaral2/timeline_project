@@ -246,9 +246,10 @@ test("o processo mostra cada escrita externa uma vez, com a acao, o destino, o d
     "agent-runs": [agentRunFixture({ id: "run-6", status: "succeeded", prompt: "faça o merge", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
     "agent-run-updates": [
       runUpdate("run-6", 1, "external.write", { ...merge, outcome: "held" }),
-      runUpdate("run-6", 2, "external.write", { ...merge, outcome: "sent", authorizedBy: "approval" }),
-      runUpdate("run-6", 3, "external.write", { ...merge, outcome: "done", authorizedBy: "approval" }),
-      runUpdate("run-6", 4, "run.finished", { status: "succeeded", error: null }),
+      runUpdate("run-6", 2, "run.finished", { status: "succeeded", error: null }),
+      // A escrita aprovada sai depois que a execução que a pediu acabou.
+      runUpdate("run-6", 3, "external.write", { ...merge, outcome: "sent", authorizedBy: "approval" }),
+      runUpdate("run-6", 4, "external.write", { ...merge, outcome: "done", authorizedBy: "approval" }),
     ],
   });
   render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
@@ -258,6 +259,34 @@ test("o processo mostra cada escrita externa uma vez, com a acao, o destino, o d
   expect(within(process).getAllByRole("listitem")).toHaveLength(1);
   expect(within(process).getByText("Fazer o merge de um pull request em dono/repo (#3)")).toBeInTheDocument();
   expect(within(process).getByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
+});
+
+test("aprovado na tela, o processo mostra o desfecho sem recarregar", async () => {
+  const merge = { toolCallId: "c2", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 } };
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "succeeded", prompt: "faça o merge" })],
+    "agent-run-updates": [
+      runUpdate("run-6", 1, "external.write", { ...merge, outcome: "held" }),
+      runUpdate("run-6", 2, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  const pending = externalWriteFixture({ id: "w1", runId: "run-6", action: "Fazer o merge em dono/repo" });
+  api.store.table(EXTERNAL_WRITES).set("w1", pending);
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Aprovar" }));
+  await screen.findByText("Aprovado. Executando…");
+  // O worker executa e registra o desfecho no log da execução.
+  const updates = api.store.table("agent-run-updates");
+  for (const [seq, outcome] of [[3, "sent"], [4, "done"]] as const) {
+    updates.set(`run-6:${seq}`, runUpdate("run-6", seq, "external.write", { ...merge, outcome, authorizedBy: "approval" }));
+  }
+  api.store.table(EXTERNAL_WRITES).set("w1", { ...pending, status: "done" });
+  await waitFor(() => expect(screen.queryByText("Aprovado. Executando…")).toBeNull(), { timeout: 4000 });
+
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(await within(process).findByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
 });
 
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];

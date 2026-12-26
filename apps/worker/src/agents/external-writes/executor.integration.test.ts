@@ -174,6 +174,24 @@ describe("o pedido aprovado", () => {
     expect(JSON.stringify([await current(request), await store.log.read(request.runId)])).not.toContain(KEY);
   });
 
+  test("quando o pedido aparece como feito, o log ja diz o desfecho: quem o rele nessa hora ve", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await approve("ana", request.id);
+    const settle = requests.settle.bind(requests);
+    let logAtSettle: unknown[] = [];
+    const spy = vi.spyOn(requests, "settle").mockImplementation(async (input) => {
+      logAtSettle = await writesOf(request.runId);
+      return settle(input);
+    });
+
+    await (await executor()).round();
+    spy.mockRestore();
+
+    expect(logAtSettle).toEqual([{ ...entry, outcome: "sent" }, { ...entry, outcome: "done" }]);
+    expect((await current(request)).status).toBe("done");
+  });
+
   test("nada chega ao GitHub sem aprovacao, e o recusado nunca chega", async () => {
     await saveKey("ana", KEY);
     const pending = await held();

@@ -23,6 +23,8 @@ export interface AgentRunView {
   error: "not_found" | "failed" | null;
   /** Relê o detalhe: as tarefas e os artefatos que a execucao criou, ou o status depois de um cancelamento. */
   refreshDetail: (strict?: boolean) => Promise<void>;
+  /** Relê o log do cursor em diante: a escrita aprovada entra nele depois que a execução acabou e o stream fechou. */
+  refreshUpdates: () => Promise<void>;
 }
 
 const statusOfOutcome = (status: string): AgentRunStatus | null =>
@@ -41,6 +43,7 @@ export function useAgentRun(runId: string): AgentRunView {
   // A linha do tempo mora tambem numa ref: o cursor tem de estar certo na hora em que a proxima pagina ou o stream o le.
   const timelineRef = useRef<Timeline>(emptyTimeline());
   const aliveRef = useRef(true);
+  const runRef = useRef(runId);
 
   const refreshDetail = useCallback(async (strict = false) => {
     try {
@@ -52,8 +55,36 @@ export function useAgentRun(runId: string): AgentRunView {
     }
   }, [runId]);
 
+  const apply = useCallback((updates: Parameters<typeof applyUpdates>[1]) => {
+    timelineRef.current = applyUpdates(timelineRef.current, updates);
+    setTimeline(timelineRef.current);
+  }, []);
+
+  /** As paginas do log do cursor em diante; diz se ele ja fechou. Para se `current` deixar de valer. */
+  const readLog = useCallback(
+    async (current: () => boolean): Promise<boolean> => {
+      for (;;) {
+        const page = await listAgentRunUpdates(runId, timelineRef.current.cursor, PAGE_SIZE);
+        if (!current()) return false;
+        apply(page.items);
+        if (page.items.length < PAGE_SIZE) return page.finished;
+      }
+    },
+    [runId, apply],
+  );
+
+  const refreshUpdates = useCallback(async () => {
+    try {
+      // Outra execucao na tela recomeca a linha do tempo: a releitura da anterior nao entra nela.
+      await readLog(() => aliveRef.current && runRef.current === runId);
+    } catch {
+      // Um complemento: sem ele fica o que ja esta na tela.
+    }
+  }, [readLog, runId]);
+
   useEffect(() => {
     aliveRef.current = true;
+    runRef.current = runId;
     timelineRef.current = emptyTimeline();
     let source: EventSource | undefined;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -62,11 +93,6 @@ export function useAgentRun(runId: string): AgentRunView {
     setTimeline(emptyTimeline());
     setConnection("loading");
     setError(null);
-
-    const apply = (updates: Parameters<typeof applyUpdates>[1]) => {
-      timelineRef.current = applyUpdates(timelineRef.current, updates);
-      setTimeline(timelineRef.current);
-    };
 
     const scheduleDetail = () => {
       clearTimeout(detailTimer);
@@ -127,14 +153,8 @@ export function useAgentRun(runId: string): AgentRunView {
         if (!aliveRef.current) return;
         setDetail(first);
         // O log inteiro pelas paginas, a partir do zero: e o que reconstroi a execucao depois de um recarregamento.
-        let finished = false;
-        for (;;) {
-          const page = await listAgentRunUpdates(runId, timelineRef.current.cursor, PAGE_SIZE);
-          if (!aliveRef.current) return;
-          apply(page.items);
-          finished = page.finished;
-          if (page.items.length < PAGE_SIZE) break;
-        }
+        const finished = await readLog(() => aliveRef.current);
+        if (!aliveRef.current) return;
         if (finished) {
           setConnection("closed");
           // O detalhe lido no comeco pode ser de antes do fim.
@@ -155,8 +175,8 @@ export function useAgentRun(runId: string): AgentRunView {
       clearTimeout(detailTimer);
       source?.close();
     };
-  }, [runId, refreshDetail]);
+  }, [runId, refreshDetail, apply, readLog]);
 
   const status = (timeline.finished ? statusOfOutcome(timeline.finished.status) : null) ?? detail?.status ?? null;
-  return { detail, timeline, status, connection, error, refreshDetail };
+  return { detail, timeline, status, connection, error, refreshDetail, refreshUpdates };
 }
