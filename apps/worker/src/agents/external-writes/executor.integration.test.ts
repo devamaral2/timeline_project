@@ -349,7 +349,7 @@ describe("o pedido que deixa de valer (#573)", () => {
   test.each([
     ["cancelada", async (run: { id: string; userId: string }) => void (await store.jobs.requestCancel(run.id, run.userId))],
     ["falhou", async () => endTurn(() => Promise.reject(new RunFailedError("prompt injection", false)))],
-    ["conversa", async (run: { conversationId: string | null; userId: string }) => void (await store.conversations.delete(run.conversationId!, run.userId))],
+    ["foi apagada", async (run: { conversationId: string | null; userId: string }) => void (await store.conversations.delete(run.conversationId!, run.userId))],
   ] as const)("o pedido de uma execucao que %s nao roda nem pode ser aprovado", async (word, kill) => {
     await saveKey("ana", KEY);
     const run = await asking();
