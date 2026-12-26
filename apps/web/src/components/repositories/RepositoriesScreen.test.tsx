@@ -143,12 +143,14 @@ const MERGE = { operation: "pull_request.merge", target: "ana/app", action: "Faz
 const ISSUE = { operation: "issue.create", target: "ana/app", action: "Criar uma issue", freeLine: true };
 
 test("lista o que foi sempre permitido com a operação, o repositório e a data, e remove uma linha só", async () => {
-  await open({ permissions: [MERGE, { ...ISSUE, target: "ana/outro", public: true }] });
+  await open({ permissions: [MERGE, { ...ISSUE, target: "ana/outro", public: true }, { ...ISSUE, target: "ana/talvez", action: "Comentar um pull request", public: null }] });
 
   expect(screen.getByRole("region", { name: /Sempre permitidas/ })).toHaveTextContent("Cada linha libera só aquela ação naquele repositório,");
   expect(grantedRow(MERGE.action)).toHaveTextContent("ana/app");
   expect(grantedRow(MERGE.action)).toHaveTextContent("desde 26/12/2026");
-  expect(grantedRow(ISSUE.action)).toHaveTextContent("Público");
+  expect(grantedRow(ISSUE.action)).toHaveTextContent("Repositório público: o agente pode fazer isto nele sem perguntar.");
+  expect(grantedRow("Comentar um pull request")).toHaveTextContent("Não deu para conferir se é público.");
+  expect(grantedRow(MERGE.action)).not.toHaveTextContent("público");
 
   fireEvent.click(granted().getByRole("button", { name: "Remover Fazer o merge de um pull request em ana/app" }));
 

@@ -40,7 +40,7 @@ export const REPOSITORIES_TEXTS = {
     "O que você marcou com “Sempre permitir neste repositório”. Cada linha libera só aquela ação naquele repositório, e tirar o repositório da lista de escolhidos não apaga estas.",
   permissionsEmpty: "Nada sempre permitido. O cartão de um pedido tem o botão “Sempre permitir neste repositório”.",
   since: (date: string) => `desde ${date}`,
-  publicPermission: "Público: o agente pode publicar nele sem perguntar.",
+  publicPermission: "Repositório público: o agente pode fazer isto nele sem perguntar.",
   stillChosen: "O repositório também está escolhido: remover esta linha não faz o agente voltar a perguntar.",
   removePermissionLabel: (action: string, repository: string) => `Remover ${action} em ${repository}`,
   removePermissionFailed: (action: string, repository: string) => `Não foi possível remover “${action}” em ${repository}. Tente de novo.`,

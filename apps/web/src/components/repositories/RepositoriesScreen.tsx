@@ -241,7 +241,7 @@ export function RepositoriesScreen({ userId }: { userId: string }) {
                   <div className={styles.text}>
                     <span className={styles.name}>{item.action}</span>
                     <span className={styles.fact}>{item.target} · {TEXTS.since(day(item.createdAt))}</span>
-                    {item.public ? <span className={styles.fact} data-alert>{TEXTS.publicPermission}</span> : null}
+                    {item.public === false ? null : <span className={styles.fact} data-alert={item.public || undefined}>{item.public ? TEXTS.publicPermission : TEXTS.unknownRow}</span>}
                     {stillChosen(item) ? <span className={styles.fact}>{TEXTS.stillChosen}</span> : null}
                   </div>
                   <button type="button" className={styles.action} data-danger aria-label={TEXTS.removePermissionLabel(item.action, item.target)} onClick={() => void revoke(item)}>
