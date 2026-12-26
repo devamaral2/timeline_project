@@ -24,18 +24,24 @@ export interface ExternalWrite {
   allowable: boolean;
 }
 
+/** O que liberou uma escrita: a regra do repositorio escolhido, ou o "sempre permitir" daquela operacao nele. */
+export type WriteAuthorization = "rule" | "permission";
+
 /**
  * As permissoes de **uma pessoa**, lidas na hora da chamada: remover uma vale para a proxima acao de uma execucao em andamento.
  */
 export interface WritePermissions {
-  allows(service: string, operation: string, target: string): Promise<boolean>;
+  allows(service: string, operation: string, target: string): Promise<WriteAuthorization | false>;
 }
 
 /** Sem permissao gravada toda escrita pergunta. E o padrao de quem monta a regra sem dizer as permissoes. */
 export const NO_PERMISSIONS: WritePermissions = { allows: async () => false };
 
-export async function decideWrite(write: ExternalWrite, permissions: WritePermissions): Promise<Verdict> {
-  if (write.level === "never") return "never";
-  if (!write.allowable || !write.destination) return "ask";
-  return (await permissions.allows(write.service, write.operation, write.destination.target)) ? "free" : "ask";
+export type WriteDecision = { verdict: "free"; authorizedBy: WriteAuthorization } | { verdict: "ask" | "never" };
+
+export async function decideWrite(write: ExternalWrite, permissions: WritePermissions): Promise<WriteDecision> {
+  if (write.level === "never") return { verdict: "never" };
+  if (!write.allowable || !write.destination) return { verdict: "ask" };
+  const authorizedBy = await permissions.allows(write.service, write.operation, write.destination.target);
+  return authorizedBy ? { verdict: "free", authorizedBy } : { verdict: "ask" };
 }

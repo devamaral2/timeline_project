@@ -62,14 +62,14 @@ export function createWriteGate({ service, catalog, permissions, record, ask }: 
   return async <T>({ toolCallId, tool, args, signal }: GatedCall, send: () => Promise<T>): Promise<T> => {
     const call = catalog?.kindOf(tool) === "write" ? await catalog.classify(tool, args) : outsideCatalog(service, tool);
     const entry = { toolCallId, service, tool, operation: call.operation, ...(call.destination ? { destination: call.destination } : {}) };
-    const verdict = await decideWrite({ service, ...call }, permissions);
-    if (verdict !== "free") {
+    const decision = await decideWrite({ service, ...call }, permissions);
+    if (decision.verdict !== "free") {
       await record({ ...entry, outcome: "held" });
       // O `never` nunca vira algo aprovavel. O resultado do pedido e do mesmo tipo do da ferramenta, e encerra o turno.
-      if (verdict === "ask" && ask) return (await ask({ toolCallId, service, tool, args, call, catalog })) as T;
+      if (decision.verdict === "ask" && ask) return (await ask({ toolCallId, service, tool, args, call, catalog })) as T;
       throw new ExternalWriteHeldError(call.summary);
     }
-    const authorized = { ...entry, authorizedBy: "rule" as const };
+    const authorized = { ...entry, authorizedBy: decision.authorizedBy };
     // Antes de sair: se o worker cair no meio, o log ja diz o que pode ter acontecido.
     await record({ ...authorized, outcome: "sent" });
     // O desfecho que nao grava (o lease perdido) nao troca o resultado da chamada: o `sent` fica.

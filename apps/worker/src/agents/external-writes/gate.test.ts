@@ -26,7 +26,7 @@ afterEach(async () => {
 /** As permissoes de mentira, que o teste muda no meio: `operacao destino`. */
 function permissionsOf(...grants: string[]) {
   const granted = new Set(grants);
-  const permissions: WritePermissions = { allows: async (_service, operation, target) => granted.has(`${operation} ${target}`) };
+  const permissions: WritePermissions = { allows: async (_service, operation, target) => (granted.has(`${operation} ${target}`) ? "permission" : false) };
   return { granted, permissions };
 }
 
@@ -136,7 +136,7 @@ describe("sem permissao gravada toda escrita e retida", () => {
 });
 
 describe("com a permissao da pessoa", () => {
-  it("executa os mesmos parametros, e o log diz que a regra autorizou, sem a chave", async () => {
+  it("executa os mesmos parametros, e o log diz que a permissao autorizou, sem a chave", async () => {
     const api = await github();
     const { permissions } = permissionsOf("commit.agent_branch ana/app");
     const { call, sent, log } = await mount({ writes: { permissions, githubApiUrl: api.url } });
@@ -144,7 +144,7 @@ describe("com a permissao da pessoa", () => {
     expect(await call("create_or_update_file", commit)).toBe("feito: create_or_update_file");
 
     expect(sent).toEqual([{ tool: "create_or_update_file", args: commit }]);
-    const entry = { toolCallId: "call-1", service: "github", tool: "create_or_update_file", operation: "commit.agent_branch", destination: { target: "ana/app", branch: "agente/x" }, authorizedBy: "rule" };
+    const entry = { toolCallId: "call-1", service: "github", tool: "create_or_update_file", operation: "commit.agent_branch", destination: { target: "ana/app", branch: "agente/x" }, authorizedBy: "permission" };
     expect(log).toEqual([
       { ...entry, outcome: "sent" },
       { ...entry, outcome: "done" },
@@ -266,7 +266,7 @@ describe("o catalogo vale mais que o servidor", () => {
   });
 
   it("a escrita fora do catalogo pergunta, e permissao nenhuma a libera", async () => {
-    const { call, sent, log } = await mount({ tools: ["delete_branch"], writes: { permissions: { allows: async () => true } } });
+    const { call, sent, log } = await mount({ tools: ["delete_branch"], writes: { permissions: { allows: async () => "rule" } } });
 
     await expect(call("delete_branch", { owner: "ana", repo: "app", branch: "agente/x" })).rejects.toThrow(/delete_branch/);
 
@@ -317,7 +317,7 @@ describe("a regra vai junto com a tool", () => {
   });
 
   it("o codemode nao chama escrita, liberada ou nao", async () => {
-    const { capability, sent, log } = await mount({ writes: { permissions: { allows: async () => true } } });
+    const { capability, sent, log } = await mount({ writes: { permissions: { allows: async () => "rule" } } });
     const codemode = await createCodemodeCapability({ capabilities: [capability] });
 
     const result = await codemode.tools?.[0]?.execute("call-1", { code: "return await tools.mcp__github__merge_pull_request({ owner: 'ana', repo: 'app', pullNumber: 7 });" }, new AbortController().signal).catch((error: unknown) => error);

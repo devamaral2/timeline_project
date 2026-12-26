@@ -34,4 +34,12 @@ describe("o repositório escolhido (ADR 0095)", () => {
   test("a permissão de uma operação libera só ela", async () => {
     expect(await released(stored(["ana", "github", "pull_request.merge", "ana/app"]), "ana", "ana/app")).toEqual(["pull_request.merge"]);
   });
+
+  test("diz o que liberou: a regra do repositório escolhido ou a permissão da operação, que vale primeiro", async () => {
+    const both = stored(["ana", "github", CHOSEN_REPOSITORY_OPERATION, "ana/app"], ["ana", "github", "issue.create", "ana/app"]);
+
+    expect(await both("ana").allows("github", "issue.comment", "ana/app")).toBe("rule");
+    expect(await both("ana").allows("github", "issue.create", "ana/app")).toBe("permission");
+    expect(await both("ana").allows("github", "pull_request.merge", "ana/app")).toBe(false);
+  });
 });

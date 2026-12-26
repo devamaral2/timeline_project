@@ -355,7 +355,9 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
   const merge = { name: "mcp__github__merge_pull_request", args: { owner: "ana", repo: "app", pullNumber: 7 } as never };
   const entry = { toolCallId: "call-0", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 } };
   /** As permissoes de mentira: so a Ana liberou o merge em `ana/app`. */
-  const onlyAna = (userId: string): WritePermissions => ({ allows: async (_service, operation, target) => userId === "ana" && operation === "pull_request.merge" && target === "ana/app" });
+  const onlyAna = (userId: string): WritePermissions => ({
+    allows: async (_service, operation, target) => (userId === "ana" && operation === "pull_request.merge" && target === "ana/app" ? "permission" : false),
+  });
 
   beforeEach(() => {
     writable = true;
@@ -385,8 +387,8 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
 
     expect(written).toHaveLength(1);
     expect(ana.writes).toEqual([
-      { ...entry, authorizedBy: "rule", outcome: "sent" },
-      { ...entry, authorizedBy: "rule", outcome: "done" },
+      { ...entry, authorizedBy: "permission", outcome: "sent" },
+      { ...entry, authorizedBy: "permission", outcome: "done" },
     ]);
     expect(bia.writes).toEqual([{ ...entry, outcome: "held" }]);
     expect(bia.requests).toMatchObject([{ status: "pending" }]);
@@ -419,6 +421,45 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     ]);
   });
 
+  test("o 'sempre permitir' de um pedido: a próxima ação igual não pergunta e o log diz que foi a permissão; outra ação, outro repositório e outra pessoa seguem perguntando; remover volta a perguntar", async () => {
+    await saveKey("ana", "github", keyOf("ana", "github"));
+    await saveKey("bia", "github", keyOf("bia", "github"));
+    const permissions = new SqliteWritePermissionStore(app.db);
+    const { externalWrites } = await loadGeneralAgentEnvironment({ writePermissions: permissions });
+    const permissionsOf = externalWrites?.permissionsOf;
+    const api = await startFakeGithubApi({ pulls: Object.fromEntries(["ana/app#7", "ana/outro#7"].map((pull) => [pull, { repository: pull.split("#")[0]!, branch: "agente/login", sha: "b".repeat(40) }])) });
+    const run = (user: string, call: NonNullable<Turn["calls"]>[number]) => turn(user, { calls: [call], permissionsOf, githubApiUrl: api.url });
+    try {
+      const first = await run("ana", merge);
+      expect(first.requests).toMatchObject([{ status: "pending", allowable: true }]);
+      // O que a API grava quando a pessoa escolhe "sempre permitir".
+      await new SqliteWriteRequestStore(app.db).decide({ userId: "ana", id: first.requests[0]!.id, decision: "approve", now: new Date(), grant: { publicDestination: false } });
+
+      const again = await run("ana", merge);
+
+      expect(written).toHaveLength(1);
+      expect(again.requests).toEqual([]);
+      expect(again.writes).toEqual([
+        { ...entry, authorizedBy: "permission", outcome: "sent" },
+        { ...entry, authorizedBy: "permission", outcome: "done" },
+      ]);
+
+      const otherAction = await run("ana", { name: "mcp__github__create_branch", args: { owner: "ana", repo: "app", branch: "agente/x" } });
+      const otherRepository = await run("ana", { ...merge, args: { owner: "ana", repo: "outro", pullNumber: 7 } as never });
+      const otherPerson = await run("bia", merge);
+      await permissions.revoke("ana", "github", "pull_request.merge", "ana/app");
+      const revoked = await run("ana", merge);
+
+      for (const held of [otherAction, otherRepository, otherPerson, revoked]) {
+        expect(held.writes).toMatchObject([{ outcome: "held" }]);
+        expect(held.requests).toMatchObject([{ status: "pending" }]);
+      }
+      expect(written).toHaveLength(1);
+    } finally {
+      await api.close();
+    }
+  });
+
   test("o worker que cai no meio de uma escrita nao a repete na retomada, e o log fica no 'sent'", async () => {
     await saveKey("ana", "github", keyOf("ana", "github"));
     const arrived = new Promise<void>((resolve) => {
@@ -429,7 +470,7 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
 
     expect(ana.run?.status).toBe("succeeded");
     expect(written).toHaveLength(1);
-    expect(ana.writes).toEqual([{ ...entry, authorizedBy: "rule", outcome: "sent" }]);
+    expect(ana.writes).toEqual([{ ...entry, authorizedBy: "permission", outcome: "sent" }]);
     expect(ana.results.join("")).toContain("not replayed");
   });
 
