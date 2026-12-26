@@ -47,8 +47,8 @@ result, the error, the tool calls and results, and every `Logger` line. The key 
 
 Three uses: the Gmail tools of a chat turn and the Connections requests use the person's Composio key (without one they say
 Composio is not set up for that person; no other key is used), and the external MCPs of the general agent use the person's `exa`,
-`firecrawl`, `github` and `ai-memory` keys (see "The general agent, with roles"). Scheduled runs have the door but mount no tool that
-uses it.
+`firecrawl`, `github` and `ai-memory` keys (see "The general agent, with roles"). A scheduled run mounts only the MCPs that
+write with a Vault key (today `github`, see "Scheduled tasks").
 
 A key sealed with a version of the pair the worker does not have fails the run with its own error, naming the version, and the
 key is not marked: it is not treated as a missing key.
@@ -181,7 +181,8 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   The person's chosen repositories (Settings, `external_write_permissions` in `app.db`, read on every call) free the `free`
   operations of the catalog in them, and nothing else. Everything else does not go out and the run log gets `external.write`
   with outcome `held`: in a conversation turn it becomes an approval request (`external_write_requests` in `app.db`) that the
-  person decides in the web and the worker executes; without a conversation the agent only reads a short explanation. To decide the branch of a GitHub write the worker reads the default branch and the pull
+  person decides in the web and the worker executes. A conversation turn ends at the request; a run without a conversation
+  (the scheduled task) keeps going and nothing runs again after the decision. To decide the branch of a GitHub write the worker reads the default branch and the pull
   request head from `api.github.com` with the same key. When the GitHub MCP gains or changes a write tool, update the recorded
   list (`external-writes/testing/github-tools.json`) and the catalog together; a test compares them.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
@@ -340,7 +341,8 @@ A scheduled task is an agent (`agents.config.instruction` holds what to do) plus
 is an `agent_run` of kind `scheduled-run` with `agent_id` set to the task. The `scheduled-tasks` feature of the `agents`
 context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHEDULED_SWEEP_MS`, and once at startup:
 
-1. It settles the runs that failed: a run that ended `failed` without touching anything (no `entity.touched` in its log),
+1. It settles the runs that failed: a run that ended `failed` without touching anything (no `entity.touched` and no
+   `external.write` sent in its log), that opened no approval request (the handler marks it `meta.noRetry`),
    with attempts left (4 in total, `SCHEDULED_RUN_MAX_ATTEMPTS`), that the handler did not mark `meta.noRetry` and that the
    schedule was not edited after (`agent_schedules.meta.noRetryRunId`), arms a new attempt 5 minutes after it ended
    (`retry_at`, `attempt`). A cancelled run never retries. Each run is settled once (`meta.settledRunId`).
@@ -350,7 +352,9 @@ context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHED
    waits and runs once after it ends.
 
 The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
-research sub-agent; no MCP, no tool that creates or edits scheduled tasks). It acts on the account of the task's
+research sub-agent; the GitHub MCP when the person saved a `github` key, under the rule of ADR 0095, and no other MCP;
+no tool that creates or edits scheduled tasks). A GitHub key the service refuses fails the run without a new attempt.
+It acts on the account of the task's
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
 run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
 per attempt, so the worst case is 3 per attempt of an execution, 12 in all.
