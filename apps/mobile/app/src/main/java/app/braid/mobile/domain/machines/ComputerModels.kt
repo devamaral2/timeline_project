@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.machines
 
+import app.braid.mobile.domain.chat.matchesTerms
+import app.braid.mobile.domain.chat.searchTerms
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -363,6 +365,15 @@ fun favoriteComputerRows(
     group: ComputerPickerGroup?,
     favorites: List<String>,
 ): List<ComputerPickerRow> = favorites.mapNotNull { id -> group?.rows?.firstOrNull { it.favoriteId == id } }
+
+/** A busca do seletor nas linhas do computador: cada termo é um trecho de "empresa nome", na ordem da lista. */
+fun searchComputerRows(
+    rows: List<ComputerPickerRow>,
+    query: String,
+): List<ComputerPickerRow> {
+    val terms = searchTerms(query)
+    return rows.filter { matchesTerms("${it.companyId} ${it.name}", terms) }
+}
 
 private fun pickerRow(
     machine: Machine,

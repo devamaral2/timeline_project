@@ -28754,26 +28754,116 @@
   "search": [
     {
       "favorites": [],
+      "tab": "favorites",
       "query": "",
       "result": []
     },
     {
       "favorites": [],
+      "tab": "favorites",
       "query": "  ",
       "result": []
     },
     {
       "favorites": [],
+      "tab": "favorites",
       "query": "claude",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "CLAUDE  opus",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "opus",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "google neon",
       "result": [
-        "anthropic/claude-opus-5.6",
-        "anthropic/claude-sonnet-5.6",
-        "anthropic/claude-haiku-5.5",
-        "~anthropic/claude-latest"
+        "google/gemini-4-neon"
       ]
     },
     {
       "favorites": [],
+      "tab": "favorites",
+      "query": "de fla",
+      "result": [
+        "deepseek/deepseek-flash"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "favorites",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
       "query": "CLAUDE  opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -28781,6 +28871,7 @@
     },
     {
       "favorites": [],
+      "tab": "claude_code",
       "query": "opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -28788,16 +28879,196 @@
     },
     {
       "favorites": [],
+      "tab": "claude_code",
       "query": "5",
       "result": [
         "anthropic/claude-opus-5.6",
-        "anthropic/claude-sonnet-5.6",
-        "anthropic/claude-haiku-5.5",
-        "baidu/ernie-5.5"
+        "anthropic/claude-sonnet-5.6"
       ]
     },
     {
       "favorites": [],
+      "tab": "claude_code",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "claude_code",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-haiku-5.5"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-haiku-5.5"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "anthropic",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "claude",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "CLAUDE  opus",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "opus",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
       "query": "gpt",
       "result": [
         "openai/gpt-6.2-sol",
@@ -28808,6 +29079,7 @@
     },
     {
       "favorites": [],
+      "tab": "openai",
       "query": "latest",
       "result": [
         "openai/gpt-latest"
@@ -28815,6 +29087,103 @@
     },
     {
       "favorites": [],
+      "tab": "openai",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openai",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "~anthropic/claude-latest"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "baidu/ernie-5.5"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "gpt",
+      "result": [
+        "openai/gpt-6.2-sol"
+      ]
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [],
+      "tab": "openrouter",
       "query": "ernie",
       "result": [
         "baidu/ernie-5.5"
@@ -28822,6 +29191,7 @@
     },
     {
       "favorites": [],
+      "tab": "openrouter",
       "query": "Erniê",
       "result": [
         "baidu/ernie-5.5"
@@ -28829,6 +29199,7 @@
     },
     {
       "favorites": [],
+      "tab": "openrouter",
       "query": "google neon",
       "result": [
         "google/gemini-4-neon"
@@ -28836,18 +29207,19 @@
     },
     {
       "favorites": [],
+      "tab": "openrouter",
       "query": "de fla",
-      "result": [
-        "deepseek/deepseek-flash"
-      ]
+      "result": []
     },
     {
       "favorites": [],
+      "tab": "openrouter",
       "query": "sonnet-5",
       "result": []
     },
     {
       "favorites": [],
+      "tab": "openrouter",
       "query": "zzz",
       "result": []
     },
@@ -28856,6 +29228,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "favorites",
       "query": "",
       "result": []
     },
@@ -28864,6 +29237,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "favorites",
       "query": "  ",
       "result": []
     },
@@ -28872,12 +29246,10 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "favorites",
       "query": "claude",
       "result": [
-        "anthropic/claude-sonnet-5.6",
-        "anthropic/claude-opus-5.6",
-        "anthropic/claude-haiku-5.5",
-        "~anthropic/claude-latest"
+        "anthropic/claude-sonnet-5.6"
       ]
     },
     {
@@ -28885,6 +29257,142 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "favorites",
+      "query": "CLAUDE  opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "5",
+      "result": [
+        "anthropic/claude-sonnet-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "google neon",
+      "result": [
+        "google/gemini-4-neon"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "de fla",
+      "result": [
+        "deepseek/deepseek-flash"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "favorites",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
       "query": "CLAUDE  opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -28895,6 +29403,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "claude_code",
       "query": "opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -28905,12 +29414,11 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "claude_code",
       "query": "5",
       "result": [
         "anthropic/claude-sonnet-5.6",
-        "anthropic/claude-opus-5.6",
-        "anthropic/claude-haiku-5.5",
-        "baidu/ernie-5.5"
+        "anthropic/claude-opus-5.6"
       ]
     },
     {
@@ -28918,6 +29426,271 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "claude_code",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "claude_code",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-haiku-5.5"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "5",
+      "result": [
+        "anthropic/claude-sonnet-5.6",
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-haiku-5.5"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "anthropic",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "claude",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "CLAUDE  opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
       "query": "gpt",
       "result": [
         "openai/gpt-6.2-sol",
@@ -28931,6 +29704,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openai",
       "query": "latest",
       "result": [
         "openai/gpt-latest"
@@ -28941,6 +29715,145 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openai",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openai",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "~anthropic/claude-latest"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "baidu/ernie-5.5"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "gpt",
+      "result": [
+        "openai/gpt-6.2-sol"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "tab": "openrouter",
       "query": "ernie",
       "result": [
         "baidu/ernie-5.5"
@@ -28951,6 +29864,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openrouter",
       "query": "Erniê",
       "result": [
         "baidu/ernie-5.5"
@@ -28961,6 +29875,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openrouter",
       "query": "google neon",
       "result": [
         "google/gemini-4-neon"
@@ -28971,16 +29886,16 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openrouter",
       "query": "de fla",
-      "result": [
-        "deepseek/deepseek-flash"
-      ]
+      "result": []
     },
     {
       "favorites": [
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openrouter",
       "query": "sonnet-5",
       "result": []
     },
@@ -28989,6 +29904,7 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
+      "tab": "openrouter",
       "query": "zzz",
       "result": []
     },
@@ -28999,6 +29915,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "favorites",
       "query": "",
       "result": []
     },
@@ -29009,6 +29926,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "favorites",
       "query": "  ",
       "result": []
     },
@@ -29019,10 +29937,345 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "favorites",
       "query": "claude",
       "result": [
         "anthropic/claude-opus-5.6",
+        "~anthropic/claude-latest"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
         "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "gpt",
+      "result": [
+        "openai/gpt-latest"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "latest",
+      "result": [
+        "openai/gpt-latest"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "google neon",
+      "result": [
+        "google/gemini-4-neon"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "de fla",
+      "result": [
+        "deepseek/deepseek-flash"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "favorites",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "claude_code",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
         "anthropic/claude-sonnet-5.6",
         "anthropic/claude-haiku-5.5"
       ]
@@ -29034,6 +30287,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "anthropic",
       "query": "CLAUDE  opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -29046,6 +30300,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "anthropic",
       "query": "opus",
       "result": [
         "anthropic/claude-opus-5.6"
@@ -29058,12 +30313,12 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "anthropic",
       "query": "5",
       "result": [
         "anthropic/claude-opus-5.6",
         "anthropic/claude-sonnet-5.6",
-        "anthropic/claude-haiku-5.5",
-        "baidu/ernie-5.5"
+        "anthropic/claude-haiku-5.5"
       ]
     },
     {
@@ -29073,6 +30328,161 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "anthropic",
+      "query": "gpt",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "anthropic",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "claude",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "CLAUDE  opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "opus",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
       "query": "gpt",
       "result": [
         "openai/gpt-latest",
@@ -29088,6 +30498,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openai",
       "query": "latest",
       "result": [
         "openai/gpt-latest"
@@ -29100,6 +30511,173 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openai",
+      "query": "ernie",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "Erniê",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "google neon",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "de fla",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "sonnet-5",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openai",
+      "query": "zzz",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "  ",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "claude",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "~anthropic/claude-latest"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "CLAUDE  opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "opus",
+      "result": [
+        "anthropic/claude-opus-5.6"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "5",
+      "result": [
+        "anthropic/claude-opus-5.6",
+        "baidu/ernie-5.5"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "gpt",
+      "result": [
+        "openai/gpt-6.2-sol"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
+      "query": "latest",
+      "result": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "tab": "openrouter",
       "query": "ernie",
       "result": [
         "baidu/ernie-5.5"
@@ -29112,6 +30690,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openrouter",
       "query": "Erniê",
       "result": [
         "baidu/ernie-5.5"
@@ -29124,6 +30703,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openrouter",
       "query": "google neon",
       "result": [
         "google/gemini-4-neon"
@@ -29136,10 +30716,9 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openrouter",
       "query": "de fla",
-      "result": [
-        "deepseek/deepseek-flash"
-      ]
+      "result": []
     },
     {
       "favorites": [
@@ -29148,6 +30727,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openrouter",
       "query": "sonnet-5",
       "result": []
     },
@@ -29158,6 +30738,7 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
+      "tab": "openrouter",
       "query": "zzz",
       "result": []
     }

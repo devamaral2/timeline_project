@@ -105,7 +105,7 @@ internal fun ModelList(
     favorites: List<String>,
     /** Os modelos que os computadores da pessoa têm ou podem instalar: as linhas da aba do computador. */
     computer: ComputerPickerGroup?,
-    /** Os modelos do computador guardados nos favoritos: na aba deles, depois dos demais. */
+    /** Os modelos do computador que vêm depois dos demais: os guardados nos favoritos, na aba deles, e os achados pela busca. */
     starredComputer: List<ComputerPickerRow>,
     /** O modelo do computador que a conversa usa agora (ADR 0093). */
     computerChosen: LocalModelChoice?,
@@ -151,7 +151,7 @@ internal fun ModelList(
             reverseLayout = true,
             contentPadding = PaddingValues(horizontal = 20.dp),
         ) {
-            if (results.isEmpty()) {
+            if (results.isEmpty() && starredComputer.isEmpty()) {
                 item {
                     Text(
                         PickerTexts.NO_RESULTS,
@@ -165,6 +165,7 @@ internal fun ModelList(
             itemsIndexed(results, key = { _, entry -> "results|${entry.model.id}" }) { index, entry ->
                 row("results|${entry.model.id}", entry, index == 0)
             }
+            items(starredComputer, key = { "results|${it.key}" }) { computerRow("results|${it.key}", it, null) }
         }
         return
     }

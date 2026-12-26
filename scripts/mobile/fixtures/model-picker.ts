@@ -337,8 +337,10 @@ export function modelPickerFixtures(): Record<string, unknown> {
           };
         }))),
       search: FAVORITES.flatMap((favorites) =>
-        QUERIES.map((query) => ({ favorites, query, result: searchModels(companies, favorites, query).map((entry) => entry.model.id) }))),
-      searchLimit: { companies: MANY, query: "llama", result: searchModels(MANY, [], "llama").map((entry) => entry.model.id) },
+        // Cada aba busca só no que ela tem.
+        modelBlocks(companies, favorites).flatMap(({ id: tab, rows }) =>
+          QUERIES.map((query) => ({ favorites, tab, query, result: searchModels(rows, favorites, query).map((entry) => entry.model.id) })))),
+      searchLimit: { companies: MANY, query: "llama", result: searchModels(modelBlocks(MANY, [])[1]?.rows ?? [], [], "llama").map((entry) => entry.model.id) },
       toggleFavorite: FAVORITES.flatMap((favorites) =>
         ["anthropic/claude-sonnet-5.6", "openai/o-lite", "sumiu/modelo"].map((id) => ({ favorites, id, result: toggleFavoriteId(favorites, id) }))),
       storedFavorites: STORED_TEXTS.map((raw) => ({ raw, result: readStored(raw) })),

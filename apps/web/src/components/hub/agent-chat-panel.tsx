@@ -209,7 +209,7 @@ export function AgentChatPanel({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // O seletor de modelo fica sempre no pé do campo: no assistente da agenda e no modo modelo o pedido roda com a
   // escolha. A folha da escolha abre por cima da tela.
-  const picker = useModelPicker(chat.model, { returnFocus: inputRef });
+  const picker = useModelPicker(chat.model, { returnFocus: inputRef, onLeave: onClose });
   // Ao abrir o chat, volta a acompanhar os pedidos que ainda rodam (o hook não repete o que já mostra).
   useEffect(() => {
     void chat.recover();
@@ -646,7 +646,7 @@ export function AgentChatPanel({
         {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
           <p className={styles.hubComposerHint} data-model-off>
             {chatOffText(chat.model.free)}{" "}
-            <Link href={modelSettingsHref(chat.userId)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+            <Link href={modelSettingsHref(chat.userId)} className={styles.chatConfigLink} onClick={onClose}>{MODEL_SETTINGS_LINK_TEXT}</Link>
           </p>
         ) : null}
         {statusInLog ? null : statusLine}
@@ -806,7 +806,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
     <li className={styles.chatBubble} data-role="error">
       <p>{message.text}</p>
       {isModelSettingsFailure(message.failureCode) && userId ? (
-        <Link href={modelSettingsHref(userId, message.failureCode)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+        <Link href={modelSettingsHref(userId, message.failureCode)} className={styles.chatConfigLink} onClick={onOpenEntity}>{MODEL_SETTINGS_LINK_TEXT}</Link>
       ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>

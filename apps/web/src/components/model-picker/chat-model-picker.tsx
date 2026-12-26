@@ -99,6 +99,7 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
       onChange={change}
       onToggleFavorite={controls.toggleFavorite}
       onClose={picker.close}
+      onLeave={picker.onLeave}
     />
   );
 
