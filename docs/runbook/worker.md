@@ -176,6 +176,12 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   (roles `researcher` and `coder`), until the person saves another or deletes it. The hosted Firecrawl does not answer 401 to a
   bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
   Requests with a key never follow a redirect.
+- **Writes with the person's key** ([ADR 0095](../adr/0095-o-que-o-agente-escreve-com-a-chave-da-pessoa.md)): every tool of
+  these servers that writes goes through the rule before the call leaves the worker (`apps/worker/src/agents/external-writes/`).
+  No permission can be saved yet, so every write is held: the agent reads a short explanation and the run log gets
+  `external.write` with outcome `held`. To decide the branch of a GitHub write the worker reads the default branch and the pull
+  request head from `api.github.com` with the same key. When the GitHub MCP gains or changes a write tool, update the recorded
+  list (`external-writes/testing/github-tools.json`) and the catalog together; a test compares them.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
   repository is public). The Vault checks the person's key against the same address. No environment variable gives or overrides it.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
