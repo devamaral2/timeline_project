@@ -83,5 +83,5 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": { "zod": "4.6.7" },
-  "devDependencies": { "@repo/normalization": "workspace:*", "typescript": "^5.7.0" }
+  "devDependencies": { "@repo/normalization": "workspace:*", "typescript": "^7.1.2" }
 }
