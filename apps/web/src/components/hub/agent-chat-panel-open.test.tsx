@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { RequestDto, RequestTurnDto } from "@repo/contracts";
+import { continuationTurnId, type ExternalWriteRequestDto, type RequestDto, type RequestTurnDto } from "@repo/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef, ChatOpenOptions } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -106,6 +106,63 @@ test("cada pedido de aprovação aparece no turno dele, e a pessoa aprova ali", 
   ]);
   fireEvent.click(within(log).getByRole("button", { name: "Aprovar" }));
   expect(await within(log).findByText("Aprovado. Executando…")).toBeInTheDocument();
+});
+
+// Decididos os pedidos, o worker abre um turno que continua a conversa (#573): o texto dele é do produto, não da pessoa.
+const ASKING = turn({ id: "t1", runId: "run-1", route: "model", text: "Faça o merge", message: "Preciso do seu sim para continuar." });
+const CONTINUATION = turn({
+  id: continuationTurnId("run-1"), runId: "run-2", route: "model", continuation: true,
+  text: "Continuação automática depois da decisão nos pedidos de aprovação.", message: "Merge feito.",
+});
+const spoken = () => [...screen.getByRole("log").querySelectorAll<HTMLElement>("li[data-role]")].map((item) => item.textContent);
+
+test("a conversa relida mostra a resposta do turno que continuou, sem o texto dele como fala da pessoa", async () => {
+  seed({ turns: [ASKING, CONTINUATION] });
+  render(<Harness />);
+
+  await act(async () => { await open(CHAT); });
+
+  expect(spoken()).toEqual(["Faça o merge", "Preciso do seu sim para continuar.", "Merge feito."]);
+});
+
+test("depois da decisão, a resposta que continua a conversa chega sem a pessoa escrever nada", async () => {
+  pollMs = 20;
+  seed({ turns: [ASKING] });
+  const writes = api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES);
+  const pending = externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Fazer o merge em ana/app" });
+  writes.set("w1", pending);
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Recusar" }));
+  await screen.findByText("Recusado. Nada foi enviado.");
+  // O worker abre o turno um pouco depois da decisão.
+  const requests = api.store.table<RequestDto>("requests");
+  requests.set(CHAT, { ...(requests.get(CHAT) as RequestDto), turns: [ASKING, CONTINUATION], turnId: CONTINUATION.id, text: CONTINUATION.text, message: CONTINUATION.message });
+
+  expect(await within(screen.getByRole("log")).findByText("Merge feito.")).toBeInTheDocument();
+  expect(spoken()).toEqual(["Faça o merge", "Preciso do seu sim para continuar.", "Merge feito."]);
+  expect(screen.queryByText(/Continuação automática/)).toBeNull();
+});
+
+test("a continuação que entra na fila não toma o lugar da resposta do turno que a pessoa mandou antes", async () => {
+  pollMs = 20;
+  seed({ turns: [ASKING] }, { model: "on", modelOptions: modelOptionsFixture() });
+  render(<Harness />);
+  api.store.table<string>("conversationModes").set(CHAT, "model");
+  await act(async () => { await open(CHAT); });
+  const requests = api.store.table<RequestDto>("requests");
+
+  const field = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  fireEvent.change(field, { target: { value: "E os testes?" } });
+  fireEvent.submit(field.closest("form") as HTMLFormElement);
+  await waitFor(() => expect(requests.get(CHAT)?.text).toBe("E os testes?"));
+  // O turno da pessoa termina com a continuação já na fila atrás dele: o topo da conversa descreve a continuação.
+  const answered = turn({ id: requests.get(CHAT)?.turnId as string, runId: "run-9", route: "model", text: "E os testes?", message: "Os testes passaram." });
+  const queued = { ...CONTINUATION, status: "queued" as const, message: undefined };
+  requests.set(CHAT, { ...(requests.get(CHAT) as RequestDto), turns: [ASKING, answered, queued], turnId: queued.id, status: "queued", text: queued.text, message: undefined });
+
+  expect(await within(screen.getByRole("log")).findByText("Os testes passaram.")).toBeInTheDocument();
 });
 
 // Aberta pela thread (spec 364, ticket 367): o chat rola ate o turno da execucao pedida, destaca-o uma vez e, com "Responder", foca o campo.

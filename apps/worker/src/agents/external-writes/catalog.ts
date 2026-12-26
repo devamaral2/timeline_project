@@ -35,10 +35,12 @@ export interface ServiceCatalog {
   /** So para `write`. `args` sao os parametros que vao na chamada. */
   classify(tool: string, args: Readonly<Record<string, unknown>>): Promise<ClassifiedCall>;
   /**
-   * Os parametros de um pedido, com o estado que a aprovacao prende (o commit do pull request, no merge); `undefined` quando
-   * nao deu para saber qual e. Sem o metodo, os parametros ficam como estao.
+   * Os parametros de um pedido, com o estado que a aprovacao prende (o commit do pull request, no merge); `reason` quando nao
+   * da para pedir (o estado nao se sabe, ou ja nao e o que o agente informou). Sem o metodo, os parametros ficam como estao.
    */
-  pin?(tool: string, args: Readonly<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>> | undefined>;
+  pin?(tool: string, args: Readonly<Record<string, unknown>>): Promise<{ args: Readonly<Record<string, unknown>> } | { reason: string }>;
+  /** Antes de executar o aprovado: por que o estado preso ja nao e o de agora, numa frase; nada quando segue igual. */
+  changed?(tool: string, args: Readonly<Record<string, unknown>>): Promise<string | undefined>;
   /** O nome de um parametro como a pessoa o le no cartao; sem ele, o do proprio parametro. */
   fieldLabel?(param: string): string | undefined;
 }

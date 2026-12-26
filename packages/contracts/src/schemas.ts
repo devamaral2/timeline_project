@@ -956,6 +956,7 @@ const requestTurnSchema = z.object({
   agent: turnAgentSchema.optional(),
   options: z.array(turnOptionSchema).optional(),
   answerTo: answerToSchema.optional(),
+  continuation: z.literal(true).optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 

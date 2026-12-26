@@ -11,6 +11,20 @@
  */
 export const CHOSEN_REPOSITORY_OPERATION = "chosen_repository";
 
+/** A identidade do turno que o sistema abre depois dos pedidos da execucao `runId`: o `id` dele na API de pedidos. */
+export const continuationTurnId = (runId: string): string => `external-writes:${runId}`;
+
+/**
+ * Por que o pedido de uma execucao nesta situacao nao vale mais (`undefined` de entrada: a execucao nao existe, a conversa dela
+ * foi apagada); nada quando ele segue valendo. A API confere ao decidir e o worker antes de executar.
+ */
+export function voidedRequestDetail(runStatus: string | undefined): string | undefined {
+  if (runStatus === undefined) return "A conversa que pediu isto foi apagada. Nada foi enviado.";
+  if (runStatus === "cancelled") return "A execução que pediu isto foi cancelada. Nada foi enviado.";
+  if (runStatus === "failed") return "A execução que pediu isto falhou. Nada foi enviado.";
+  return undefined;
+}
+
 const OWNER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
 const REPO = /^[A-Za-z0-9._-]{1,100}$/;
 

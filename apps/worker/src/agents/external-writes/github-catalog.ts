@@ -298,17 +298,36 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 const NEVER: ReadonlySet<string> = new Set(["create_repository_ruleset", "custom_properties_write"]);
 
 export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): ServiceCatalog & { paramsOf(tool: string): readonly string[] } {
+  /** O ultimo commit do pull request de um merge, quando o GitHub o diz. */
+  const headOf = async (args: Readonly<Record<string, unknown>>): Promise<string | undefined> => {
+    const repository = githubRepository(args.owner, args.repo);
+    const number = numberOf(args.pullNumber);
+    const head = repository && number ? await facts.pullRequestHead(repository, number) : undefined;
+    return head?.sha && COMMIT_SHA.test(head.sha) ? head.sha : undefined;
+  };
   return {
     kindOf: (tool) => (NEVER.has(tool) ? "never" : Object.hasOwn(WRITES, tool) ? "write" : undefined),
     paramsOf: (tool) => WRITES[tool]?.params ?? [],
     fieldLabel: (param) => (Object.hasOwn(FIELD_LABELS, param) ? FIELD_LABELS[param] : undefined),
-    // O merge aprovado vale para o commit que a pessoa viu: o GitHub recusa se o pull request mudou.
+    // O merge aprovado vale para o commit que a pessoa viu: o worker confere antes de mandar e o GitHub recusa se ele mudar
+    // no caminho (`expectedHeadSha`).
     async pin(tool, args) {
-      if (tool !== "merge_pull_request" || (typeof args.expectedHeadSha === "string" && COMMIT_SHA.test(args.expectedHeadSha))) return args;
-      const repository = githubRepository(args.owner, args.repo);
-      const number = numberOf(args.pullNumber);
-      const head = repository && number ? await facts.pullRequestHead(repository, number) : undefined;
-      return head?.sha && COMMIT_SHA.test(head.sha) ? { ...args, expectedHeadSha: head.sha } : undefined;
+      if (tool !== "merge_pull_request") return { args };
+      const head = await headOf(args);
+      if (!head) return { reason: "não consegui saber o commit atual do pull request, e sem ele a pessoa não tem como aprovar o que vai ver" };
+      const given = args.expectedHeadSha;
+      if (typeof given === "string" && COMMIT_SHA.test(given) && given.toLowerCase() !== head.toLowerCase()) {
+        return { reason: "o pull request mudou e o commit informado não é mais o último; leia o pull request de novo antes de pedir o merge" };
+      }
+      return { args: { ...args, expectedHeadSha: head } };
+    },
+    async changed(tool, args) {
+      if (tool !== "merge_pull_request") return undefined;
+      const seen = String(args.expectedHeadSha);
+      const head = await headOf(args);
+      if (!head) return "Não consegui conferir o commit atual do pull request.";
+      if (head.toLowerCase() === seen.toLowerCase()) return undefined;
+      return `O pull request mudou desde o pedido: o commit que você viu (${seen.slice(0, 7)}) não é mais o último (${head.slice(0, 7)}). Peça o merge de novo.`;
     },
     async classify(tool, args): Promise<ClassifiedCall> {
       const entry = WRITES[tool];

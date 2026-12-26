@@ -165,6 +165,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
       // O que a pessoa aprovou num cartao (ADR 0095): fora da fila de jobs, porque nao passa pelo modelo.
       createApprovedWrites({
         requests: new SqliteWriteRequestStore(options.appDatabase), store: options.store, openKeys, servers: options.generalAgent?.mcp?.specs ?? new Map(), logger: options.logger,
+        reserve, githubApiUrl: options.generalAgent?.externalWrites?.githubApiUrl,
       }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),

@@ -23,6 +23,10 @@ quatro ferramentas em todo papel e no caminho do Gmail; o `write` recebe so `lis
 nao estao em `chatCapabilities` de proposito: o modo modelo usa aquela lista. O que e lido passa pela conferencia de conteudo
 (`screenedCustomArtifacts`, origem `app`); o recibo de uma gravacao nao.
 
+O turno com `continues` no payload (ADR 0095) quem abre e o worker, depois que a pessoa decide os pedidos de aprovacao: o
+`text` dele e do produto, o destino e o do turno que perguntou (sem o Roteador), e `turnRequest(ctx)` (`turn-request.ts`) da o
+texto e os resultados emoldurados. O destino que responde a um turno assim le o pedido por ela, nao por `ctx.turn.text`.
+
 ## O contrato (`destination.ts`)
 
 - `Destination { name; run(ctx): Promise<TurnOutcome> }`.

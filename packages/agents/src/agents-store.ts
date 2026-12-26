@@ -13,8 +13,9 @@ import {
 } from "./composio-toolkit-guides-repository";
 import { ConversationsRepository, createConversationIn, type NewConversation, prepareConversation } from "./conversations-repository";
 import { ThreadsRepository } from "./threads-repository";
-import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
-import { UsageRepository, type UsageReservation } from "./usage-repository";
+import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction, refuseInTransaction } from "./enqueue";
+import { FREE_LIMIT_CODE, freeLimitMessage } from "./free-usage";
+import { freeRefusalIn, UsageRepository, type UsageReservation } from "./usage-repository";
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
@@ -53,6 +54,13 @@ export interface EnqueueTurnInput {
   maxAttempts?: number;
   /** O registro de uso do turno (ver `EnqueueRunInput.usage`). */
   usage?: UsageReservation;
+  /**
+   * O turno que o proprio sistema abre para continuar esta execucao: so ela deixa de aguardar, e nao a pergunta de outro turno.
+   * Sem o campo (a mensagem da pessoa), toda execucao da conversa que aguardava fecha.
+   */
+  closes?: string;
+  /** Sem vaga gratis, o turno nasce recusado com o motivo, em vez de `FreeLimitReachedError`. */
+  refuseOverFreeLimit?: boolean;
   /** A execucao cuja pergunta o turno responde (ver `EnqueueRunInput.answers`). */
   answers?: string;
 }
@@ -162,6 +170,7 @@ export class AgentsStore {
       rowDecoder({ projectId: conversationsTable.columns.projectId }),
     );
     if (!conversation) throw new ConversationNotFoundError(conversationId);
+    const refusal = input.refuseOverFreeLimit && input.usage ? await freeRefusalIn(tx, input.userId, input.usage) : undefined;
     const enqueued = await enqueueInTransaction(tx, this.context, {
       userId: input.userId,
       kind: input.kind ?? DEFAULT_TURN_KIND,
@@ -173,7 +182,7 @@ export class AgentsStore {
       dedupeKey: input.turnId,
       concurrencyKey: conversationId,
       maxAttempts: input.maxAttempts,
-      usage: input.usage,
+      usage: refusal ? undefined : input.usage,
       answers: input.answers,
     });
     if (enqueued.created) {
@@ -181,7 +190,8 @@ export class AgentsStore {
       // em que parou (nao no da resposta, que e outro tempo da conversa), e a thread passa a mostrar a execucao nova.
       await tx.execute(
         sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
-          WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}`,
+          WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}
+            ${input.closes === undefined ? sql.empty : sql`AND id = ${input.closes}`}`,
       );
       await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
       // Uma mensagem nova tira a thread da reserva e da fila de finalizadas: a pessoa voltou a ela, e ela volta a esperar revisao.
@@ -190,7 +200,14 @@ export class AgentsStore {
           WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('reserved', 'finished')`,
       );
     }
-    return enqueued;
+    if (!refusal || !enqueued.created) return enqueued;
+    return refuseInTransaction(tx, enqueued, `${FREE_LIMIT_CODE}: ${freeLimitMessage(refusal.limit)}`, now());
+  }
+
+  /** A execucao que aguardava a pessoa e nao tem mais o que esperar fecha concluida, no instante em que parou. */
+  async closeAwaiting(runId: string, userId: string): Promise<void> {
+    await this.database.transaction((tx) =>
+      tx.execute(sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at WHERE id = ${runId} AND user_id = ${userId} AND status = 'awaiting_user'`));
   }
 
   /** Grava uma execucao relatada de fora, sem job; idempotente por `externalKey` (ver `RunsRepository.record`). */

@@ -104,8 +104,14 @@ async function earlierTurns(ctx: TurnContext): Promise<{ last?: EarlierTurn; sta
   const { run } = ctx;
   if (!run.conversationId) return {};
   const runs = await ctx.store.runs.list(run.userId, { conversationId: run.conversationId, kind: run.kind, order: "desc", limit: PREVIOUS_LOOKBACK });
+  // O turno de continuacao (ADR 0095) nao traz um pedido da pessoa: o dele e o do turno que ele continua.
+  const requestOf = (earlier: AgentRun): unknown => {
+    const payload = earlier.payload as { text?: unknown; continues?: unknown } | null;
+    const continued = payload?.continues === undefined ? undefined : runs.find((candidate) => candidate.id === payload.continues);
+    return continued ? requestOf(continued) : payload?.text;
+  };
   const turns = runs.flatMap((earlier) => {
-    const text = (earlier.payload as { text?: unknown } | null)?.text;
+    const text = requestOf(earlier);
     return earlier.id >= run.id || typeof text !== "string" || parseCompactCommand(text) ? [] : [{ run: earlier, text }];
   });
   const read = async (turn: (typeof turns)[number] | undefined): Promise<EarlierTurn | undefined> =>
@@ -166,6 +172,14 @@ async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefin
   return assignAgent(ctx, decision, option.agent.id);
 }
 
+
+/** O turno que continua os pedidos de outro responde com quem os fez, sem o Roteador: o texto dele nao e um pedido. */
+async function continuedDecision(ctx: TurnContext, runId: string): Promise<RoutingDecision> {
+  const earlier = await recordedDecision(ctx, runId);
+  const forced = forcedDecision("agent");
+  if (earlier?.agent && !(await usesGmail(ctx))) return assignAgent(ctx, forced, earlier.agent.id);
+  return earlier?.role ? { ...forced, role: earlier.role } : forced;
+}
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
   // Antes dos comandos: o texto de uma opcao nunca e lido como um.
@@ -283,7 +297,7 @@ export function createResolveDestination(deps: ResolveDestinationDeps): ResolveD
     if (ctx.turn.route === "model") return "model";
     const existing = (await recordedDecision(ctx))?.destination;
     if (existing) return existing;
-    const decision = await decide(ctx, resolved);
+    const decision = ctx.turn.continues ? await continuedDecision(ctx, ctx.turn.continues) : await decide(ctx, resolved);
     await ctx.updates.write("routing.decision", toRunUpdate(decision).payload);
     await ctx.setPhase(null);
     return decision.destination;

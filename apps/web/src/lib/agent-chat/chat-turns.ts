@@ -74,6 +74,15 @@ export function currentTurnView(view: RequestDto): ChatTurnView {
 }
 
 /**
+ * A vista do turno que o chat acompanha, que pode nao ser o ultimo da conversa: a continuacao depois de uma decisao entra na
+ * fila atras dele. Sem o turno entre os lidos, a conversa como veio.
+ */
+export function ownTurnView(view: RequestDto, turnId: string): RequestDto {
+  const turn = view.turns?.find((candidate) => candidate.id === turnId);
+  return turn && turn.id !== view.turnId ? turnView(view, turn) : view;
+}
+
+/**
  * Quem a resposta diz que respondeu: o modelo (o registro do turno ou, sem ele, a escolha do pedido), o projeto da conversa e, no
  * chat local, o programa do computador. Com a execucao, por onde o chat pendura nela os pedidos de aprovacao.
  */

@@ -43,7 +43,7 @@ import { LOCAL_CHAT_NOTE } from "@/lib/machines/local-turn";
 import { LOCAL_READ_ONLY_TEXT, localName } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
-import { ExternalWritesFailure, TurnExternalWrites, useExternalWrites } from "@/components/external-writes/external-writes";
+import { ExternalWritesFailure, TurnExternalWrites, useExternalWrites, useSettledRuns } from "@/components/external-writes/external-writes";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
@@ -276,6 +276,7 @@ export function AgentChatPanel({
     expected: chat.messages.some((message) => message.role === "process" && message.request?.status === "waiting" && !message.request.options),
   });
   const writeCount = writes.requests.length;
+  useSettledRuns(writes.requests, chat.followContinuation);
   // Rola ate o fim a cada mensagem nova, passo de progresso ou cartao que chega.
   useEffect(() => {
     void lastMessageId;

@@ -114,6 +114,17 @@ test.each([
   expect(screen.queryByRole("button", { name: "Aprovar" })).toBeNull();
 });
 
+test("o pedido anulado diz que não vale mais e por quê, sem botões", async () => {
+  seed(externalWriteFixture({ id: "w1", status: "expired", detail: "A execução que pediu isto foi cancelada. Nada foi enviado." }));
+
+  render(<RunExternalWrites runId="run-1" />);
+
+  expect(await screen.findByRole("status")).toHaveTextContent("Não vale mais.");
+  expect(screen.getByText("A execução que pediu isto foi cancelada. Nada foi enviado.")).toBeInTheDocument();
+  expect(screen.queryByText(/Venceu/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Aprovar" })).toBeNull();
+});
+
 test("um cartão para cada pedido; sem pedido, nada", async () => {
   seed(externalWriteFixture({ id: "w1" }), externalWriteFixture({ id: "w2", action: "Criar uma issue em ana/app" }), externalWriteFixture({ id: "w3", runId: "outra" }));
   const { container, unmount } = render(<RunExternalWrites runId="run-1" />);

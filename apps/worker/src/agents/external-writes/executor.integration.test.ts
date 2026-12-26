@@ -1,3 +1,4 @@
+import { AgentWorker, awaitingUser, RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { VaultKeyName } from "@repo/contracts/vault";
@@ -16,6 +17,7 @@ import { enqueueRoleTurn } from "../general-agent/testing";
 import { createRunKeys } from "../run-keys/run-keys";
 import { requestDigest } from "./approval";
 import { createApprovedWrites, type ApprovedWritesOptions } from "./executor";
+import { startFakeGithubApi } from "./testing/fake-github-api";
 
 /**
  * O pedido aprovado (spec #569, ADR 0095): o worker executa exatamente o gravado, sem modelo, uma vez so, com a chave atual do
@@ -35,6 +37,9 @@ let store: AgentsStore;
 let vault: SqliteVaultKeyStore;
 let requests: SqliteWriteRequestStore;
 let github: FakeHttpServer;
+/** A API do GitHub de mentira: o commit de cada pull request, que o worker confere antes do merge. */
+let api: Awaited<ReturnType<typeof startFakeGithubApi>>;
+let pulls: Record<string, { repository: string; branch: string; sha: string }>;
 /** O que chegou a ferramenta, e com que chave. */
 let called: { args: Record<string, unknown>; key: string }[];
 /** O que o GitHub de mentira responde a escrita. */
@@ -69,11 +74,15 @@ beforeEach(async () => {
     ],
     { deny: () => denied },
   );
+  const head = { repository: "ana/app", branch: "agente/login", sha: "a".repeat(40) };
+  pulls = { "ana/app#7": head, "ana/app#8": { ...head }, "bia/app#7": { ...head, repository: "bia/app" } };
+  api = await startFakeGithubApi({ pulls });
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 afterEach(async () => {
   vi.restoreAllMocks();
   await github.close();
+  await api.close();
   temp.cleanup();
 });
 
@@ -91,34 +100,56 @@ async function executor(patch: Partial<ApprovedWritesOptions> = {}) {
     openKeys: createRunKeys({ store: vault, keyring, logger: new Logger("Worker") }),
     servers: new Map([["github", { ...real.get("github")!, url: github.url }]]),
     logger: new Logger("Worker"),
+    githubApiUrl: api.url,
+    reserve: async () => ({ credential: "own" as const }),
     ...patch,
   });
 }
 
-/** O pedido como o turno o grava, de uma execucao que existe. */
-async function held(userId = "ana", args: Record<string, unknown> = ARGS) {
+/** O turno de conversa que vai pedir: a execucao na fila, ainda sem ter acabado. */
+async function asking(userId = "ana") {
   const runId = await enqueueRoleTurn(store, { userId, text: "faca o merge" });
+  return (await store.runs.get(runId))!;
+}
+
+/** Roda o que esta na fila com um agente que so devolve `end`: e como o turno acaba. */
+async function endTurn(end: () => unknown = () => awaitingUser({ text: "Preciso do seu sim" })): Promise<void> {
+  const worker = new AgentWorker({ store, handlers: { "chat-turn": async () => end() }, heartbeatMs: 0 });
+  await worker.tick();
+  await worker.idle();
+  await worker.shutdown();
+}
+
+/** O pedido como o turno o grava. */
+function pend(run: { id: string; userId: string; threadId: string }, { args = ARGS as Record<string, unknown>, toolCallId = "call-0" } = {}) {
   const text = JSON.stringify(args);
   const createdAt = new Date();
+  const number = Number(args.pullNumber);
   return requests.create({
-    userId,
-    runId,
-    threadId: `conversa-${userId}`,
-    toolCallId: "call-0",
+    userId: run.userId,
+    runId: run.id,
+    threadId: run.threadId,
+    toolCallId,
     service: "github",
     tool: "merge_pull_request",
     operation: "pull_request.merge",
-    destination: { target: "ana/app", number: 7 },
+    destination: { target: `${String(args.owner)}/app`, number },
     allowable: true,
     args: text,
-    digest: requestDigest({ userId, service: "github", tool: "merge_pull_request", args: text }),
-    card: { action: "Fazer o merge de um pull request em ana/app (#7)", fields: [] },
+    digest: requestDigest({ userId: run.userId, service: "github", tool: "merge_pull_request", args: text }),
+    card: { action: `Fazer o merge de um pull request em ${String(args.owner)}/app (#${number})`, fields: [] },
     origin: "model",
     createdAt,
     expiresAt: new Date(createdAt.getTime() + 60_000),
   });
 }
 
+/** O pedido de um turno que ja acabou aguardando a pessoa. */
+async function held(userId = "ana", args: Record<string, unknown> = ARGS) {
+  const request = await pend(await asking(userId), { args });
+  await endTurn();
+  return request;
+}
 const approve = (userId: string, id: string) => requests.decide({ userId, id, decision: "approve", now: new Date() });
 const current = async (request: { userId: string; runId: string }) => (await requests.list(request.userId, { runId: request.runId }))[0]!;
 const writesOf = async (runId: string) => (await store.log.read(runId)).filter((entry) => entry.type === "external.write").map((entry) => entry.payload);
@@ -282,11 +313,216 @@ describe("o pedido aprovado", () => {
     await saveKey("ana", KEY);
     const request = await held();
     await approve("ana", request.id);
-    await app.query("UPDATE external_write_requests SET run_id = 'execucao-apagada' WHERE id = $1", [request.id]);
+    vi.spyOn(store.log, "append").mockRejectedValue(new Error("disco cheio"));
 
     await (await executor()).round();
 
     expect(called).toEqual([]);
-    expect((await current({ userId: "ana", runId: "execucao-apagada" })).status).toBe("failed");
+    expect((await current(request)).status).toBe("failed");
   });
 });
+
+describe("o pedido que deixa de valer (#573)", () => {
+  const later = () => new Date(Date.now() + 60 * 60_000);
+
+  test("o vencido nao pode mais ser aprovado, a execucao deixa de aguardar e nada continua sozinho", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+
+    const decided = await requests.decide({ userId: "ana", id: request.id, decision: "approve", now: later() });
+    await (await executor({ clock: later })).round();
+
+    expect(decided).toMatchObject({ changed: false, request: { status: "expired" } });
+    expect(called).toEqual([]);
+    expect(await continuations(request)).toEqual([]);
+    expect((await store.runs.get(request.runId))?.status).toBe("succeeded");
+  });
+
+  test("o que venceu sem ninguem abrir o cartao a rodada do worker da por vencido", async () => {
+    const request = await held();
+
+    await (await executor({ clock: later })).round();
+
+    expect((await current(request)).status).toBe("expired");
+  });
+
+  test.each([
+    ["cancelada", async (run: { id: string; userId: string }) => void (await store.jobs.requestCancel(run.id, run.userId))],
+    ["falhou", async () => endTurn(() => Promise.reject(new RunFailedError("prompt injection", false)))],
+    ["conversa", async (run: { conversationId: string | null; userId: string }) => void (await store.conversations.delete(run.conversationId!, run.userId))],
+  ] as const)("o pedido de uma execucao que %s nao roda nem pode ser aprovado", async (word, kill) => {
+    await saveKey("ana", KEY);
+    const run = await asking();
+    const approved = await pend(run);
+    const pending = await pend(run, { args: { ...ARGS, pullNumber: 8 }, toolCallId: "call-1" });
+    await approve("ana", approved.id);
+    await kill(run);
+
+    const next = await executor();
+    await next.round();
+    await next.round();
+
+    expect(called).toEqual([]);
+    for (const request of [approved, pending]) {
+      expect((await requests.find("ana", request.id))).toMatchObject({ status: "expired", detail: expect.stringContaining(word) });
+    }
+    expect(await requests.decide({ userId: "ana", id: pending.id, decision: "approve", now: new Date() })).toMatchObject({ changed: false });
+    expect(await continuations(approved)).toEqual([]);
+  });
+});
+
+describe("o agente continua depois da decisao (#573)", () => {
+  async function twoRequests() {
+    const run = await asking();
+    const first = await pend(run);
+    const second = await pend(run, { args: { ...ARGS, pullNumber: 8 }, toolCallId: "call-1" });
+    await endTurn();
+    return { run, first, second };
+  }
+
+  test("so depois de todos os pedidos do turno decididos e terminados, uma execucao nova continua a conversa", async () => {
+    await saveKey("ana", KEY);
+    const { run, first, second } = await twoRequests();
+    const writes = await executor();
+
+    await approve("ana", first.id);
+    await writes.round();
+
+    expect(await continuations(first)).toEqual([]);
+    expect((await store.runs.get(run.id))?.status).toBe("awaiting_user");
+
+    await requests.decide({ userId: "ana", id: second.id, decision: "reject", now: new Date() });
+    await writes.round();
+    await writes.round();
+
+    expect(await continuations(first)).toMatchObject([
+      { status: "queued", conversationId: run.conversationId, payload: { route: "steps", continues: run.id } },
+    ]);
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+  });
+
+  test("decisoes simultaneas e rodadas de dois workers ao mesmo tempo abrem uma continuacao so", async () => {
+    await saveKey("ana", KEY);
+    const { first, second } = await twoRequests();
+    const one = await executor();
+    const other = await executor();
+
+    await Promise.all([approve("ana", first.id), approve("ana", second.id)]);
+    await Promise.all([one.round(), other.round(), one.round()]);
+    await Promise.all([one.round(), other.round()]);
+
+    expect(called).toHaveLength(2);
+    expect(await continuations(first)).toHaveLength(1);
+  });
+
+  test("recusas simultaneas vistas por dois workers ao mesmo tempo abrem uma continuacao so", async () => {
+    const { first, second } = await twoRequests();
+    const one = await executor();
+    const other = await executor();
+
+    await Promise.all([first, second].map((request) => requests.decide({ userId: "ana", id: request.id, decision: "reject", now: new Date() })));
+    await Promise.all([one.round(), other.round(), one.round(), other.round()]);
+
+    expect(await continuations(first)).toHaveLength(1);
+  });
+
+  test("o worker que cai entre abrir a continuacao e marcar os pedidos nao abre outra", async () => {
+    const request = await held();
+    await requests.decide({ userId: "ana", id: request.id, decision: "reject", now: new Date() });
+    const mark = vi.spyOn(requests, "markContinued").mockRejectedValueOnce(new Error("o worker caiu"));
+
+    await (await executor()).round();
+    expect(await continuations(request)).toHaveLength(1);
+    // O outro worker refaz o que ficou sem marca; depois disso nao ha mais o que continuar.
+    await (await executor()).round();
+    await (await executor()).round();
+
+    expect(await continuations(request)).toHaveLength(1);
+    expect(mark).toHaveBeenCalledTimes(2);
+  });
+
+  test("aprovado com o turno que pediu ainda rodando: a acao e a continuacao esperam ele acabar", async () => {
+    await saveKey("ana", KEY);
+    const run = await asking();
+    const request = await pend(run);
+    await approve("ana", request.id);
+    const writes = await executor();
+
+    await writes.round();
+
+    expect(called).toEqual([]);
+    expect((await current(request)).status).toBe("approved");
+
+    await endTurn();
+    await writes.round();
+
+    expect(called).toHaveLength(1);
+    expect(await continuations(request)).toHaveLength(1);
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+  });
+
+  test("a mensagem enviada antes segue a conversa; a decisao depois abre uma continuacao so e nao fecha a pergunta de outro turno", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    const asked = (await store.runs.get(request.runId))!;
+    const message = await store.enqueueTurn(asked.conversationId!, { userId: "ana", turnId: "t-2", payload: { text: "e o resto?", route: "steps" } });
+    await endTurn(() => awaitingUser({ text: "Qual resto?" }));
+    const writes = await executor();
+
+    await writes.round();
+
+    expect((await current(request)).status).toBe("pending");
+    expect(await continuations(request)).toEqual([]);
+
+    await approve("ana", request.id);
+    await writes.round();
+    await writes.round();
+
+    expect(await continuations(request)).toHaveLength(1);
+    expect((await store.runs.get(message.run.id))?.status).toBe("awaiting_user");
+  });
+
+  test("sem vaga gratis a continuacao nasce recusada, com o motivo, e nao e tentada de novo", async () => {
+    const request = await held();
+    await requests.decide({ userId: "ana", id: request.id, decision: "reject", now: new Date() });
+    const writes = await executor({ reserve: async () => ({ credential: "free", provider: "openrouter", model: "gratis", limit: 0 }) });
+
+    await writes.round();
+    await writes.round();
+
+    expect(await continuations(request)).toMatchObject([{ status: "failed", error: expect.stringContaining("free_limit_reached") }]);
+  });
+});
+
+describe("o merge do commit que a pessoa viu (#573)", () => {
+  test("o pull request que mudou depois do pedido nao e unido, e o cartao diz o motivo", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await approve("ana", request.id);
+    pulls["ana/app#7"]!.sha = "b".repeat(40);
+
+    await (await executor()).round();
+
+    expect(called).toEqual([]);
+    expect(await current(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("mudou") });
+    expect(await writesOf(request.runId)).toEqual([{ ...entry, outcome: "failed" }]);
+  });
+
+  test("sem conseguir conferir o commit atual, o merge nao sai", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await approve("ana", request.id);
+    delete pulls["ana/app#7"];
+
+    await (await executor()).round();
+
+    expect(called).toEqual([]);
+    expect(await current(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("conferir") });
+  });
+});
+
+/** As execucoes que o worker abriu para continuar a conversa de um pedido. */
+async function continuations(request: { userId: string; runId: string; threadId: string }) {
+  const runs = await store.runs.list(request.userId, { conversationId: request.threadId, order: "asc" });
+  return runs.filter((run) => (run.payload as { continues?: string }).continues !== undefined);
+}

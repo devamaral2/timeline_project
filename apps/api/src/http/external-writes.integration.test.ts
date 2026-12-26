@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
 import { SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -13,16 +17,22 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let requests: SqliteWriteRequestStore;
+let store: AgentsStore;
+let dir: string;
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
   requests = new SqliteWriteRequestStore(ctx.db);
-  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" });
+  dir = mkdtempSync(join(tmpdir(), "external-writes-api-"));
+  const agentsPath = join(dir, "agents.sqlite");
+  store = new AgentsStore(openAgentsDatabase(agentsPath));
+  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" }, { agentsDatabasePath: agentsPath });
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 const newUser = () => `writes-user-${randomUUID()}`;
@@ -34,12 +44,18 @@ async function call(method: string, path: string, userId: string, identity: Omit
 
 const card = { action: "Fazer o merge de um pull request em ana/app (#7)", fields: [{ label: "Número do pull request", value: "7" }] };
 
+/** A execução de um turno de conversa, que é quem pede. */
+async function askingRun(userId: string) {
+  const { conversation } = await store.conversations.create({ userId, title: "Conversa" });
+  return (await store.enqueueTurn(conversation.id, { userId, turnId: randomUUID(), payload: { text: "faca o merge", route: "steps" } })).run;
+}
+
 /** O pedido como o worker o grava ao reter a escrita. */
-async function held(userId: string, patch: { runId?: string; threadId?: string; origin?: "model" | "tool" } = {}) {
+async function held(userId: string, patch: { runId?: string; threadId?: string; origin?: "model" | "tool"; expiresAt?: Date } = {}) {
   const createdAt = new Date("2099-03-02T10:00:00.000Z");
   return requests.create({
     userId,
-    runId: patch.runId ?? `run-${userId}`,
+    runId: patch.runId ?? (await askingRun(userId)).id,
     threadId: patch.threadId ?? `thread-${userId}`,
     toolCallId: `call-${randomUUID()}`,
     service: "github",
@@ -52,7 +68,7 @@ async function held(userId: string, patch: { runId?: string; threadId?: string; 
     card,
     origin: patch.origin ?? "model",
     createdAt,
-    expiresAt: new Date("2099-03-09T10:00:00.000Z"),
+    expiresAt: patch.expiresAt ?? new Date("2099-03-09T10:00:00.000Z"),
   });
 }
 
@@ -134,5 +150,29 @@ describe("os pedidos de aprovacao pela API", () => {
     expect(await listed(other, `runId=${request.runId}`)).toEqual([]);
     expect(await listed(other, `threadId=${request.threadId}`)).toEqual([]);
     expect(await statusOf(owner, request.runId)).toEqual(["pending"]);
+  });
+
+  test("o pedido vencido não se aprova e aparece como vencido, mesmo antes de o worker passar", async () => {
+    const userId = newUser();
+    const request = await held(userId, { expiresAt: new Date("2000-01-01T00:00:00.000Z") });
+
+    expect(await listed(userId, `runId=${request.runId}`)).toMatchObject([{ status: "expired" }]);
+    expect((await approve(userId, request.id)).status).toBe(409);
+    expect(await statusOf(userId, request.runId)).toEqual(["expired"]);
+  });
+
+  test.each([
+    ["cancelada", async (run: { id: string; userId: string }) => void (await store.jobs.requestCancel(run.id, run.userId))],
+    ["apagada", async (run: { conversationId: string | null; userId: string }) => void (await store.conversations.delete(run.conversationId!, run.userId))],
+  ] as const)("o pedido de execução %s não se aprova, e o cartão diz o motivo", async (word, kill) => {
+    const userId = newUser();
+    const run = await askingRun(userId);
+    const request = await held(userId, { runId: run.id });
+    await kill(run);
+
+    const refused = await approve(userId, request.id);
+
+    expect(refused.status).toBe(409);
+    expect(await listed(userId, `runId=${run.id}`)).toMatchObject([{ status: "expired", detail: expect.stringContaining(word) }]);
   });
 });

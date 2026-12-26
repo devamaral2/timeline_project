@@ -30,7 +30,7 @@ export interface HeldWrite {
 export interface WriteRequested {
   content: { type: "text"; text: string }[];
   details: { [WRITE_REQUEST_DETAIL]: string };
-  terminate: true;
+  terminate: boolean;
 }
 
 export type AskForApproval = (held: HeldWrite) => Promise<WriteRequested>;
@@ -84,6 +84,9 @@ export function buildCard({ call, args, catalog }: Pick<HeldWrite, "call" | "arg
 const REQUESTED = (action: string) =>
   `Ainda não executei. ${action}: virou um pedido para a pessoa aprovar no cartão desta conversa. Nada foi enviado ao serviço. Não tente o mesmo por outra ferramenta ou caminho, e não diga que foi feito.`;
 
+const IN_FLIGHT = (action: string) =>
+  `Não criei outro pedido. ${action}: um pedido igual já foi aprovado pela pessoa e está sendo executado. Não repita a ação nem tente por outro caminho: diga à pessoa que o resultado aparece no cartão.`;
+
 /** A frase com que o turno acaba quando ha pedidos esperando: montada aqui, e e o que a pessoa le como fala do agente. */
 export function approvalSentence(requests: readonly ExternalWriteRequest[]): string | undefined {
   if (requests.length === 0) return undefined;
@@ -102,10 +105,9 @@ export interface WriteApprovalOptions {
 export function createWriteApproval({ requests, run, origin, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
   return async ({ toolCallId, service, tool, args, call, catalog }) => {
     // A acao que depende de um estado que muda guarda o estado que a pessoa vai ver (o commit do pull request, no merge).
-    const pinned = catalog?.pin ? await catalog.pin(tool, args) : args;
-    if (!pinned) {
-      throw new ExternalWriteHeldError(call.summary, "não consegui saber o commit atual do pull request, e sem ele a pessoa não tem como aprovar o que vai ver");
-    }
+    const state = catalog?.pin ? await catalog.pin(tool, args) : { args };
+    if ("reason" in state) throw new ExternalWriteHeldError(call.summary, state.reason);
+    const pinned = state.args;
     if (carriesSecret(pinned)) {
       throw new ExternalWriteHeldError(call.summary, "os parâmetros têm algo com formato de segredo, e um pedido nunca guarda segredo");
     }
@@ -128,6 +130,8 @@ export function createWriteApproval({ requests, run, origin, clock = () => new D
       createdAt,
       expiresAt: new Date(createdAt.getTime() + REQUEST_TTL_MS),
     });
-    return { content: [{ type: "text", text: REQUESTED(call.summary) }], details: { [WRITE_REQUEST_DETAIL]: request.id }, terminate: true };
+    // O pedido de outra execucao que voltou ja foi aprovado: nao ha o que esperar, e o agente segue para responder.
+    const mine = request.runId === run.id;
+    return { content: [{ type: "text", text: (mine ? REQUESTED : IN_FLIGHT)(call.summary) }], details: { [WRITE_REQUEST_DETAIL]: request.id }, terminate: mine };
   };
 }

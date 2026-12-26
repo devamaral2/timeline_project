@@ -383,7 +383,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
-    const externalWrites = new ExternalWritesUseCase(new SqliteWriteRequestStore(database), options.clock);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -476,6 +475,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
+    const externalWrites = new ExternalWritesUseCase(new SqliteWriteRequestStore(database), agents ? agentRuntime : undefined, options.clock);
     const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery, reserveUsage);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);

@@ -25,7 +25,31 @@ const STATUS_TEXTS: Record<Exclude<ExternalWriteStatus, "pending">, string> = {
   expired: "Venceu sem resposta. Nada foi enviado.",
 };
 
+/** `expired` com motivo é o anulado (execução cancelada, conversa apagada), que não venceu pelo prazo. */
+const statusText = (status: Exclude<ExternalWriteStatus, "pending">, detail: string | undefined) =>
+  status === "expired" && detail ? "Não vale mais." : STATUS_TEXTS[status];
+
 const running = (request: ExternalWriteRequestDto) => request.status === "approved" || request.status === "executing";
+
+/** Ainda há o que acontecer: a decisão da pessoa ou a execução. */
+const open = (request: ExternalWriteRequestDto) => request.status === "pending" || running(request);
+
+/**
+ * Chama `onSettled` uma vez para cada execução cujos pedidos estavam em aberto nesta tela e acabaram todos: é quando o
+ * worker abre o turno que continua a conversa.
+ */
+export function useSettledRuns(requests: readonly ExternalWriteRequestDto[], onSettled: (runId: string) => void) {
+  const waiting = useRef(new Set<string>());
+  useEffect(() => {
+    for (const request of requests) if (open(request)) waiting.current.add(request.runId);
+    for (const runId of waiting.current) {
+      const mine = requests.filter((request) => request.runId === runId);
+      if (mine.length === 0 || mine.some(open)) continue;
+      waiting.current.delete(runId);
+      onSettled(runId);
+    }
+  }, [requests, onSettled]);
+}
 
 export type ExternalWriteDecision = "approve" | "reject";
 
@@ -156,7 +180,7 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
           <button type="button" className={styles.secondary} disabled={deciding} onClick={() => void decide("reject")}>Recusar</button>
         </div>
       ) : (
-        <p className={styles.status} role="status">{STATUS_TEXTS[request.status]}</p>
+        <p className={styles.status} role="status">{statusText(request.status, request.detail)}</p>
       )}
       {request.detail ? <pre className={styles.detail}>{request.detail}</pre> : null}
       {failed ? <p className={styles.failure} role="alert">Não foi possível registrar a sua resposta. Tente de novo.</p> : null}

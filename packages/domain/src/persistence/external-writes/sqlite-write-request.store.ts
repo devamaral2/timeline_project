@@ -50,16 +50,45 @@ async function select(db: SqlExecutor, where: SqlFragment): Promise<ExternalWrit
   }));
 }
 
+const sorted = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, item]) => [key, sorted(item)]));
+};
+
+/**
+ * O que torna dois pedidos a mesma acao: o destino ja normalizado e os parametros, sem depender da ordem das chaves nem de
+ * como o repositorio foi escrito (o GitHub nao distingue a caixa).
+ */
+function actionOf({ args, destination }: Pick<NewExternalWriteRequest, "args" | "destination">): string {
+  const parsed = JSON.parse(args) as Record<string, unknown>;
+  const { owner, repo, ...rest } = parsed;
+  const inDestination = typeof owner === "string" && typeof repo === "string" && `${owner}/${repo}`.toLowerCase() === destination?.target;
+  return JSON.stringify(sorted([destination ?? null, inDestination ? rest : parsed]));
+}
+
 /** Os pedidos de aprovacao no `app.db`. Cada mudanca de situacao e um `UPDATE` condicional, dentro de uma transacao. */
 export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
   constructor(private readonly db: Db) {}
 
   create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest> {
     return this.db.transaction(async (tx) => {
-      const same = sql`user_id = ${request.userId} AND run_id = ${request.runId}
-        AND (tool_call_id = ${request.toolCallId} OR (digest = ${request.digest} AND status = 'pending'))`;
-      const [existing] = await select(tx, same);
-      if (existing) return existing;
+      const [called] = await select(tx, sql`user_id = ${request.userId} AND run_id = ${request.runId} AND tool_call_id = ${request.toolCallId}`);
+      if (called) return called;
+      // Uma acao identica ainda em aberto na conversa nao ganha um segundo cartao: aprovar os dois a executaria duas vezes.
+      const open = await select(tx, sql`user_id = ${request.userId} AND thread_id = ${request.threadId} AND service = ${request.service}
+        AND tool = ${request.tool} AND (status IN ('approved', 'executing') OR (status = 'pending' AND expires_at > ${request.createdAt}))`);
+      const action = actionOf(request);
+      const same = open.find((found) => actionOf(found) === action);
+      if (same) {
+        if (same.status !== "pending" || same.runId === request.runId) return same;
+        // O cartao passa ao turno de agora: e ele que fica aguardando a pessoa e que sera continuado.
+        const origin = request.origin === "tool" ? "tool" : same.origin;
+        await tx.execute(sql`
+          UPDATE external_write_requests SET run_id = ${request.runId}, tool_call_id = ${request.toolCallId}, origin = ${origin}
+          WHERE id = ${same.id}`);
+        return { ...same, runId: request.runId, toolCallId: request.toolCallId, origin };
+      }
       const id = ulid();
       await tx.execute(sql`
         INSERT INTO external_write_requests (id, user_id, run_id, thread_id, tool_call_id, service, tool, operation, destination,
@@ -72,6 +101,11 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
     });
   }
 
+  async find(userId: string, id: string): Promise<ExternalWriteRequest | undefined> {
+    const [request] = await select(this.db, sql`id = ${id} AND user_id = ${userId}`);
+    return request;
+  }
+
   list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]> {
     const where = "runId" in filter ? sql`run_id = ${filter.runId}` : sql`thread_id = ${filter.threadId}`;
     return select(this.db, sql`user_id = ${userId} AND ${where}`);
@@ -80,6 +114,10 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
   decide({ userId, id, decision, now }: { userId: string; id: string; decision: ExternalWriteDecision; now: Date }) {
     return this.db.transaction(async (tx) => {
       const status = decision === "approve" ? "approved" : "rejected";
+      // O prazo vale na propria decisao, ainda que a rodada do worker nao tenha passado.
+      await tx.execute(sql`
+        UPDATE external_write_requests SET status = 'expired', finished_at = ${now}
+        WHERE id = ${id} AND user_id = ${userId} AND status = 'pending' AND expires_at <= ${now}`);
       const updated = await tx.execute(sql`
         UPDATE external_write_requests SET status = ${status}, decided_at = ${now}, finished_at = ${decision === "reject" ? now : null}
         WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'`);
@@ -88,11 +126,39 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
     });
   }
 
-  async claimApproved({ now, leaseUntil, limit }: { now: Date; leaseUntil: Date; limit: number }): Promise<ClaimedExternalWrite[]> {
+  listOpen(): Promise<ExternalWriteRequest[]> {
+    return select(this.db, sql`status IN ('pending', 'approved')`);
+  }
+
+  async expirePending(now: Date): Promise<void> {
+    const late = sql`status = 'pending' AND expires_at <= ${now}`;
+    if ((await select(this.db, late)).length === 0) return;
+    await this.db.transaction((tx) => tx.execute(sql`UPDATE external_write_requests SET status = 'expired', finished_at = ${now} WHERE ${late}`));
+  }
+
+  async invalidate({ id, detail, now }: { id: string; detail: string; now: Date }): Promise<void> {
+    await this.db.transaction((tx) => tx.execute(sql`
+      UPDATE external_write_requests SET status = 'expired', detail = ${detail}, finished_at = ${now}
+      WHERE id = ${id} AND status IN ('pending', 'approved')`));
+  }
+
+  listToContinue(): Promise<ExternalWriteRequest[]> {
+    return select(this.db, sql`continued_at IS NULL AND NOT EXISTS (
+      SELECT 1 FROM external_write_requests sibling
+      WHERE sibling.user_id = external_write_requests.user_id AND sibling.run_id = external_write_requests.run_id
+        AND sibling.status IN ('pending', 'approved', 'executing'))`);
+  }
+
+  async markContinued({ userId, runId, now }: { userId: string; runId: string; now: Date }): Promise<void> {
+    await this.db.transaction((tx) => tx.execute(sql`
+      UPDATE external_write_requests SET continued_at = ${now} WHERE user_id = ${userId} AND run_id = ${runId} AND continued_at IS NULL`));
+  }
+
+  async claimApproved({ now, leaseUntil, limit, ids }: { now: Date; leaseUntil: Date; limit: number; ids?: readonly string[] }): Promise<ClaimedExternalWrite[]> {
     // O worker pergunta o tempo todo: sem nada aprovado, nem abre a transacao de escrita.
-    if ((await select(this.db, sql`status = 'approved'`)).length === 0) return [];
+    if (ids?.length === 0 || (await select(this.db, sql`status = 'approved'`)).length === 0) return [];
     return this.db.transaction(async (tx) => {
-      const due = await select(tx, sql`status = 'approved'`);
+      const due = (await select(tx, sql`status = 'approved'`)).filter((request) => !ids || ids.includes(request.id));
       const claimed: ClaimedExternalWrite[] = [];
       for (const request of due.slice(0, limit)) {
         const claim = ulid(now.getTime());

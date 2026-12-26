@@ -54,19 +54,34 @@ export type ExternalWriteSettlement = "done" | "failed" | "unknown";
 
 export interface ExternalWriteRequestStore {
   /**
-   * Grava o pedido. A mesma chamada (`runId`, `toolCallId`), ou um pedido igual (`runId`, `digest`) que ainda espera a
-   * pessoa, volta como esta: a retomada e a repeticao nao duplicam o cartao.
+   * Grava o pedido. A mesma chamada (`runId`, `toolCallId`) volta como esta. A acao identica a um pedido em aberto da mesma
+   * thread nao cria outro: o que ainda espera a pessoa passa a ser da execucao de agora (volta com o `runId` dela), e o ja
+   * aprovado ou em execucao volta como esta, com o `runId` de quem o pediu.
    */
   create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest>;
+  /** O pedido da pessoa; o de outra nao existe para ela. */
+  find(userId: string, id: string): Promise<ExternalWriteRequest | undefined>;
   /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */
   list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]>;
   /**
-   * A decisao da pessoa, numa transicao atomica: so o que ainda espera muda. `changed: false` devolve o pedido como ja estava;
+   * A decisao da pessoa, numa transicao atomica: so o que ainda espera, dentro do prazo, muda (o vencido passa a `expired`). `changed: false` devolve o pedido como ja estava;
    * `undefined`: ele nao existe para esta pessoa.
    */
   decide(input: { userId: string; id: string; decision: ExternalWriteDecision; now: Date }): Promise<{ request: ExternalWriteRequest; changed: boolean } | undefined>;
-  /** Pega ate `limit` aprovados e os passa a `executing` numa transacao: nenhum e entregue a dois. */
-  claimApproved(input: { now: Date; leaseUntil: Date; limit: number }): Promise<ClaimedExternalWrite[]>;
+  /** O que ainda pode vir a rodar (esperando ou aprovado), de todas as pessoas: o worker confere a execucao de cada um. */
+  listOpen(): Promise<ExternalWriteRequest[]>;
+  /** O que esperava e passou do prazo passa a `expired`. */
+  expirePending(now: Date): Promise<void>;
+  /** O pedido que nao pode mais rodar (a execucao dele foi cancelada, falhou ou sumiu) passa a `expired`, com o motivo. */
+  invalidate(input: { id: string; detail: string; now: Date }): Promise<void>;
+  /** Os pedidos das execucoes em que todos ja terminaram e que ainda nao foram continuadas. */
+  listToContinue(): Promise<ExternalWriteRequest[]>;
+  /** A execucao ja foi continuada (ou nao ha o que continuar). */
+  markContinued(input: { userId: string; runId: string; now: Date }): Promise<void>;
+  /**
+   * Pega ate `limit` aprovados (so os de `ids`, quando dito) e os passa a `executing` numa transacao: nenhum e entregue a dois.
+   */
+  claimApproved(input: { now: Date; leaseUntil: Date; limit: number; ids?: readonly string[] }): Promise<ClaimedExternalWrite[]>;
   /** O desfecho de quem pegou. `false`: o pedido ja nao e deste `claim`. */
   settle(input: { id: string; claim: string; status: ExternalWriteSettlement; detail: string | undefined; now: Date }): Promise<boolean>;
   /** O que ficou `executing` depois do prazo (o worker caiu) passa a `unknown`, e nao se repete. Devolve quantos. */

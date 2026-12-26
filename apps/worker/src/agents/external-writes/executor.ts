@@ -1,5 +1,8 @@
-import type { AgentsStore } from "@repo/agents/store";
+import type { ReserveUsage } from "@repo/agents/catalog";
+import type { AgentRun, AgentsStore } from "@repo/agents/store";
+import { isOpenAgentRun } from "@repo/contracts";
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
+import { voidedRequestDetail } from "@repo/contracts/external-writes";
 import type { ClaimedExternalWrite, ExternalWriteRequestStore, ExternalWriteSettlement } from "@repo/domain";
 import type { LogSink } from "@repo/runtime";
 import { maskSecrets, sanitizeEntries } from "@repo/sanitizer";
@@ -10,12 +13,14 @@ import { loadPiMcp } from "../general-agent/mcp/pi-mcp";
 import { type OpenRunKeys, type RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { requestDigest } from "./approval";
 import { catalogOf } from "./catalogs";
+import { createContinuations } from "./continuation";
 import type { ExternalWriteEntry } from "./gate";
 
 /**
  * O pedido que a pessoa aprovou (spec #569, ADR 0095): o worker manda ao servico exatamente os parametros gravados, sem modelo.
  * A passagem para `executing` e uma transacao no banco, entao um pedido e chamado uma vez; o que se perde no meio vira
- * `unknown` e **nunca** se repete.
+ * `unknown` e **nunca** se repete. So roda o pedido de uma execucao que ja acabou de pedir: o de uma cancelada, falha ou apagada
+ * deixa de valer. Depois dos desfechos, a conversa continua (`continuation.ts`).
  */
 
 const DEFAULT_POLL_MS = 500;
@@ -27,9 +32,16 @@ const CONCURRENCY = 4;
 const DETAIL_CHARS = 2000;
 
 export interface ApprovedWritesOptions {
-  requests: Pick<ExternalWriteRequestStore, "claimApproved" | "settle" | "abandonExpired">;
-  /** O `agents.db`: o log da execucao que pediu. */
-  store: Pick<AgentsStore, "log">;
+  requests: Pick<
+    ExternalWriteRequestStore,
+    "claimApproved" | "settle" | "abandonExpired" | "expirePending" | "listOpen" | "invalidate" | "listToContinue" | "markContinued"
+  >;
+  /** O `agents.db`: a execucao que pediu, o log dela e o turno que continua a conversa. */
+  store: Pick<AgentsStore, "log" | "runs" | "enqueueTurn" | "closeAwaiting">;
+  /** O registro de uso do turno que continua a conversa. */
+  reserve: ReserveUsage;
+  /** Onde se confere o estado que a aprovacao prendeu (o commit do pull request); sem ele, o que depende disso nao sai. */
+  githubApiUrl?: string | undefined;
   openKeys: OpenRunKeys;
   /** Os servidores de `config/mcp.json`, pelo nome. */
   servers: ReadonlyMap<string, McpServerSpec>;
@@ -55,6 +67,7 @@ const UNKNOWN_DETAIL = "A chamada saiu e não houve resposta que dissesse se val
 export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWrites {
   const { requests, store, openKeys, servers, logger, clock = () => new Date() } = options;
   const callTimeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  const continueDecided = createContinuations({ requests, store, reserve: options.reserve, logger, clock });
   const stopping = new AbortController();
   const running = new Set<Promise<void>>();
   let executing = 0;
@@ -122,6 +135,9 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
       // A chave de agora, nunca uma guardada com o pedido.
       const key = await keys.get(spec.vaultKey as string);
       if (!key) return failed("Você não tem mais uma chave deste serviço salva. Nada foi enviado.");
+      const catalog = catalogOf(service, { githubApiUrl: options.githubApiUrl, token: key, refused: () => keys.refused(service), signal: stopping.signal });
+      const changed = await catalog?.changed?.(tool, JSON.parse(args) as Record<string, unknown>);
+      if (changed) return failed(`${changed} Nada foi enviado.`);
       return await send(request, spec, key, keys);
     } catch (error) {
       // So o que e de antes da chamada chega aqui: a chave recusada ou que nao abre.
@@ -140,11 +156,27 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
     if (status !== "unknown") await record(request, status).catch(() => undefined);
   }
 
+  /** Tira de cena o que nao pode mais rodar e devolve os aprovados cuja execucao ja acabou. */
+  async function sweep(now: Date): Promise<string[]> {
+    await requests.expirePending(now);
+    await requests.abandonExpired(now);
+    const runs = new Map<string, AgentRun | undefined>();
+    const ready: string[] = [];
+    for (const request of await requests.listOpen()) {
+      if (!runs.has(request.runId)) runs.set(request.runId, await store.runs.get(request.runId, request.userId));
+      const run = runs.get(request.runId);
+      const detail = voidedRequestDetail(run?.status);
+      if (detail) await requests.invalidate({ id: request.id, detail, now });
+      else if (request.status === "approved" && run && !isOpenAgentRun(run.status)) ready.push(request.id);
+    }
+    return ready;
+  }
+
   async function round(): Promise<void> {
     if (stopping.signal.aborted) return;
     const now = clock();
-    await requests.abandonExpired(now);
-    const claimed = await requests.claimApproved({ now, leaseUntil: new Date(now.getTime() + LEASE_MS), limit: CONCURRENCY - executing });
+    const ids = await sweep(now);
+    const claimed = await requests.claimApproved({ now, leaseUntil: new Date(now.getTime() + LEASE_MS), limit: CONCURRENCY - executing, ids });
     executing += claimed.length;
     await Promise.all(
       claimed.map((request) =>
@@ -153,6 +185,7 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
           .finally(() => (executing -= 1)),
       ),
     );
+    if (!stopping.signal.aborted) await continueDecided();
   }
 
   const tick = (): void => {

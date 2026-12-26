@@ -36,6 +36,18 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
    repete.
 8. **Cada escrita fica no log da execução** (`external.write`): operação, destino, resultado e o que autorizou, sem os
    parâmetros e sem a chave.
+9. **Decididos e terminados todos os pedidos de uma execução, a conversa continua sozinha, uma vez**, numa execução nova com
+   os resultados dentro da moldura da [ADR 0080](./0080-conteudo-de-fora-entra-como-dado.md), a origem `tool`, o mesmo agente,
+   e contada como qualquer outra. A que perguntou deixa de aguardar ([ADR 0046](./0046-ferramenta-que-pergunta-e-espera.md)).
+   Os pedidos ficam no `app.db` e as execuções no `agents.db`, sem transação entre os dois: o turno novo tem um id derivado da
+   execução que perguntou (`external-writes:<id>`), então repetir a abertura depois de uma queda não abre outro. O aprovado só
+   é executado depois de a execução que pediu terminar.
+10. **O pedido deixa de valer** em 7 dias, ou quando a execução que o fez é cancelada ou falha, ou a conversa é apagada: não
+    pode mais ser aprovado. Se todos vencem sem decisão, a execução só deixa de aguardar, sem chamar o modelo.
+11. **Na mesma conversa, a ação idêntica que ainda está em aberto não vira outro pedido**: o pedido pendente passa ao turno
+    mais novo, e o já aprovado só é contado ao agente. Responder em texto e o modelo tentar de novo não executa duas vezes.
+12. **O merge vale para o commit que a pessoa viu**: o pedido grava o commit do PR (`expectedHeadSha`), e o worker o confere
+    de novo antes de enviar. Se o PR mudou, ou não dá para conferir, nada é enviado e o cartão diz o motivo.
 
 ## O que já vale
 
@@ -43,9 +55,9 @@ A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8), a permissão 
 Configurações e o **pedido de aprovação** na conversa (decisões 6 e 7). A permissão é uma linha `chosen_repository` por pessoa
 e repositório (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada e que vale a linha "Livre" do
 catálogo, só nele; lê, grava e remove só a sessão (`/api/ai/repositories`). O que a permissão gravada não libera, numa conversa,
-vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web e o aprovado é executado pelo worker. Fora de
-conversa (tarefa agendada, execução sem thread) a escrita fica **retida**, e o agente só recebe uma explicação curta. Ainda
-faltam: a continuação da conversa depois da decisão, o vencimento aplicado e o "Sempre permitir".
+vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web, o aprovado é executado pelo worker e a
+conversa continua (decisões 9 a 12). Fora de conversa (tarefa agendada, execução sem thread) a escrita fica **retida**, e o
+agente só recebe uma explicação curta. Ainda faltam: o "Sempre permitir" e os cartões no Android.
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
 para conferir, a escolha só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra
@@ -58,6 +70,8 @@ direto. A situação gravada é a do momento da escolha: um repositório que vir
 - As escritas pelas Conexões do Composio (o rascunho do Gmail) ainda não passam pela regra.
 - No Firecrawl, abrir um crawl ou uma raspagem continua leitura; criar monitor, interagir com uma página e o resto que o
   servidor não marca como leitura passam a perguntar.
+- A execução agendada, que não continua, e a que ainda roda seguram o que foi aprovado até terminar; se falharem, os pedidos
+  dela deixam de valer.
 - A lista de ferramentas do GitHub é gravada a partir do código aberto do servidor dele; uma ferramenta nova que o servidor
   hospedado anuncie antes de a lista mudar cai em "perguntar".
 - Num repositório liberado, o CI pode rodar o código da branch do agente com segredos. As regras do app não substituem a
