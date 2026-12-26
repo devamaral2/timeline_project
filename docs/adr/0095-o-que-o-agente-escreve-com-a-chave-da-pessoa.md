@@ -39,8 +39,11 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 8. **Cada escrita fica no log da execução** (`external.write`): operação, destino, resultado e o que autorizou, sem os
    parâmetros e sem a chave.
 9. **Decididos e terminados todos os pedidos de uma execução, a conversa continua sozinha, uma vez**, numa execução nova com
-   os resultados dentro da moldura da [ADR 0080](./0080-conteudo-de-fora-entra-como-dado.md), a origem `tool`, o mesmo agente,
-   e contada como qualquer outra. A que perguntou deixa de aguardar ([ADR 0046](./0046-ferramenta-que-pergunta-e-espera.md)).
+   os resultados dentro da moldura da [ADR 0080](./0080-conteudo-de-fora-chega-ao-modelo-com-moldura-e-regra.md), o mesmo
+   agente, e contada como qualquer outra. Quando a resposta do serviço entra, a execução vira origem `tool`; sem ela vale a
+   origem que a conversa já tem ([ADR 0082](./0082-origem-do-conteudo-que-o-agente-guarda.md)). A que perguntou deixa de
+   aguardar ([ADR 0046](./0046-status-aguardando-resposta-na-execucao.md)), a menos que também tenha perguntado com
+   `ask_user` e ainda espere a resposta.
    Os pedidos ficam no `app.db` e as execuções no `agents.db`, sem transação entre os dois: o turno novo tem um id derivado da
    execução que perguntou (`external-writes:<id>`), então repetir a abertura depois de uma queda não abre outro. O aprovado só
    é executado depois de a execução que pediu terminar.
