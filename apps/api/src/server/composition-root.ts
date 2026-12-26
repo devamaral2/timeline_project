@@ -33,6 +33,8 @@ import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-sche
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
 import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
+import { approveExternalWriteRoute, listExternalWritesRoute, rejectExternalWriteRoute } from "../features/external-writes/external-writes.route";
+import { ExternalWritesUseCase } from "../features/external-writes/external-writes.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
 import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
@@ -213,7 +215,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore } from "@repo/domain/persistence";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -381,6 +383,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const externalWrites = new ExternalWritesUseCase(new SqliteWriteRequestStore(database), options.clock);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -593,6 +596,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
       activateScheduledTaskRoute(activateScheduledTask),
+      // Os pedidos de aprovacao de escrita num servico externo (ADR 0095).
+      listExternalWritesRoute(externalWrites),
+      approveExternalWriteRoute(externalWrites),
+      rejectExternalWriteRoute(externalWrites),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),

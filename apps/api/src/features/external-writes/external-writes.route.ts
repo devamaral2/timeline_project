@@ -1,0 +1,34 @@
+import type { ExternalWriteDecision } from "@repo/domain";
+import { BadRequestError } from "../../common/http-errors";
+import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import type { ExternalWritesUseCase } from "./external-writes.usecase";
+
+/**
+ * As tres rotas sao so da sessao (ADR 0095): a chave de acesso, a de dispositivo, o token por execucao e o link da agenda nao
+ * aprovam nem leem. Nenhuma esta em `ACCESS_KEY_ROUTES`.
+ */
+const SESSION = { authentication: "gateway-session", sessionOnly: true, status: 200 } as const;
+
+export const listExternalWritesOperation = { method: "GET", path: "/api/external-writes", ...SESSION } as const satisfies ApiRouteOperation;
+export const approveExternalWriteOperation = { method: "POST", path: "/api/external-writes/:requestId/approval", ...SESSION } as const satisfies ApiRouteOperation;
+export const rejectExternalWriteOperation = { method: "POST", path: "/api/external-writes/:requestId/rejection", ...SESSION } as const satisfies ApiRouteOperation;
+
+/** `GET /api/external-writes?runId=` ou `?threadId=`: os pedidos de uma execucao ou de uma conversa da pessoa. */
+export function listExternalWritesRoute(writes: Pick<ExternalWritesUseCase, "list">): ApiRoute {
+  return {
+    ...listExternalWritesOperation,
+    handler: ({ query, actor }) => {
+      const { runId, threadId } = query;
+      if (typeof runId === "string" && runId && threadId === undefined) return writes.list(actor.userId, { runId });
+      if (typeof threadId === "string" && threadId && runId === undefined) return writes.list(actor.userId, { threadId });
+      throw new BadRequestError("Informe runId ou threadId.");
+    },
+  };
+}
+
+function decisionRoute(operation: ApiRouteOperation, decision: ExternalWriteDecision, writes: Pick<ExternalWritesUseCase, "decide">): ApiRoute {
+  return { ...operation, handler: ({ params, actor }) => writes.decide(actor.userId, params.requestId as string, decision) };
+}
+
+export const approveExternalWriteRoute = (writes: Pick<ExternalWritesUseCase, "decide">): ApiRoute => decisionRoute(approveExternalWriteOperation, "approve", writes);
+export const rejectExternalWriteRoute = (writes: Pick<ExternalWritesUseCase, "decide">): ApiRoute => decisionRoute(rejectExternalWriteOperation, "reject", writes);

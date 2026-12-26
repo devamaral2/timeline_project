@@ -39,11 +39,13 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 
 ## O que já vale
 
-A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8), e a permissão pelos **repositórios escolhidos** em
-Configurações: uma linha `chosen_repository` por pessoa e repositório (`external_write_permissions`, no `app.db`), que o worker
-lê a cada chamada e que vale a linha "Livre" do catálogo, só nele. Lê, grava e remove só a sessão (`/api/ai/repositories`). Ainda
-não há como aprovar um pedido: o que pergunta continua **retido**, e o agente recebe uma explicação curta. A decisão 7, e a
-aprovação da 6, valem quando entrarem o pedido e o cartão.
+A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8), a permissão pelos **repositórios escolhidos** em
+Configurações e o **pedido de aprovação** na conversa (decisões 6 e 7). A permissão é uma linha `chosen_repository` por pessoa
+e repositório (`external_write_permissions`, no `app.db`), que o worker lê a cada chamada e que vale a linha "Livre" do
+catálogo, só nele; lê, grava e remove só a sessão (`/api/ai/repositories`). O que a permissão gravada não libera, numa conversa,
+vira um pedido no `app.db`: o turno termina, a pessoa decide no cartão do web e o aprovado é executado pelo worker. Fora de
+conversa (tarefa agendada, execução sem thread) a escrita fica **retida**, e o agente só recebe uma explicação curta. Ainda
+faltam: a continuação da conversa depois da decisão, o vencimento aplicado e o "Sempre permitir".
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
 para conferir, a escolha só é gravada com o aviso confirmado; o que o GitHub não mostra sem chave (privado ou inexistente) entra

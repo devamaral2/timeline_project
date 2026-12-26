@@ -50,10 +50,11 @@ export function createGithubFacts({ apiUrl, token, refused, signal }: GithubFact
       return typeof found?.default_branch === "string" ? found.default_branch : undefined;
     },
     async pullRequestHead(repository, number) {
-      const found = (await read(`/repos/${repository}/pulls/${number}`)) as { head?: { ref?: unknown; repo?: { full_name?: unknown } | null } } | undefined;
+      const found = (await read(`/repos/${repository}/pulls/${number}`)) as { head?: { ref?: unknown; sha?: unknown; repo?: { full_name?: unknown } | null } } | undefined;
       const branch = found?.head?.ref;
       const from = found?.head?.repo?.full_name;
-      return typeof branch === "string" && typeof from === "string" ? { repository: from.toLowerCase(), branch } : undefined;
+      const sha = found?.head?.sha;
+      return typeof branch === "string" && typeof from === "string" ? { repository: from.toLowerCase(), branch, ...(typeof sha === "string" ? { sha } : {}) } : undefined;
     },
   };
 }

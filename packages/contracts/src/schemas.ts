@@ -1,5 +1,6 @@
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
+import { EXTERNAL_WRITE_STATUSES } from "./external-writes";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
   MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
@@ -1420,3 +1421,19 @@ export const chosenRepositorySchema = z
   .strict();
 
 export const chosenRepositoriesSchema = z.object({ repositories: z.array(chosenRepositorySchema) }).strict();
+/** O pedido de aprovacao de uma escrita num servico externo (`./external-writes`). */
+export const externalWriteRequestSchema = z
+  .object({
+    id: z.string(),
+    runId: z.string(),
+    threadId: z.string(),
+    service: z.string(),
+    status: z.enum(EXTERNAL_WRITE_STATUSES),
+    readOutside: z.boolean(),
+    createdAt: z.string(),
+    action: z.string(),
+    fields: z.array(z.object({ label: z.string(), value: z.string() }).strict()),
+    detail: z.string().optional(),
+  })
+  .strict();
+export const externalWriteRequestListSchema = z.object({ requests: z.array(externalWriteRequestSchema) }).strict();

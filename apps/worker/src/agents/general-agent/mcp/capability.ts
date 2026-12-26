@@ -1,7 +1,8 @@
 import { maskSecrets } from "@repo/sanitizer";
 import { createHash } from "node:crypto";
-import type { AnyAgentTool } from "@repo/agents";
+import type { AnyAgentTool, MarksOutsideAfter } from "@repo/agents";
 import type { SecretMask } from "@repo/runtime";
+import { type AskForApproval, isWriteRequest } from "../../external-writes/approval";
 import { catalogOf } from "../../external-writes/catalogs";
 import { createWriteGate, type ExternalWriteEntry } from "../../external-writes/gate";
 import { NO_PERMISSIONS, type WritePermissions } from "../../external-writes/rule";
@@ -33,6 +34,8 @@ export interface McpWriteOptions {
   githubApiUrl?: string;
   /** A atualizacao `external.write`, que o worker grava no log da execucao. */
   onWrite?(entry: ExternalWriteEntry): Promise<void>;
+  /** Com ela, a escrita que pergunta vira pedido (so o turno de uma conversa a tem). */
+  ask?: AskForApproval;
 }
 
 export interface McpCapabilityOptions {
@@ -68,7 +71,7 @@ function safeReason(error: unknown, mask: SecretMask | undefined): string {
 }
 
 /** Um redirecionamento levaria o cabecalho com a chave a outro endereco (o `fetch` so tira o `Authorization`). */
-const withoutRedirects: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
+export const withoutRedirects: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
 
 /**
  * A capability `mcp` (TDD 4.1): conecta, em paralelo e com 10 s cada, so os servidores do papel e entrega as tools deles ao
@@ -194,6 +197,7 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
             catalog,
             permissions: options.writes?.permissions ?? NO_PERMISSIONS,
             record: async (entry) => options.writes?.onWrite?.(entry),
+            ...(options.writes?.ask ? { ask: options.writes.ask } : {}),
           })
         : undefined;
       const allowed = options.allowTools?.[spec.name];
@@ -219,6 +223,8 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
           description: tool.description ?? tool.name,
           parameters: mcp.normalizeMcpInputSchema(tool.inputSchema as unknown as Record<string, unknown>),
           ...(readOnly ? {} : { replay: "never" as const }),
+          // Sob a regra, a escrita nao le nada antes de responder: o pedido precisa saber o que a execucao leu ate ela.
+          ...(ruled ? ({ marksOutsideAfter: (result) => !isWriteRequest(result) } satisfies MarksOutsideAfter) : {}),
           execute: async (toolCallId, params, signal) => {
             // Um objeto so: a regra decide sobre os parametros que vao na chamada.
             const args = (params ?? {}) as Record<string, unknown>;

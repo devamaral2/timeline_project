@@ -20,10 +20,12 @@ const producao = codigoDe(repositorio, "apps/worker/src").filter((arquivo) => !/
 const queCitam = (padrao: RegExp) => producao.filter((arquivo) => padrao.test(conteudo(arquivo)));
 
 const MCP_DA_REGRA = "apps/worker/src/agents/general-agent/mcp/capability.ts";
+const APROVADA = "apps/worker/src/agents/external-writes/executor.ts";
 
 /** Quem pega uma chave da pessoa, e por que nao escreve fora da regra. Um uso novo fica vermelho ate entrar aqui. */
 const PEGAM_CHAVE: Record<string, string> = {
   [MCP_DA_REGRA]: "as ferramentas dos MCPs externos: toda escrita passa pela regra",
+  [APROVADA]: "o pedido que a pessoa aprovou na sessao dela: sem modelo, so o gravado, conferido pelo resumo e uma vez (ADR 0095)",
   "apps/worker/src/agents/chat-turn/gmail.ts":
     "o Gmail pelo Composio: le e-mail e salva rascunho; as escritas pelas Conexoes do Composio estao fora da spec #569 e nao enviam nada",
   "apps/worker/src/agents/connections/connections.ts": "a tela Conexoes: age a pedido da pessoa, sem agente",
@@ -38,9 +40,9 @@ describe("as escritas com chave do Vault (ADR 0095)", () => {
     expect(queCitam(/\bkeys\??\.get\(/).sort()).toEqual(Object.keys(PEGAM_CHAVE).sort());
   });
 
-  it("so dois arquivos chamam ferramenta de MCP: o dos externos, que tem a regra, e o do app e do box, sem chave do Vault", () => {
+  it("so tres arquivos chamam ferramenta de MCP: o dos externos, que tem a regra, o do pedido aprovado e o do app e do box, sem chave do Vault", () => {
     const chamam = queCitam(/\.callTool\(|\bnew (mcp\.)?(McpClient|Client)\(/);
-    expect(chamam).toEqual(["apps/worker/src/agents/general-agent/capabilities/mcp-http.ts", MCP_DA_REGRA]);
+    expect(chamam).toEqual([APROVADA, "apps/worker/src/agents/general-agent/capabilities/mcp-http.ts", MCP_DA_REGRA]);
     expect(conteudo("apps/worker/src/agents/general-agent/capabilities/mcp-http.ts")).not.toMatch(/vaultKey|\bkeys\??\.get\(/);
   });
 

@@ -220,11 +220,12 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
               {activation.failure ? <p className={styles.activateFailure} role="alert">{activation.failure}</p> : null}
             </section>
           ) : null}
+          {/* Sem pergunta, o que ela espera é a aprovação de um pedido (ADR 0095), que se decide no cartão e não por texto. */}
           {awaitingQuestion !== null && lastRun ? (
-            <section className={styles.askNotice} aria-label="Aguardando resposta do usuário">
-              <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> Aguardando resposta do usuário</p>
+            <section className={styles.askNotice} aria-label={awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}>
+              <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> {awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}</p>
               {awaitingQuestion ? <p className={styles.askQuestion}>{awaitingQuestion}</p> : null}
-              <ThreadConversationLink {...conversation} runId={lastRun.id} reply className={styles.askReply}>Responder</ThreadConversationLink>
+              <ThreadConversationLink {...conversation} runId={lastRun.id} reply={Boolean(awaitingQuestion)} className={styles.askReply}>{awaitingQuestion ? "Responder" : "Ver o pedido"}</ThreadConversationLink>
             </section>
           ) : null}
         </>

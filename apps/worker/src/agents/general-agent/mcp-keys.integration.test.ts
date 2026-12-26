@@ -2,7 +2,7 @@ import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository, SqliteVaultKeyStore, SqliteWritePermissionStore } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { CHOSEN_REPOSITORY_OPERATION } from "@repo/contracts/external-writes";
 import { Logger, SECRET_PLACEHOLDER } from "@repo/runtime";
@@ -161,21 +161,30 @@ interface Turn {
   permissionsOf?: (userId: string) => WritePermissions;
   githubApiUrl?: string;
   freeModel?: RoleTurnOptions["freeModel"];
+  /** As chamadas de `calls` numa mensagem so do modelo, e nao uma por rodada. */
+  batch?: boolean;
+  /** `false`: a execucao sem conversa, que nao tem a quem perguntar. */
+  conversation?: boolean;
+  /** A mensagem seguinte da pessoa na conversa de um turno anterior. */
+  reply?: { conversationId: string; text: string };
   /** Desliga o worker quando esta promessa resolve, no meio da execucao, e outro a retoma. */
   interrupt?: Promise<void>;
 }
 
 /** Um turno de conversa da pessoa (papel `researcher`, ou `coder` com box) em que o modelo chama as ferramentas e responde. */
-async function turn(userId: string, { calls = [], box, permissionsOf, githubApiUrl, freeModel, interrupt }: Turn = {}) {
+async function turn(userId: string, { calls = [], box, permissionsOf, githubApiUrl, freeModel, interrupt, batch, conversation, reply }: Turn = {}) {
   const model = await createFauxModel();
   const seen: string[] = [];
   /** Os resultados de ferramenta como o modelo os leu na ultima rodada. */
   let results: string[] = [];
   const tools = (context: Parameters<typeof systemSeenBy>[0]) => seen.splice(0, seen.length, ...systemSeenBy(context).tools);
-  const steps = calls.map((call, index) => (context: Parameters<typeof systemSeenBy>[0]) => {
-    tools(context);
+  const toolCalls = calls.map((call, index) => {
     const { name, args } = typeof call === "string" ? { name: call, args: {} } : call;
-    return model.ai.fauxAssistantMessage([model.ai.fauxToolCall(name, args, { id: `call-${index}` })], { stopReason: "toolUse" });
+    return model.ai.fauxToolCall(name, args, { id: `call-${index}` });
+  });
+  const steps = (batch ? [toolCalls] : toolCalls.map((call) => [call])).map((content) => (context: Parameters<typeof systemSeenBy>[0]) => {
+    tools(context);
+    return model.ai.fauxAssistantMessage(content, { stopReason: "toolUse" });
   });
   model.faux.setResponses([
     ...steps,
@@ -200,7 +209,9 @@ async function turn(userId: string, { calls = [], box, permissionsOf, githubApiU
     openKeys: createRunKeys({ store: vault, keyring, logger: new Logger("Worker") }),
     ...roleTurnOptions(model, { ...(await roleOptions(box, { permissionsOf, githubApiUrl })), ...(freeModel ? { freeModel } : {}) }),
   });
-  const id = await enqueueRoleTurn(store, { userId, text: "procure isso", ...(box ? { projectId: `p-${userId}` } : {}) });
+  const id = reply
+    ? (await store.enqueueTurn(reply.conversationId, { userId, turnId: "t-resposta", payload: { text: reply.text, route: "steps" } })).run.id
+    : await enqueueRoleTurn(store, { userId, text: "procure isso", ...(box ? { projectId: `p-${userId}` } : {}), ...(conversation === false ? { conversation } : {}) });
   let worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
   await worker.tick();
   if (interrupt) {
@@ -219,6 +230,7 @@ async function turn(userId: string, { calls = [], box, permissionsOf, githubApiU
     unavailable: log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload as { name: string; reason: string }).filter((entry) => entry.name.startsWith("mcp:")),
     stored: JSON.stringify([log, await store.log.transcript(id), await store.runs.get(id)]),
     writes: log.filter((entry) => entry.type === "external.write").map((entry) => entry.payload),
+    requests: await new SqliteWriteRequestStore(app.db).list(userId, { runId: id }),
     results,
   };
 }
@@ -349,25 +361,27 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     writable = true;
   });
 
-  test("sem permissao a escrita fica retida: nada chega ao GitHub, o agente le a explicacao e o log registra, sem a chave", async () => {
+  test("sem a quem perguntar a escrita fica retida: nada chega ao GitHub, o agente le a explicacao e o log registra, sem a chave", async () => {
     await saveKey("ana", "github", keyOf("ana", "github"));
 
     // Sem a conferencia de conteudo no ar, o que vem de fora fica retido: a explicacao e do produto e chega mesmo assim.
-    const ana = await turn("ana", { calls: [merge], freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
+    const ana = await turn("ana", { calls: [merge], conversation: false, freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
 
     expect(ana.run?.status).toBe("succeeded");
     expect(written).toEqual([]);
     expect(ana.writes).toEqual([{ ...entry, outcome: "held" }]);
     expect(ana.results.join("")).toContain("Não executei. Fazer o merge de um pull request em ana/app (#7)");
+    expect(ana.requests).toEqual([]);
     expect(ana.stored).not.toContain(keyOf("ana", "github"));
   });
-
   test("a permissao e de cada pessoa: a da Ana executa, e a mesma chamada da Bia fica retida", async () => {
     await saveKey("ana", "github", keyOf("ana", "github"));
     await saveKey("bia", "github", keyOf("bia", "github"));
 
+    const api = await startFakeGithubApi({ pulls: { "ana/app#7": { repository: "ana/app", branch: "agente/login", sha: "b".repeat(40) } } });
     const ana = await turn("ana", { calls: [merge], permissionsOf: onlyAna });
-    const bia = await turn("bia", { calls: [merge], permissionsOf: onlyAna });
+    const bia = await turn("bia", { calls: [merge], permissionsOf: onlyAna, githubApiUrl: api.url });
+    await api.close();
 
     expect(written).toHaveLength(1);
     expect(ana.writes).toEqual([
@@ -375,6 +389,7 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
       { ...entry, authorizedBy: "rule", outcome: "done" },
     ]);
     expect(bia.writes).toEqual([{ ...entry, outcome: "held" }]);
+    expect(bia.requests).toMatchObject([{ status: "pending" }]);
     expect(ana.stored).not.toContain(keyOf("ana", "github"));
   });
 
@@ -391,6 +406,7 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     const bia = await turn("bia", { calls: [branch("agente/x")], permissionsOf });
     expect(written).toEqual([]);
     expect(bia.writes).toMatchObject([{ operation: "branch.create", outcome: "held" }]);
+    expect(bia.requests).toMatchObject([{ status: "pending" }]);
 
     whileWriting = () => permissions.revoke("ana", "github", CHOSEN_REPOSITORY_OPERATION, "ana/app");
     const ana = await turn("ana", { calls: [branch("agente/x", "Ana", "App"), branch("agente/y")], permissionsOf });
@@ -434,5 +450,107 @@ describe("a regra no caminho das escritas, no turno de verdade (ADR 0095)", () =
     } finally {
       await api.close();
     }
+  });
+});
+
+describe("o pedido de aprovacao na conversa (#572)", () => {
+  const HEAD = "a".repeat(40);
+  const merge = { name: "mcp__github__merge_pull_request", args: { owner: "ana", repo: "app", pullNumber: 7, commit_title: "Fecha o login" } as never };
+  let api: Awaited<ReturnType<typeof startFakeGithubApi>>;
+
+  beforeEach(async () => {
+    writable = true;
+    api = await startFakeGithubApi({ pulls: { "ana/app#7": { repository: "ana/app", branch: "agente/login", sha: HEAD } } });
+    await saveKey("ana", "github", keyOf("ana", "github"));
+  });
+  afterEach(async () => {
+    await api.close();
+  });
+
+  test("a escrita que pergunta vira um pedido com os parametros exatos: nada sai, o turno acaba e a execucao aguarda a pessoa", async () => {
+    // Sem a conferencia no ar: o resultado que encerra o turno e do produto e nao passa por ela.
+    const ana = await turn("ana", { calls: [merge], githubApiUrl: api.url, freeModel: (async () => ({ answer: null, reason: "no_key" })) as never });
+
+    expect(written).toEqual([]);
+    expect(ana.run?.status).toBe("awaiting_user");
+    expect(ana.run?.result).toMatchObject({ text: expect.stringContaining("Fazer o merge de um pull request em ana/app (#7)") });
+    expect(ana.requests).toHaveLength(1);
+    const [request] = ana.requests;
+    expect(request).toMatchObject({
+      userId: "ana",
+      runId: ana.run?.id,
+      threadId: ana.run?.threadId,
+      toolCallId: "call-0",
+      service: "github",
+      tool: "merge_pull_request",
+      operation: "pull_request.merge",
+      destination: { target: "ana/app", number: 7 },
+      status: "pending",
+      origin: "model",
+    });
+    // O commit que a pessoa ve fica preso ao pedido.
+    expect(JSON.parse(request!.args)).toEqual({ owner: "ana", repo: "app", pullNumber: 7, commit_title: "Fecha o login", expectedHeadSha: HEAD });
+    expect(request!.card).toEqual({
+      action: "Fazer o merge de um pull request em ana/app (#7)",
+      fields: [
+        { label: "Número do pull request", value: "7" },
+        { label: "Título do commit do merge", value: "Fecha o login" },
+        { label: "Commit do pull request", value: HEAD },
+      ],
+    });
+    expect(request!.expiresAt.getTime() - request!.createdAt.getTime()).toBe(7 * 24 * 60 * 60_000);
+    expect(ana.writes).toEqual([{ toolCallId: "call-0", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "ana/app", number: 7 }, outcome: "held" }]);
+    // So a consulta do PR foi ao GitHub, e a chave nao esta no que se gravou.
+    expect(api.requests.map((seen) => seen.path)).toEqual(["/repos/ana/app/pulls/7"]);
+    expect(JSON.stringify([ana.requests, ana.stored])).not.toContain(keyOf("ana", "github"));
+  });
+
+  test("responder por texto na conversa nao aprova: o modelo tenta de novo e a escrita continua sem sair", async () => {
+    const asked = await turn("ana", { calls: [merge], githubApiUrl: api.url });
+
+    const replied = await turn("ana", { calls: [merge], githubApiUrl: api.url, reply: { conversationId: asked.run!.conversationId!, text: "Pode fazer, eu aprovo." } });
+
+    expect(written).toEqual([]);
+    expect(replied.run?.conversationId).toBe(asked.run?.conversationId);
+    expect(replied.run?.status).toBe("awaiting_user");
+    const requests = await new SqliteWriteRequestStore(app.db).list("ana", { threadId: asked.run!.threadId });
+    expect(requests.map((request) => [request.runId, request.status])).toEqual([[asked.run!.id, "pending"], [replied.run!.id, "pending"]]);
+  });
+
+  test("duas escritas no mesmo turno viram dois pedidos, e o que foi lido de fora antes aparece neles", async () => {
+    const comment = { name: "mcp__github__merge_pull_request", args: { owner: "ana", repo: "app", pullNumber: 7, commit_title: "Outro titulo" } as never };
+
+    const ana = await turn("ana", { calls: [merge, comment], batch: true, githubApiUrl: api.url });
+
+    expect(ana.run?.status).toBe("awaiting_user");
+    expect(ana.requests.map((request) => [request.toolCallId, request.origin])).toEqual([["call-0", "model"], ["call-1", "model"]]);
+
+    const after = await turn("ana", { calls: ["mcp__github__conta_de_ana", merge], githubApiUrl: api.url });
+
+    expect(after.requests.map((request) => request.origin)).toEqual(["tool"]);
+    expect(written).toEqual([]);
+  });
+
+  test("o parametro que a mascara de segredos mudaria recusa a acao, sem pedido", async () => {
+    const withKey = { name: merge.name, args: { owner: "ana", repo: "app", pullNumber: 7, commit_message: `use ${keyOf("ana", "github")}` } as never };
+    const withToken = { name: merge.name, args: { owner: "ana", repo: "app", pullNumber: 7, commit_message: `ghp_${"A1b2".repeat(9)}` } as never };
+
+    for (const call of [withKey, withToken]) {
+      const ana = await turn("ana", { calls: [call], githubApiUrl: api.url });
+
+      expect(ana.run?.status).toBe("succeeded");
+      expect(ana.requests).toEqual([]);
+      expect(ana.results.join("")).toContain("segredo");
+      expect(written).toEqual([]);
+    }
+  });
+
+  test("sem saber o commit do pull request o merge nao vira pedido", async () => {
+    const ana = await turn("ana", { calls: [merge] });
+
+    expect(ana.run?.status).toBe("succeeded");
+    expect(ana.requests).toEqual([]);
+    expect(ana.results.join("")).toContain("commit");
+    expect(written).toEqual([]);
   });
 });

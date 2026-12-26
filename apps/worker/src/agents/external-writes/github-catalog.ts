@@ -51,7 +51,7 @@ export const AGENT_BRANCH_PREFIX = "agente/";
 /** O que so o GitHub sabe. `undefined`: nao deu para saber, e a chamada pergunta. */
 export interface GithubFacts {
   defaultBranch(repository: string): Promise<string | undefined>;
-  pullRequestHead(repository: string, number: number): Promise<{ repository: string; branch: string } | undefined>;
+  pullRequestHead(repository: string, number: number): Promise<{ repository: string; branch: string; sha?: string } | undefined>;
 }
 
 /** Sem como consultar o GitHub, o que depende dele pergunta. */
@@ -277,6 +277,20 @@ const WRITES: Readonly<Record<string, Entry>> = {
   update_pull_request_branch: onPullRequest(["expectedHeadSha", "owner", "pullNumber", "repo"], "pull_request.update_branch", "pull_request.update_branch_other"),
 };
 
+const COMMIT_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
+
+/** O nome de cada parametro no cartao do pedido; um que falte aparece com o proprio nome. */
+const FIELD_LABELS: Readonly<Record<string, string>> = {
+  owner: "Dono", repo: "Repositório", organization: "Organização", name: "Nome", description: "Descrição", private: "Privado",
+  branch: "Branch", from_branch: "A partir da branch", head: "Branch de origem", base: "Branch de destino", ref: "Referência",
+  path: "Arquivo", content: "Conteúdo", files: "Arquivos", message: "Mensagem do commit", sha: "Versão do arquivo substituída",
+  title: "Título", body: "Texto", comment_id: "Comentário", commentId: "Comentário", reaction: "Reação",
+  pullNumber: "Número do pull request", issue_number: "Número da issue", draft: "Rascunho", state: "Estado", labels: "Rótulos",
+  assignees: "Responsáveis", reviewers: "Revisores", milestone: "Marco", method: "Ação pedida", event: "Tipo da revisão",
+  commit_title: "Título do commit do merge", commit_message: "Mensagem do commit do merge", merge_method: "Modo do merge",
+  expectedHeadSha: "Commit do pull request", workflow_id: "Workflow", run_id: "Execução do workflow", inputs: "Entradas",
+};
+
 /**
  * Segredos, permissoes, colaboradores, visibilidade e protecao de branch: o agente nao tem a ferramenta. Os toolsets que o
  * `config/mcp.json` liga nao anunciam nenhuma; estas sao as do servidor que entrariam se alguem ligasse o toolset.
@@ -287,6 +301,15 @@ export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): Servic
   return {
     kindOf: (tool) => (NEVER.has(tool) ? "never" : Object.hasOwn(WRITES, tool) ? "write" : undefined),
     paramsOf: (tool) => WRITES[tool]?.params ?? [],
+    fieldLabel: (param) => (Object.hasOwn(FIELD_LABELS, param) ? FIELD_LABELS[param] : undefined),
+    // O merge aprovado vale para o commit que a pessoa viu: o GitHub recusa se o pull request mudou.
+    async pin(tool, args) {
+      if (tool !== "merge_pull_request" || (typeof args.expectedHeadSha === "string" && COMMIT_SHA.test(args.expectedHeadSha))) return args;
+      const repository = githubRepository(args.owner, args.repo);
+      const number = numberOf(args.pullNumber);
+      const head = repository && number ? await facts.pullRequestHead(repository, number) : undefined;
+      return head?.sha && COMMIT_SHA.test(head.sha) ? { ...args, expectedHeadSha: head.sha } : undefined;
+    },
     async classify(tool, args): Promise<ClassifiedCall> {
       const entry = WRITES[tool];
       if (!entry) throw new Error(`The tool ${tool} is not a write of the GitHub catalog`);

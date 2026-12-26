@@ -20,7 +20,7 @@ import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
 import { CHAT_TEXT_MAX_LENGTH, isSuccessRequestStatus, SENSITIVE_DATA_SEND_ANYWAY } from "@repo/contracts";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
 import { HermesComposer } from "@/components/ui/hermes-composer";
 import { HermesGlyph } from "@/components/ui/hermes-glyph";
@@ -43,6 +43,7 @@ import { LOCAL_CHAT_NOTE } from "@/lib/machines/local-turn";
 import { LOCAL_READ_ONLY_TEXT, localName } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
+import { ExternalWritesFailure, TurnExternalWrites, useExternalWrites } from "@/components/external-writes/external-writes";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
@@ -268,12 +269,20 @@ export function AgentChatPanel({
   const lastMessage = chat.messages.at(-1);
   const lastMessageId = lastMessage?.id;
   const progressLabel = chat.pending ? pendingStepLabel(chat.messages, chat.pending) : undefined;
-  // Rola ate o fim a cada mensagem nova ou passo de progresso.
+  // Os pedidos de aprovacao da conversa (ADR 0095): relidos quando um turno entra ou acaba. A falha ao ler so aparece onde um
+  // turno espera a pessoa; a pergunta do Roteador (com opcoes) nunca e um pedido.
+  const writes = useExternalWrites(chat.taskId ? { threadId: chat.taskId } : undefined, {
+    refreshKey: `${lastMessageId ?? ""}:${chat.pending?.id ?? ""}`,
+    expected: chat.messages.some((message) => message.role === "process" && message.request?.status === "waiting" && !message.request.options),
+  });
+  const writeCount = writes.requests.length;
+  // Rola ate o fim a cada mensagem nova, passo de progresso ou cartao que chega.
   useEffect(() => {
     void lastMessageId;
     void progressLabel;
+    void writeCount;
     endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [lastMessageId, progressLabel]);
+  }, [lastMessageId, progressLabel, writeCount]);
 
   const view = chat.messages.length > 0 ? "conversation" : "home";
 
@@ -348,6 +357,10 @@ export function AgentChatPanel({
     return { reply, waiting, onAnswer };
   }
   const questions = chat.messages.map((_, index) => questionAt(index));
+  // Cada cartao fica no turno em que foi pedido; o de uma execucao que nao esta entre as mensagens fica no fim.
+  const runIds = chat.messages.map((message) =>
+    message.role === "process" ? message.request?.runId : message.role === "assistant" ? message.runId : undefined);
+  const unplacedWrites = writes.requests.filter((request) => !runIds.includes(request.runId));
   // Com uma pergunta do Roteador em aberto, o campo convida a responder escrevendo.
   const asking = questions.some((question) => question?.waiting);
   const lastRole = chat.messages.at(-1)?.role;
@@ -609,8 +622,8 @@ export function AgentChatPanel({
           <>
             <ol ref={logRef} className={styles.chatLog} role="log" aria-live="polite" aria-label="Conversa com a IA">
               {chat.messages.map((message, index) => (
+                <Fragment key={message.id}>
                 <ChatBubble
-                  key={message.id}
                   reply={questions[index]?.reply}
                   awaiting={questions[index]?.waiting}
                   onAnswer={questions[index]?.onAnswer}
@@ -623,7 +636,11 @@ export function AgentChatPanel({
                   companies={chat.model.options?.companies ?? []}
                   userId={chat.userId ?? undefined}
                 />
+                <TurnExternalWrites requests={writes.requests.filter((request) => request.runId === runIds[index])} onDecide={writes.decide} />
+                </Fragment>
               ))}
+              <TurnExternalWrites requests={unplacedWrites} onDecide={writes.decide} />
+              {writes.failed && writeCount === 0 ? <li><ExternalWritesFailure onRetry={() => void writes.reload()} /></li> : null}
               {showReview && chat.review ? <ReviewMarks choice={chat.review} onToggle={(tapped) => void chat.toggleReview(tapped)} /> : null}
             </ol>
             {statusInLog ? statusLine : null}

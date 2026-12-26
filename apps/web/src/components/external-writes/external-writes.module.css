@@ -1,0 +1,28 @@
+/* O cartao do pedido de aprovacao (ADR 0095), na conversa e no detalhe da execucao: o aviso ambar de quem espera a pessoa. */
+.card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+.card[data-status="pending"] { border-color: color-mix(in oklab, var(--warning) 45%, var(--line)); }
+.eyebrow { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; }
+.action { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.warning { margin: 0; padding: 8px 10px; border: 1px solid color-mix(in oklab, var(--warning) 45%, var(--line)); border-radius: 8px; background: color-mix(in oklab, var(--warning) 9%, var(--card)); color: var(--warning); font-size: 12.5px; line-height: 18px; }
+.fields { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.field { min-width: 0; }
+.field dt { color: var(--muted); font-size: 12px; line-height: 16px; }
+.field dd { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; margin: 2px 0 0; }
+.value, .detail { align-self: stretch; margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.value[data-collapsed="true"] { max-height: 108px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+.detail { max-height: 180px; overflow: auto; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 8px; color: var(--muted); }
+.expand { composes: textButton from "../ui/controls.module.css"; font-size: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.primary { composes: primaryButton from "../ui/controls.module.css"; }
+.secondary { composes: outlineButton from "../ui/controls.module.css"; }
+/* Vence o `.shell button:disabled` do painel do chat. */
+.card .primary:disabled, .card .secondary:disabled { opacity: .6; cursor: not-allowed; }
+.status { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 18px; }
+.card[data-status="done"] .status { color: var(--success); }
+.card[data-status="failed"] .status { color: var(--destructive); }
+.card[data-status="unknown"] .status { color: var(--warning); }
+.failure { margin: 0; color: var(--destructive); font-size: 12px; line-height: 18px; }
+/* Os cartoes de um turno, na conversa. */
+.turn { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.loadFailure { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.loadFailure p { margin: 0; color: var(--destructive); font-size: 13px; }

@@ -232,6 +232,13 @@ export const API: Matriz = {
   "POST /api/requests/scheduled/:taskId/runs": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}/runs` }))),
   "DELETE /api/requests/scheduled/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}` }))),
 
+  "GET /api/external-writes": linha(
+    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes?runId=${ids.execucao}` })),
+    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes?threadId=${ids.thread}` })),
+  ),
+  "POST /api/external-writes/:requestId/approval": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/approval` }))),
+  "POST /api/external-writes/:requestId/rejection": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/external-writes/${ids.pedidoDeEscrita}/rejection` }))),
+
   // O log antes do relato: quem pede ainda nao tem execucao propria com o id da dona.
   "PUT /api/deploy-report/runs/:runId/steps/:stepId/log": linha(um("401 401 401 403 401 403 404 401", (ids) => ({ caminho: `/api/deploy-report/runs/${ids.relatoDeDeploy}/steps/unit/log`, corpo: { offset: 3, bytes: 3, text: "ok\n" } }), { comoDono: "deploy" })),
   "PUT /api/deploy-report/runs/:runId": linha(um("401 401 401 403 401 403 200 401", (ids) => ({ caminho: `/api/deploy-report/runs/${ids.relatoDeDeploy}`, corpo: RELATO_DE_DEPLOY("do bruno") }), { comoDono: "deploy" })),

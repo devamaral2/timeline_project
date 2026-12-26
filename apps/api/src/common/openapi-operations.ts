@@ -2,6 +2,8 @@ import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
   saveVaultKeyInputSchema, chooseRepositoryInputSchema, chosenRepositoriesSchema, chosenRepositorySchema,
+  externalWriteRequestListSchema,
+  externalWriteRequestSchema,
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
@@ -105,6 +107,8 @@ const agentFileSchema = z.object({
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
   SaveVaultKeyInput: saveVaultKeyInputSchema,
+  ExternalWriteRequest: externalWriteRequestSchema,
+  ExternalWriteRequestList: externalWriteRequestListSchema,
   VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
   ChooseRepositoryInput: chooseRepositoryInputSchema,
@@ -229,6 +233,7 @@ export const documentedTags = [
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
   { name: "Repositórios do agente", description: "Os repositórios do GitHub em que o agente trabalha sozinho com a chave da pessoa (ADR 0095). Só sessão." },
+  { name: "Pedidos de aprovação", description: "A escrita num serviço externo com a chave da pessoa que espera o sim dela (ADR 0095). Só sessão." },
   { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
   { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
@@ -987,6 +992,31 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: { limit: limit(50, 20) },
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
+  },
+  "GET /api/external-writes": {
+    tag: "Pedidos de aprovação",
+    summary: "Lista os pedidos de aprovação de uma execução ou de uma conversa",
+    description: "Só o dono enxerga. Informe `runId` ou `threadId`, um só.",
+    query: {
+      runId: { type: "string", description: "A execução." },
+      threadId: { type: "string", description: "A conversa." },
+    },
+    success: { status: 200, description: "Os pedidos, do mais antigo para o mais novo.", schema: "ExternalWriteRequestList" },
+    errors: { 400: invalid },
+  },
+  "POST /api/external-writes/{requestId}/approval": {
+    tag: "Pedidos de aprovação",
+    summary: "Aprova um pedido",
+    description: "Grava o sim da pessoa. O worker executa exatamente o que foi gravado, uma vez, sem passar pelo modelo. Repetir não muda nada.",
+    success: { status: 200, description: "O pedido como ficou.", schema: "ExternalWriteRequest" },
+    errors: { 404: "Pedido não encontrado (não existe ou não é do usuário).", 409: "O pedido já foi recusado ou venceu." },
+  },
+  "POST /api/external-writes/{requestId}/rejection": {
+    tag: "Pedidos de aprovação",
+    summary: "Recusa um pedido",
+    description: "Nada é enviado ao serviço. Repetir não muda nada.",
+    success: { status: 200, description: "O pedido como ficou.", schema: "ExternalWriteRequest" },
+    errors: { 404: "Pedido não encontrado (não existe ou não é do usuário).", 409: "O pedido já foi aprovado ou venceu." },
   },
   "GET /api/requests/scheduled": {
     tag: "Pedidos ao agente",

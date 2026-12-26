@@ -179,8 +179,9 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 - **Writes with the person's key** ([ADR 0095](../adr/0095-o-que-o-agente-escreve-com-a-chave-da-pessoa.md)): every tool of
   these servers that writes goes through the rule before the call leaves the worker (`apps/worker/src/agents/external-writes/`).
   The person's chosen repositories (Settings, `external_write_permissions` in `app.db`, read on every call) free the `free`
-  operations of the catalog in them, and nothing else. Everything else is held: the agent reads a short explanation and the run
-  log gets `external.write` with outcome `held`. To decide the branch of a GitHub write the worker reads the default branch and the pull
+  operations of the catalog in them, and nothing else. Everything else does not go out and the run log gets `external.write`
+  with outcome `held`: in a conversation turn it becomes an approval request (`external_write_requests` in `app.db`) that the
+  person decides in the web and the worker executes; without a conversation the agent only reads a short explanation. To decide the branch of a GitHub write the worker reads the default branch and the pull
   request head from `api.github.com` with the same key. When the GitHub MCP gains or changes a write tool, update the recorded
   list (`external-writes/testing/github-tools.json`) and the catalog together; a test compares them.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the

@@ -129,7 +129,7 @@ export const agentRunUpdateDataSchemas = {
    * Uma escrita num servico externo com a chave da pessoa (ADR 0095): a operacao, o destino e o que aconteceu. `held`: retida,
    * nada saiu; `sent`: liberada e a caminho; `done` e `failed`: o desfecho (um `sent`
    * sem desfecho e uma chamada interrompida, que pode ou nao ter valido). `authorizedBy` diz o que a liberou (a regra da
-   * pessoa; a aprovacao de um pedido entra com o cartao). Nunca os parametros, o conteudo nem a chave.
+   * pessoa ou a aprovacao dela num pedido). Nunca os parametros, o conteudo nem a chave.
    */
   "external.write": z.object({
     toolCallId: z.string().min(1),
@@ -138,7 +138,7 @@ export const agentRunUpdateDataSchemas = {
     operation: z.string().min(1),
     destination: z.object({ target: z.string().min(1), branch: z.string().min(1).optional(), number: z.number().int().min(1).optional() }).strict().optional(),
     outcome: z.enum(["held", "sent", "done", "failed"]),
-    authorizedBy: z.enum(["rule"]).optional(),
+    authorizedBy: z.enum(["rule", "approval"]).optional(),
   }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),

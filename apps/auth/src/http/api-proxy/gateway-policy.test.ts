@@ -24,6 +24,10 @@ describe("policyFor", () => {
     ["/api/agent-runs/run-1/situation", "agent"],
     ["/api/threads", "agent"],
     ["/api/threads/thread-1/situation", "agent"],
+    ["/api/ai/repositories", "agent"],
+    ["/api/ai/repositories/ana/app", "agent"],
+    ["/api/external-writes", "agent"],
+    ["/api/external-writes/request-1/approval", "agent"],
   ])("maps %s to the %s resource", (path, resource) => {
     expect(policyFor("GET", path).resource).toBe(resource);
   });

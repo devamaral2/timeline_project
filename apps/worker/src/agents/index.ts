@@ -15,6 +15,7 @@ import {
   SqliteTranscriptionRequestPlanner,
   SqliteVaultKeyStore,
   SqliteWorkoutCatalog,
+  SqliteWriteRequestStore,
   useFoodGenerationRuns,
 } from "@repo/domain/persistence";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
@@ -32,6 +33,7 @@ import { createEntityEditHandler, ENTITY_EDIT_KIND } from "./entity-edit/entity-
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createDomainDocumentWriter } from "./format-transcription/document-writer";
 import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
+import { createApprovedWrites } from "./external-writes/executor";
 import type { FreeUsageOptions } from "./free-usage/free-run";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createPersonModels, modelStateSources, type PersonModels } from "./model-choice/person-models";
@@ -160,6 +162,10 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         onRunStopped: options.onRunStopped,
       }),
       createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, logger: options.logger }),
+      // O que a pessoa aprovou num cartao (ADR 0095): fora da fila de jobs, porque nao passa pelo modelo.
+      createApprovedWrites({
+        requests: new SqliteWriteRequestStore(options.appDatabase), store: options.store, openKeys, servers: options.generalAgent?.mcp?.specs ?? new Map(), logger: options.logger,
+      }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),

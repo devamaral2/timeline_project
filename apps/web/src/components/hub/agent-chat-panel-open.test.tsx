@@ -3,6 +3,7 @@ import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef, ChatOpenOptions } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
 import { modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, agentEntityHref, useAgendaChat } from "./agent-chat-panel";
 
@@ -34,7 +35,7 @@ function turn(overrides: Partial<RequestTurnDto> & { id: string }): RequestTurnD
 function seed(overrides: Partial<RequestDto> & { turns: RequestTurnDto[] }, options: Parameters<typeof requestsArea>[0] = {}) {
   const last = overrides.turns[overrides.turns.length - 1] as RequestTurnDto;
   api = createFakeApi({
-    areas: [requestsArea(options)],
+    areas: [requestsArea(options), externalWritesArea()],
     seed: { requests: [requestFixture({ id: CHAT, kind: "chat", title: "Treinos da semana", status: last.status, text: last.text, turnId: last.id, ...overrides })] },
   });
   api.store.table<string>("requestOwners").set(CHAT, "user-1");
@@ -83,6 +84,28 @@ test("a conversa carregada mostra as mensagens, sem hora, e as respostas com que
     "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
+});
+
+// O pedido de aprovação (ADR 0095): o cartão fica no turno em que foi feito, e é ali que se decide.
+test("cada pedido de aprovação aparece no turno dele, e a pessoa aprova ali", async () => {
+  seed({ turns: [TURNS[0] as RequestTurnDto, turn({ id: "t2", runId: "run-2", status: "waiting", text: "Faça o merge", message: "Preciso do seu sim para continuar." })] });
+  const writes = api.store.table(EXTERNAL_WRITES);
+  writes.set("w2", externalWriteFixture({ id: "w2", runId: "run-2", threadId: CHAT, action: "Fazer o merge em ana/app" }));
+  writes.set("w1", externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Criar uma issue em ana/app", status: "done" }));
+  render(<Harness />);
+
+  await act(async () => { await open(CHAT); });
+
+  const log = screen.getByRole("log");
+  await within(log).findByRole("article", { name: "Fazer o merge em ana/app" });
+  // O `filter` tira o item das marcas de revisao, que so tem icones.
+  const order = [...log.querySelectorAll("li")].map((item) => item.querySelector("article")?.getAttribute("aria-label") ?? item.textContent).filter(Boolean);
+  expect(order).toEqual([
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.", "Criar uma issue em ana/app",
+    "Faça o merge", "ConversadiarioPreciso do seu sim para continuar.", "Fazer o merge em ana/app",
+  ]);
+  fireEvent.click(within(log).getByRole("button", { name: "Aprovar" }));
+  expect(await within(log).findByText("Aprovado. Executando…")).toBeInTheDocument();
 });
 
 // Aberta pela thread (spec 364, ticket 367): o chat rola ate o turno da execucao pedida, destaca-o uma vez e, com "Responder", foca o campo.

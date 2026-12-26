@@ -27,6 +27,7 @@ const TABLES = [
   "machine_orders",
   "machines",
   "external_write_permissions",
+  "external_write_requests",
   "vault_keys",
   "vault_saves",
   "task_tags",
