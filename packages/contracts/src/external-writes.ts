@@ -100,6 +100,62 @@ export function externalOperationInfo(service: string, operation: string): Exter
   return service === "github" && Object.hasOwn(GITHUB_OPERATIONS, operation) ? GITHUB_OPERATIONS[operation as GithubOperation] : undefined;
 }
 
+/** O destino por extenso: o alvo e, entre parenteses, a branch e o numero. */
+function destinationText(destination: ExternalDestinationText): string {
+  const where = [destination.branch ? `branch ${destination.branch}` : undefined, destination.number ? `#${destination.number}` : undefined].filter((part) => part !== undefined);
+  return `${destination.target}${where.length > 0 ? ` (${where.join(", ")})` : ""}`;
+}
+
+interface ExternalDestinationText {
+  target: string;
+  branch?: string | undefined;
+  number?: number | undefined;
+}
+
+/** A acao por extenso: o rotulo da operacao e o destino ja normalizado. */
+export function describeExternalWriteAction(label: string, destination: ExternalDestinationText | undefined): string {
+  return destination ? `${label} em ${destinationText(destination)}` : label;
+}
+
+/** A escrita que o catalogo do servico nao conhece. */
+export const uncataloguedWriteLabel = (service: string, tool: string): string => `Usar ${tool} (${service}), uma ferramenta de escrita fora do catálogo`;
+
+const OUTCOME_LABELS = { held: "Retida, não foi enviada", sent: "Enviada, resultado não confirmado", done: "Feita", failed: "Falhou" } as const;
+
+const AUTHORIZATION_LABELS = {
+  rule: "Saiu pela regra do repositório escolhido",
+  permission: "Saiu pela sua permissão",
+  approval: "Saiu com a sua aprovação",
+} as const;
+
+export interface ExternalWriteRecord {
+  service: string;
+  tool: string;
+  operation: string;
+  destination?: ExternalDestinationText | undefined;
+  outcome: keyof typeof OUTCOME_LABELS;
+  authorizedBy?: keyof typeof AUTHORIZATION_LABELS | undefined;
+}
+
+/**
+ * O que a aba "Processo" diz de uma escrita do log da execucao (historia 11 da spec #569), igual no rastro da conversa e na
+ * pagina da execucao. `title` e a acao com o destino; `summary`, o desfecho e o que a liberou.
+ */
+export function externalWriteText(write: ExternalWriteRecord) {
+  const action = externalOperationInfo(write.service, write.operation)?.label ?? uncataloguedWriteLabel(write.service, write.tool);
+  const destination = write.destination ? destinationText(write.destination) : undefined;
+  const outcome = OUTCOME_LABELS[write.outcome];
+  const authorization = write.authorizedBy ? AUTHORIZATION_LABELS[write.authorizedBy] : undefined;
+  return {
+    action,
+    destination,
+    outcome,
+    authorization,
+    title: describeExternalWriteAction(action, write.destination),
+    summary: authorization ? `${outcome} · ${authorization}` : outcome,
+  };
+}
+
 /** O `code` do 409 de quem escolhe um repositorio publico sem ter confirmado o aviso: nada foi gravado. */
 export const PUBLIC_REPOSITORY_CODE = "public_repository";
 /** O mesmo quando nao deu para saber se o repositorio e publico. */

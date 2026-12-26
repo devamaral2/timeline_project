@@ -54,10 +54,3 @@ export interface ServiceCatalog {
   /** O nome de um parametro como a pessoa o le no cartao; sem ele, o do proprio parametro. */
   fieldLabel?(param: string): string | undefined;
 }
-
-/** A acao por extenso: o rotulo da operacao e o destino ja normalizado. */
-export function describeAction(label: string, destination: ExternalWriteTarget | undefined): string {
-  if (!destination) return label;
-  const where = [destination.branch ? `branch ${destination.branch}` : undefined, destination.number ? `#${destination.number}` : undefined].filter((part) => part !== undefined);
-  return `${label} em ${destination.target}${where.length > 0 ? ` (${where.join(", ")})` : ""}`;
-}

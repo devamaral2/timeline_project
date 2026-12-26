@@ -1,4 +1,5 @@
 import type { AgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { uncataloguedWriteLabel } from "@repo/contracts/external-writes";
 import type { AskForApproval } from "./approval";
 import type { ClassifiedCall, ServiceCatalog } from "./catalog";
 import { decideWrite, type WritePermissions } from "./rule";
@@ -55,7 +56,7 @@ const outsideCatalog = (service: string, tool: string): ClassifiedCall => ({
   level: "ask",
   destination: undefined,
   allowable: false,
-  summary: `Usar ${tool} (${service}), uma ferramenta de escrita fora do catálogo`,
+  summary: uncataloguedWriteLabel(service, tool),
 });
 
 export function createWriteGate({ service, catalog, permissions, record, ask, clearRefusal }: WriteGateOptions): WriteGate {

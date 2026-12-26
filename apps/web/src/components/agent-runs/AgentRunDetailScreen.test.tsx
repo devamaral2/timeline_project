@@ -240,6 +240,26 @@ test("o processo mostra \"Contexto resumido\" quando a execucao compactou, e a r
   expect(within(process).queryByText("Rodada 3")).not.toBeInTheDocument();
 });
 
+test("o processo mostra cada escrita externa uma vez, com a acao, o destino, o desfecho e o que a liberou", async () => {
+  const merge = { toolCallId: "c2", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 } };
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "succeeded", prompt: "faça o merge", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-6", 1, "external.write", { ...merge, outcome: "held" }),
+      runUpdate("run-6", 2, "external.write", { ...merge, outcome: "sent", authorizedBy: "approval" }),
+      runUpdate("run-6", 3, "external.write", { ...merge, outcome: "done", authorizedBy: "approval" }),
+      runUpdate("run-6", 4, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+
+  fireEvent.click(await screen.findByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(process).getByText("Fazer o merge de um pull request em dono/repo (#3)")).toBeInTheDocument();
+  expect(within(process).getByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
+});
+
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];
 const situationChoice = () => screen.getByRole("button", { name: /Trocar a situação de/ });
 const situationOfThread = (threadId: string) => (api.store.table("agent-threads").get(threadId) as { situation?: string | null } | undefined)?.situation;

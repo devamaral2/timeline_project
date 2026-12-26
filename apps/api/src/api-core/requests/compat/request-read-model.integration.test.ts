@@ -1980,4 +1980,34 @@ describe("a busca pelo id (leitura dupla)", () => {
     expect(totals["Tokens de entrada"]).toBe("150.000");
     expect(totals.Rodadas).toBe("2");
   });
+  test("cada escrita externa entra no rastro uma vez, com a acao, o destino, o desfecho e o que a liberou", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Escreve" });
+    const run = await startTurn(conversation.id, "m-write", { text: "abre a issue e faz o merge", route: "model" }, "RUNW");
+    const write = (payload: Record<string, unknown>) => ({ type: "external.write", payload: { service: "github", ...payload } });
+    const issue = { toolCallId: "c1", tool: "issue_write", operation: "issue.create", destination: { target: "dono/repo" }, authorizedBy: "rule" };
+    const merge = { toolCallId: "c2", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 } };
+    await work(run.id, "chat-turn", [
+      write({ ...issue, outcome: "sent" }),
+      write({ ...issue, outcome: "done" }),
+      write({ ...merge, outcome: "held" }),
+      write({ toolCallId: "c3", service: "linear", tool: "save_issue", operation: "unknown", outcome: "sent", authorizedBy: "permission" }),
+      text("Feito."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    const entries = contract(lookup.request).trace?.entries.filter((entry) => entry.kind === "external_write") ?? [];
+    expect(entries.map((entry) => [entry.label, entry.summary, entry.status])).toEqual([
+      ["Criar uma issue em dono/repo", "Feita · Saiu pela regra do repositório escolhido", "done"],
+      ["Fazer o merge de um pull request em dono/repo (#3)", "Retida, não foi enviada", "pending"],
+      ["Usar save_issue (linear), uma ferramenta de escrita fora do catálogo", "Enviada, resultado não confirmado · Saiu pela sua permissão", "pending"],
+    ]);
+    expect(entries[0]?.fields).toEqual([
+      { label: "Ação", value: "Criar uma issue" },
+      { label: "Destino", value: "dono/repo" },
+      { label: "Desfecho", value: "Feita" },
+      { label: "Liberação", value: "Saiu pela regra do repositório escolhido" },
+    ]);
+  });
 });

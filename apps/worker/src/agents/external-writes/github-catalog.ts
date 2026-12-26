@@ -1,6 +1,6 @@
-import { GITHUB_OPERATIONS, type GithubOperation, githubRepository } from "@repo/contracts/external-writes";
+import { describeExternalWriteAction, GITHUB_OPERATIONS, type GithubOperation, githubRepository } from "@repo/contracts/external-writes";
 import type { ExternalWriteTarget } from "@repo/domain";
-import { type ClassifiedCall, describeAction, type OperationInfo, type PinnedCall, type PinnedState, type ServiceCatalog } from "./catalog";
+import { type ClassifiedCall, type OperationInfo, type PinnedCall, type PinnedState, type ServiceCatalog } from "./catalog";
 
 /**
  * O catalogo do GitHub (spec #569): para cada ferramenta de escrita do MCP dele, a operacao e o destino tirado dos parametros.
@@ -420,7 +420,7 @@ export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): Servic
         level: info.level,
         destination,
         allowable: info.allowable !== false && certain && known && destination !== undefined,
-        summary: describeAction(info.label, destination),
+        summary: describeExternalWriteAction(info.label, destination),
       };
     },
   };
