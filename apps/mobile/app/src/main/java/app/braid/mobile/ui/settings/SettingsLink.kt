@@ -3,6 +3,7 @@ package app.braid.mobile.ui.settings
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.computer.ComputerTexts
+import app.braid.mobile.domain.externalrepositories.RepositoryTexts
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.vault.VaultTexts
 
@@ -20,4 +21,5 @@ enum class SettingsLink(
     Agents(AgentTexts.TITLE, AgentTexts.SETTINGS_HINT, SettingsIcons.bot),
     Providers(ProvidersTexts.TITLE, ProvidersTexts.SETTINGS_HINT, SettingsIcons.sparkles),
     Vault(VaultTexts.TITLE, VaultTexts.SETTINGS_HINT, SettingsIcons.vault),
+    Repositories(RepositoryTexts.TITLE, RepositoryTexts.SETTINGS_HINT, SettingsIcons.gitBranch),
 }
