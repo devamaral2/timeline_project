@@ -6,7 +6,7 @@ import { type AgentRunPayload, parseAgentRunPayload } from "@repo/contracts/agen
 import type { ExternalWriteRequest, ExternalWriteRequestStore } from "@repo/domain";
 import type { LogSink } from "@repo/runtime";
 import { maskSecrets } from "@repo/sanitizer";
-import { ASK_USER_META_KEY } from "../chat-turn/ask-user/ask-user";
+import { askedOwner } from "../chat-turn/ask-user/ask-user";
 
 /**
  * A conversa continua sozinha depois da decisao (spec #569, ADR 0095): quando a execucao que pediu ja acabou e todos os pedidos
@@ -41,7 +41,7 @@ export function createContinuations({ requests, store, reserve, logger, clock = 
       turnId: continuationTurnId(run.id),
       payload,
       usage,
-      closes: run.id,
+      closes: askedOwner(run) ? null : run.id,
       refuseOverFreeLimit: true,
     });
   }
@@ -53,7 +53,7 @@ export function createContinuations({ requests, store, reserve, logger, clock = 
     if (!run || voidedRequestDetail(run) || !run.conversationId || run.kind !== DEFAULT_TURN_KIND) return true;
     if (!decided) {
       // Tudo venceu sem resposta: nada a contar ao modelo. A execucao so deixa de aguardar, a menos que tambem tenha perguntado.
-      if (!run.meta[ASK_USER_META_KEY]) await store.closeAwaiting(run.id, userId);
+      if (!askedOwner(run)) await store.closeAwaiting(run.id, userId);
       return true;
     }
     try {

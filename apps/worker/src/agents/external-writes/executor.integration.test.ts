@@ -14,6 +14,7 @@ import { readMcpConfigFile } from "../general-agent/mcp/config";
 import { loadPiMcp } from "../general-agent/mcp/pi-mcp";
 import { type FakeHttpResult, type FakeHttpServer, startFakeHttpMcp } from "../general-agent/mcp/testing/fake-http-server";
 import { enqueueRoleTurn } from "../general-agent/testing";
+import { ASK_USER_META_KEY } from "../chat-turn/ask-user/ask-user";
 import { createRunKeys } from "../run-keys/run-keys";
 import { createWriteApproval, requestDigest } from "./approval";
 import { catalogOf } from "./catalogs";
@@ -433,6 +434,23 @@ describe("o agente continua depois da decisao (#573)", () => {
     expect(await continuations(first)).toMatchObject([
       { status: "queued", conversationId: run.conversationId, payload: { route: "steps", continues: run.id } },
     ]);
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+  });
+
+  test("o turno que tambem perguntou segue aguardando a resposta depois que a conversa continua", async () => {
+    const run = await asking();
+    await store.runs.setMeta(run.id, { [ASK_USER_META_KEY]: { question: "Em qual branch?" } }, { userId: run.userId });
+    const request = await pend(run);
+    await endTurn();
+    await requests.decide({ userId: "ana", id: request.id, decision: "reject", now: new Date() });
+
+    await (await executor()).round();
+    await endTurn(() => ({}));
+
+    expect(await continuations(request)).toMatchObject([{ status: "succeeded" }]);
+    expect((await store.runs.get(run.id))?.status).toBe("awaiting_user");
+    const answer = await store.enqueueTurn(run.conversationId!, { userId: "ana", turnId: "resposta", payload: { text: "na main", route: "steps" }, answers: run.id });
+    expect(answer.created).toBe(true);
     expect((await store.runs.get(run.id))?.status).toBe("succeeded");
   });
 

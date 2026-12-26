@@ -7,7 +7,7 @@ import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom
 import { createWriteApproval } from "../../external-writes/approval";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
-import { ASK_USER_CAPABILITY, ASK_USER_META_KEY } from "../ask-user/ask-user";
+import { ASK_USER_CAPABILITY, askedOwner } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
@@ -103,7 +103,7 @@ function writeApproval(ctx: TurnContext) {
     moved: async (runId) => {
       if ((await requests.list(ctx.run.userId, { runId })).length > 0) return;
       const run = await ctx.store.runs.get(runId, ctx.run.userId);
-      if (run && !run.meta[ASK_USER_META_KEY]) await ctx.store.closeAwaiting(runId, ctx.run.userId);
+      if (run && !askedOwner(run)) await ctx.store.closeAwaiting(runId, ctx.run.userId);
     },
   });
 }

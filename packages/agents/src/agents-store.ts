@@ -56,9 +56,9 @@ export interface EnqueueTurnInput {
   usage?: UsageReservation;
   /**
    * O turno que o proprio sistema abre para continuar esta execucao: so ela deixa de aguardar, e nao a pergunta de outro turno.
-   * Sem o campo (a mensagem da pessoa), toda execucao da conversa que aguardava fecha.
+   * Sem o campo (a mensagem da pessoa), toda execucao da conversa que aguardava fecha; com `null`, nenhuma.
    */
-  closes?: string;
+  closes?: string | null;
   /** Sem vaga gratis, o turno nasce recusado com o motivo, em vez de `FreeLimitReachedError`. */
   refuseOverFreeLimit?: boolean;
   /** A execucao cuja pergunta o turno responde (ver `EnqueueRunInput.answers`). */
@@ -188,11 +188,13 @@ export class AgentsStore {
     if (enqueued.created) {
       // A mensagem e a resposta a pergunta que o agente fez (ADR 0046): a execucao que perguntou fecha concluida, no instante
       // em que parou (nao no da resposta, que e outro tempo da conversa), e a thread passa a mostrar a execucao nova.
-      await tx.execute(
-        sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
-          WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}
-            ${input.closes === undefined ? sql.empty : sql`AND id = ${input.closes}`}`,
-      );
+      if (input.closes !== null) {
+        await tx.execute(
+          sql`UPDATE agent_runs SET status = 'succeeded', finished_at = updated_at
+            WHERE conversation_id = ${conversationId} AND user_id = ${input.userId} AND status = 'awaiting_user' AND id <> ${enqueued.run.id}
+              ${input.closes === undefined ? sql.empty : sql`AND id = ${input.closes}`}`,
+        );
+      }
       await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
       // Uma mensagem nova tira a thread da reserva e da fila de finalizadas: a pessoa voltou a ela, e ela volta a esperar revisao.
       await tx.execute(
