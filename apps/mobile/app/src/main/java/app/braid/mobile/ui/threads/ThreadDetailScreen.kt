@@ -267,7 +267,7 @@ private fun Header(
                             if (opensReading(thread.kind)) {
                                 conversationTarget(thread.kind, thread.id, null, reply = false)
                             } else {
-                                conversationTarget(thread.kind, thread.id, last.id, reply = thread.status?.awaitsReply == true)
+                                conversationTarget(thread.kind, thread.id, last.id, reply = asksReply(last))
                             },
                         )
                     },

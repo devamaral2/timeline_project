@@ -111,23 +111,14 @@ export interface WriteApprovalOptions {
   requests: Pick<ExternalWriteRequestStore, "create" | "list">;
   /** Sem `conversationId` o pedido nao encerra a execucao, e nada continua depois da decisao. */
   run: { id: string; userId: string; threadId: string; conversationId: string | null | undefined };
-  /** Sem conversa: as execucoes que esta tenta de novo. O pedido delas vale para esta, decidido ou nao. */
-  retriedRunIds?(): Promise<readonly string[]>;
+  /** Chamado antes de um pedido novo ser gravado. */
+  onRequest?(): Promise<unknown>;
   /** A classe do que a execucao leu ate agora (ADR 0082). */
   origin(): Promise<"model" | "tool">;
   clock?: () => Date;
 }
 
-export function createWriteApproval({ requests, run, retriedRunIds, origin, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
-  /** O pedido desta mesma acao que esta execucao, ou a que ela repete, ja fez. */
-  async function earlier(digest: string): Promise<ExternalWriteRequest | undefined> {
-    for (const runId of [run.id, ...((await retriedRunIds?.()) ?? [])]) {
-      const found = (await requests.list(run.userId, { runId })).find((request) => request.digest === digest);
-      if (found) return found;
-    }
-    return undefined;
-  }
-
+export function createWriteApproval({ requests, run, onRequest, origin, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
   const answered = (id: string, text: string): WriteRequested => ({
     content: [{ type: "text", text }],
     details: { [WRITE_REQUEST_DETAIL]: id },
@@ -145,8 +136,10 @@ export function createWriteApproval({ requests, run, retriedRunIds, origin, cloc
     }
     const text = JSON.stringify(pinned);
     const digest = requestDigest({ userId: run.userId, service, tool, args: text });
-    const known = run.conversationId ? undefined : await earlier(digest);
+    // Sem conversa, a tentativa do job retoma a mesma execucao: a mesma chamada nao vira um segundo pedido.
+    const known = run.conversationId ? undefined : (await requests.list(run.userId, { runId: run.id })).find((request) => request.digest === digest);
     if (known) return answered(known.id, ALREADY_REQUESTED[known.status](call.summary));
+    await onRequest?.();
     const createdAt = clock();
     const request = await requests.create({
       userId: run.userId,

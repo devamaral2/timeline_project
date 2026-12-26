@@ -2,9 +2,8 @@ import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
 import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type JobContext, type JobHandler, RunFailedError, runAgent, streamAtEffort } from "@repo/agents";
 import { frameContent } from "@repo/runtime/content-frame";
-import { type AgentRun, type AgentsStore, runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
-import { SCHEDULED_RUN_MAX_ATTEMPTS } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, artifactModelOf, type ExternalWriteRequestStore, TIME_ZONE } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
@@ -40,22 +39,6 @@ export interface ScheduledRunHandlerOptions extends PersonRunOptions {
 }
 
 /**
- * As execucoes que esta tenta de novo, da mais nova para a mais antiga: a `retry` repete a anterior da mesma tarefa (o
- * varredor so a arma para a ultima, e o horario marcado ou o "Executar agora" que passarem na frente a cancelam).
- */
-async function retriedRunIds(store: AgentsStore, run: AgentRun): Promise<string[]> {
-  if (!run.agentId) return [];
-  const runs = await store.runs.list(run.userId, { agentId: run.agentId, kind: SCHEDULED_RUN_KIND, order: "desc", limit: SCHEDULED_RUN_MAX_ATTEMPTS });
-  const chain: string[] = [];
-  for (let index = runs.findIndex((candidate) => candidate.id === run.id); index >= 0; index += 1) {
-    const previous = runs[index + 1];
-    if ((runs[index]?.payload as { trigger?: unknown } | null)?.trigger !== "retry" || !previous) break;
-    chain.push(previous.id);
-  }
-  return chain;
-}
-
-/**
  * Os MCPs que escrevem com a chave da pessoa (hoje o GitHub), sob a regra: o que e livre sai, o que pergunta vira pedido e a
  * execucao segue. Sem a chave a pessoa nao os ligou, e isso nao e aviso no log.
  */
@@ -86,7 +69,8 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
             ask: createWriteApproval({
               requests,
               run,
-              retriedRunIds: () => retriedRunIds(store, run),
+              // Uma execucao nova recomecaria o modelo, que nao repete os parametros letra por letra e pediria duas vezes.
+              onRequest: () => store.runs.setMeta(run.id, { noRetry: true }),
               origin: () => runOriginPort(store.runs, run.id, run.userId).current(),
             }),
           }

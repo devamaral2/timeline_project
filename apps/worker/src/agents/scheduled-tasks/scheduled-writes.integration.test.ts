@@ -203,16 +203,12 @@ describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
   });
 
   test.each([
-    ["ainda esperando", false, "aguarda a pessoa"],
-    ["já aprovado e executado", true, "já foi executado"],
-  ])("a nova tentativa da execução não duplica o pedido %s", async (_when, decided, told) => {
+    ["ainda esperando", false],
+    ["já aprovado e executado", true],
+  ])("o pedido %s conta como efeito: a execução que falha depois dele não é tentada de novo nem duplica o pedido", async (_when, decided) => {
     await saveKey();
-    const { seen, agent } = await scripted([
-      { call: BRANCH_ELSEWHERE, id: "c1" },
-      ...RUN_DIES,
-      { call: BRANCH_ELSEWHERE, id: "outra-chamada" },
-      { say: "ok" },
-    ]);
+    // O que a nova tentativa diria: o modelo recomeça do zero e não repete os parâmetros letra por letra.
+    const { agent } = await scripted([{ call: BRANCH_ELSEWHERE, id: "c1" }, ...RUN_DIES, { call: { ...BRANCH_ELSEWHERE, branch: "agente/resumo-do-dia" }, id: "c2" }, { say: "ok" }]);
     const { task, runId } = await firstRun();
 
     await running(agent, async () => {
@@ -222,15 +218,13 @@ describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
         await approve(first!.id);
         await until(async () => (await requestsOf(task.agentId))[0]?.status === "done");
       }
-      // O primeiro assenta a falha e arma a nova tentativa; o segundo a cria.
+      // O primeiro assenta a falha, o segundo criaria a nova tentativa.
       await sweepAt(new Date());
       await sweepAt(new Date(Date.now() + 10 * MINUTE));
-      const retry = (await runsOf(task.agentId))[1];
-      expect(retry?.payload).toMatchObject({ trigger: "retry", attempt: 2 });
-      expect((await finished(retry!.id)).status).toBe("succeeded");
 
+      expect(await store.schedules.get(task.agentId, "ana")).toMatchObject({ retryAt: null });
+      expect(await runsOf(task.agentId)).toHaveLength(1);
       expect(await requestsOf(task.agentId)).toMatchObject([{ id: first!.id, runId }]);
-      expect(seen.results[0]).toContain(told);
       expect(written).toHaveLength(decided ? 1 : 0);
     });
   });

@@ -49,12 +49,13 @@ haver conversa:
 - **Numa conversa**, o turno termina no pedido.
 - **Sem conversa** (tarefa agendada e qualquer execução sem conversa que use essas ferramentas), o pedido não encerra nada: o
   agente recebe que a ação aguarda a pessoa e segue com o que não depende dela, e a aprovação só executa a ação, sem abrir
-  execução nova. A mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido na própria execução nem nas
-  novas tentativas da varredura, decidido ou não. A próxima ocorrência da tarefa é outra execução e pede de novo.
+  execução nova. Na mesma execução, a mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido, decidido ou
+  não. **A execução que abriu um pedido não é tentada de novo** pela varredura, como a que já agiu: a nova tentativa recomeça o
+  modelo, que não repete os parâmetros letra por letra, e a pessoa ganharia dois cartões da mesma ação. A próxima ocorrência da
+  tarefa é outra execução e pede de novo.
 
 A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault.
-Uma escrita que a regra liberou e saiu conta como efeito, e a varredura não repete a execução; a que saiu pelo sim da pessoa
-não conta, para o resultado não depender de ela ter respondido antes ou depois da falha.
+Uma escrita que saiu também conta como efeito, e a varredura não repete a execução.
 
 Ainda faltam: a continuação da conversa depois da decisão, o vencimento aplicado e o "Sempre permitir".
 

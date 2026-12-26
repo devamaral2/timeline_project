@@ -30,15 +30,13 @@ function attemptOf(run: AgentRun): number {
 
 function acted({ type, payload }: { type: string; payload: unknown }): boolean {
   if (type === "entity.touched") return true;
-  const write = payload as { outcome?: unknown; authorizedBy?: unknown };
-  return type === "external.write" && write.authorizedBy === "rule" && write.outcome === "sent";
+  return type === "external.write" && (payload as { outcome?: unknown }).outcome === "sent";
 }
 
 /**
- * A execucao registrou criacao ou alteracao (`entity.touched`) ou mandou por regra uma escrita a um servico de fora
- * (`external.write`, ADR 0095): pode ter agido, e repetir faria de novo o que ja foi feito (ADR 0036). O que a execucao so leu
- * nao conta, nem a escrita que virou pedido, ainda que a pessoa ja a tenha aprovado: o pedido vale para a nova tentativa. As
- * escritas levam a chave de idempotencia da execucao: por isso a execucao nova de uma nova tentativa nao as reaproveita.
+ * A execucao registrou criacao ou alteracao (`entity.touched`) ou mandou uma escrita a um servico de fora (`external.write`,
+ * ADR 0095): pode ter agido, e repetir faria de novo o que ja foi feito (ADR 0036). O que a execucao so leu nao conta. As
+ * escritas do dominio levam a chave de idempotencia da execucao: por isso a execucao nova de uma nova tentativa nao as reaproveita.
  */
 async function mayHaveActed(store: AgentsStore, runId: string): Promise<boolean> {
   for (let afterSeq = 0; ; ) {
@@ -52,7 +50,7 @@ async function mayHaveActed(store: AgentsStore, runId: string): Promise<boolean>
 /**
  * Decide a nova tentativa de uma execucao que falhou, `undefined` quando nao ha. So falha tem (a cancelada pela pessoa e a
  * que deu certo nem chegam aqui), com tentativa sobrando, e quando repetir e seguro: a execucao nao pode ter agido, nao pode ter
- * sido marcada sem volta (`meta.noRetry`, o handler a marca quando repetir nao muda nada) e o agendamento nao pode ter mudado
+ * sido marcada sem volta (`meta.noRetry`, o handler a marca quando repetir nao muda nada ou duplicaria um pedido de escrita) e o agendamento nao pode ter mudado
  * depois que ela comecou (`meta.noRetryRunId` do agendamento, que a edicao grava: a instrucao de agora rodaria fora do
  * horario novo). No uso gratis (spec #436), so ha nova tentativa quando a vaga voltou: um disparo nunca gasta duas.
  */
