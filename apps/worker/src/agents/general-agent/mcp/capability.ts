@@ -7,7 +7,7 @@ import { catalogOf } from "../../external-writes/catalogs";
 import { createWriteGate, type ExternalWriteEntry } from "../../external-writes/gate";
 import { isClearRefusal, toolError } from "../../external-writes/outcome";
 import { NO_PERMISSIONS, type WritePermissions } from "../../external-writes/rule";
-import type { RunKeys } from "../../run-keys/run-keys";
+import { type RunKeys, VaultKeyRefusedError } from "../../run-keys/run-keys";
 import { type McpServerSpec, resolveServer } from "./config";
 import { type McpClient, type McpTool, loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
@@ -44,6 +44,11 @@ export interface McpCapabilityOptions {
   servers: readonly McpServerSpec[];
   /** As chaves de quem e dona da execucao, para o servidor com `vaultKey`. Sem a porta, nenhum deles esta ligado. */
   keys?: McpKeys;
+  /**
+   * A chave recusada ate conectar so tira o servidor do conjunto (`capability.unavailable`, motivo `key_refused`), em vez de
+   * derrubar a execucao: e a execucao sem conversa, que pode nao precisar dele. No meio de uma chamada a recusa ainda derruba.
+   */
+  tolerateRefusedKey?: boolean;
   writes?: McpWriteOptions;
   /** `capability.unavailable` e `mcp.connected`, que o worker grava no log da execucao. */
   onUpdate(update: McpUpdate): void;
@@ -104,12 +109,20 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
   };
 
   /** O erro a lancar quando o servico recusou a chave (401); nada em qualquer outra falha. */
-  const refusalOf = async (spec: McpServerSpec, error: unknown) =>
-    spec.vaultKey && error instanceof mcp.McpHttpError && error.status === 401 ? await options.keys?.refused(spec.vaultKey) : undefined;
+  const refusalOf = async (spec: McpServerSpec, error: unknown, tolerance?: { tolerateRefusal: boolean }) =>
+    spec.vaultKey && error instanceof mcp.McpHttpError && error.status === 401 ? await options.keys?.refused(spec.vaultKey, tolerance) : undefined;
+  const connecting = options.tolerateRefusedKey ? { tolerateRefusal: true } : undefined;
 
   const connect = async (spec: McpServerSpec): Promise<Outcome> => {
-    // A chave e pedida so aqui. A ja recusada, ou que nao abre, lanca: a execucao falha em vez de seguir com outra.
-    const userKey = spec.vaultKey ? await options.keys?.get(spec.vaultKey) : undefined;
+    // A chave e pedida so aqui. A que nao abre lanca, e a ja recusada tambem, a menos que se tolere: a execucao falha em vez
+    // de seguir com outra.
+    let userKey: string | undefined;
+    try {
+      userKey = spec.vaultKey ? await options.keys?.get(spec.vaultKey, connecting) : undefined;
+    } catch (error) {
+      if (connecting && error instanceof VaultKeyRefusedError) return unavailable(spec, "key_refused");
+      throw error;
+    }
     if (spec.vaultKey && !userKey) return unavailable(spec, "not_connected");
     const resolved = resolveServer(spec, userKey);
     if (!resolved.ok) return unavailable(spec, "not_configured");
@@ -156,8 +169,11 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
     } catch (error) {
       await client.close().catch(() => undefined);
       if (options.signal?.aborted) throw options.signal.reason ?? error;
-      const refused = await refusalOf(spec, error);
-      if (refused) throw refused;
+      const refused = await refusalOf(spec, error, connecting);
+      if (refused) {
+        if (connecting) return unavailable(spec, "key_refused");
+        throw refused;
+      }
       return unavailable(spec, error instanceof ConnectTimeoutError ? "timeout" : `connect_failed: ${safeReason(error, options.keys?.mask)}`);
     } finally {
       clearTimeout(timer);

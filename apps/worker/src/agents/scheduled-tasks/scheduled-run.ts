@@ -46,7 +46,7 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
   const { store, run, fence } = context;
   const environment = options.generalAgent;
   const runtime = environment?.mcp;
-  if (!runtime) return undefined;
+  if (!runtime) return { capability: undefined, refused: [] };
   const append = async ({ type, ...data }: McpUpdate | ({ type: "external.write" } & Record<string, unknown>)) => {
     const payload = agentRunUpdateDataSchemas[type].parse(data);
     await store.log.append(run.id, sanitizeEntries([{ type, payload }]), fence);
@@ -60,6 +60,8 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
     connectTimeoutMs: runtime.connectTimeoutMs,
     signal,
     onUpdate: (update) => updates.push(update),
+    // A chave recusada nao derruba a tarefa que talvez nem precise do servico: ela segue sem as ferramentas e sabendo.
+    tolerateRefusedKey: true,
     writes: {
       permissions: environment.externalWrites?.permissionsOf?.(run.userId),
       githubApiUrl: environment.externalWrites?.githubApiUrl,
@@ -80,9 +82,15 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
   for (const update of updates) {
     if (update.type !== "capability.unavailable" || update.reason !== "not_connected") await append(update);
   }
-  if (capability.tools?.length) return capability;
+  // O aviso e texto do produto: o nome do servico sai do catalogo de chaves, nunca do que ele respondeu.
+  const refused = [...runtime.specs.values()].flatMap((spec) =>
+      spec.vaultKey && updates.some((update) => update.type === "capability.unavailable" && update.name === `mcp:${spec.name}` && update.reason === "key_refused")
+        ? [new VaultKeyRefusedError(spec.vaultKey).message]
+        : [],
+    );
+  if (capability.tools?.length) return { capability, refused };
   await capability.dispose?.();
-  return undefined;
+  return { capability: undefined, refused };
 }
 
 /** O erro do modelo (sem chave, recusada, fora do catalogo, o gratis indisponivel ou no teto de passos): repetir nao muda. */
@@ -170,7 +178,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
 
         // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
         const keyed = (options.keyedCapabilities?.(keys) ?? []).map(({ capability, source }) => tripwire.guard(maskCapability(capability, keys.mask), source));
-        const external = await writingServices(options, context, keys, AbortSignal.any([keyedSignal, tripwire.signal]));
+        const { capability: external, refused: refusedKeys } = await writingServices(options, context, keys, AbortSignal.any([keyedSignal, tripwire.signal]));
         // O sub-agente nao os alcanca: so o agente da execucao escreve.
         if (external) keyed.push(tripwire.guard(external, "mcp"));
         const setup = {
@@ -182,6 +190,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
             trigger,
             attempt,
             scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
+            refusedKeys,
           }),
           capabilities: [domain, web, subAgent, ...keyed],
           active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],

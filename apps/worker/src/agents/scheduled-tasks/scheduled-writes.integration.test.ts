@@ -45,6 +45,8 @@ let github: FakeHttpServer;
 let written: Record<string, unknown>[];
 /** O que a leitura do GitHub de mentira devolve: conteudo de fora, que passa pela conferencia. */
 let read: string;
+/** O status com que o MCP de mentira recusa a chave; nada: aceita. */
+let denied: number | undefined;
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
@@ -61,11 +63,12 @@ beforeEach(async () => {
   store = new AgentsStore(temp.database);
   written = [];
   read = "ana";
+  denied = undefined;
   warnings.length = 0;
   github = await startFakeHttpMcp([
     { name: "create_branch", call: (args) => (written.push(args), { content: [{ type: "text", text: "criada" }] }) },
     { name: "get_me", annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: read }] }) },
-  ]);
+  ], { deny: () => denied });
   await new SqliteWritePermissionStore(app.db).grant({
     userId: "ana", service: "github", operation: CHOSEN_REPOSITORY_OPERATION, target: "ana/app", publicDestination: false, createdBy: "ana", now: new Date(),
   });
@@ -97,16 +100,17 @@ const BRANCH_OF_THE_AGENT = { owner: "ana", repo: "app", branch: "agente/resumo"
 /** O repositorio que ela nao escolheu: a mesma operacao pergunta. */
 const BRANCH_ELSEWHERE = { owner: "ana", repo: "outro", branch: "agente/resumo" };
 
-type Seen = { tools: string[]; results: string[] };
+type Seen = { system: string; tools: string[]; results: string[] };
 type Step = { call: Record<string, string>; id: string } | { read: string; first?: () => Promise<void> } | { say: string } | { fail: string; first?: () => Promise<void> };
 
 /** O modelo roteirizado, um passo por rodada; `seen` e o que ele tinha a mao na ultima. */
 async function scripted(steps: readonly Step[]) {
   const faux = await createFauxModel();
-  const seen: Seen = { tools: [], results: [] };
+  const seen: Seen = { system: "", tools: [], results: [] };
   faux.faux.setResponses(
     steps.map((step) => async (context: Parameters<typeof systemSeenBy>[0]) => {
       if ("first" in step) await step.first?.();
+      seen.system = systemSeenBy(context).text;
       seen.tools = [...systemSeenBy(context).tools];
       seen.results = (context.messages as { role: string; content?: { type: string; text?: string }[] }[]).flatMap((message) =>
         message.role === "toolResult" ? [(message.content ?? []).map((block) => (block.type === "text" ? block.text : "")).join("")] : [],
@@ -335,6 +339,29 @@ describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
       expect(await store.schedules.get(task.agentId, "ana")).toMatchObject({ retryAt: null });
       expect(written).toEqual([BRANCH_OF_THE_AGENT]);
     });
+  });
+
+  test.each([
+    ["já marcada no Vault", async () => {
+      const vault = new SqliteVaultKeyStore(app.db);
+      await vault.refuseCurrent((await vault.findUsable("ana", "github"))!.id, new Date());
+    }],
+    ["que o GitHub recusa ao conectar", async () => void (denied = 401)],
+  ])("com a chave %s recusada a tarefa agendada segue sem as ferramentas dele e o agente é avisado", async (_how, refuse) => {
+    await saveKey();
+    await refuse();
+    const { seen, agent } = await scripted([{ say: "Fiz o resumo; a chave do GitHub precisa ser trocada." }]);
+    const { runId } = await firstRun();
+
+    await running(agent, async () => {
+      expect((await finished(runId)).status).toBe("succeeded");
+    });
+
+    expect(seen.tools.filter((name) => name.startsWith("mcp__"))).toEqual([]);
+    expect(seen.system).toContain("O serviço GitHub recusou a sua chave");
+    const unavailable = (await store.log.read(runId, { afterSeq: 0, limit: 100 })).filter((entry) => entry.type === "capability.unavailable");
+    expect(unavailable.map((entry) => entry.payload)).toEqual([{ name: "mcp:github", reason: "key_refused" }]);
+    expect((await new SqliteVaultKeyStore(app.db).list("ana")).map((key) => key.status)).toEqual(["rejected"]);
   });
 
   test("sem a chave do GitHub a tarefa agendada segue sem as ferramentas dele, sem aviso no log", async () => {

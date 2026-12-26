@@ -90,7 +90,9 @@ O que acontece com quem pediu depende de haver conversa:
   modelo, que não repete os parâmetros letra por letra, e a pessoa ganharia dois cartões da mesma ação. A próxima ocorrência da
   tarefa é outra execução e pede de novo.
 
-A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault.
+A tarefa agendada recebe o MCP do GitHub quando a pessoa tem a chave guardada, porque é o que escreve com uma chave do Vault. Se a chave está
+recusada, ou o GitHub a recusa ao conectar, a tarefa segue sem essas ferramentas e o agente é avisado, porque ela pode nem
+precisar delas; a recusa no meio de uma chamada, e a de uma conversa, ainda derrubam a execução.
 Uma escrita que saiu também conta como efeito, e a varredura não repete a execução.
 
 A API não abre a chave da pessoa, então pergunta ao GitHub **sem chave** se o repositório é público. Sendo público, ou sem dar
