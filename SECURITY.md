@@ -56,6 +56,10 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   ativar [0081]; credencial e permissão restringem o que a execução alcança [0060, 0061]). O detector não foi medido
   contra um modelo real (ADR 0062/0080); o teste de envenenamento usa modelo falso e o `pnpm eval:modelo` é opcional e
   pago.
+- **Num repositório escolhido, o agente escreve sem perguntar** [0095]. Ler conteúdo de fora não tira essa liberdade: o que
+  limita o dano é a lista de repositórios e de operações. O CI dele pode rodar o código da branch do agente com segredos, e num
+  repositório público o que o agente escreve fica à vista. As regras do app não substituem a proteção de branch nem o escopo do
+  token no GitHub. O aviso de público usa o que o GitHub mostrava na hora da escolha.
 - **O que sai por uma fronteira permitida pode levar dados.** A conferência olha o texto que chega ao modelo, não impede
   que o próprio modelo, se convencido, mande um pedido para um provedor de modelo, para o Composio/Gmail, para um MCP
   externo ou para um endereço da web que ele pode abrir no papel `researcher`. A conversa com Gmail fecha a web, mas não
