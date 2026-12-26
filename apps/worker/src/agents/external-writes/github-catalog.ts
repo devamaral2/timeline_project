@@ -1,6 +1,6 @@
 import { GITHUB_OPERATIONS, githubRepository } from "@repo/contracts/external-writes";
-import { type ClassifiedCall, describeAction, type OperationInfo, type ServiceCatalog } from "./catalog";
-import type { ExternalDestination } from "./rule";
+import type { ExternalWriteTarget } from "@repo/domain";
+import { type ClassifiedCall, describeAction, type OperationInfo, type PinnedCall, type PinnedState, type ServiceCatalog } from "./catalog";
 
 /**
  * O catalogo do GitHub (spec #569): para cada ferramenta de escrita do MCP dele, a operacao e o destino tirado dos parametros.
@@ -16,17 +16,27 @@ export const AGENT_BRANCH_PREFIX = "agente/";
 /** O que so o GitHub sabe. `undefined`: nao deu para saber, e a chamada pergunta. */
 export interface GithubFacts {
   defaultBranch(repository: string): Promise<string | undefined>;
-  pullRequestHead(repository: string, number: number): Promise<{ repository: string; branch: string; sha?: string } | undefined>;
+  /** O head do PR (repositorio, branch e commit) e a branch de destino (`base`). */
+  pullRequestHead(repository: string, number: number): Promise<{ repository: string; branch: string; sha?: string; base?: string } | undefined>;
+  /** O commit da revisao que a pessoa dona da chave deixou pendente no PR. */
+  pendingReviewCommit(repository: string, number: number): Promise<string | undefined>;
+  /** O commit de uma branch ou tag; `null` quando a referencia nao existe. */
+  refCommit(repository: string, ref: `heads/${string}` | `tags/${string}`): Promise<string | null | undefined>;
 }
 
 /** Sem como consultar o GitHub, o que depende dele pergunta. */
-export const UNKNOWN_GITHUB: GithubFacts = { defaultBranch: async () => undefined, pullRequestHead: async () => undefined };
+export const UNKNOWN_GITHUB: GithubFacts = {
+  defaultBranch: async () => undefined,
+  pullRequestHead: async () => undefined,
+  pendingReviewCommit: async () => undefined,
+  refCommit: async () => undefined,
+};
 
 type Args = Readonly<Record<string, unknown>>;
 
 interface Found {
   operation: GithubOperation;
-  destination: ExternalDestination | undefined;
+  destination: ExternalWriteTarget | undefined;
   /** `false`: algo na chamada nao deu para entender, e permissao nenhuma a libera. */
   certain: boolean;
 }
@@ -74,7 +84,7 @@ async function branchKind(facts: GithubFacts, repository: string | undefined, br
   return { kind: isAgentBranch(branch) ? "agent" : "other", certain: principal !== undefined };
 }
 
-const destinationOf = (target: string | undefined, more: Omit<ExternalDestination, "target"> = {}): ExternalDestination | undefined =>
+const destinationOf = (target: string | undefined, more: Omit<ExternalWriteTarget, "target"> = {}): ExternalWriteTarget | undefined =>
   target
     ? { target, ...(more.branch !== undefined ? { branch: more.branch } : {}), ...(more.number !== undefined ? { number: more.number } : {}) }
     : undefined;
@@ -184,8 +194,10 @@ const reviewWrite: Entry = {
     // O `threadId` e um id global: o `owner` e o `repo` da chamada nao dizem onde o fio esta.
     if (args.method === "resolve_thread" || args.method === "unresolve_thread") return found("pull_request.resolve_thread", false);
     const known = args.method === "create" || args.method === "submit_pending";
-    if (args.event === "COMMENT" || (args.method === "create" && args.event === undefined)) return found("pull_request.comment", known);
-    return found("pull_request.review", known && (args.event === "APPROVE" || args.event === "REQUEST_CHANGES"));
+    // Enviar a pendente publica os rascunhos dela, que o cartao nao mostra: pergunta mesmo como comentario.
+    const comment = args.method === "create" && args.event === undefined;
+    if (comment || (args.event === "COMMENT" && args.method !== "submit_pending")) return found("pull_request.comment", known);
+    return found("pull_request.review", known && (args.event === "APPROVE" || args.event === "REQUEST_CHANGES" || args.event === "COMMENT"));
   },
 };
 
@@ -201,8 +213,10 @@ const issueWrite: Entry = {
     // A issue mae pode ser de outro repositorio: a chamada tambem escreve la.
     const elsewhere =
       (args.parent_owner !== undefined || args.parent_repo !== undefined) && githubRepository(args.parent_owner, args.parent_repo) !== repository;
+    // Criar ja debaixo de uma issue mae mexe nas sub-issues dela, como `sub_issue_write`.
+    const creating = args.parent_issue_number === undefined ? "issue.create" : "issue.sub_issue";
     return {
-      operation: args.method === "create" ? "issue.create" : "issue.update",
+      operation: args.method === "create" ? creating : "issue.update",
       destination,
       certain: (args.method === "create" || args.method === "update") && !elsewhere,
     };
@@ -264,7 +278,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   pullNumber: "Número do pull request", issue_number: "Número da issue", draft: "Rascunho", state: "Estado", labels: "Rótulos",
   assignees: "Responsáveis", reviewers: "Revisores", milestone: "Marco", method: "Ação pedida", event: "Tipo da revisão",
   commit_title: "Título do commit do merge", commit_message: "Mensagem do commit do merge", merge_method: "Modo do merge",
-  expectedHeadSha: "Commit do pull request", workflow_id: "Workflow", run_id: "Execução do workflow", inputs: "Entradas",
+  expectedHeadSha: "Commit do pull request", commitID: "Commit do pull request", workflow_id: "Workflow", run_id: "Execução do workflow", inputs: "Entradas",
 };
 
 /**
@@ -273,38 +287,129 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
  */
 const NEVER: ReadonlySet<string> = new Set(["create_repository_ruleset", "custom_properties_write"]);
 
-export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): ServiceCatalog & { paramsOf(tool: string): readonly string[] } {
-  /** O ultimo commit do pull request de um merge, quando o GitHub o diz. */
-  const headOf = async (args: Readonly<Record<string, unknown>>): Promise<string | undefined> => {
+const commitOf = (value: unknown): string | undefined => (typeof value === "string" && COMMIT_SHA.test(value) ? value.toLowerCase() : undefined);
+const short = (sha: string | undefined) => String(sha).slice(0, 7);
+
+/** O que as aprovacoes prendem: o merge, a aprovacao de uma revisao e o disparo de um workflow numa branch ou tag. */
+const needsPin = (tool: string, args: Readonly<Record<string, unknown>>): boolean =>
+  tool === "merge_pull_request" ||
+  (tool === "pull_request_review_write" && args.event === "APPROVE") ||
+  (tool === "actions_run_trigger" && args.method === "run_workflow");
+
+/** O cartao nao tem o que a revisao pendente ja juntou, e enviar publica tudo. */
+const DRAFTS_WARNING = { label: "Aviso", value: "Enviar a revisão pendente publica também os comentários em rascunho dela, que este cartão não mostra." };
+
+const UNKNOWN_COMMIT = "não consegui saber o commit atual do pull request, e sem ele a pessoa não tem como aprovar o que vai ver";
+
+/**
+ * O estado que a pessoa ve no cartao e que tem de ser o mesmo na hora de executar (spec #569, ADR 0095).
+ */
+function pinsOf(facts: GithubFacts) {
+  async function pullRequestOf(args: Readonly<Record<string, unknown>>) {
     const repository = githubRepository(args.owner, args.repo);
     const number = numberOf(args.pullNumber);
-    const head = repository && number ? await facts.pullRequestHead(repository, number) : undefined;
-    return head?.sha && COMMIT_SHA.test(head.sha) ? head.sha : undefined;
-  };
+    if (!repository || !number) return undefined;
+    const found = await facts.pullRequestHead(repository, number);
+    const head = commitOf(found?.sha);
+    return head ? { repository, number, head, base: found?.base } : undefined;
+  }
+
+  /** A referencia do workflow por extenso e o commit dela; nada se ela nao existe, se nao deu para saber ou se ha duas. */
+  async function refOf(args: Readonly<Record<string, unknown>>): Promise<{ ref: string; sha: string } | undefined> {
+    const repository = githubRepository(args.owner, args.repo);
+    const [, space, name] = /^(?:refs\/(heads|tags)\/)?(.*)$/s.exec(typeof args.ref === "string" ? args.ref : "") ?? [];
+    if (!repository || !branchOf(name)) return undefined;
+    const spaces = space ? [space as "heads" | "tags"] : (["heads", "tags"] as const);
+    const found = await Promise.all(
+      spaces.map(async (each) => ({ ref: `${each}/${name}`, sha: await facts.refCommit(repository, `${each}/${name}`) })),
+    );
+    if (found.some((each) => each.sha === undefined)) return undefined;
+    const [only, ...others] = found.filter((each) => each.sha !== null);
+    const sha = commitOf(only?.sha);
+    return only && others.length === 0 && sha ? { ref: only.ref, sha } : undefined;
+  }
+
+  async function pinMerge(args: Readonly<Record<string, unknown>>): Promise<PinnedCall | { reason: string }> {
+    const seen = await pullRequestOf(args);
+    if (!seen?.base) return { reason: UNKNOWN_COMMIT };
+    if (commitOf(args.expectedHeadSha) && commitOf(args.expectedHeadSha) !== seen.head) {
+      return { reason: "o pull request mudou e o commit informado não é mais o último; leia o pull request de novo antes de pedir o merge" };
+    }
+    // `expectedHeadSha` faz o proprio GitHub recusar o merge se o commit mudar no caminho.
+    return {
+      args: { ...args, expectedHeadSha: seen.head },
+      pinned: { head: seen.head, base: seen.base },
+      fields: [{ label: "Branch de destino (base)", value: seen.base }],
+    };
+  }
+
+  async function pinReview(args: Readonly<Record<string, unknown>>): Promise<PinnedCall | { reason: string }> {
+    const submitting = args.method === "submit_pending";
+    const warnings = submitting ? [DRAFTS_WARNING] : [];
+    if (args.event !== "APPROVE") return { args, fields: warnings };
+    const seen = await pullRequestOf(args);
+    if (!seen) return { reason: UNKNOWN_COMMIT };
+    if (submitting) {
+      // A aprovacao fica no commit em que a revisao pendente nasceu, e o servidor ignora `commitID` aqui.
+      if (commitOf(await facts.pendingReviewCommit(seen.repository, seen.number)) !== seen.head) {
+        return { reason: "não consegui confirmar que a revisão pendente é do último commit do pull request; apague-a e revise o commit atual antes de pedir a aprovação" };
+      }
+      const { commitID: _ignored, ...sent } = args;
+      return { args: sent, pinned: { head: seen.head }, fields: [{ label: "Commit do pull request", value: seen.head }, ...warnings] };
+    }
+    if (args.commitID !== undefined && commitOf(args.commitID) !== seen.head) {
+      return { reason: "o pull request mudou e o commit informado não é o último; leia o pull request de novo antes de pedir a aprovação" };
+    }
+    return { args: { ...args, commitID: seen.head }, pinned: { head: seen.head } };
+  }
+
+  async function pinRun(args: Readonly<Record<string, unknown>>): Promise<PinnedCall | { reason: string }> {
+    const seen = await refOf(args);
+    if (!seen) {
+      return { reason: "não consegui saber o commit da referência do workflow: ela precisa ser o nome de uma branch ou de uma tag que exista, e de uma só delas" };
+    }
+    return { args, pinned: seen, fields: [{ label: "Commit que vai rodar", value: seen.sha }] };
+  }
+
+  async function changedPullRequest(args: Readonly<Record<string, unknown>>, pinned: PinnedState, again: string): Promise<string | undefined> {
+    const now = await pullRequestOf(args);
+    if (!now || (pinned.base !== undefined && !now.base)) return "Não consegui conferir o commit atual do pull request.";
+    const changes = [
+      ...(now.head !== pinned.head ? [`o commit que você viu (${short(pinned.head)}) não é mais o último (${short(now.head)})`] : []),
+      ...(pinned.base !== undefined && now.base !== pinned.base ? [`a branch de destino era \`${pinned.base}\` e agora é \`${now.base}\``] : []),
+    ];
+    if (changes.length === 0 && args.method === "submit_pending" && commitOf(await facts.pendingReviewCommit(now.repository, now.number)) !== pinned.head) {
+      changes.push("a revisão pendente já não é a mesma");
+    }
+    return changes.length === 0 ? undefined : `O pull request mudou desde o pedido: ${changes.join("; ")}. ${again}`;
+  }
+
   return {
+    async pin(tool: string, args: Readonly<Record<string, unknown>>): Promise<PinnedCall | { reason: string }> {
+      if (tool === "merge_pull_request") return pinMerge(args);
+      if (tool === "pull_request_review_write") return pinReview(args);
+      return needsPin(tool, args) ? pinRun(args) : { args };
+    },
+    async changed(tool: string, args: Readonly<Record<string, unknown>>, pinned: PinnedState | undefined): Promise<string | undefined> {
+      if (!needsPin(tool, args)) return undefined;
+      if (!pinned) return "Não consegui conferir o que você viu: o pedido não guardou o commit. Peça de novo.";
+      if (tool === "actions_run_trigger") {
+        const now = await refOf(args);
+        if (!now) return "Não consegui conferir o commit atual da referência do workflow.";
+        if (now.ref === pinned.ref && now.sha === pinned.sha) return undefined;
+        return `A referência do workflow mudou desde o pedido: o commit que você viu (${short(pinned.sha)}) não é mais o dela (${short(now.sha)}). Peça de novo.`;
+      }
+      return changedPullRequest(args, pinned, tool === "merge_pull_request" ? "Peça o merge de novo." : "Peça a aprovação de novo.");
+    },
+  };
+}
+
+export function createGithubCatalog(facts: GithubFacts = UNKNOWN_GITHUB): ServiceCatalog & { paramsOf(tool: string): readonly string[] } {
+  return {
+    ...pinsOf(facts),
     kindOf: (tool) => (NEVER.has(tool) ? "never" : Object.hasOwn(WRITES, tool) ? "write" : undefined),
     paramsOf: (tool) => WRITES[tool]?.params ?? [],
     fieldLabel: (param) => (Object.hasOwn(FIELD_LABELS, param) ? FIELD_LABELS[param] : undefined),
-    // O merge aprovado vale para o commit que a pessoa viu: o worker confere antes de mandar e o GitHub recusa se ele mudar
-    // no caminho (`expectedHeadSha`).
-    async pin(tool, args) {
-      if (tool !== "merge_pull_request") return { args };
-      const head = await headOf(args);
-      if (!head) return { reason: "não consegui saber o commit atual do pull request, e sem ele a pessoa não tem como aprovar o que vai ver" };
-      const given = args.expectedHeadSha;
-      if (typeof given === "string" && COMMIT_SHA.test(given) && given.toLowerCase() !== head.toLowerCase()) {
-        return { reason: "o pull request mudou e o commit informado não é mais o último; leia o pull request de novo antes de pedir o merge" };
-      }
-      return { args: { ...args, expectedHeadSha: head } };
-    },
-    async changed(tool, args) {
-      if (tool !== "merge_pull_request") return undefined;
-      const seen = String(args.expectedHeadSha);
-      const head = await headOf(args);
-      if (!head) return "Não consegui conferir o commit atual do pull request.";
-      if (head.toLowerCase() === seen.toLowerCase()) return undefined;
-      return `O pull request mudou desde o pedido: o commit que você viu (${seen.slice(0, 7)}) não é mais o último (${head.slice(0, 7)}). Peça o merge de novo.`;
-    },
     async classify(tool, args): Promise<ClassifiedCall> {
       const entry = WRITES[tool];
       if (!entry) throw new Error(`The tool ${tool} is not a write of the GitHub catalog`);

@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createGithubCatalog, GITHUB_OPERATIONS, type GithubFacts } from "./github-catalog";
+import { createGithubCatalog, GITHUB_OPERATIONS, type GithubFacts, UNKNOWN_GITHUB } from "./github-catalog";
 
 /** O GitHub de mentira: a principal de `ana/app` e a `main`; o head de cada PR esta na tabela. O resto nao se descobre. */
-const facts: GithubFacts = {
+const facts: Pick<GithubFacts, "defaultBranch" | "pullRequestHead"> = {
   defaultBranch: async (repository) => (repository === "ana/app" ? "main" : undefined),
   pullRequestHead: async (repository, number) =>
     repository !== "ana/app"
@@ -15,7 +15,7 @@ const facts: GithubFacts = {
           9: { repository: "bia/app", branch: "agente/x" },
         }[number],
 };
-const catalog = createGithubCatalog(facts);
+const catalog = createGithubCatalog({ ...UNKNOWN_GITHUB, ...facts });
 
 const repo = { owner: "Ana", repo: "App" };
 const file = (branch: string, path = "src/a.ts", more: Record<string, unknown> = {}) => ({ ...repo, branch, path, content: "x", message: "m", ...more });
@@ -98,8 +98,10 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
 
     ["criar issue", "issue_write", { ...repo, method: "create", title: "t" }, "issue.create free ana/app"],
     ["atualizar ou fechar issue", "issue_write", { ...repo, method: "update", issue_number: 3, state: "closed" }, "issue.update ask ana/app#3"],
-    ["sub-issue do proprio repositorio", "issue_write", { ...repo, method: "create", title: "t", parent_issue_number: 1, parent_owner: "ana", parent_repo: "app" }, "issue.create free ana/app"],
-    ["sub-issue de outro repositorio", "issue_write", { ...repo, method: "create", title: "t", parent_issue_number: 1, parent_owner: "ana", parent_repo: "outro" }, "issue.create free ana/app !"],
+    // Criar ja debaixo de uma issue mae mexe nas sub-issues dela: pergunta, como `sub_issue_write`.
+    ["sub-issue do proprio repositorio", "issue_write", { ...repo, method: "create", title: "t", parent_issue_number: 1, parent_owner: "ana", parent_repo: "app" }, "issue.sub_issue ask ana/app"],
+    ["sub-issue sem dizer o repositorio da mae", "issue_write", { ...repo, method: "create", title: "t", parent_issue_number: 1 }, "issue.sub_issue ask ana/app"],
+    ["sub-issue de outro repositorio", "issue_write", { ...repo, method: "create", title: "t", parent_issue_number: 1, parent_owner: "ana", parent_repo: "outro" }, "issue.sub_issue ask ana/app !"],
     ["metodo desconhecido", "issue_write", { ...repo, method: "delete", issue_number: 3 }, "issue.update ask ana/app#3 !"],
     ["mudar o status", "update_issue_status", { ...repo, issue_number: 3, status: "Done" }, "issue.update ask ana/app#3"],
     ["mexer nas sub-issues (o id pode ser de outro repositorio)", "sub_issue_write", { ...repo, method: "add", issue_number: 3, sub_issue_id: 9 }, "issue.sub_issue ask ana/app#3 !"],
@@ -107,6 +109,8 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["revisao pendente", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create" }, "pull_request.comment free ana/app#7"],
     ["revisao que so comenta", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "COMMENT", body: "b" }, "pull_request.comment free ana/app#7"],
     ["aprovar um PR", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "APPROVE" }, "pull_request.review ask ana/app#7"],
+    // Enviar a pendente publica os rascunhos dela, que o cartao nao mostra.
+    ["enviar a revisao pendente como comentario", "pull_request_review_write", { ...repo, pullNumber: 7, method: "submit_pending", event: "COMMENT" }, "pull_request.review ask ana/app#7"],
     ["pedir mudancas", "pull_request_review_write", { ...repo, pullNumber: 7, method: "submit_pending", event: "REQUEST_CHANGES" }, "pull_request.review ask ana/app#7"],
     ["enviar sem dizer o que", "pull_request_review_write", { ...repo, pullNumber: 7, method: "submit_pending" }, "pull_request.review ask ana/app#7 !"],
     ["tipo de revisao desconhecido", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "MERGE" }, "pull_request.review ask ana/app#7 !"],

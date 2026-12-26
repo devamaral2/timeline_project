@@ -15,7 +15,8 @@ import { loadPiMcp } from "../general-agent/mcp/pi-mcp";
 import { type FakeHttpResult, type FakeHttpServer, startFakeHttpMcp } from "../general-agent/mcp/testing/fake-http-server";
 import { enqueueRoleTurn } from "../general-agent/testing";
 import { createRunKeys } from "../run-keys/run-keys";
-import { requestDigest } from "./approval";
+import { createWriteApproval, requestDigest } from "./approval";
+import { catalogOf } from "./catalogs";
 import { createApprovedWrites, type ApprovedWritesOptions } from "./executor";
 import { startFakeGithubApi } from "./testing/fake-github-api";
 
@@ -39,7 +40,8 @@ let requests: SqliteWriteRequestStore;
 let github: FakeHttpServer;
 /** A API do GitHub de mentira: o commit de cada pull request, que o worker confere antes do merge. */
 let api: Awaited<ReturnType<typeof startFakeGithubApi>>;
-let pulls: Record<string, { repository: string; branch: string; sha: string }>;
+let pulls: Record<string, { repository: string; branch: string; sha: string; base?: string; pendingReview?: string }>;
+let refs: Record<string, string>;
 /** O que chegou a ferramenta, e com que chave. */
 let called: { args: Record<string, unknown>; key: string }[];
 /** O que o GitHub de mentira responde a escrita. */
@@ -62,21 +64,18 @@ beforeEach(async () => {
   called = [];
   denied = undefined;
   respond = () => ({ content: [{ type: "text", text: `merge feito com ${KEY}` }] });
+  const write = (args: Record<string, unknown>) => {
+    called.push({ args, key: String(github.headers.at(-1)?.authorization).replace("Bearer ", "") });
+    return respond(args);
+  };
   github = await startFakeHttpMcp(
-    [
-      {
-        name: "merge_pull_request",
-        call: (args) => {
-          called.push({ args, key: String(github.headers.at(-1)?.authorization).replace("Bearer ", "") });
-          return respond(args);
-        },
-      },
-    ],
+    ["merge_pull_request", "pull_request_review_write", "actions_run_trigger"].map((name) => ({ name, call: write })),
     { deny: () => denied },
   );
   const head = { repository: "ana/app", branch: "agente/login", sha: "a".repeat(40) };
   pulls = { "ana/app#7": head, "ana/app#8": { ...head }, "bia/app#7": { ...head, repository: "bia/app" } };
-  api = await startFakeGithubApi({ pulls });
+  refs = { "ana/app@heads/main": "c".repeat(40), "ana/app@tags/v1": "d".repeat(40) };
+  api = await startFakeGithubApi({ pulls, refs });
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 afterEach(async () => {
@@ -125,6 +124,7 @@ function pend(run: { id: string; userId: string; threadId: string }, { args = AR
   const text = JSON.stringify(args);
   const createdAt = new Date();
   const number = Number(args.pullNumber);
+  const pinned = JSON.stringify({ head: "a".repeat(40), base: "main" });
   return requests.create({
     userId: run.userId,
     runId: run.id,
@@ -136,7 +136,8 @@ function pend(run: { id: string; userId: string; threadId: string }, { args = AR
     destination: { target: `${String(args.owner)}/app`, number },
     allowable: true,
     args: text,
-    digest: requestDigest({ userId: run.userId, service: "github", tool: "merge_pull_request", args: text }),
+    pinned,
+    digest: requestDigest({ userId: run.userId, service: "github", tool: "merge_pull_request", args: text, pinned }),
     card: { action: `Fazer o merge de um pull request em ${String(args.owner)}/app (#${number})`, fields: [] },
     origin: "model",
     createdAt,
@@ -518,6 +519,151 @@ describe("o merge do commit que a pessoa viu (#573)", () => {
 
     expect(called).toEqual([]);
     expect(await current(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("conferir") });
+  });
+});
+
+/** O pedido como a regra o faz, lendo o GitHub de mentira: com o estado preso e o cartao. O turno acaba aguardando. */
+async function requested(tool: string, args: Record<string, unknown>) {
+  const run = await asking();
+  const catalog = catalogOf("github", { githubApiUrl: api.url, token: KEY, refused: async () => undefined })!;
+  const ask = createWriteApproval({ requests, run: { id: run.id, userId: run.userId, threadId: run.threadId, conversationId: run.conversationId }, origin: async () => "model" });
+  await ask({ toolCallId: "call-0", service: "github", tool, args, call: await catalog.classify(tool, args), catalog });
+  await endTurn();
+  return (await requests.list(run.userId, { runId: run.id }))[0]!;
+}
+/** Aprova, roda e devolve o pedido como ficou. */
+async function approved(request: { id: string; userId: string; runId: string }) {
+  await approve("ana", request.id);
+  await (await executor()).round();
+  return current(request);
+}
+
+const MERGE = { owner: "ana", repo: "app", pullNumber: 7 };
+const APPROVE = { owner: "ana", repo: "app", pullNumber: 7, method: "create", event: "APPROVE", body: "ok" };
+const DISPATCH = { owner: "ana", repo: "app", method: "run_workflow", workflow_id: "ci.yml", ref: "main" };
+const sha = (letter: string) => letter.repeat(40);
+
+describe("o estado que a aprovacao prende", () => {
+  beforeEach(async () => {
+    await saveKey("ana", KEY);
+  });
+
+  test("o cartao do merge mostra o commit e a branch de destino, e com tudo igual o merge sai", async () => {
+    const request = await requested("merge_pull_request", MERGE);
+
+    expect(request.card.fields).toEqual(
+      expect.arrayContaining([
+        { label: "Commit do pull request", value: sha("a") },
+        { label: "Branch de destino (base)", value: "main" },
+      ]),
+    );
+    expect(await approved(request)).toMatchObject({ status: "done" });
+    expect(called[0]!.args).toEqual({ ...MERGE, expectedHeadSha: sha("a") });
+  });
+
+  test("a branch de destino trocada depois do pedido nao e unida, e o cartao diz o que mudou", async () => {
+    const request = await requested("merge_pull_request", MERGE);
+    pulls["ana/app#7"]!.base = "release";
+
+    expect(await approved(request)).toMatchObject({ status: "failed", detail: expect.stringMatching(/branch de destino.*`main`.*`release`/) });
+    expect(called).toEqual([]);
+  });
+
+  test("o pedido gravado sem o estado preso nao roda", async () => {
+    const run = await asking();
+    const text = JSON.stringify(ARGS);
+    const createdAt = new Date();
+    const request = await requests.create({
+      userId: "ana", runId: run.id, threadId: run.threadId, toolCallId: "call-0", service: "github", tool: "merge_pull_request",
+      operation: "pull_request.merge", destination: { target: "ana/app", number: 7 }, allowable: true, args: text, pinned: undefined,
+      digest: requestDigest({ userId: "ana", service: "github", tool: "merge_pull_request", args: text, pinned: undefined }),
+      card: { action: "merge", fields: [] }, origin: "model", createdAt, expiresAt: new Date(createdAt.getTime() + 60_000),
+    });
+    await endTurn();
+
+    expect(await approved(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("conferir") });
+    expect(called).toEqual([]);
+  });
+
+  test("a aprovacao de revisao sem commit leva o commit que o cartao mostrou", async () => {
+    const request = await requested("pull_request_review_write", APPROVE);
+
+    expect(request.card.fields).toContainEqual({ label: "Commit do pull request", value: sha("a") });
+    expect(await approved(request)).toMatchObject({ status: "done" });
+    expect(called[0]!.args).toEqual({ ...APPROVE, commitID: sha("a") });
+  });
+
+  test("o pull request que mudou depois do pedido nao e aprovado", async () => {
+    const request = await requested("pull_request_review_write", APPROVE);
+    pulls["ana/app#7"]!.sha = sha("b");
+
+    expect(await approved(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("mudou") });
+    expect(called).toEqual([]);
+  });
+
+  test.each([
+    ["de outro commit", { commitID: "b".repeat(40) }],
+    ["que nao e um commit inteiro", { commitID: "aaaaaaa" }],
+  ])("a aprovacao de revisao %s nao vira pedido", async (_name, more) => {
+    await expect(requested("pull_request_review_write", { ...APPROVE, ...more })).rejects.toThrow(/mudou/);
+  });
+
+  test("a aprovacao da revisao pendente prende o commit dela, mostra o aviso dos rascunhos e nao sai se o PR mudar", async () => {
+    pulls["ana/app#7"]!.pendingReview = sha("a");
+    const request = await requested("pull_request_review_write", { ...MERGE, method: "submit_pending", event: "APPROVE" });
+
+    expect(request.card.fields).toEqual(
+      expect.arrayContaining([{ label: "Commit do pull request", value: sha("a") }, { label: "Aviso", value: expect.stringContaining("rascunho") }]),
+    );
+    pulls["ana/app#7"]!.sha = sha("b");
+    expect(await approved(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("mudou") });
+    expect(called).toEqual([]);
+  });
+
+  test("enviar a revisao pendente como comentario avisa que os rascunhos vao junto", async () => {
+    const request = await requested("pull_request_review_write", { ...MERGE, method: "submit_pending", event: "COMMENT" });
+
+    expect(request.card.action).toContain("revisão pendente");
+    expect(request.card.fields).toContainEqual({ label: "Aviso", value: expect.stringContaining("rascunho") });
+  });
+
+  test.each([
+    ["de um commit que ja nao e o ultimo", "b".repeat(40)],
+    ["que nao se acha", undefined],
+  ])("a revisao pendente %s nao vira pedido de aprovacao", async (_name, pending) => {
+    if (pending) pulls["ana/app#7"]!.pendingReview = pending;
+
+    await expect(requested("pull_request_review_write", { ...MERGE, method: "submit_pending", event: "APPROVE" })).rejects.toThrow(/revisão pendente/);
+  });
+
+  test.each([
+    ["main", "c"],
+    ["refs/heads/main", "c"],
+    ["v1", "d"],
+    ["refs/tags/v1", "d"],
+  ])("disparar um workflow em %s mostra o commit, e sai se ele continua o mesmo", async (ref, letter) => {
+    const request = await requested("actions_run_trigger", { ...DISPATCH, ref });
+
+    expect(request.card.fields).toContainEqual({ label: "Commit que vai rodar", value: sha(letter) });
+    expect(await approved(request)).toMatchObject({ status: "done" });
+    expect(called[0]!.args).toEqual({ ...DISPATCH, ref });
+  });
+
+  test("a referencia que andou depois do pedido nao dispara o workflow", async () => {
+    const request = await requested("actions_run_trigger", DISPATCH);
+    refs["ana/app@heads/main"] = sha("e");
+
+    expect(await approved(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("mudou") });
+    expect(called).toEqual([]);
+  });
+
+  test.each([
+    ["que nao existe", "sumida", () => undefined],
+    ["que e branch e tag ao mesmo tempo", "main", () => (refs["ana/app@tags/main"] = "d".repeat(40))],
+  ])("a referencia %s nao vira pedido", async (_name, ref, arrange) => {
+    arrange();
+
+    await expect(requested("actions_run_trigger", { ...DISPATCH, ref })).rejects.toThrow(/referência/);
   });
 });
 

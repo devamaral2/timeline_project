@@ -76,7 +76,7 @@ export const GITHUB_OPERATIONS = {
   "pull_request.update_branch_other": { level: "ask", label: "Trazer a base para um pull request que não é do agente" },
   "pull_request.merge": { level: "ask", label: "Fazer o merge de um pull request" },
   "pull_request.comment": { level: "free", label: "Comentar um pull request" },
-  "pull_request.review": { level: "ask", label: "Aprovar um pull request ou pedir mudanças" },
+  "pull_request.review": { level: "ask", label: "Aprovar, pedir mudanças ou publicar uma revisão pendente" },
   "pull_request.review_delete": { level: "ask", label: "Apagar uma revisão pendente" },
   "pull_request.resolve_thread": { level: "ask", label: "Resolver ou reabrir uma discussão de revisão" },
   "issue.create": { level: "free", label: "Criar uma issue" },

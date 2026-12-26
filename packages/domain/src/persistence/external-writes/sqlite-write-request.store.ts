@@ -36,21 +36,23 @@ const row = rowDecoder({
   expiresAt: c.timestamp,
   decidedAt: c.timestamp.nullable(),
   finishedAt: c.timestamp.nullable(),
+  pinned: c.text.nullable(),
 });
 
 const COLUMNS = sql.raw(
   'id, user_id AS "userId", run_id AS "runId", thread_id AS "threadId", tool_call_id AS "toolCallId", service, tool, operation, destination, ' +
-    'allowable, args, digest, card, origin, status, detail, created_at AS "createdAt", expires_at AS "expiresAt", decided_at AS "decidedAt", finished_at AS "finishedAt"',
+    'allowable, args, digest, card, origin, status, detail, created_at AS "createdAt", expires_at AS "expiresAt", decided_at AS "decidedAt", finished_at AS "finishedAt", pinned',
 );
 
 async function select(db: SqlExecutor, where: SqlFragment): Promise<ExternalWriteRequest[]> {
   const rows = await db.all(sql`SELECT ${COLUMNS} FROM external_write_requests WHERE ${where} ORDER BY created_at, id`, row);
-  return rows.map(({ destination, detail, decidedAt, finishedAt, ...found }) => ({
+  return rows.map(({ destination, detail, decidedAt, finishedAt, pinned, ...found }) => ({
     ...found,
     destination: destination ?? undefined,
     detail: detail ?? undefined,
     decidedAt: decidedAt ?? undefined,
     finishedAt: finishedAt ?? undefined,
+    pinned: pinned ?? undefined,
   }));
 }
 
@@ -62,13 +64,13 @@ const sorted = (value: unknown): unknown => {
 
 /**
  * O que torna dois pedidos a mesma acao: o destino ja normalizado e os parametros, sem depender da ordem das chaves nem de
- * como o repositorio foi escrito (o GitHub nao distingue a caixa).
+ * como o repositorio foi escrito (o GitHub nao distingue a caixa). O estado preso conta: outro commit e outra acao.
  */
-function actionOf({ args, destination }: Pick<NewExternalWriteRequest, "args" | "destination">): string {
+function actionOf({ args, destination, pinned }: Pick<NewExternalWriteRequest, "args" | "destination" | "pinned">): string {
   const parsed = JSON.parse(args) as Record<string, unknown>;
   const { owner, repo, ...rest } = parsed;
   const inDestination = typeof owner === "string" && typeof repo === "string" && `${owner}/${repo}`.toLowerCase() === destination?.target;
-  return JSON.stringify(sorted([destination ?? null, inDestination ? rest : parsed]));
+  return JSON.stringify(sorted([destination ?? null, inDestination ? rest : parsed, pinned ? (JSON.parse(pinned) as unknown) : null]));
 }
 
 /** Os pedidos de aprovacao no `app.db`. Cada mudanca de situacao e um `UPDATE` condicional, dentro de uma transacao. */
@@ -98,10 +100,10 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
       const id = ulid();
       await tx.execute(sql`
         INSERT INTO external_write_requests (id, user_id, run_id, thread_id, tool_call_id, service, tool, operation, destination,
-          allowable, args, digest, card, origin, status, created_at, expires_at)
+          allowable, args, digest, card, origin, status, created_at, expires_at, pinned)
         VALUES (${id}, ${request.userId}, ${request.runId}, ${request.threadId}, ${request.toolCallId}, ${request.service}, ${request.tool},
           ${request.operation}, ${request.destination ? sql.json(request.destination) : null}, ${request.allowable ? 1 : 0}, ${request.args},
-          ${request.digest}, ${sql.json(request.card)}, ${request.origin}, 'pending', ${request.createdAt}, ${request.expiresAt})`);
+          ${request.digest}, ${sql.json(request.card)}, ${request.origin}, 'pending', ${request.createdAt}, ${request.expiresAt}, ${request.pinned ?? null})`);
       const [created] = await select(tx, sql`id = ${id}`);
       return created as ExternalWriteRequest;
     });

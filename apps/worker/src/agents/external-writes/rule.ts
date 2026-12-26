@@ -1,3 +1,5 @@
+import type { ExternalWriteTarget } from "@repo/domain";
+
 /**
  * A regra das escritas num servico externo com a chave da pessoa (ADR 0095): pura, sem rede nem banco. Entram a operacao e o
  * destino, saem `free`, `ask` ou `never`; as permissoes da pessoa chegam por uma porta.
@@ -6,20 +8,13 @@
 /** `free`: o agente faz; `ask`: so com o sim da pessoa; `never`: o agente nao tem a ferramenta. */
 export type Verdict = "free" | "ask" | "never";
 
-/** Onde a escrita cai. A permissao vale pelo `target` (no GitHub, `dono/repositorio`); o resto e para o registro. */
-export interface ExternalDestination {
-  target: string;
-  branch?: string;
-  number?: number;
-}
-
 export interface ExternalWrite {
   service: string;
   operation: string;
   /** O padrao do catalogo. `free` e o que escolher um repositorio libera; sem permissao gravada ele tambem pergunta. */
   level: Verdict;
-  /** Sem valor, o destino nao deu para determinar. */
-  destination: ExternalDestination | undefined;
+  /** Onde a escrita cai; a permissao vale pelo `target`. Sem valor, o destino nao deu para determinar. */
+  destination: ExternalWriteTarget | undefined;
   /** `false`: permissao nenhuma libera (fora do catalogo, parametro desconhecido, destino incerto, `.github/`). */
   allowable: boolean;
 }

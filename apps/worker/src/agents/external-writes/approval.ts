@@ -44,9 +44,9 @@ export function isWriteRequest(result: unknown): boolean {
   return typeof (result as { details?: Record<string, unknown> } | undefined)?.details?.[WRITE_REQUEST_DETAIL] === "string";
 }
 
-/** O resumo criptografico do que vai ser mandado, por quem. */
-export function requestDigest({ userId, service, tool, args }: { userId: string; service: string; tool: string; args: string }): string {
-  return createHash("sha256").update(JSON.stringify([userId, service, tool, args])).digest("hex");
+/** O resumo criptografico do que vai ser mandado, por quem, e do estado que a pessoa viu, quando ha. */
+export function requestDigest({ userId, service, tool, args, pinned }: { userId: string; service: string; tool: string; args: string; pinned?: string | undefined }): string {
+  return createHash("sha256").update(JSON.stringify([userId, service, tool, args, ...(pinned === undefined ? [] : [pinned])])).digest("hex");
 }
 
 /**
@@ -68,8 +68,11 @@ const isFile = (file: unknown): file is { path: string; content: string } =>
   typeof file === "object" && file !== null && Object.keys(file).every((key) => key === "path" || key === "content") &&
   typeof (file as { path?: unknown }).path === "string" && typeof (file as { content?: unknown }).content === "string";
 
-/** O cartao: a acao por extenso e **todo** parametro, inteiro. So `owner` e `repo` saem, quando a acao ja diz o repositorio. */
-export function buildCard({ call, args, catalog }: Pick<HeldWrite, "call" | "args" | "catalog">): ExternalWriteCardDto {
+/**
+ * O cartao: a acao por extenso e **todo** parametro, inteiro, mais o que o estado preso acrescenta. So `owner` e `repo` saem,
+ * quando a acao ja diz o repositorio.
+ */
+export function buildCard({ call, args, catalog, more = [] }: Pick<HeldWrite, "call" | "args" | "catalog"> & { more?: ExternalWriteCardDto["fields"] }): ExternalWriteCardDto {
   const said = typeof args.owner === "string" && typeof args.repo === "string" && `${args.owner}/${args.repo}`.toLowerCase() === call.destination?.target;
   const fields = Object.entries(args)
     .filter(([name]) => !(said && (name === "owner" || name === "repo")))
@@ -79,7 +82,7 @@ export function buildCard({ call, args, catalog }: Pick<HeldWrite, "call" | "arg
       }
       return [{ label: catalog?.fieldLabel?.(name) ?? name, value: shown(value) }];
     });
-  return { action: call.summary, fields };
+  return { action: call.summary, fields: [...fields, ...more] };
 }
 
 const REQUESTED = (action: string) =>
@@ -134,12 +137,12 @@ export function createWriteApproval({ requests, run, onRequest, origin, moved, c
     // A acao que depende de um estado que muda guarda o estado que a pessoa vai ver (o commit do pull request, no merge).
     const state = catalog?.pin ? await catalog.pin(tool, args) : { args };
     if ("reason" in state) throw new ExternalWriteHeldError(call.summary, state.reason);
-    const pinned = state.args;
-    if (carriesSecret(pinned)) {
+    if (carriesSecret(state.args)) {
       throw new ExternalWriteHeldError(call.summary, "os parâmetros têm algo com formato de segredo, e um pedido nunca guarda segredo");
     }
-    const text = JSON.stringify(pinned);
-    const digest = requestDigest({ userId: run.userId, service, tool, args: text });
+    const text = JSON.stringify(state.args);
+    const pinned = state.pinned && JSON.stringify(state.pinned);
+    const digest = requestDigest({ userId: run.userId, service, tool, args: text, pinned });
     // Sem conversa, a tentativa do job retoma a mesma execucao: a mesma chamada nao vira um segundo pedido.
     const known = run.conversationId ? undefined : (await requests.list(run.userId, { runId: run.id })).find((request) => request.digest === digest);
     if (known) return answered(known.id, ALREADY_REQUESTED[known.status](call.summary), false);
@@ -156,8 +159,9 @@ export function createWriteApproval({ requests, run, onRequest, origin, moved, c
       destination: call.destination,
       allowable: call.allowable,
       args: text,
+      pinned,
       digest,
-      card: buildCard({ call, args: pinned, catalog }),
+      card: buildCard({ call, args: state.args, catalog, more: state.fields }),
       origin: await origin(),
       createdAt,
       expiresAt: new Date(createdAt.getTime() + REQUEST_TTL_MS),

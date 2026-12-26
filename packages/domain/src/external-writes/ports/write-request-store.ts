@@ -26,7 +26,9 @@ export interface NewExternalWriteRequest {
   allowable: boolean;
   /** Os parametros exatos, no JSON em que foram resumidos: e este texto que o worker manda. */
   args: string;
-  /** O resumo criptografico da pessoa, do servico, da ferramenta e dos parametros. */
+  /** O estado do servico que a aprovacao prende (o commit do pull request), em JSON; o que nao depende de estado nao tem. */
+  pinned?: string | undefined;
+  /** O resumo criptografico da pessoa, do servico, da ferramenta, dos parametros e do estado preso. */
   digest: string;
   card: ExternalWriteCardDto;
   /** A classe do que a execucao tinha lido ao pedir (ADR 0082). */

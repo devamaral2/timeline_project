@@ -53,8 +53,12 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 11. **Na mesma conversa, a ação idêntica que ainda está em aberto não vira outro pedido**: o pedido pendente passa ao turno
     mais novo, e o já aprovado só é contado ao agente. Responder em texto e o modelo tentar de novo não executa duas vezes.
     Sem conversa isso vale só dentro da execução: cada ocorrência de uma tarefa agendada pede a dela.
-12. **O merge vale para o commit que a pessoa viu**: o pedido grava o commit do PR (`expectedHeadSha`), e o worker o confere
-    de novo antes de enviar. Se o PR mudou, ou não dá para conferir, nada é enviado e o cartão diz o motivo.
+12. **O que a pessoa viu é o que roda**: o merge prende o commit e a branch de destino do PR; a aprovação de uma revisão
+    (`APPROVE`), o commit; o disparo de um workflow, o commit da branch ou tag pedida. O cartão mostra, o pedido grava (coberto
+    pelo resumo criptográfico) e o worker confere de novo antes de enviar. Se mudou, ou não dá para conferir, nada é enviado e o
+    cartão diz o motivo. Entre a conferência e a chamada sobra uma janela: só o merge a fecha (`expectedHeadSha`), porque o
+    disparo só aceita o nome da referência e o GitHub aceita uma revisão num commit antigo. Enviar uma revisão pendente publica
+    os rascunhos dela, e o cartão avisa que não os mostra.
 
 ## O que já vale
 

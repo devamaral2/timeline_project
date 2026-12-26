@@ -12,6 +12,7 @@ import { type McpServerSpec, resolveServer } from "../general-agent/mcp/config";
 import { loadPiMcp } from "../general-agent/mcp/pi-mcp";
 import { type OpenRunKeys, type RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { requestDigest } from "./approval";
+import type { PinnedState } from "./catalog";
 import { catalogOf } from "./catalogs";
 import { createContinuations } from "./continuation";
 import type { ExternalWriteEntry } from "./gate";
@@ -123,8 +124,8 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
   }
 
   async function run(request: ClaimedExternalWrite): Promise<Settlement> {
-    const { userId, service, tool, args } = request;
-    if (requestDigest({ userId, service, tool, args }) !== request.digest) {
+    const { userId, service, tool, args, pinned } = request;
+    if (requestDigest({ userId, service, tool, args, pinned }) !== request.digest) {
       return failed("O pedido gravado não confere com o que foi aprovado. Nada foi enviado.");
     }
     // So o tipo da ferramenta, que o catalogo sabe sem consultar o servico.
@@ -137,7 +138,7 @@ export function createApprovedWrites(options: ApprovedWritesOptions): ApprovedWr
       const key = await keys.get(spec.vaultKey as string);
       if (!key) return failed("Você não tem mais uma chave deste serviço salva. Nada foi enviado.");
       const catalog = catalogOf(service, { githubApiUrl: options.githubApiUrl, token: key, refused: () => keys.refused(service), signal: stopping.signal });
-      const changed = await catalog?.changed?.(tool, JSON.parse(args) as Record<string, unknown>);
+      const changed = await catalog?.changed?.(tool, JSON.parse(args) as Record<string, unknown>, pinned ? (JSON.parse(pinned) as PinnedState) : undefined);
       if (changed) return failed(`${changed} Nada foi enviado.`);
       return await send(request, spec, key, keys);
     } catch (error) {
