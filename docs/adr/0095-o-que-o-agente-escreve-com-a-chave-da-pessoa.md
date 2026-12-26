@@ -82,7 +82,7 @@ lê, grava e remove só a sessão. Há dois jeitos de ganhá-la:
 
 No log, `authorizedBy` diz `rule` (repositório escolhido), `permission` (o "sempre permitir") ou `approval` (o sim àquele
 pedido). Os outros pedidos que já esperavam, mesmo iguais ao liberado, continuam esperando a decisão de cada um. O que a
-permissão gravada não libera vira um pedido no `app.db`: a pessoa decide no cartão do web e o aprovado é executado pelo worker.
+permissão gravada não libera vira um pedido no `app.db`: a pessoa decide no cartão, no web ou no Android, e o aprovado é executado pelo worker.
 O que acontece com quem pediu depende de haver conversa:
 
 - **Numa conversa**, o turno termina no pedido e a conversa continua depois da decisão (decisões 9 a 12).
@@ -119,7 +119,7 @@ direto. A situação gravada é a do momento da escolha: um repositório que vir
   porque foi a escolha da pessoa. O pedido aprovado e não enviado é anulado.
 - A lista de ferramentas do GitHub é gravada a partir do código aberto do servidor dele; uma ferramenta nova que o servidor
   hospedado anuncie antes de a lista mudar cai em "perguntar".
-- Num repositório liberado, o CI pode rodar o código da branch do agente com segredos. As regras do app não substituem a
+- Num repositório escolhido, o CI pode rodar o código da branch do agente com segredos. As regras do app não substituem a
   proteção de branch nem o escopo do token no GitHub.
 
 ## Alternativas descartadas
