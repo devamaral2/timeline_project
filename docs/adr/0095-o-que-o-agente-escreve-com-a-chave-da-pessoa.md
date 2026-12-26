@@ -24,7 +24,8 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
    texto que o modelo escreveu.
 4. **Na dúvida, pergunta, e nada libera de antemão**: ferramenta de escrita fora do catálogo, parâmetro desconhecido ou destino
    que não dá para determinar. O mesmo vale para mudança em `.github/`, também na branch do agente: um workflow novo roda com os
-   segredos do repositório.
+   segredos do repositório. A criação de um arquivo cujo caminho tenha `%`, `?`, `#` ou caractere de controle também não se
+   libera: o servidor do GitHub põe o caminho na URL sem escapar, e `%2egithub/` chegaria como `.github/`.
 5. **A permissão é (pessoa, serviço, operação, destino)** e é lida na hora da chamada. Sem nenhuma, toda escrita pergunta. No
    GitHub o destino é o repositório; a branch entra no nome da operação (do agente, `agente/`; a principal, que o worker consulta
    no GitHub; ou outra), para que liberar o commit numa branch comum não libere o da principal.
@@ -42,11 +43,13 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
    Os pedidos ficam no `app.db` e as execuções no `agents.db`, sem transação entre os dois: o turno novo tem um id derivado da
    execução que perguntou (`external-writes:<id>`), então repetir a abertura depois de uma queda não abre outro. O aprovado só
    é executado depois de a execução que pediu terminar.
-10. **O pedido deixa de valer** em 7 dias, ou quando a execução que o fez é cancelada ou apagada (com a conversa, quando há
-    uma): não pode mais ser aprovado, nem pelo "Sempre permitir", que nesse caso não libera nada, e não conta entre os que
-    esperam a pessoa. **A falha só anula numa conversa.** Sem conversa a execução que pediu não é tentada de novo, e anular
-    perderia o pedido e o trabalho: o pedido segue valendo, e o aprovado roda depois que ela termina, em qualquer desfecho que
-    não seja cancelamento ou exclusão. Se todos vencem sem decisão, a execução só deixa de aguardar, sem chamar o modelo.
+10. **O pedido deixa de valer** em 7 dias, ou quando a execução que o fez é cancelada, apagada (com a conversa, quando há
+    uma) ou barrada pela conferência de conteúdo: não pode mais ser aprovado, nem pelo "Sempre permitir", que nesse caso não
+    libera nada, não conta entre os que esperam a pessoa, e o cartão diz o motivo, num texto do produto. A barrada anula com
+    ou sem conversa: um conteúdo de fora tentava dar ordens ao agente, e o que ele pediu antes não é confiável. **A falha
+    comum só anula numa conversa.** Sem conversa a execução que pediu não é tentada de novo, e anular perderia o pedido e o
+    trabalho: o pedido segue valendo, e o aprovado roda depois que ela termina. Se todos vencem sem decisão, a execução só
+    deixa de aguardar, sem chamar o modelo.
 11. **Na mesma conversa, a ação idêntica que ainda está em aberto não vira outro pedido**: o pedido pendente passa ao turno
     mais novo, e o já aprovado só é contado ao agente. Responder em texto e o modelo tentar de novo não executa duas vezes.
     Sem conversa isso vale só dentro da execução: cada ocorrência de uma tarefa agendada pede a dela.
@@ -99,8 +102,10 @@ direto. A situação gravada é a do momento da escolha: um repositório que vir
 - No Firecrawl, abrir um crawl ou uma raspagem continua leitura; criar monitor, interagir com uma página e o resto que o
   servidor não marca como leitura passam a perguntar.
 - A execução que ainda roda segura o que foi aprovado até terminar.
-- A tarefa agendada que falha, também por conteúdo de fora recusado na conferência, deixa os pedidos que já fez esperando a
-  pessoa: o cartão diz o que vai ser feito e se a execução tinha lido conteúdo de fora ao pedir.
+- A tarefa agendada que falha por outro motivo que não a conferência deixa os pedidos que já fez esperando a pessoa: o cartão
+  diz o que vai ser feito e se a execução tinha lido conteúdo de fora ao pedir.
+- A conferência barra depois de o pedido existir: o "Sempre permitir" dado enquanto a execução ainda rodava continua gravado,
+  porque foi a escolha da pessoa. O pedido aprovado e não enviado é anulado.
 - A lista de ferramentas do GitHub é gravada a partir do código aberto do servidor dele; uma ferramenta nova que o servidor
   hospedado anuncie antes de a lista mudar cai em "perguntar".
 - Num repositório liberado, o CI pode rodar o código da branch do agente com segredos. As regras do app não substituem a

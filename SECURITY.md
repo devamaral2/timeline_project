@@ -59,10 +59,12 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
 - **Num repositório escolhido, o agente escreve sem perguntar** [0095]. Ler conteúdo de fora não tira essa liberdade: o que
   limita o dano é a lista de repositórios e de operações. O CI dele pode rodar o código da branch do agente com segredos, e num
   repositório público o que o agente escreve fica à vista. As regras do app não substituem a proteção de branch nem o escopo do
-  token no GitHub. O aviso de público usa o que o GitHub mostrava na hora da escolha.
+  token no GitHub. O aviso de público usa o que o GitHub mostrava na hora da escolha. A regra vale para as ferramentas do
+  agente: um `git push` ou `npm publish` pelo computador não passa por ela nem leva a chave do Vault.
 - **"Sempre permitir" vale para a operação inteira naquele repositório** [0095]: qualquer pull request, issue, workflow ou
   branch daquele tipo, e não só o do cartão que a pessoa leu. Vale até ela remover, e também para o que o agente pedir depois de
-  ler conteúdo de fora.
+  ler conteúdo de fora. A permissão dada continua mesmo que a execução que fez o pedido seja depois barrada pela
+  conferência; o pedido ainda não enviado é anulado.
 - **O que sai por uma fronteira permitida pode levar dados.** A conferência olha o texto que chega ao modelo, não impede
   que o próprio modelo, se convencido, mande um pedido para um provedor de modelo, para o Composio/Gmail, para um MCP
   externo ou para um endereço da web que ele pode abrir no papel `researcher`. A conversa com Gmail fecha a web, mas não

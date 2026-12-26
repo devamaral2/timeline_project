@@ -183,8 +183,9 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   operation in that repository (the log says `rule` or `permission`). Everything else does not go out and the run log gets `external.write`
   with outcome `held`: it becomes an approval request (`external_write_requests` in `app.db`) that the
   person decides in the web and the worker executes. A conversation turn ends at the request; a run without a conversation
-  (the scheduled task) keeps going and nothing runs again after the decision. A cancelled or deleted run voids its requests;
-  a failed one only in a conversation: without it the run is not retried, so the approved request runs after it ends. To decide the branch of a GitHub write the worker reads the default branch and the pull
+  (the scheduled task) keeps going and nothing runs again after the decision. A cancelled or deleted run, or one the content
+  check blocked, voids its requests; any other failure only voids them in a conversation: without one the run is not
+  retried, so the approved request runs after it ends. To decide the branch of a GitHub write the worker reads the default branch and the pull
   request head from `api.github.com` with the same key. When the GitHub MCP gains or changes a write tool, update the recorded
   list (`external-writes/testing/github-tools.json`) and the catalog together; a test compares them.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
