@@ -1,0 +1,119 @@
+{
+  "plain": {
+    "eyebrow": "Agente",
+    "title": "Repositórios",
+    "settingsHint": "Onde o agente trabalha sozinho no GitHub",
+    "intro": "Nos repositórios escolhidos, o agente cria branch agente/…, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar. Merge, apagar e escrever na branch principal ele só faz com o seu sim, a cada vez ou pelo que você sempre permitiu.",
+    "advice": "Recomendado: salve um token do GitHub restrito a estes repositórios e proteja a branch principal deles no GitHub. O CI pode rodar o código da branch do agente com os segredos do repositório, e as regras daqui não substituem as do GitHub.",
+    "openProviders": "Abrir Provedores",
+    "field": "Repositório do GitHub",
+    "placeholder": "dono/nome",
+    "add": "Adicionar",
+    "adding": "Adicionando…",
+    "invalid": "Escreva como dono/nome, por exemplo ana/app.",
+    "addFailed": "Não foi possível escolher o repositório. Tente de novo.",
+    "publicWarning": "O repositório é público: o agente poderá publicar nele sem perguntar.",
+    "unknownWarning": "Não deu para conferir se o repositório é público. Se for, o agente poderá publicar nele sem perguntar.",
+    "confirm": "Escolher mesmo assim",
+    "cancel": "Cancelar",
+    "listTitle": "Repositórios escolhidos",
+    "empty": "Nenhum repositório escolhido.",
+    "publicRow": "Público: o agente pode publicar nele sem perguntar.",
+    "unknownRow": "Não deu para conferir se é público.",
+    "remove": "Remover",
+    "permissionsTitle": "Sempre permitidas",
+    "permissionsIntro": "O que você marcou com “Sempre permitir neste repositório”. Cada linha libera só aquela ação naquele repositório, e tirar o repositório da lista de escolhidos não apaga estas.",
+    "permissionsEmpty": "Nada sempre permitido. O cartão de um pedido tem o botão “Sempre permitir neste repositório”.",
+    "publicPermission": "Repositório público: o agente pode fazer isto nele sem perguntar.",
+    "stillChosen": "O repositório também está escolhido: remover esta linha não faz o agente voltar a perguntar.",
+    "loading": "Carregando repositórios…",
+    "listFailure": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
+    "retry": "Tentar de novo",
+    "sessionExpired": "Sua sessão venceu. Entre de novo para ver os repositórios.",
+    "signInAgain": "Entrar de novo"
+  },
+  "confirmTitle": [
+    {
+      "args": [
+        "ana/site"
+      ],
+      "result": "Escolher ana/site?"
+    }
+  ],
+  "removeLabel": [
+    {
+      "args": [
+        "ana/app"
+      ],
+      "result": "Remover ana/app"
+    }
+  ],
+  "removeFailed": [
+    {
+      "args": [
+        "ana/app"
+      ],
+      "result": "Não foi possível remover ana/app. Tente de novo."
+    }
+  ],
+  "added": [
+    {
+      "args": [
+        "ana/app"
+      ],
+      "result": "ana/app escolhido."
+    }
+  ],
+  "removed": [
+    {
+      "args": [
+        "ana/app"
+      ],
+      "result": "ana/app removido."
+    }
+  ],
+  "since": [
+    {
+      "args": [
+        "26/12/2026"
+      ],
+      "result": "desde 26/12/2026"
+    }
+  ],
+  "removePermissionLabel": [
+    {
+      "args": [
+        "Criar uma issue",
+        "ana/app"
+      ],
+      "result": "Remover Criar uma issue em ana/app"
+    }
+  ],
+  "removePermissionFailed": [
+    {
+      "args": [
+        "Criar uma issue",
+        "ana/app"
+      ],
+      "result": "Não foi possível remover “Criar uma issue” em ana/app. Tente de novo."
+    }
+  ],
+  "permissionRemoved": [
+    {
+      "args": [
+        "Criar uma issue",
+        "ana/app"
+      ],
+      "result": "Permissão removida: o agente volta a perguntar antes de “Criar uma issue” em ana/app."
+    }
+  ],
+  "permissionRemovedStillChosen": [
+    {
+      "args": [
+        "Criar uma issue",
+        "ana/app"
+      ],
+      "result": "Permissão removida: “Criar uma issue” em ana/app continua liberada pelo repositório escolhido."
+    }
+  ]
+}

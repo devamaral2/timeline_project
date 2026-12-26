@@ -1,0 +1,109 @@
+{
+  "githubRepository": [
+    {
+      "args": [
+        "ana",
+        "app"
+      ],
+      "result": "ana/app"
+    },
+    {
+      "args": [
+        "Ana",
+        "My.App_2-x"
+      ],
+      "result": "ana/my.app_2-x"
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "app"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "-ana",
+        "app"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        "."
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        ".."
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        ".github"
+      ],
+      "result": "ana/.github"
+    },
+    {
+      "args": [
+        "ana",
+        ""
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "",
+        "app"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "an a",
+        "app"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        "a pp"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana",
+        "app?x=1"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "joão",
+        "app"
+      ],
+      "result": null
+    }
+  ]
+}
