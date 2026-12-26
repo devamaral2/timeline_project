@@ -161,7 +161,7 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     noArquivo: {
       arquivo: /^apps\/worker\/src\/agents\/external-writes\/(github-catalog(\.test)?\.ts|executor\.integration\.test\.ts|testing\/github-tools\.json)$/,
       // So com os valores que a ferramenta aceita (`MERGE` e o desconhecido do teste), na lista de parametros dela e no rotulo do cartao.
-      linha: /\bargs\.event === (undefined\b|"(COMMENT|APPROVE|REQUEST_CHANGES)")|\bevent"?: (\[)?"(COMMENT|APPROVE|REQUEST_CHANGES|MERGE)"|"commitID", "event", "method"|\bevent: "Tipo da revisão"/,
+      linha: /\bargs\.event [!=]== (undefined\b|"(COMMENT|APPROVE|REQUEST_CHANGES)")|\bevent"?: (\[)?"(COMMENT|APPROVE|REQUEST_CHANGES|MERGE)"|"commitID", "event", "method"|\bevent: "Tipo da revisão"/,
     },
   },
   {
