@@ -10,9 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@earendil-works/pi-codemode": "1.9.1",
-    "@earendil-works/pi-mcp": "1.9.1",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@earendil-works/pi-codemode": "1.10.0",
+    "@earendil-works/pi-mcp": "1.10.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@repo/normalization": "workspace:*",
     "@types/node": "^24.0.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0"
   }
 }
