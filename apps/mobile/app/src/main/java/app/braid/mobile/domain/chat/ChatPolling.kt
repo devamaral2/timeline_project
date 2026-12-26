@@ -2,6 +2,7 @@ package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.polling.CHAT_POLL_MS
 import app.braid.mobile.domain.polling.CLAUDE_CODE_TIMEOUT_MS
+import app.braid.mobile.domain.polling.CONTINUATION_TIMEOUT_MS
 import app.braid.mobile.domain.polling.POLL_FAILURES_LIMIT
 import app.braid.mobile.domain.polling.PROCESS_TIMEOUT_MS
 
@@ -15,4 +16,6 @@ data class ChatPolling(
     val timeoutMs: Long = PROCESS_TIMEOUT_MS,
     val claudeCodeTimeoutMs: Long = CLAUDE_CODE_TIMEOUT_MS,
     val failuresLimit: Int = POLL_FAILURES_LIMIT,
+    /** Quanto o chat espera o worker abrir o turno que continua a conversa; o pedido anulado não abre nenhum. */
+    val continuationTimeoutMs: Long = CONTINUATION_TIMEOUT_MS,
 )

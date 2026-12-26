@@ -51,6 +51,7 @@ import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.core.designsystem.svgRect
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.chat.localName
+import app.braid.mobile.domain.externalwrite.awaitingApprovalText
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.SwipeDirection
@@ -318,6 +319,7 @@ private fun ColumnScope.Groups(
                             onOpen = { onOpen(placed.id) },
                             activation = state.activations[placed.id],
                             onActivate = { onActivate(placed.id) },
+                            approvals = state.approvals[placed.id] ?: 0,
                             onSwipeCommit = onSwipeCommit,
                             onSwipeChange = onSwipeChange,
                             onSwipeLeave = onSwipeLeave,
@@ -345,6 +347,7 @@ private fun ThreadListRow(
     onOpen: () -> Unit,
     activation: ScheduledActivation?,
     onActivate: () -> Unit,
+    approvals: Int,
     onSwipeCommit: (String, ThreadSituation) -> Unit,
     onSwipeChange: (String, ThreadSituation) -> Unit,
     onSwipeLeave: (String) -> Unit,
@@ -353,7 +356,7 @@ private fun ThreadListRow(
     val leftTarget = swipeTarget(placed, SwipeDirection.Left)
     if (rightTarget == null && leftTarget == null) {
         // A tarefa agendada não desliza: só aqui a linha pode aguardar a ativação.
-        ThreadRow(thread, project, now, topDivider, onOpen, activation, onActivate)
+        ThreadRow(thread, project, now, topDivider, onOpen, approvals, activation, onActivate)
     } else {
         SwipeableRow(
             right = listOfNotNull(rightTarget).map { SwipeStop(it, swipeVisual(it)) },
@@ -362,7 +365,7 @@ private fun ThreadListRow(
             onChange = { onSwipeChange(placed.id, it) },
             onLeave = { onSwipeLeave(placed.id) },
         ) {
-            ThreadRow(thread, project, now, topDivider, onOpen)
+            ThreadRow(thread, project, now, topDivider, onOpen, approvals)
         }
     }
 }
@@ -379,6 +382,7 @@ private fun ThreadRow(
     now: Instant,
     topDivider: Boolean,
     onOpen: () -> Unit,
+    approvals: Int,
     activation: ScheduledActivation? = null,
     onActivate: () -> Unit = {},
 ) {
@@ -407,6 +411,15 @@ private fun ThreadRow(
                     if (waiting) {
                         Text(
                             AWAITING_ACTIVATION_NAME,
+                            color = braidTokens().warning,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    if (approvals > 0) {
+                        Text(
+                            awaitingApprovalText(approvals),
                             color = braidTokens().warning,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,

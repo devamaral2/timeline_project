@@ -12,6 +12,8 @@ import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
+import app.braid.mobile.domain.externalwrite.CONTINUATION_PREFIX
+import app.braid.mobile.domain.externalwrite.ExternalWrite
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
@@ -25,6 +27,7 @@ import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.ui.externalwrite.ExternalWritesState
 import app.braid.mobile.ui.taskedit.ScheduledActivation
 
 /** Uma linha da conversa. */
@@ -54,6 +57,8 @@ sealed interface ChatMessage {
         val local: LocalResponder? = null,
         /** As tarefas agendadas que a resposta criou ou alterou. */
         val scheduledTasks: List<RequestScheduledTask> = emptyList(),
+        /** A execução que respondeu: os pedidos de aprovação dela vão logo abaixo (ADR 0095). */
+        val runId: String? = null,
     ) : ChatMessage
 
     /**
@@ -237,7 +242,35 @@ data class ChatUiState(
     val openTarget: ChatOpenTarget? = null,
     /** O texto recusado por dado sensível, para voltar ao campo; a tela o põe lá uma vez e o consome. */
     val refusedText: String? = null,
+    /** Os pedidos de aprovação da conversa da tela (ADR 0095). */
+    val writes: ExternalWritesState = ExternalWritesState(),
 ) {
+    private val runIds: Set<String> by lazy { messages.mapNotNull { it.runId() }.toSet() }
+
+    /** Os cartões da execução da mensagem [message], logo abaixo dela. */
+    fun writesOf(message: ChatMessage): List<ExternalWrite> {
+        val runId = message.runId() ?: return emptyList()
+        return writes.requests.filter { it.runId == runId }
+    }
+
+    /** Os pedidos de uma execução que não está entre as mensagens: vão no fim da conversa. */
+    val unplacedWrites: List<ExternalWrite> get() = writes.requests.filter { it.runId !in runIds }
+
+    /** Um turno parou esperando a pessoa (a pergunta do Roteador, com opções, não é um pedido): a falha ao ler aparece. */
+    val awaitsApproval: Boolean
+        get() =
+            messages.any { message ->
+                val request = (message as? ChatMessage.Process)?.request ?: return@any false
+                request.status == TaskStatus.Waiting && request.options.isEmpty()
+            }
+
+    private fun ChatMessage.runId(): String? =
+        when (this) {
+            is ChatMessage.Process -> request?.runId
+            is ChatMessage.Assistant -> runId
+            else -> null
+        }
+
     val isConversation: Boolean get() = messages.isNotEmpty()
 
     /** As perguntas do Roteador na conversa (spec #509), pelo id da caixa de processo de cada uma. */
@@ -255,7 +288,10 @@ data class ChatUiState(
      */
     val shownRun: ChatRun?
         get() {
-            val last = messages.lastOrNull { it is ChatMessage.User }?.id
+            // O turno que continua a conversa não tem mensagem da pessoa: vale ele enquanto é o último.
+            val last =
+                turns.lastOrNull()?.id?.takeIf { it.startsWith(CONTINUATION_PREFIX) }
+                    ?: messages.lastOrNull { it is ChatMessage.User }?.id
             val shown = run?.takeIf { it.messageId == last } ?: return null
             return shown.copy(active = shown.active && turns.any { it.id == shown.messageId && it.running })
         }

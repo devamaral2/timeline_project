@@ -1,0 +1,54 @@
+{
+  "eyebrow": "Pedido de aprovação · GitHub",
+  "eyebrowUnknown": "Pedido de aprovação · outro",
+  "readOutside": "O agente leu conteúdo de fora antes de pedir isto. Confira o destino e o texto antes de aprovar.",
+  "warnings": {
+    "public": "O repositório é público: o agente poderá fazer isto nele sem perguntar.",
+    "unknown": "Não deu para conferir se o repositório é público. Se for, o agente poderá fazer isto nele sem perguntar."
+  },
+  "hint": "Sempre permitir libera “Fazer o merge de um pull request” em ana/app, sem perguntar de novo. Dá para desfazer em Configurações › Repositórios.",
+  "nothingAllowed": "Este pedido já tinha sido decidido: nada novo foi liberado.",
+  "decisionFailed": "Não foi possível registrar a sua resposta. Tente de novo.",
+  "loadFailed": "Não foi possível carregar os pedidos de aprovação.",
+  "counts": [
+    {
+      "count": 1,
+      "text": "Pedido aguardando aprovação"
+    },
+    {
+      "count": 2,
+      "text": "2 pedidos aguardando aprovação"
+    },
+    {
+      "count": 5,
+      "text": "5 pedidos aguardando aprovação"
+    }
+  ],
+  "long": [
+    {
+      "value": "",
+      "long": false
+    },
+    {
+      "value": "curto",
+      "long": false
+    },
+    {
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "long": false
+    },
+    {
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "long": true
+    },
+    {
+      "value": "1\n2\n3\n4\n5\n6",
+      "long": false
+    },
+    {
+      "value": "1\n2\n3\n4\n5\n6\n7",
+      "long": true
+    }
+  ],
+  "continuationTurnId": "external-writes:run-1"
+}

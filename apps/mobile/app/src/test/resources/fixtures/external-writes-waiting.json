@@ -1,0 +1,52 @@
+{
+  "requests": [
+    {
+      "id": "p1",
+      "runId": "run-comum",
+      "threadId": "thread-comum",
+      "service": "github",
+      "status": "pending",
+      "readOutside": false,
+      "createdAt": "2026-12-20T10:00:00.000Z",
+      "action": "Fazer o merge de um pull request em ana/app (#7)",
+      "fields": [
+        {
+          "label": "Número do pull request",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "runId": "run-diaria-2",
+      "threadId": "routine-diaria",
+      "service": "github",
+      "status": "pending",
+      "readOutside": false,
+      "createdAt": "2026-12-20T10:00:00.000Z",
+      "action": "Fazer o merge de um pull request em ana/app (#7)",
+      "fields": [
+        {
+          "label": "Número do pull request",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "runId": "run-diaria-2",
+      "threadId": "routine-diaria",
+      "service": "github",
+      "status": "pending",
+      "readOutside": false,
+      "createdAt": "2026-12-20T10:00:00.000Z",
+      "action": "Criar um repositório (ana/novo)",
+      "fields": [
+        {
+          "label": "Número do pull request",
+          "value": "7"
+        }
+      ]
+    }
+  ]
+}

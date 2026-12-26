@@ -67,6 +67,7 @@ import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.runKindLabel
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.externalwrite.awaitingApprovalText
 import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadDetail
@@ -217,7 +218,7 @@ internal fun ThreadScreen(
                         state.notice?.let { NoticeLine(it) }
                         state.info?.let { InfoLine(it) }
                         Facts(state, onOpenProject)
-                        Runs(state.detail, state.now, onOpenRun, onOpenConversation)
+                        Runs(state.detail, state.approvals, state.now, onOpenRun, onOpenConversation)
                         if (state.cancellable) CancelRoutine(onClick = onAskCancel)
                     }
                 }
@@ -447,6 +448,7 @@ private fun Facts(
 @Composable
 private fun Runs(
     detail: ThreadDetail,
+    approvals: Map<String, Int>,
     now: Instant,
     onOpenRun: (String) -> Unit,
     onOpenConversation: (ConversationTarget) -> Unit,
@@ -463,6 +465,7 @@ private fun Runs(
                     RunLine(
                         run = run,
                         number = number,
+                        approvals = approvals[run.id] ?: 0,
                         now = now,
                         onOpenRun = { onOpenRun(run.id) },
                         onOpenConversation = {
@@ -485,6 +488,7 @@ private fun Runs(
 private fun RunLine(
     run: AgentRun,
     number: Int,
+    approvals: Int,
     now: Instant,
     onOpenRun: () -> Unit,
     onOpenConversation: () -> Unit,
@@ -542,6 +546,16 @@ private fun RunLine(
                     RunKindMark(run.kind, size = 13.dp, color = scheme.onSurfaceVariant)
                     Text(runKindLabel(run.kind), color = scheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                 }
+            }
+            if (approvals > 0) {
+                Text(
+                    awaitingApprovalText(approvals),
+                    modifier = Modifier.padding(start = 28.dp, bottom = 6.dp),
+                    color = braidTokens().warning,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
         ConversationArrow(
