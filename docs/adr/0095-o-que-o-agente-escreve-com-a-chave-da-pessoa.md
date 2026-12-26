@@ -39,8 +39,10 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
 
 ## O que já vale
 
-A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8). Ainda não há como gravar permissão nem aprovar: **toda escrita
-é retida**, e o agente recebe uma explicação curta. As decisões 6 e 7 valem quando entrarem o pedido, o cartão e as permissões.
+A regra, o catálogo do GitHub e o registro (decisões 1 a 5 e 8). Ainda não há como gravar permissão: **toda escrita é
+retida**. Numa conversa, a retida vira um pedido no `app.db`, o turno termina e a pessoa decide no cartão do web (decisões 6 e
+7); o aprovado é executado pelo worker. Fora de conversa (tarefa agendada, execução sem thread) o agente só recebe uma
+explicação curta. Ainda faltam: a continuação da conversa depois da decisão, o vencimento aplicado e as permissões.
 
 ## Consequências e limites
 

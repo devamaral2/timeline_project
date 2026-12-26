@@ -85,7 +85,7 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
 - **Em desenvolvimento, o terminal do box é o da máquina.** No modo local (`AGENT_BOX_MODE=local`, o que o `pnpm dev` sobe) o
   servidor do box roda no computador do dono com acesso completo: os caminhos absolutos valem na máquina toda e não há
   proxy de saída nem contêiner em volta [0057, item 6].
-- **Nem toda escrita pede confirmação depois de uma leitura de fora.** Só a tarefa agendada espera a pessoa [0081]. Editar uma
+- **Nem toda escrita pede confirmação depois de uma leitura de fora.** Só a tarefa agendada [0081] e a escrita num serviço com a chave da pessoa [0095] esperam a pessoa. Editar uma
   tarefa, gravar um artefato ou escrever no GitHub pelo box segue sem pergunta; o que se grava fica marcado como `tool` [0082].
 - **Retenção e sanitização têm limites.** Conteúdo de fora pode sobreviver mais de 30 dias em texto de resposta,
   raciocínio, argumentos de chamada ou result de ferramenta de app; linhas antigas não são remascaradas retroativamente; os
