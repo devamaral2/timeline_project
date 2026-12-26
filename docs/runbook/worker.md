@@ -181,7 +181,7 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   The permissions of the person (`external_write_permissions` in `app.db`, read on every call) free, for a chosen repository
   (Settings), the `free` operations of the catalog in it and, for an "always allow" given on an approval card, that exact
   operation in that repository (the log says `rule` or `permission`). Everything else does not go out and the run log gets `external.write`
-  with outcome `held`: in a conversation turn it becomes an approval request (`external_write_requests` in `app.db`) that the
+  with outcome `held`: it becomes an approval request (`external_write_requests` in `app.db`) that the
   person decides in the web and the worker executes. A conversation turn ends at the request; a run without a conversation
   (the scheduled task) keeps going and nothing runs again after the decision. A cancelled or deleted run voids its requests;
   a failed one only in a conversation: without it the run is not retried, so the approved request runs after it ends. To decide the branch of a GitHub write the worker reads the default branch and the pull

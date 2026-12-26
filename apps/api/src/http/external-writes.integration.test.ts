@@ -237,13 +237,17 @@ describe("os pedidos de aprovacao pela API", () => {
     expect(await listed(userId, `runId=${run.id}`)).toMatchObject([{ status: "expired", detail: expect.stringContaining(word) }]);
   });
 
-  test("a falha da execução sem conversa não anula o pedido: ela não é tentada de novo, e ele ainda se aprova", async () => {
+  test.each([
+    ["se aprova", (userId: string, id: string) => approve(userId, id), []],
+    ["pode ser sempre permitido", (userId: string, id: string) => allow(userId, id), ["pull_request.merge"]],
+  ])("a falha da execução sem conversa não anula o pedido: ela não é tentada de novo, e ele ainda %s", async (_how, say, operations) => {
     const userId = newUser();
     const run = await scheduledRun(userId, "failed");
     const request = await held(userId, { runId: run.id });
 
     expect((await listed(userId, "pending=true")).map((item) => item.id)).toEqual([request.id]);
-    expect(await approve(userId, request.id)).toMatchObject({ status: 200, json: { status: "approved" } });
+    expect(await say(userId, request.id)).toMatchObject({ status: 200, json: { status: "approved" } });
+    expect((await granted(userId)).map((permission) => permission.operation)).toEqual(operations);
   });
 
   test("os que esperam a pessoa não contam o vencido nem o anulado, mesmo antes de o worker passar", async () => {
