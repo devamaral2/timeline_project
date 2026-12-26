@@ -174,6 +174,17 @@ test("o aviso ambar com a pergunta e o botao Responder so aparecem com a thread 
   expect(opened).toEqual([{ conversation: { id: "t1", runId: "r2", focus: true } }]);
 });
 
+// Sem pergunta, a thread espera a aprovacao de um pedido (ADR 0095): o aviso leva ao cartao, e nao ao campo de texto.
+test("a thread que espera uma aprovacao diz isso e leva ao pedido, sem por o foco no campo", async () => {
+  install({ ...AWAITING, "agent-runs": AWAITING["agent-runs"].map((run) => ({ ...run, meta: {} })) });
+  render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
+  await screen.findByRole("heading", { name: "organize a semana" });
+
+  const notice = screen.getByRole("region", { name: "Aguardando sua aprovação" });
+  const opened = hubOpens(() => fireEvent.click(within(notice).getByRole("link", { name: "Ver o pedido" })));
+  expect(opened).toEqual([{ conversation: { id: "t1", runId: "r2" } }]);
+});
+
 test("sem aguardar resposta nao ha aviso", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });

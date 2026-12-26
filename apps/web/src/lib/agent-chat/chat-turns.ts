@@ -75,11 +75,11 @@ export function currentTurnView(view: RequestDto): ChatTurnView {
 
 /**
  * Quem a resposta diz que respondeu: o modelo (o registro do turno ou, sem ele, a escolha do pedido), o projeto da conversa e, no
- * chat local, o programa do computador.
+ * chat local, o programa do computador. Com a execucao, por onde o chat pendura nela os pedidos de aprovacao.
  */
-export function answerSource(view: ChatTurnView): Pick<Extract<AgentChatMessage, { role: "assistant" }>, "model" | "project" | "local"> {
+export function answerSource(view: ChatTurnView): Pick<Extract<AgentChatMessage, { role: "assistant" }>, "model" | "project" | "local" | "runId"> {
   const model = view.answeredBy ?? view.model;
-  return { ...(model ? { model } : {}), project: view.project, ...(view.route === "local" && view.local ? { local: view.local } : {}) };
+  return { ...(model ? { model } : {}), project: view.project, ...(view.route === "local" && view.local ? { local: view.local } : {}), ...(view.runId ? { runId: view.runId } : {}) };
 }
 
 /**

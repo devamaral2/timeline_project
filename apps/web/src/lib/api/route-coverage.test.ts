@@ -18,6 +18,7 @@ import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { approveExternalWrite, externalWritesRoutes, listExternalWrites, rejectExternalWrite } from "./external-writes";
 import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
@@ -59,6 +60,7 @@ const declaredRoutes: string[] = [
   ...Object.values(providersRoutes),
   ...Object.values(personAgentsRoutes),
   ...Object.values(machinesRoutes),
+  ...Object.values(externalWritesRoutes),
 ];
 
 /**
@@ -128,6 +130,7 @@ const ANY_RESPONSE = {
   artifactId: "ID",
   recurrenceId: "ID",
   requestId: "ID",
+  requests: [],
 };
 
 beforeEach(() => {
@@ -268,6 +271,11 @@ const cases: Case[] = [
     createPersonAgent: () => createPersonAgent(anyBody()),
     updatePersonAgent: () => updatePersonAgent("ID", anyBody()),
     removePersonAgent: () => removePersonAgent("ID"),
+  }),
+  ...casesOf("pedidos de aprovação", externalWritesRoutes, {
+    listExternalWrites: () => listExternalWrites({ runId: "ID" }),
+    approveExternalWrite: () => approveExternalWrite("ID"),
+    rejectExternalWrite: () => rejectExternalWrite("ID"),
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),
