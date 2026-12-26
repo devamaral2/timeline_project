@@ -28,15 +28,22 @@ function attemptOf(run: AgentRun): number {
   return typeof attempt === "number" && Number.isInteger(attempt) && attempt >= 1 ? attempt : 1;
 }
 
+function acted({ type, payload }: { type: string; payload: unknown }): boolean {
+  if (type === "entity.touched") return true;
+  const write = payload as { outcome?: unknown; authorizedBy?: unknown };
+  return type === "external.write" && write.authorizedBy === "rule" && write.outcome === "sent";
+}
+
 /**
- * A execucao registrou criacao ou alteracao (`entity.touched`): pode ter agido, e repetir faria de novo o que ja foi feito
- * (ADR 0036). O que a execucao so leu nao conta. Sao as ferramentas de escrita da capability de dominio que o gravam, com a
- * chave de idempotencia da execucao: por isso a execucao nova de uma nova tentativa nao as reaproveita.
+ * A execucao registrou criacao ou alteracao (`entity.touched`) ou mandou por regra uma escrita a um servico de fora
+ * (`external.write`, ADR 0095): pode ter agido, e repetir faria de novo o que ja foi feito (ADR 0036). O que a execucao so leu
+ * nao conta, nem a escrita que virou pedido, ainda que a pessoa ja a tenha aprovado: o pedido vale para a nova tentativa. As
+ * escritas levam a chave de idempotencia da execucao: por isso a execucao nova de uma nova tentativa nao as reaproveita.
  */
 async function mayHaveActed(store: AgentsStore, runId: string): Promise<boolean> {
   for (let afterSeq = 0; ; ) {
     const page = await store.log.read(runId, { afterSeq, limit: PAGE });
-    if (page.some((entry) => entry.type === "entity.touched")) return true;
+    if (page.some(acted)) return true;
     if (page.length < PAGE) return false;
     afterSeq = page[page.length - 1]?.seq ?? afterSeq;
   }
