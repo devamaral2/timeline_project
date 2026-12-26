@@ -95,14 +95,15 @@ const BRANCH_OF_THE_AGENT = { owner: "ana", repo: "app", branch: "agente/resumo"
 const BRANCH_ELSEWHERE = { owner: "ana", repo: "outro", branch: "agente/resumo" };
 
 type Seen = { tools: string[]; results: string[] };
-type Step = { call: Record<string, string>; id: string } | { say: string } | { fail: string };
+type Step = { call: Record<string, string>; id: string } | { say: string } | { fail: string; first?: () => Promise<void> };
 
 /** O modelo roteirizado, um passo por rodada; `seen` e o que ele tinha a mao na ultima. */
 async function scripted(steps: readonly Step[]) {
   const faux = await createFauxModel();
   const seen: Seen = { tools: [], results: [] };
   faux.faux.setResponses(
-    steps.map((step) => (context: Parameters<typeof systemSeenBy>[0]) => {
+    steps.map((step) => async (context: Parameters<typeof systemSeenBy>[0]) => {
+      if ("first" in step) await step.first?.();
       seen.tools = [...systemSeenBy(context).tools];
       seen.results = (context.messages as { role: string; content?: { type: string; text?: string }[] }[]).flatMap((message) =>
         message.role === "toolResult" ? [(message.content ?? []).map((block) => (block.type === "text" ? block.text : "")).join("")] : [],
@@ -226,6 +227,26 @@ describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
       expect(await runsOf(task.agentId)).toHaveLength(1);
       expect(await requestsOf(task.agentId)).toMatchObject([{ id: first!.id, runId }]);
       expect(written).toHaveLength(decided ? 1 : 0);
+    });
+  });
+
+  test("aprovado enquanto ela ainda roda e ela falha depois: o pedido não se perde, e roda quando ela acaba", async () => {
+    await saveKey();
+    let runId = "";
+    const approveThenDie = async () => {
+      const [request] = await requests.list("ana", { runId });
+      await approve(request!.id);
+    };
+    const { agent } = await scripted([{ call: BRANCH_ELSEWHERE, id: "c1" }, { fail: "o modelo caiu", first: approveThenDie }, ...RUN_DIES.slice(1)]);
+    const first = await firstRun();
+    runId = first.runId;
+
+    await running(agent, async () => {
+      expect((await finished(runId)).status).toBe("failed");
+      await until(async () => (await requestsOf(first.task.agentId))[0]?.status === "done");
+
+      expect(written).toEqual([BRANCH_ELSEWHERE]);
+      expect(await runsOf(first.task.agentId)).toHaveLength(1);
     });
   });
 

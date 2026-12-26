@@ -237,7 +237,7 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
         </>
       )}
       {request.detail ? <pre className={styles.detail}>{request.detail}</pre> : null}
-      {nothingAllowed ? <p className={styles.failure} role="alert">Este pedido já tinha sido decidido: nada novo foi liberado.</p> : null}
+      {nothingAllowed && request.status !== "expired" ? <p className={styles.failure} role="alert">Este pedido já tinha sido decidido: nada novo foi liberado.</p> : null}
       {failed ? <p className={styles.failure} role="alert">Não foi possível registrar a sua resposta. Tente de novo.</p> : null}
     </article>
   );

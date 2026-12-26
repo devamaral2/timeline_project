@@ -1004,7 +1004,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: {
       runId: { type: "string", description: "A execução." },
       threadId: { type: "string", description: "A conversa." },
-      pending: { type: "boolean", description: "`true`: só os que esperam a pessoa, de qualquer execução." },
+      pending: { type: "boolean", description: "`true`: só os que esperam a pessoa, de qualquer execução, sem o vencido nem o anulado." },
     },
     success: { status: 200, description: "Os pedidos, do mais antigo para o mais novo.", schema: "ExternalWriteRequestList" },
     errors: { 400: invalid },

@@ -15,13 +15,14 @@ export const CHOSEN_REPOSITORY_OPERATION = "chosen_repository";
 export const continuationTurnId = (runId: string): string => `external-writes:${runId}`;
 
 /**
- * Por que o pedido de uma execucao nesta situacao nao vale mais (`undefined` de entrada: a execucao nao existe, a conversa dela
- * foi apagada); nada quando ele segue valendo. A API confere ao decidir e o worker antes de executar.
+ * Por que o pedido desta execucao nao vale mais (`undefined` de entrada: a execucao nao existe, a conversa dela foi apagada);
+ * nada quando ele segue valendo. A falha so anula o que foi pedido numa conversa: sem ela a execucao que pediu nao e tentada de
+ * novo, e anular perderia o pedido e o trabalho. A API confere ao decidir e o worker antes de executar.
  */
-export function voidedRequestDetail(runStatus: string | undefined): string | undefined {
-  if (runStatus === undefined) return "A conversa que pediu isto foi apagada. Nada foi enviado.";
-  if (runStatus === "cancelled") return "A execução que pediu isto foi cancelada. Nada foi enviado.";
-  if (runStatus === "failed") return "A execução que pediu isto falhou. Nada foi enviado.";
+export function voidedRequestDetail(run: { status: string; conversationId: string | null | undefined } | undefined): string | undefined {
+  if (run === undefined) return "A conversa que pediu isto foi apagada. Nada foi enviado.";
+  if (run.status === "cancelled") return "A execução que pediu isto foi cancelada. Nada foi enviado.";
+  if (run.status === "failed" && run.conversationId) return "A execução que pediu isto falhou. Nada foi enviado.";
   return undefined;
 }
 

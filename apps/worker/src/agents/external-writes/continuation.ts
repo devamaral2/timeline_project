@@ -50,7 +50,7 @@ export function createContinuations({ requests, store, reserve, logger, clock = 
     const run = await store.runs.get(runId, userId);
     // Ainda pedindo: a continuacao espera o turno acabar.
     if (run && isOpenAgentRun(run.status)) return false;
-    if (!run || voidedRequestDetail(run.status) || !run.conversationId || run.kind !== DEFAULT_TURN_KIND) return true;
+    if (!run || voidedRequestDetail(run) || !run.conversationId || run.kind !== DEFAULT_TURN_KIND) return true;
     if (!decided) {
       // Tudo venceu sem resposta: nada a contar ao modelo. A execucao so deixa de aguardar, a menos que tambem tenha perguntado.
       if (!run.meta[ASK_USER_META_KEY]) await store.closeAwaiting(run.id, userId);

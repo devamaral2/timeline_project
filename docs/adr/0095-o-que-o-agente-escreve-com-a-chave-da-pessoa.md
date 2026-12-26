@@ -42,10 +42,14 @@ consequência. E quem decide não pode ser o modelo, que lê texto de fora e pod
    Os pedidos ficam no `app.db` e as execuções no `agents.db`, sem transação entre os dois: o turno novo tem um id derivado da
    execução que perguntou (`external-writes:<id>`), então repetir a abertura depois de uma queda não abre outro. O aprovado só
    é executado depois de a execução que pediu terminar.
-10. **O pedido deixa de valer** em 7 dias, ou quando a execução que o fez é cancelada ou falha, ou a conversa é apagada: não
-    pode mais ser aprovado. Se todos vencem sem decisão, a execução só deixa de aguardar, sem chamar o modelo.
+10. **O pedido deixa de valer** em 7 dias, ou quando a execução que o fez é cancelada ou apagada (com a conversa, quando há
+    uma): não pode mais ser aprovado, nem pelo "Sempre permitir", que nesse caso não libera nada, e não conta entre os que
+    esperam a pessoa. **A falha só anula numa conversa.** Sem conversa a execução que pediu não é tentada de novo, e anular
+    perderia o pedido e o trabalho: o pedido segue valendo, e o aprovado roda depois que ela termina, em qualquer desfecho que
+    não seja cancelamento ou exclusão. Se todos vencem sem decisão, a execução só deixa de aguardar, sem chamar o modelo.
 11. **Na mesma conversa, a ação idêntica que ainda está em aberto não vira outro pedido**: o pedido pendente passa ao turno
     mais novo, e o já aprovado só é contado ao agente. Responder em texto e o modelo tentar de novo não executa duas vezes.
+    Sem conversa isso vale só dentro da execução: cada ocorrência de uma tarefa agendada pede a dela.
 12. **O merge vale para o commit que a pessoa viu**: o pedido grava o commit do PR (`expectedHeadSha`), e o worker o confere
     de novo antes de enviar. Se o PR mudou, ou não dá para conferir, nada é enviado e o cartão diz o motivo.
 
@@ -62,7 +66,8 @@ lê, grava e remove só a sessão. Há dois jeitos de ganhá-la:
   aprovação (`POST /api/external-writes/{requestId}/permission`). Operação e destino saem do pedido gravado, nunca de quem
   decide, e a API recusa sozinha o que não cabe liberar: fora do catálogo, `.github/`, parâmetro desconhecido ou destino
   indeterminado. Repositório público, ou que não deu para conferir, pede a confirmação do aviso. A pessoa vê e remove essas
-  linhas em Configurações (`/api/ai/permissions`); remover o repositório escolhido não as apaga.
+  linhas em Configurações (`/api/ai/permissions`); remover o repositório escolhido não as apaga. No resto é uma aprovação
+  comum: passa pelas mesmas conferências de prazo e de execução e a conversa continua do mesmo jeito.
 
 No log, `authorizedBy` diz `rule` (repositório escolhido), `permission` (o "sempre permitir") ou `approval` (o sim àquele
 pedido). Os outros pedidos que já esperavam, mesmo iguais ao liberado, continuam esperando a decisão de cada um. O que a
@@ -71,8 +76,8 @@ O que acontece com quem pediu depende de haver conversa:
 
 - **Numa conversa**, o turno termina no pedido e a conversa continua depois da decisão (decisões 9 a 12).
 - **Sem conversa** (tarefa agendada e qualquer execução sem conversa que use essas ferramentas), o pedido não encerra nada: o
-  agente recebe que a ação aguarda a pessoa e segue com o que não depende dela, e a aprovação só executa a ação, sem abrir
-  execução nova. Na mesma execução, a mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido, decidido ou
+  agente recebe que a ação aguarda a pessoa e segue com o que não depende dela, e a aprovação (também o "Sempre permitir") só
+  executa a ação, sem abrir execução nova. Na mesma execução, a mesma chamada (serviço, ferramenta e parâmetros) não vira um segundo pedido, decidido ou
   não. **A execução que abriu um pedido não é tentada de novo** pela varredura, como a que já agiu: a nova tentativa recomeça o
   modelo, que não repete os parâmetros letra por letra, e a pessoa ganharia dois cartões da mesma ação. A próxima ocorrência da
   tarefa é outra execução e pede de novo.
@@ -93,8 +98,9 @@ direto. A situação gravada é a do momento da escolha: um repositório que vir
 - As escritas pelas Conexões do Composio (o rascunho do Gmail) ainda não passam pela regra.
 - No Firecrawl, abrir um crawl ou uma raspagem continua leitura; criar monitor, interagir com uma página e o resto que o
   servidor não marca como leitura passam a perguntar.
-- A execução agendada, que não continua, e a que ainda roda seguram o que foi aprovado até terminar; se falharem, os pedidos
-  dela deixam de valer.
+- A execução que ainda roda segura o que foi aprovado até terminar.
+- A tarefa agendada que falha, também por conteúdo de fora recusado na conferência, deixa os pedidos que já fez esperando a
+  pessoa: o cartão diz o que vai ser feito e se a execução tinha lido conteúdo de fora ao pedir.
 - A lista de ferramentas do GitHub é gravada a partir do código aberto do servidor dele; uma ferramenta nova que o servidor
   hospedado anuncie antes de a lista mudar cai em "perguntar".
 - Num repositório liberado, o CI pode rodar o código da branch do agente com segredos. As regras do app não substituem a

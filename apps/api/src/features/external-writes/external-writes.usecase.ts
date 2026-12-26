@@ -8,7 +8,14 @@ import {
   type ExternalOperationInfo,
 } from "@repo/contracts/external-writes";
 import { allowExternalWriteInputSchema } from "@repo/contracts/schemas";
-import type { ExternalWriteDecision, ExternalWriteListFilter, ExternalWriteRequest, ExternalWriteRequestStore, WritePermissionStore } from "@repo/domain";
+import type {
+  ExternalWriteDecision,
+  ExternalWriteGrant,
+  ExternalWriteListFilter,
+  ExternalWriteRequest,
+  ExternalWriteRequestStore,
+  WritePermissionStore,
+} from "@repo/domain";
 import { BadRequestError, ConflictError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { RepositoryVisibilityLookup } from "../external-repositories/external-repositories.usecase";
 
@@ -61,34 +68,27 @@ export class ExternalWritesUseCase {
     private readonly requests: Pick<ExternalWriteRequestStore, "list" | "decide" | "find" | "invalidate">,
     private readonly permissions: Pick<WritePermissionStore, "holds">,
     private readonly visibility: RepositoryVisibilityLookup,
-    /** As execucoes, para recusar o pedido da que foi cancelada ou apagada; sem o runtime dos agentes nao ha quem execute. */
-    private readonly runs?: { getRun(userId: string, runId: string): Promise<{ status: string } | undefined> },
+    /** As execucoes, para recusar o pedido que a delas anulou; sem o runtime dos agentes nao ha quem execute. */
+    private readonly runs?: { getRun(userId: string, runId: string): Promise<{ status: string; conversationId: string | null } | undefined> },
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
   async list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequestListDto> {
     const now = this.clock();
-    return { requests: (await this.requests.list(userId, filter)).map((request) => toDto(request, now)) };
+    const found = await this.requests.list(userId, filter);
+    const shown = "pending" in filter ? await this.stillWaiting(userId, found, now) : found;
+    return { requests: shown.map((request) => toDto(request, now)) };
   }
 
   /** O pedido que nao existe e o de outra pessoa respondem igual. Quem so deixa a sessao chegar aqui e a rota. */
   async decide(userId: string, id: string, decision: ExternalWriteDecision): Promise<ExternalWriteRequestDto> {
     const found = await this.requests.find(userId, id);
     if (!found) throw new NotFoundError("Pedido não encontrado.");
-    const now = this.clock();
-    if (this.runs && found.status === "pending") {
-      const detail = voidedRequestDetail((await this.runs.getRun(userId, found.runId))?.status);
-      if (detail) {
-        await this.requests.invalidate({ id, detail, now });
-        throw new ConflictError(detail);
-      }
-    }
-    const result = await this.requests.decide({ userId, id, decision, now });
-    if (!result) throw new NotFoundError("Pedido não encontrado.");
+    const result = await this.transition(userId, found, decision);
     if (!result.changed && !ALREADY[decision].has(result.request.status)) {
       throw new ConflictError(result.request.status === "expired" ? "Este pedido não vale mais." : "Este pedido já foi decidido.");
     }
-    return toDto(result.request, now);
+    return toDto(result.request, result.now);
   }
 
   /**
@@ -103,17 +103,50 @@ export class ExternalWritesUseCase {
     const allowed = alwaysAllowOf(request);
     if (!allowed) throw new BadRequestError("Esta ação não pode ser sempre permitida. Aprove ou recuse o pedido.");
     if (request.status !== "pending") return this.alreadyAllowed(userId, request);
+    // O pedido que nao vale mais nao consulta o GitHub nem pede confirmacao de nada: a transicao o recusa.
+    await this.refuseVoided(userId, request);
     // Fora da transacao: e uma chamada de rede.
-    const seen = await this.visibility.lookup(allowed.target);
-    if (!input.data.confirmed && seen !== "not_public") {
+    const seen = request.expiresAt <= this.clock() ? undefined : await this.visibility.lookup(allowed.target);
+    if (!input.data.confirmed && seen !== undefined && seen !== "not_public") {
       throw seen === "public"
         ? new HttpError(409, PUBLIC_WARNING, { code: PUBLIC_REPOSITORY_CODE })
         : new HttpError(409, UNKNOWN_WARNING, { code: UNKNOWN_REPOSITORY_VISIBILITY_CODE });
     }
-    const grant = { publicDestination: seen === "unknown" ? null : seen === "public" };
-    const result = await this.requests.decide({ userId, id, decision: "approve", now: this.clock(), grant });
+    const grant = { publicDestination: seen === undefined || seen === "unknown" ? null : seen === "public" };
+    const result = await this.transition(userId, request, "approve", grant);
+    return result.changed ? toDto(result.request, result.now) : this.alreadyAllowed(userId, result.request);
+  }
+
+  /**
+   * Por onde um pedido muda, com ou sem "sempre permitir": a execucao que o anulou e conferida aqui, e o prazo, na propria
+   * gravacao. O que continua depois e do worker, que so ve o pedido decidido.
+   */
+  private async transition(userId: string, request: ExternalWriteRequest, decision: ExternalWriteDecision, grant?: ExternalWriteGrant) {
+    await this.refuseVoided(userId, request);
+    const now = this.clock();
+    const result = await this.requests.decide({ userId, id: request.id, decision, now, ...(grant ? { grant } : {}) });
     if (!result) throw new NotFoundError("Pedido não encontrado.");
-    return result.changed ? toDto(result.request, this.clock()) : this.alreadyAllowed(userId, result.request);
+    return { ...result, now };
+  }
+
+  private async voidedDetail(userId: string, runId: string): Promise<string | undefined> {
+    return this.runs ? voidedRequestDetail(await this.runs.getRun(userId, runId)) : undefined;
+  }
+
+  private async refuseVoided(userId: string, { id, runId, status }: ExternalWriteRequest): Promise<void> {
+    if (status !== "pending") return;
+    const detail = await this.voidedDetail(userId, runId);
+    if (!detail) return;
+    await this.requests.invalidate({ id, detail, now: this.clock() });
+    throw new ConflictError(detail);
+  }
+
+  /** Os que a pessoa ainda pode decidir: o vencido e o anulado nao contam, ainda que a rodada do worker nao os tenha marcado. */
+  private async stillWaiting(userId: string, requests: readonly ExternalWriteRequest[], now: Date): Promise<ExternalWriteRequest[]> {
+    const live = requests.filter((request) => request.expiresAt > now);
+    const voided = new Map<string, string | undefined>();
+    for (const runId of new Set(live.map((request) => request.runId))) voided.set(runId, await this.voidedDetail(userId, runId));
+    return live.filter((request) => voided.get(request.runId) === undefined);
   }
 
   /** O pedido ja decidido so responde como liberado se a permissao esta gravada: aprovar so uma vez nao a grava. */
@@ -122,6 +155,8 @@ export class ExternalWritesUseCase {
     if (destination && ALREADY.approve.has(status) && (await this.permissions.holds(userId, service, [operation], destination.target))) {
       return toDto(request, this.clock());
     }
-    throw new ConflictError("Este pedido já tinha sido decidido, e nada novo foi liberado.");
+    throw new ConflictError(status === "expired" || (status === "pending" && request.expiresAt <= this.clock())
+      ? "Este pedido não vale mais."
+      : "Este pedido já tinha sido decidido, e nada novo foi liberado.");
   }
 }

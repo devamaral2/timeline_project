@@ -213,3 +213,17 @@ test("o Sempre permitir de um pedido já decidido em outro lugar diz que nada fo
   expect(screen.getByRole("alert")).toHaveTextContent("Este pedido já tinha sido decidido: nada novo foi liberado.");
   expect(screen.queryByRole("button", ALWAYS)).toBeNull();
 });
+
+test("o Sempre permitir de um pedido que deixou de valer mostra o motivo, sem dizer que alguém o decidiu", async () => {
+  seedAllowable();
+  render(<RunExternalWrites runId="run-1" />);
+  const shown = await card();
+  const detail = "A execução que pediu isto foi cancelada. Nada foi enviado.";
+  api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES).set("w1", externalWriteFixture({ id: "w1", status: "expired", detail, alwaysAllow: mergeAlways }));
+
+  fireEvent.click(within(shown).getByRole("button", ALWAYS));
+
+  expect(await screen.findByText(detail)).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Não vale mais.");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

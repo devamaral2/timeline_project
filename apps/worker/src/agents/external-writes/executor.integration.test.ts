@@ -2,7 +2,7 @@ import { AgentWorker, awaitingUser, RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { VaultKeyName } from "@repo/contracts/vault";
-import { SqliteVaultKeyStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { Logger, SECRET_PLACEHOLDER } from "@repo/runtime";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
@@ -518,6 +518,116 @@ describe("o merge do commit que a pessoa viu (#573)", () => {
 
     expect(called).toEqual([]);
     expect(await current(request)).toMatchObject({ status: "failed", detail: expect.stringContaining("conferir") });
+  });
+});
+
+/** O "sempre permitir" como a API o grava: a aprovacao e a permissao, numa transacao so. */
+const allow = (userId: string, id: string, now = new Date()) =>
+  requests.decide({ userId, id, decision: "approve", now, grant: { publicDestination: false } });
+const permissionsOf = async (userId: string) => (await new SqliteWritePermissionStore(app.db).list(userId)).map(({ operation, target }) => ({ operation, target }));
+
+describe("o sempre permitir aprova como uma aprovacao comum (#573, #574)", () => {
+  test("a acao roda e a conversa continua uma vez so", async () => {
+    await saveKey("ana", KEY);
+    const request = await held();
+    await allow("ana", request.id);
+    const writes = await executor();
+
+    await writes.round();
+    await writes.round();
+
+    expect(called).toHaveLength(1);
+    expect(await continuations(request)).toMatchObject([{ status: "queued", payload: { continues: request.runId } }]);
+    expect(await permissionsOf("ana")).toEqual([{ operation: "pull_request.merge", target: "ana/app" }]);
+  });
+
+  test("o vencido nao e aprovado nem libera nada", async () => {
+    const request = await held();
+
+    const decided = await allow("ana", request.id, new Date(Date.now() + 60 * 60_000));
+
+    expect(decided).toMatchObject({ changed: false, request: { status: "expired" } });
+    expect(await permissionsOf("ana")).toEqual([]);
+  });
+});
+
+/** A execucao sem conversa (a de uma tarefa agendada) que vai pedir, e o fim dela. */
+async function unattended() {
+  return (await store.enqueueRun({ userId: "ana", kind: "scheduled-run", payload: {} })).run;
+}
+async function endRun(end: () => unknown): Promise<void> {
+  const worker = new AgentWorker({ store, handlers: { "scheduled-run": async () => end() }, heartbeatMs: 0 });
+  await worker.tick();
+  await worker.idle();
+  await worker.shutdown();
+}
+const fails = () => Promise.reject(new RunFailedError("o modelo caiu", false));
+
+describe("o pedido de uma execucao sem conversa (#575)", () => {
+  test.each([
+    ["aprovado uma vez", (id: string) => approve("ana", id)],
+    ["sempre permitido", (id: string) => allow("ana", id)],
+  ])("a falha dela nao anula o %s, antes ou depois de acabar, e nenhuma execucao nova abre", async (_how, say) => {
+    await saveKey("ana", KEY);
+    const run = await unattended();
+    const before = await pend(run);
+    const after = await pend(run, { args: { ...ARGS, pullNumber: 8 }, toolCallId: "call-1" });
+    await say(before.id);
+    const writes = await executor();
+
+    await writes.round();
+    // Ainda rodando: a acao espera o fim dela.
+    expect(called).toEqual([]);
+
+    await endRun(fails);
+    await writes.round();
+    expect((await store.runs.get(run.id))?.status).toBe("failed");
+    expect((await requests.find("ana", after.id))?.status).toBe("pending");
+
+    await say(after.id);
+    await writes.round();
+    await writes.round();
+
+    expect(called.map((call) => call.args.pullNumber)).toEqual([7, 8]);
+    for (const request of [before, after]) expect((await requests.find("ana", request.id))?.status).toBe("done");
+    expect((await store.runs.list("ana")).map((found) => found.id)).toEqual([run.id]);
+  });
+
+  test("a que acabou bem tambem roda o aprovado sem abrir execucao nova", async () => {
+    await saveKey("ana", KEY);
+    const run = await unattended();
+    const request = await pend(run);
+    await endRun(() => ({ text: "ok" }));
+    await allow("ana", request.id);
+    const writes = await executor();
+
+    await writes.round();
+    await writes.round();
+
+    expect(called).toHaveLength(1);
+    expect((await store.runs.list("ana")).map((found) => found.id)).toEqual([run.id]);
+  });
+
+  test.each([
+    ["cancelada", async () => {
+      const run = await unattended();
+      await store.jobs.requestCancel(run.id, "ana");
+      return run;
+    }],
+    ["apagada", async () => ({ id: "execucao-apagada", userId: "ana", threadId: "tarefa-apagada" })],
+  ])("o da execucao %s e anulado, mesmo ja aprovado", async (word, dead) => {
+    await saveKey("ana", KEY);
+    const run = await dead();
+    const approved = await pend(run);
+    const pending = await pend(run, { args: { ...ARGS, pullNumber: 8 }, toolCallId: "call-1" });
+    await approve("ana", approved.id);
+
+    await (await executor()).round();
+
+    expect(called).toEqual([]);
+    for (const request of [approved, pending]) {
+      expect(await requests.find("ana", request.id)).toMatchObject({ status: "expired", detail: expect.stringContaining(word) });
+    }
   });
 });
 

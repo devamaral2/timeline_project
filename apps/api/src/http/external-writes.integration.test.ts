@@ -75,6 +75,29 @@ async function askingRun(userId: string) {
   return (await store.enqueueTurn(conversation.id, { userId, turnId: randomUUID(), payload: { text: "faca o merge", route: "steps" } })).run;
 }
 
+/** A execução sem conversa (a de uma tarefa agendada), na situação dada. */
+const scheduledRun = async (userId: string, status: "failed" | "cancelled" | "succeeded") => (await store.runs.record({ userId, kind: "scheduled-run", status })).run;
+
+/** O que tira o pedido de cena sem que a rodada do worker o tenha marcado. */
+const DEAD: ReadonlyArray<readonly [string, string, (userId: string) => Promise<{ id: string }>]> = [
+  ["de execução cancelada", "cancelada", async (userId) => {
+    const run = await askingRun(userId);
+    await store.jobs.requestCancel(run.id, userId);
+    return run;
+  }],
+  ["de conversa apagada", "apagada", async (userId) => {
+    const run = await askingRun(userId);
+    await store.conversations.delete(run.conversationId!, userId);
+    return run;
+  }],
+  ["de turno de conversa que falhou", "falhou", async (userId) => {
+    const { conversation } = await store.conversations.create({ userId, title: "Conversa" });
+    return (await store.runs.record({ userId, kind: "chat-turn", conversationId: conversation.id, status: "failed" })).run;
+  }],
+  ["de execução sem conversa cancelada", "cancelada", (userId) => scheduledRun(userId, "cancelled")],
+  ["de execução sem conversa que não existe mais", "apagada", async () => ({ id: `apagada-${randomUUID()}` })],
+];
+
 /** O pedido como o worker o grava ao reter a escrita. */
 async function held(userId: string, patch: Partial<NewExternalWriteRequest> = {}) {
   const createdAt = new Date("2099-03-02T10:00:00.000Z");
@@ -121,13 +144,13 @@ describe("os pedidos de aprovacao pela API", () => {
   test("lista os que esperam a pessoa, de qualquer execução, sem o decidido nem o de outra pessoa", async () => {
     const userId = newUser();
     const other = newUser();
-    const first = await held(userId, { runId: "run-1", threadId: "tarefa-1" });
-    const second = await held(userId, { runId: "run-2", threadId: "conversa-2" });
-    const decided = await held(userId, { runId: "run-3" });
+    const first = await held(userId, { threadId: "tarefa-1" });
+    const second = await held(userId, { threadId: "conversa-2" });
+    const decided = await held(userId);
     await held(other);
     await reject(userId, decided.id);
 
-    expect((await listed(userId, "pending=true")).map((request) => [request.id, request.runId])).toEqual([[first.id, "run-1"], [second.id, "run-2"]]);
+    expect((await listed(userId, "pending=true")).map((request) => [request.id, request.runId])).toEqual([[first.id, first.runId], [second.id, second.runId]]);
   });
 
   test("a listagem pede a execução ou a conversa, uma só", async () => {
@@ -203,19 +226,33 @@ describe("os pedidos de aprovacao pela API", () => {
     expect(await statusOf(userId, request.runId)).toEqual(["expired"]);
   });
 
-  test.each([
-    ["cancelada", async (run: { id: string; userId: string }) => void (await store.jobs.requestCancel(run.id, run.userId))],
-    ["apagada", async (run: { conversationId: string | null; userId: string }) => void (await store.conversations.delete(run.conversationId!, run.userId))],
-  ] as const)("o pedido de execução %s não se aprova, e o cartão diz o motivo", async (word, kill) => {
+  test.each(DEAD)("o pedido %s não se aprova, e o cartão diz o motivo", async (_name, word, dead) => {
     const userId = newUser();
-    const run = await askingRun(userId);
+    const run = await dead(userId);
     const request = await held(userId, { runId: run.id });
-    await kill(run);
 
     const refused = await approve(userId, request.id);
 
     expect(refused.status).toBe(409);
     expect(await listed(userId, `runId=${run.id}`)).toMatchObject([{ status: "expired", detail: expect.stringContaining(word) }]);
+  });
+
+  test("a falha da execução sem conversa não anula o pedido: ela não é tentada de novo, e ele ainda se aprova", async () => {
+    const userId = newUser();
+    const run = await scheduledRun(userId, "failed");
+    const request = await held(userId, { runId: run.id });
+
+    expect((await listed(userId, "pending=true")).map((item) => item.id)).toEqual([request.id]);
+    expect(await approve(userId, request.id)).toMatchObject({ status: 200, json: { status: "approved" } });
+  });
+
+  test("os que esperam a pessoa não contam o vencido nem o anulado, mesmo antes de o worker passar", async () => {
+    const userId = newUser();
+    const live = await held(userId);
+    await held(userId, { expiresAt: new Date("2000-01-01T00:00:00.000Z") });
+    for (const [, , dead] of DEAD) await held(userId, { runId: (await dead(userId)).id });
+
+    expect((await listed(userId, "pending=true")).map((item) => item.id)).toEqual([live.id]);
   });
 });
 
@@ -297,6 +334,32 @@ describe("sempre permitir neste repositório", () => {
 
     expect((await allow(userId, request.id)).status).toBe(409);
     expect(await granted(userId)).toEqual([]);
+  });
+
+  test.each(DEAD)("o pedido %s não libera nada, e o aviso do repositório público nem é pedido", async (_name, word, dead) => {
+    const userId = newUser();
+    const run = await dead(userId);
+    const request = await held(userId, { runId: run.id, destination: { target: "ana/aberto" } });
+
+    const refused = await allow(userId, request.id);
+
+    expect(refused).toMatchObject({ status: 409, json: { error: expect.stringContaining(word) } });
+    expect(refused.json).not.toHaveProperty("code");
+    expect(await statusOf(userId, run.id)).toEqual(["expired"]);
+    expect(await granted(userId)).toEqual([]);
+  });
+
+  test("o pedido vencido não libera nada, mesmo antes de o worker passar", async () => {
+    const userId = newUser();
+    const request = await held(userId, { destination: { target: "ana/aberto" }, expiresAt: new Date("2000-01-01T00:00:00.000Z") });
+
+    for (const body of [{}, { confirmed: true }]) {
+      const refused = await allow(userId, request.id, body);
+      expect(refused.status).toBe(409);
+      expect(refused.json).not.toHaveProperty("code");
+    }
+    expect(await granted(userId)).toEqual([]);
+    expect(await listed(userId, `runId=${request.runId}`)).toMatchObject([{ status: "expired" }]);
   });
 
   test.each([
