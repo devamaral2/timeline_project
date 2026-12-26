@@ -67,6 +67,24 @@ describe("varredura de residuos de evento", () => {
     }
   });
 
+  it("libera o parametro `event` da revisao de pull request so no catalogo do GitHub e no formato dele", () => {
+    const catalogo = "apps/worker/src/agents/external-writes/github-catalog.ts";
+    const linhas = [
+      'if (args.event === "COMMENT" || (args.method === "create" && args.event === undefined)) return found("pull_request.comment", known);',
+      '{ pullNumber: 7, method: "create", event: "APPROVE" }',
+      '{"params": ["body", "commitID", "event", "method"], "enums": {"event": ["APPROVE", "REQUEST_CHANGES", "COMMENT"]}}',
+      'method: "Ação pedida", event: "Tipo da revisão",',
+    ];
+    for (const linha of linhas) {
+      expect(linhaTemResiduo(linha, false, catalogo), linha).toBe(false);
+      expect(linhaTemResiduo(linha, false, "apps/worker/src/agents/external-writes/executor.ts"), linha).toBe(true);
+      expect(linhaTemResiduo(`${linha} eventId`, false, catalogo), linha).toBe(true);
+    }
+    for (const linha of ["const nome = args.event;", 'event: "criada",', "return event;", "// o evento da revisao"]) {
+      expect(linhaTemResiduo(linha, false, catalogo), linha).toBe(true);
+    }
+  });
+
   it("so libera `event.type`, `event.data` e afins em arquivo com handler ou listener de DOM", () => {
     const dominio = ["const tipo = event.type;", "return event.data;", "if (event.error) throw event.error;"];
     for (const linha of dominio) expect(linhaTemResiduo(linha, false), linha).toBe(true);

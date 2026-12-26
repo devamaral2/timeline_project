@@ -99,7 +99,7 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["aprovar um PR", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "APPROVE" }, "pull_request.review ask ana/app#7"],
     ["pedir mudancas", "pull_request_review_write", { ...repo, pullNumber: 7, method: "submit_pending", event: "REQUEST_CHANGES" }, "pull_request.review ask ana/app#7"],
     ["enviar sem dizer o que", "pull_request_review_write", { ...repo, pullNumber: 7, method: "submit_pending" }, "pull_request.review ask ana/app#7 !"],
-    ["evento desconhecido", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "MERGE" }, "pull_request.review ask ana/app#7 !"],
+    ["tipo de revisao desconhecido", "pull_request_review_write", { ...repo, pullNumber: 7, method: "create", event: "MERGE" }, "pull_request.review ask ana/app#7 !"],
     ["apagar a revisao pendente", "pull_request_review_write", { ...repo, pullNumber: 7, method: "delete_pending" }, "pull_request.review_delete ask ana/app#7"],
     ["resolver um fio (o id nao diz o repositorio)", "pull_request_review_write", { ...repo, pullNumber: 7, method: "resolve_thread", threadId: "PRRT_1" }, "pull_request.resolve_thread ask ana/app#7 !"],
 
@@ -159,7 +159,7 @@ describe("o catalogo contra a lista gravada do servidor do GitHub", () => {
     for (const tool of writes) expect([...catalog.paramsOf(tool.name)].sort(), tool.name).toEqual(tool.params);
   });
 
-  it("todo `method` e `event` anunciado tem operacao", async () => {
+  it("todo valor anunciado de um parametro de lista fechada tem operacao", async () => {
     for (const tool of writes) {
       for (const [param, values] of Object.entries(tool.enums ?? {})) {
         for (const value of values) {

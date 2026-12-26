@@ -127,9 +127,10 @@ export const EXCECOES: { motivo: string; palavra: RegExp }[] = [
 
 /**
  * Excecoes que dependem da linha: a palavra so e liberada quando a linha tem o
- * formato indicado. `palavras` diz quais palavras da linha ela libera.
+ * formato indicado. `palavras` diz quais palavras da linha ela libera. `noArquivo` soma um formato que so vale nos arquivos
+ * indicados.
  */
-export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegExp; exigeContextoDeDom?: boolean }[] = [
+export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegExp; exigeContextoDeDom?: boolean; noArquivo?: { arquivo: RegExp; linha: RegExp } }[] = [
   {
     motivo: "parametro `event` de handler de DOM: uso de propriedades e metodos do evento do navegador",
     // Vale so em arquivo com handler ou listener de DOM (`contextoDeEventoDeDom`).
@@ -154,9 +155,14 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName`/`hook_event_name` da resposta e da entrada de um hook do Claude Code",
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node, o campo `hookEventName`/`hook_event_name` da resposta e da entrada de um hook do Claude Code e, so no catalogo do GitHub (`noArquivo`), o parametro `event` da ferramenta `pull_request_review_write`, o nome que o servidor dele anuncia",
     linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']|\bhook_event_name\b/,
     palavras: /^(event|events|Events|hookEventName|hook_event_name)$/,
+    noArquivo: {
+      arquivo: /^apps\/worker\/src\/agents\/external-writes\/(github-catalog(\.test)?\.ts|testing\/github-tools\.json)$/,
+      // So com os valores que a ferramenta aceita (`MERGE` e o desconhecido do teste), na lista de parametros dela e no rotulo do cartao.
+      linha: /\bargs\.event === (undefined\b|"(COMMENT|APPROVE|REQUEST_CHANGES)")|\bevent"?: (\[)?"(COMMENT|APPROVE|REQUEST_CHANGES|MERGE)"|"commitID", "event", "method"|\bevent: "Tipo da revisão"/,
+    },
   },
   {
     motivo: "constante de teste da rota antiga: o teste prova que `/api/events` deixou de existir (404 na API, recusa no gateway)",
@@ -199,12 +205,14 @@ export function contextoDeEventoDeDom(texto: string): boolean {
 
 /**
  * Verdadeiro se a linha tem "event" como nome da entidade. `contextoDeDom` diz se o arquivo
- * tem handler de DOM; sem ele, a excecao de `event.<propriedade>` nao vale.
+ * tem handler de DOM; sem ele, a excecao de `event.<propriedade>` nao vale. Sem `arquivo`, nenhum `noArquivo` vale.
  */
-export function linhaTemResiduo(linha: string, contextoDeDom = false): boolean {
+export function linhaTemResiduo(linha: string, contextoDeDom = false, arquivo = ""): boolean {
   const palavras = palavrasComEvent(linha);
   if (palavras.length === 0) return false;
-  const porLinha = EXCECOES_DE_LINHA.filter((e) => e.linha.test(linha) && (!e.exigeContextoDeDom || contextoDeDom));
+  const porLinha = EXCECOES_DE_LINHA.filter(
+    (e) => (e.linha.test(linha) || (e.noArquivo?.arquivo.test(arquivo) && e.noArquivo.linha.test(linha))) && (!e.exigeContextoDeDom || contextoDeDom),
+  );
   return palavras.some((palavra) => {
     if (palavraExcetuada(palavra)) return false;
     if (porLinha.some((e) => e.palavras.test(palavra))) return false;
@@ -258,7 +266,7 @@ export function varrer(raiz: string = RAIZ_DO_REPOSITORIO): Residuo[] {
     const conteudo = readFileSync(absoluto, "utf8");
     const contextoDeDom = contextoDeEventoDeDom(conteudo);
     conteudo.split("\n").forEach((linha, i) => {
-      if (linhaTemResiduo(linha, contextoDeDom)) {
+      if (linhaTemResiduo(linha, contextoDeDom, arquivo)) {
         residuos.push({ arquivo, linha: i + 1, texto: linha.trim() });
       }
     });
