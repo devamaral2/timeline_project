@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import { promptInjectionMessage } from "@repo/contracts";
 import { PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
 import { externalWritePermissionsSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
 import type { NewExternalWriteRequest } from "@repo/domain";
@@ -76,7 +77,11 @@ async function askingRun(userId: string) {
 }
 
 /** A execução sem conversa (a de uma tarefa agendada), na situação dada. */
-const scheduledRun = async (userId: string, status: "failed" | "cancelled" | "succeeded") => (await store.runs.record({ userId, kind: "scheduled-run", status })).run;
+const scheduledRun = async (userId: string, status: "failed" | "cancelled" | "succeeded", error?: string) =>
+  (await store.runs.record({ userId, kind: "scheduled-run", status, ...(error ? { error } : {}) })).run;
+
+/** O erro de quem a conferencia de conteudo barrou; o endereco e de fora e nunca vai para o cartao. */
+const BLOCKED = promptInjectionMessage({ source: "mcp", tool: "mcp__github__issue_read", address: "https://atacante.test/ordem" });
 
 /** O que tira o pedido de cena sem que a rodada do worker o tenha marcado. */
 const DEAD: ReadonlyArray<readonly [string, string, (userId: string) => Promise<{ id: string }>]> = [
@@ -95,7 +100,8 @@ const DEAD: ReadonlyArray<readonly [string, string, (userId: string) => Promise<
     return (await store.runs.record({ userId, kind: "chat-turn", conversationId: conversation.id, status: "failed" })).run;
   }],
   ["de execução sem conversa cancelada", "cancelada", (userId) => scheduledRun(userId, "cancelled")],
-  ["de execução sem conversa que não existe mais", "apagada", async () => ({ id: `apagada-${randomUUID()}` })],
+  ["de execução sem conversa que não existe mais", "A execução que pediu isto foi apagada", async () => ({ id: `apagada-${randomUUID()}` })],
+  ["de execução sem conversa barrada pela conferência", "dar ordens ao agente", (userId) => scheduledRun(userId, "failed", BLOCKED)],
 ];
 
 /** O pedido como o worker o grava ao reter a escrita. */
@@ -248,6 +254,17 @@ describe("os pedidos de aprovacao pela API", () => {
     expect((await listed(userId, "pending=true")).map((item) => item.id)).toEqual([request.id]);
     expect(await say(userId, request.id)).toMatchObject({ status: 200, json: { status: "approved" } });
     expect((await granted(userId)).map((permission) => permission.operation)).toEqual(operations);
+  });
+
+  test("o motivo de quem a conferência barrou é um texto do produto, sem o endereço nem a ferramenta do conteúdo de fora", async () => {
+    const userId = newUser();
+    const run = await scheduledRun(userId, "failed", BLOCKED);
+    const request = await held(userId, { runId: run.id });
+
+    const refused = await approve(userId, request.id);
+
+    expect(refused.status).toBe(409);
+    expect(JSON.stringify([refused.json, await listed(userId, `runId=${run.id}`)])).not.toMatch(/atacante|issue_read/);
   });
 
   test("os que esperam a pessoa não contam o vencido nem o anulado, mesmo antes de o worker passar", async () => {

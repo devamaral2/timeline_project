@@ -86,7 +86,7 @@ export interface ExternalWriteRequestStore {
   listOpen(): Promise<ExternalWriteRequest[]>;
   /** O que esperava e passou do prazo passa a `expired`. */
   expirePending(now: Date): Promise<void>;
-  /** O pedido que nao pode mais rodar (a execucao dele foi cancelada, falhou ou sumiu) passa a `expired`, com o motivo. */
+  /** O pedido que nao pode mais rodar (`voidedRequestDetail` diz quando) passa a `expired`, com o motivo. */
   invalidate(input: { id: string; detail: string; now: Date }): Promise<void>;
   /** Os pedidos das execucoes em que todos ja terminaram e que ainda nao foram continuadas. */
   listToContinue(): Promise<ExternalWriteRequest[]>;

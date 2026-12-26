@@ -19,8 +19,9 @@ import type { ExternalWriteEntry } from "./gate";
 /**
  * O pedido que a pessoa aprovou (spec #569, ADR 0095): o worker manda ao servico exatamente os parametros gravados, sem modelo.
  * A passagem para `executing` e uma transacao no banco, entao um pedido e chamado uma vez; o que se perde no meio vira
- * `unknown` e **nunca** se repete. So roda o pedido de uma execucao que ja acabou de pedir: o de uma cancelada ou apagada deixa
- * de valer, e o de uma conversa tambem quando ela falhou. Depois dos desfechos, a conversa continua (`continuation.ts`).
+ * `unknown` e **nunca** se repete. So roda o pedido de uma execucao que ja acabou de pedir: o de uma cancelada, apagada ou
+ * barrada pela conferencia de conteudo deixa de valer, e o de uma conversa tambem quando ela falhou. Depois dos desfechos, a
+ * conversa continua (`continuation.ts`).
  */
 
 const DEFAULT_POLL_MS = 500;

@@ -69,7 +69,7 @@ export class ExternalWritesUseCase {
     private readonly permissions: Pick<WritePermissionStore, "holds">,
     private readonly visibility: RepositoryVisibilityLookup,
     /** As execucoes, para recusar o pedido que a delas anulou; sem o runtime dos agentes nao ha quem execute. */
-    private readonly runs?: { getRun(userId: string, runId: string): Promise<{ status: string; conversationId: string | null } | undefined> },
+    private readonly runs?: { getRun(userId: string, runId: string): Promise<{ status: string; conversationId: string | null; error: string | null } | undefined> },
     private readonly clock: () => Date = () => new Date(),
   ) {}
 

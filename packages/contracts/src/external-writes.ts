@@ -5,6 +5,8 @@
  * subpath `@repo/contracts/external-writes`.
  */
 
+import { promptInjectionRunText } from "./agent/prompt-injection";
+
 /**
  * A operacao gravada quando a pessoa escolhe um repositorio: nele vale a linha "Livre" do catalogo do servico, e so ela.
  * Nenhum catalogo tem operacao com este nome; as demais permissoes gravam a operacao do catalogo (`pull_request.merge`).
@@ -15,15 +17,22 @@ export const CHOSEN_REPOSITORY_OPERATION = "chosen_repository";
 export const continuationTurnId = (runId: string): string => `external-writes:${runId}`;
 
 /**
- * Por que o pedido desta execucao nao vale mais (`undefined` de entrada: a execucao nao existe, a conversa dela foi apagada);
- * nada quando ele segue valendo. A falha so anula o que foi pedido numa conversa: sem ela a execucao que pediu nao e tentada de
- * novo, e anular perderia o pedido e o trabalho. A API confere ao decidir e o worker antes de executar.
+ * Por que o pedido desta execucao nao vale mais (`undefined` de entrada: a execucao nao existe, foi apagada, e nada diz se havia
+ * conversa); nada quando ele segue valendo. A falha so anula o que foi pedido numa conversa: sem ela a execucao que pediu nao e
+ * tentada de novo, e anular perderia o pedido e o trabalho. A que a conferencia de conteudo barrou anula sempre: o que ela pediu
+ * pode ter saido de um texto de fora. O motivo e fixo, sem nada do `error` (a ferramenta e o endereco sao de fora). A API confere
+ * ao decidir e o worker antes de executar.
  */
-export function voidedRequestDetail(run: { status: string; conversationId: string | null | undefined } | undefined): string | undefined {
-  if (run === undefined) return "A conversa que pediu isto foi apagada. Nada foi enviado.";
+export function voidedRequestDetail(
+  run: { status: string; conversationId: string | null | undefined; error: string | null | undefined } | undefined,
+): string | undefined {
+  if (run === undefined) return "A execução que pediu isto foi apagada. Nada foi enviado.";
   if (run.status === "cancelled") return "A execução que pediu isto foi cancelada. Nada foi enviado.";
-  if (run.status === "failed" && run.conversationId) return "A execução que pediu isto falhou. Nada foi enviado.";
-  return undefined;
+  if (run.status !== "failed") return undefined;
+  if (promptInjectionRunText(run.error) !== undefined) {
+    return "A execução que pediu isto foi barrada: um conteúdo de fora tentava dar ordens ao agente. Nada foi enviado.";
+  }
+  return run.conversationId ? "A execução que pediu isto falhou. Nada foi enviado." : undefined;
 }
 
 const OWNER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
