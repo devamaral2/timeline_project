@@ -118,6 +118,55 @@ Rectangle {
                     }
                 }
 
+                // A project with no folder here: the programs that work on files need one, and it is linked right here.
+                ColumnLayout {
+                    id: noFolder
+
+                    objectName: "openFolderNone"
+                    Layout.fillWidth: true
+                    visible: claudeOpen.folder === ""
+                    spacing: 6
+                    property bool picking: false
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Icon {
+                            name: "files"
+                            size: 16
+                            color: theme.muted
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("No folder linked on this computer. With one, the chat works on its files.")
+                            color: theme.muted
+                            font.pixelSize: theme.textSmall
+                            wrapMode: Text.Wrap
+                        }
+                        DialogButton {
+                            objectName: "openFolderLink"
+                            label: qsTr("Link a folder")
+                            onClicked: {
+                                folderLinks.clearError();
+                                noFolder.picking = !noFolder.picking;
+                            }
+                        }
+                    }
+                    FolderPicker {
+                        Layout.fillWidth: true
+                        prefix: "openFolderPick"
+                        visible: noFolder.picking
+                        error: folderLinks.error
+                        onPicked: path => {
+                            if (!claudeOpen.linkFolder(path))
+                                return;
+                            noFolder.picking = false;
+                            nameField.forceActiveFocus();
+                        }
+                    }
+                }
+
                 // Which program the chat is made with: only when this computer has more than one.
                 ColumnLayout {
                     objectName: "openFolderPrograms"

@@ -227,9 +227,19 @@ Item {
                     visible: folderBox.picking
                     error: folderLinks.error
                     onPicked: path => {
-                        if (folderLinks.link(workspace.activeProjectId, path))
-                            folderBox.picking = false;
+                        if (!folderLinks.link(workspace.activeProjectId, path))
+                            return;
+                        folderBox.picking = false;
+                        // A new chat with nothing in it yet goes on in the folder: its first message would go to the server.
+                        if (chat.activeConversationId === "" && chat.activeKind === "task")
+                            claudeOpen.openForActiveProject();
                     }
+                }
+                PanelButton {
+                    objectName: "projectFolderChat"
+                    visible: folderLinks.linked && !folderLinks.missing
+                    text: qsTr("New chat in this folder")
+                    onClicked: claudeOpen.openForActiveProject()
                 }
             }
 

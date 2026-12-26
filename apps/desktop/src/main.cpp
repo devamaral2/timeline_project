@@ -287,6 +287,7 @@ int main(int argc, char *argv[]) {
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    claudeOpen.setFolderLinks(&folderLinks);
     // A model that finishes downloading, or is deleted, shows in (or leaves) the dialog that asks which one answers, with no restart.
     QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).

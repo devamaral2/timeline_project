@@ -10,6 +10,7 @@
 #include "domain.h"
 
 class Chat;
+class FolderLinks;
 class Workspace;
 
 // What is asked before a program starts in the folder of a project's new chat (tickets 277, 288, spec #501).
@@ -19,7 +20,8 @@ class Workspace;
 //              git repository; `submit()`
 //   confirm -> only for a folder Claude Code does not know yet; `confirm()` starts
 //
-// The folder is the project's linked one (`FolderLinks`): it is not chosen here.
+// The folder is the project's linked one (`FolderLinks`). A project that has none may be linked to one here (`linkFolder`), and the
+// flow goes on in it.
 //
 // "A folder Claude Code does not know" (decided here, see decisions-277.md): print mode
 // (`claude -p`, which this app uses) skips Claude Code's own trust dialog, and still adds
@@ -119,6 +121,13 @@ public:
     // What the choice "the server answers" is called in `program`.
     static constexpr auto kServerProgram = "server";
 
+    // Links the project of the flow to a folder of this computer and goes on as the chat of a project with a folder. False when it is
+    // not a folder (`FolderLinks::error` says why).
+    Q_INVOKABLE bool linkFolder(const QString &pathOrUrl);
+    // The new chat of the project in front, in the folder it is linked to (the project panel). False when it has none, or it is gone.
+    Q_INVOKABLE bool openForActiveProject();
+    void setFolderLinks(FolderLinks *links) { m_folderLinks = links; }
+
     Q_INVOKABLE void cancel();
     // From the confirmation back to the options.
     Q_INVOKABLE void back();
@@ -137,12 +146,14 @@ private:
     void reset();
     void start();
     void chooseModel();
+    void chooseLastProgram();
     QStringList confirmedFolders() const;
 
     QString m_claudeJson;
     Chat *m_chat;
     Workspace *m_workspace;
     QSettings *m_settings;
+    FolderLinks *m_folderLinks = nullptr;
     QString m_program = "claude";
     QString m_model;
     QString m_step = "options";

@@ -9,6 +9,7 @@
 
 #include "agentprograms.h"
 #include "chat.h"
+#include "folderlinks.h"
 #include "localmodels.h"
 #include "workspace.h"
 
@@ -235,13 +236,7 @@ bool ClaudeOpener::openForProject(const Project &project, const QString &folder)
     m_folder = path;
     m_isGit = m_gitProbe ? m_gitProbe(path) : isGitFolder(path);
     m_known = confirmedFolders().contains(path) || trustedInClaudeJson(m_claudeJson, path);
-    // The program this project used last, when this computer still has it.
-    if (m_settings) {
-        const QString last = m_settings->value(lastProgramKey(project.id)).toString();
-        for (const QVariant &item : programs())
-            if (!last.isEmpty() && item.toMap().value("id").toString() == last)
-                m_program = last;
-    }
+    chooseLastProgram();
     chooseModel();
     emit stateChanged();
     m_workspace->setOpenFolderOpen(true);
@@ -252,20 +247,44 @@ bool ClaudeOpener::openForProjectWithoutFolder(const Project &project) {
     reset();
     m_project = project;
     // Offered only when a model is ready: the chat of a project with no folder goes to the server otherwise.
-    const QVariantList offered = programs();
-    if (offered.size() < 2)
+    if (programs().size() < 2)
         return false;
     m_program = QString::fromLatin1(kServerProgram);
-    if (m_settings) {
-        const QString last = m_settings->value(lastProgramKey(project.id)).toString();
-        for (const QVariant &item : offered)
-            if (!last.isEmpty() && item.toMap().value("id").toString() == last)
-                m_program = last;
-    }
+    chooseLastProgram();
     chooseModel();
     emit stateChanged();
     m_workspace->setOpenFolderOpen(true);
     return true;
+}
+
+// The program this project used last, when this computer still has it. In a project with a folder only one that works in a folder: a
+// project whose last chat was with a model of this computer, linked to a folder since, would open with the folder left out.
+void ClaudeOpener::chooseLastProgram() {
+    if (!m_settings)
+        return;
+    const QString last = m_settings->value(lastProgramKey(m_project.id)).toString();
+    for (const QVariant &item : programs()) {
+        const QVariantMap program = item.toMap();
+        if (!last.isEmpty() && program.value("id").toString() == last
+            && (m_folder.isEmpty() || program.value("needsFolder").toBool()))
+            m_program = last;
+    }
+}
+
+bool ClaudeOpener::linkFolder(const QString &pathOrUrl) {
+    const Project project = m_project; // `openForProject` starts the flow over
+    if (!isOpen() || !m_folderLinks || !m_folderLinks->link(project.id, pathOrUrl))
+        return false;
+    return openForProject(project, m_folderLinks->folderOf(project.id));
+}
+
+bool ClaudeOpener::openForActiveProject() {
+    const QString id = m_workspace->activeProjectId();
+    if (!m_folderLinks || !m_folderLinks->folderExists(id))
+        return false;
+    return openForProject({id, m_workspace->activeProjectName(), m_workspace->activeProjectPersonal(),
+                           m_workspace->activeProjectGlyph(), m_workspace->activeProjectHue()},
+                          m_folderLinks->folderOf(id));
 }
 
 void ClaudeOpener::cancel() {

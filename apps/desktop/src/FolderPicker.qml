@@ -23,8 +23,10 @@ ColumnLayout {
     }
 
     onVisibleChanged: {
-        if (!visible)
+        if (!visible) {
+            pathField.focus = false; // hidden, it would keep the keyboard of the window around it
             return;
+        }
         folderLinks.refreshRecent(); // the recent folders as they are now
         pathField.forceActiveFocus();
     }
@@ -125,7 +127,8 @@ ColumnLayout {
         }
         DialogButton {
             objectName: root.prefix + "Browse"
-            label: qsTr("Choose another folder…")
+            primary: true
+            label: folderLinks.recent.length > 0 ? qsTr("Choose another folder…") : qsTr("Choose a folder…")
             onClicked: {
                 chooserLoader.source = "";
                 chooserLoader.source = "FolderChooser.qml";
