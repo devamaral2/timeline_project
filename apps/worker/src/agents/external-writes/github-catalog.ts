@@ -55,6 +55,17 @@ function pathOf(value: unknown): { workflows: boolean; clear: boolean } {
   };
 }
 
+/**
+ * O caminho de `create_or_update_file`: o servidor do GitHub o poe na URL sem escapar, entao o GitHub le `%2e` como ponto e
+ * corta no `?` e no `#`. Com um deles (ou um caractere de controle) o que se escreve pode nao ser o que se le aqui: pergunta, e
+ * `.github/` e procurada no caminho como o GitHub o leria.
+ */
+function urlPathOf(value: unknown): { workflows: boolean; clear: boolean } {
+  if (typeof value !== "string" || !/[%?#\p{Cc}]/u.test(value)) return pathOf(value);
+  const read = value.replace(/[?#].*$/s, "").replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+  return { workflows: pathOf(read).workflows, clear: false };
+}
+
 /** A branch e a principal, do agente ou outra; sem como saber a principal, o nome decide a operacao e a duvida fica. */
 async function branchKind(facts: GithubFacts, repository: string | undefined, branch: string | undefined): Promise<{ kind: "default" | "agent" | "other"; certain: boolean }> {
   if (!repository || !branch) return { kind: "other", certain: false };
@@ -220,7 +231,7 @@ const WRITES: Readonly<Record<string, Entry>> = {
       return { operation: branch && isAgentBranch(branch) ? "branch.create" : "branch.create_other", destination: destinationOf(repository, { branch }), certain: branch !== undefined };
     },
   },
-  create_or_update_file: commit(["allow_symlink_write", "branch", "content", "message", "owner", "path", "repo", "sha"], (args) => pathOf(args.path), COMMIT),
+  create_or_update_file: commit(["allow_symlink_write", "branch", "content", "message", "owner", "path", "repo", "sha"], (args) => urlPathOf(args.path), COMMIT),
   create_pull_request: createPullRequest,
   create_repository: createRepository,
   delete_file: commit(["branch", "message", "owner", "path", "repo"], (args) => pathOf(args.path), DELETE),

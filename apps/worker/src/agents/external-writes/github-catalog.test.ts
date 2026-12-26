@@ -50,6 +50,16 @@ describe("o catalogo do GitHub: operacao, destino e padrao de cada chamada", () 
     ["caminho com `./`", "create_or_update_file", file("agente/x", "./a.ts"), "commit.agent_branch free ana/app@agente/x !"],
     ["caminho com barra invertida para `.github`", "create_or_update_file", file("agente/x", ".github\\workflows\\ci.yml"), "commit.workflows ask ana/app@agente/x !"],
     ["caminho com barra invertida", "create_or_update_file", file("agente/x", "src\\a.ts"), "commit.agent_branch free ana/app@agente/x !"],
+    // A API de conteudo recebe o caminho na URL sem escapar: o GitHub le `%2e` como ponto e corta no `?` e no `#`.
+    ["`.github/` com o ponto escapado", "create_or_update_file", file("agente/x", "%2egithub/workflows/ci.yml"), "commit.workflows ask ana/app@agente/x !"],
+    ["`.github/` com uma letra escapada", "create_or_update_file", file("agente/x", ".%47itHub%2Fworkflows/ci.yml"), "commit.workflows ask ana/app@agente/x !"],
+    ["`.github` cortado por `?`", "create_or_update_file", file("agente/x", ".github?x"), "commit.workflows ask ana/app@agente/x !"],
+    ["`.github` cortado por `#`", "create_or_update_file", file("agente/x", ".github#x"), "commit.workflows ask ana/app@agente/x !"],
+    ["caminho que a URL cortaria", "create_or_update_file", file("agente/x", "src/a.ts?x"), "commit.agent_branch free ana/app@agente/x !"],
+    ["escape torto", "create_or_update_file", file("agente/x", "docs/100%.md"), "commit.agent_branch free ana/app@agente/x !"],
+    ["caminho com caractere de controle", "create_or_update_file", file("agente/x", ".git\nhub/workflows/ci.yml"), "commit.agent_branch free ana/app@agente/x !"],
+    // Nas que mandam o caminho no corpo do pedido ele vale letra por letra.
+    ["`%2e` num push vai como esta", "push_files", { ...repo, branch: "agente/x", message: "m", files: [{ path: "docs/100%.md", content: "1" }] }, "commit.agent_branch free ana/app@agente/x"],
     ["escrever atraves de um link simbolico", "create_or_update_file", file("agente/x", "link", { allow_symlink_write: true }), "commit.agent_branch free ana/app@agente/x !"],
     ["parametro desconhecido", "create_or_update_file", file("agente/x", "a", { force: true }), "commit.agent_branch free ana/app@agente/x !"],
     ["dono que nao e um nome", "create_or_update_file", { ...file("agente/x"), owner: "ana/bia" }, "commit.other_branch ask - !"],
