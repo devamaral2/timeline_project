@@ -73,8 +73,15 @@ export function externalRepositoriesFixtures() {
     "external-repository-chosen": chosenRepositorySchema.parse(chosen("bia/api")),
     "external-repository-chosen-public": chosenRepositorySchema.parse(chosen("ana/blog", true)),
     "external-repository-chosen-unknown": chosenRepositorySchema.parse(chosen("ana/blog", null)),
-    "external-repository-refusal-public": { error: "Este repositório é público. Confirme para escolher.", code: PUBLIC_REPOSITORY_CODE },
-    "external-repository-refusal-unknown": { error: "Não deu para conferir. Confirme para escolher.", code: UNKNOWN_REPOSITORY_VISIBILITY_CODE },
+    "external-repository-refusal-public": {
+      error: "Este repositório é público: o agente poderá publicar nele sem perguntar. Confirme para escolher.",
+      code: PUBLIC_REPOSITORY_CODE,
+    },
+    "external-repository-refusal-unknown": {
+      error: "Não deu para conferir se este repositório é público. Se for, o agente poderá publicar nele sem perguntar. Confirme para escolher.",
+      code: UNKNOWN_REPOSITORY_VISIBILITY_CODE,
+    },
+    /** Um 409 sem `code`, que não é pedido de aviso: a API não o manda nesta rota. */
     "external-repository-refusal-other": { error: "Outra recusa." },
     "external-permissions-empty": permissions(),
     /** Uma que não é da linha "Livre" e uma que é, no repositório escolhido; e duas fora da lista de escolhidos. */

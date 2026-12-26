@@ -1,4 +1,4 @@
 {
-  "error": "Este repositório é público. Confirme para escolher.",
+  "error": "Este repositório é público: o agente poderá publicar nele sem perguntar. Confirme para escolher.",
   "code": "public_repository"
 }
