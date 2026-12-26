@@ -18,6 +18,7 @@ import styles from "./external-writes.module.css";
  */
 
 const POLL_MS = 1500;
+const ignore = () => {};
 
 const running = (request: ExternalWriteRequestDto) => request.status === "approved" || request.status === "executing";
 
@@ -244,8 +245,13 @@ function Field({ field }: { field: ExternalWriteFieldDto }) {
 }
 
 /** Os cartões de uma execução, no detalhe dela. `waiting`: ela espera a pessoa, e a falha ao ler aparece. */
-export function RunExternalWrites({ runId, refreshKey, waiting = false, pollMs }: { runId: string; refreshKey?: string; waiting?: boolean; pollMs?: number }) {
+export function RunExternalWrites({ runId, refreshKey, waiting = false, pollMs, onSettled = ignore }: {
+  runId: string; refreshKey?: string; waiting?: boolean; pollMs?: number;
+  /** Os pedidos em aberto nesta tela acabaram (`useSettledRuns`). */
+  onSettled?: (runId: string) => void;
+}) {
   const writes = useExternalWrites({ runId }, { refreshKey, expected: waiting, pollMs });
+  useSettledRuns(writes.requests, onSettled);
   if (writes.failed && writes.requests.length === 0) return <ExternalWritesFailure onRetry={() => void writes.reload()} />;
   return writes.requests.map((request) => <ExternalWriteCard key={request.id} request={request} onDecide={writes.decide} />);
 }

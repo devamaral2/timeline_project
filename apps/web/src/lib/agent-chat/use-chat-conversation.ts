@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/authed-fetch";
 import { listMachines } from "@/lib/api/machines";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
 import { type LocalTarget, localTargetByName } from "@/lib/machines/local-turn";
+import { waitForContinuation } from "@/lib/external-writes/continuation";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
@@ -64,9 +65,6 @@ function traceOf(turn: RequestTurnDto): AgentChatTrace {
   };
 }
 
-/** Quanto o chat espera o worker abrir o turno que continua a conversa; o pedido anulado nao abre nenhum. */
-const CONTINUATION_TIMEOUT_MS = 120_000;
-
 /**
  * A conversa que a tela mostra, de ponta a ponta: deixa-la (o "+"), abrir uma que ja existe, dizer qual e o modelo
  * dela e recuperar, ao abrir o chat, as conversas que ainda rodam.
@@ -94,8 +92,8 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   );
 
   /**
-   * Decididos os pedidos de aprovacao de uma execucao (ADR 0095), o worker abre um turno que continua a conversa: o chat o
-   * espera e o mostra. So com a conversa na tela, e depois do turno que estiver andando.
+   * Espera e mostra o turno que continua a conversa depois dos pedidos de aprovacao (ADR 0095). So com a conversa na tela, e
+   * depois do turno que estiver andando.
    */
   const followContinuation = useCallback(
     async (askingRunId: string): Promise<void> => {
@@ -103,29 +101,18 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       if (!conversationId) return;
       const id = continuationTurnId(askingRunId);
       const epoch = epochRef.current;
-      const here = () => !disposedRef.current && epochRef.current === epoch;
-      const shown = () => followingRef.current.has(id) || messagesRef.current.some((message) => message.id.startsWith(`${id}-`));
-      let deadline = Date.now() + CONTINUATION_TIMEOUT_MS;
-      while (here() && !shown() && Date.now() < deadline) {
-        if (pendingRef.current) deadline = Date.now() + CONTINUATION_TIMEOUT_MS;
-        else {
-          try {
-            const view = await getRequest(conversationId);
-            const turn = turnsOf(view).find((candidate) => candidate.id === id);
-            if (turn && here() && !shown() && !pendingRef.current) {
-              if (turn.runId) turnOfRunRef.current.set(turn.runId, turn.id);
-              commitMessages((current) => [...current, ...turnMessages(view, turn)]);
-              commitTraces((current) => [...current, traceOf(turn)]);
-              if (turnRunning(turn)) follow(view, turn, conversationId);
-              else onEntitiesChangedRef.current?.();
-              return;
-            }
-          } catch {
-            // Sem a leitura, tenta de novo ate o prazo.
-          }
-        }
-        await new Promise((resolve) => setTimeout(resolve, processPollMs));
-      }
+      const found = await waitForContinuation(conversationId, askingRunId, {
+        pollMs: processPollMs,
+        wanted: () => !disposedRef.current && epochRef.current === epoch && !followingRef.current.has(id) && !messagesRef.current.some((message) => message.id.startsWith(`${id}-`)),
+        busy: () => Boolean(pendingRef.current),
+      });
+      if (!found) return;
+      const { view, turn } = found;
+      if (turn.runId) turnOfRunRef.current.set(turn.runId, turn.id);
+      commitMessages((current) => [...current, ...turnMessages(view, turn)]);
+      commitTraces((current) => [...current, traceOf(turn)]);
+      if (turnRunning(turn)) follow(view, turn, conversationId);
+      else onEntitiesChangedRef.current?.();
     },
     [commitMessages, commitTraces, disposedRef, epochRef, follow, followingRef, messagesRef, onEntitiesChangedRef, pendingRef, processPollMs, sessionRef, turnOfRunRef],
   );

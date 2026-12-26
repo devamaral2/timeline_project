@@ -16,6 +16,9 @@ export const CHOSEN_REPOSITORY_OPERATION = "chosen_repository";
 /** A identidade do turno que o sistema abre depois dos pedidos da execucao `runId`: o `id` dele na API de pedidos. */
 export const continuationTurnId = (runId: string): string => `external-writes:${runId}`;
 
+/** O texto desse turno: o historico o guarda como o pedido dele, mas e do produto, e a tela nao o mostra como fala da pessoa. */
+export const CONTINUATION_TEXT = "Continuação automática depois da decisão nos pedidos de aprovação.";
+
 /**
  * Por que o pedido desta execucao nao vale mais (`undefined` de entrada: a execucao nao existe, foi apagada, e nada diz se havia
  * conversa); nada quando ele segue valendo. A falha so anula o que foi pedido numa conversa: sem ela a execucao que pediu nao e

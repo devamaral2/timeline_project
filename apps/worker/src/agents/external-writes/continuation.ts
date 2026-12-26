@@ -1,6 +1,6 @@
 import { AdminOnlyModelError, type ReserveUsage } from "@repo/agents/catalog";
 import { type AgentRun, type AgentsStore, ConversationNotFoundError, DEFAULT_TURN_KIND, OpenRunLimitError } from "@repo/agents/store";
-import { continuationTurnId, voidedRequestDetail } from "@repo/contracts/external-writes";
+import { CONTINUATION_TEXT, continuationTurnId, voidedRequestDetail } from "@repo/contracts/external-writes";
 import { isOpenAgentRun } from "@repo/contracts";
 import { type AgentRunPayload, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { ExternalWriteRequest, ExternalWriteRequestStore } from "@repo/domain";
@@ -13,9 +13,6 @@ import { askedOwner } from "../chat-turn/ask-user/ask-user";
  * dela terminaram, o worker abre um turno novo, que le os resultados no `app.db` na hora de rodar. A identidade do turno sai da
  * execucao que pediu, entao decisoes simultaneas, duas rodadas ou a queda antes de marcar abrem um so.
  */
-
-/** O texto do turno: e o que o historico da conversa mostra como o pedido dele, e por isso nao afirma autorizacao nenhuma. */
-export const CONTINUATION_TEXT = "Continuação automática depois da decisão nos pedidos de aprovação.";
 
 export interface ContinuationOptions {
   requests: Pick<ExternalWriteRequestStore, "listToContinue" | "markContinued">;

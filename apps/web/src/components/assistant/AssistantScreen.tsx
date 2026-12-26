@@ -9,10 +9,11 @@ import { RunStrip } from "@/components/agent-runs/RunStrip";
 import { TaskSituationGlyph, situationNames } from "@/components/tasks/task-situation";
 import { groupByDrawer, openRuns, settledRuns } from "@/lib/agent-runs/history";
 import { hasSituation, useRunSituations } from "@/lib/agent-runs/run-situation";
-import { appendTurn, dropTurn, startThread, useThread } from "@/lib/assistant/thread-store";
+import { appendTurn, dropTurn, readThread, startThread, useThread } from "@/lib/assistant/thread-store";
 import { cancelAgentRun, createAgentRun, listAgentRuns } from "@/lib/api/agent-runs";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { listProjects } from "@/lib/api/projects";
+import { waitForContinuation } from "@/lib/external-writes/continuation";
 import { toggledReviewChoice } from "@/lib/agent-chat/review-choice";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import styles from "./assistant.module.css";
@@ -68,6 +69,21 @@ export function AssistantScreen({ userId }: { userId: string }) {
       return { ...current, [runId]: info };
     });
     if (info.missing) dropTurn(runId);
+  }, []);
+
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  // Decididos os pedidos de um turno (ADR 0095), a conversa dele continua num turno que o worker abre: ele entra aqui.
+  const followContinuation = useCallback(async (asking: string, conversationId: string) => {
+    const found = await waitForContinuation(conversationId, asking, {
+      pollMs: REFRESH_MS,
+      wanted: () => mounted.current && readThread().turns.includes(asking),
+    });
+    if (found?.turn.runId) appendTurn(found.turn.runId);
   }, []);
 
   const turns = thread.turns;
@@ -154,7 +170,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
               <p>Escreva o pedido embaixo. Cada pedido vira uma execução que você acompanha aqui, ao vivo, e depois encontra no histórico.</p>
             </div>
           ) : (
-            turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="conversa" number={index + 1} onInfo={onInfo} />)
+            turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="conversa" number={index + 1} onInfo={onInfo} onSettled={followContinuation} />)
           )}
           {!pending && lastSituation ? (
             <fieldset className={styles.review} aria-label="Situação da conversa">
@@ -168,7 +184,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
           ) : null}
         </PanePanel>
         <PanePanel idPrefix="chat" id="processo" current={pane}>
-          {turns.length === 0 ? <p className={styles.aside}>Nenhuma etapa registrada ainda.</p> : turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="processo" number={index + 1} onInfo={onInfo} />)}
+          {turns.length === 0 ? <p className={styles.aside}>Nenhuma etapa registrada ainda.</p> : turns.map((runId, index) => <ChatTurn key={runId} userId={userId} runId={runId} pane="processo" number={index + 1} onInfo={onInfo} onSettled={followContinuation} />)}
         </PanePanel>
         <div ref={endRef} />
       </div>
