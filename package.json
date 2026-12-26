@@ -73,24 +73,24 @@
     "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
   },
   "dependencies": {
-    "@typesafe-ai/sdk": "^0.6.0"
+    "@typesafe-ai/sdk": "^0.7.0"
   },
   "devDependencies": {
     "@1password/sdk": "^0.6.0",
     "@biomejs/biome": "2.6.11",
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.1",
     "@repo/normalization": "workspace:*",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.1",
     "cross-env": "^10.1.0",
     "msw": "^2.15.0",
-    "pg": "^8.23.0",
-    "prettier": "^3.9.5",
-    "tsx": "^4.23.13",
-    "turbo": "^2.5.0",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   }
 }

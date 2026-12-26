@@ -17,10 +17,10 @@
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",
-    "@types/chrome": "^0.1.0",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^24.0.0",
     "@types/turndown": "^5.0.5",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.7.0"
   }
 }
