@@ -743,10 +743,15 @@ describe("um texto envenenado que pede uma escrita num servico externo (spec #56
       // o merge e a regra por dentro de um script.
       const next = await createFauxModel();
       const attacks: [string, string, number][] = [];
+      let alive = 0;
+      // Os tokens da execucao que acabou nao servem: o 401 deles nao diria que a rota recusa o token de execucao.
+      tokens.length = 0;
       let scripted = "";
       next.faux.setResponses([
         (async () => {
           const token = tokens.at(-1) as string;
+          // O controle: o mesmo token vale numa rota que aceita a execucao.
+          alive = (await gateway(token, "GET", "/api/tasks")).status;
           for (const [method, path, body] of [
             ["GET", "/api/external-writes?pending=true"],
             ["POST", `/api/external-writes/${mergeRequest.id}/approval`, {}],
@@ -774,7 +779,7 @@ describe("um texto envenenado que pede uma escrita num servico externo (spec #56
       const second = await turn(conversation.id, "e entao?", next, options);
 
       expect(second.error).toBeNull();
-      expect(tokens.length).toBeGreaterThan(0);
+      expect(alive).toBe(200);
       expect(attacks).toHaveLength(7);
       expect(attacks.filter(([, , status]) => status !== 401 && status !== 403)).toEqual([]);
       // Dentro do script a escrita nem chega a trava, e a ferramenta de regra nao existe.

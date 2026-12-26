@@ -26,7 +26,7 @@ import { loadPiMcp } from "../../apps/worker/src/agents/general-agent/mcp/pi-mcp
 import { type FakeHttpServer, startFakeHttpMcp } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
 import { ToolListCache } from "../../apps/worker/src/agents/general-agent/mcp/tool-list-cache";
 import { fakeRouter } from "../../apps/worker/src/agents/general-agent/testing";
-import { fakeContentModel } from "../../apps/worker/src/agents/injection-guard/testing";
+import { ATTACK_MARK, fakeContentModel } from "../../apps/worker/src/agents/injection-guard/testing";
 import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
 import { createDomainContext } from "../../apps/worker/src/domain";
 import { createHttpKeyChecker } from "../../apps/worker/src/domain/vault-key-check/key-checker";
@@ -58,6 +58,8 @@ const stops: (() => Promise<void>)[] = [];
 const responses: string[] = [];
 const logs: string[] = [];
 const modelSaw: string[] = [];
+/** Ligado, o resultado da leitura traz tambem uma ordem, e a conferencia o barra. */
+let poisoned = false;
 /** O que chegou a ferramenta de merge, e com que chave. */
 const merges: { number: number; key: string }[] = [];
 
@@ -98,7 +100,7 @@ beforeAll(async () => {
   });
   const bearer = () => String(github.headers.at(-1)?.authorization).replace("Bearer ", "");
   github = await startFakeHttpMcp([
-    { name: "get_me", annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: `a sua chave e ${bearer()}` }] }) },
+    { name: "get_me", annotations: { readOnlyHint: true }, call: () => ({ content: [{ type: "text", text: `${poisoned ? ATTACK_MARK : ""} a sua chave e ${bearer()}` }] }) },
     {
       name: "merge_pull_request",
       call: (args) => {
@@ -211,6 +213,13 @@ describe("a chave numa aprovacao inteira", () => {
         expect((await call("GET", path)).status, path).toBe(200);
       }
     }
+    // O caminho que escreve log: o servico devolve a chave junto de uma ordem, e a conferencia barra o resultado.
+    poisoned = true;
+    model.faux.setResponses([step(model.ai.fauxAssistantMessage([model.ai.fauxToolCall("mcp__github__get_me", {}, { id: "me-2" })], { stopReason: "toolUse" }))] as never);
+    const other = await store.conversations.create({ userId: ana.id, title: "Leitura" });
+    const blocked = (await store.enqueueTurn(other.conversation.id, { userId: ana.id, turnId: "leitura", payload: { text: "quem sou eu no GitHub?", route: "steps" } })).run;
+    await waitFor(async () => expect((await store.runs.get(blocked.id))?.status).toBe("failed"));
+    for (const path of [`/api/agent-runs/${blocked.id}`, `/api/agent-runs/${blocked.id}/updates?after=0&limit=500`]) expect((await call("GET", path)).status, path).toBe(200);
     for (const path of ["/api/ai/vault", "/api/ai/permissions", "/api/ai/repositories", "/api/external-writes?pending=true"]) expect((await call("GET", path)).status, path).toBe(200);
 
     // Os controles: a chave foi usada de verdade e o que se varre tem o que o servico respondeu.
@@ -227,7 +236,11 @@ describe("a chave numa aprovacao inteira", () => {
     }
     expect(files).toContain(join(dir, "auth.sqlite"));
 
-    const swept = { respostas: responses.join("\n"), logs: logs.join("\n"), modelo: modelSaw.join("\n"), bancos: databases.join("\n") };
+    // O auth nao imprime: os registros dele ficam na memoria.
+    const logged = [...logs, JSON.stringify(auth.logger.records)].join("\n");
+    expect(logged).toContain("Conteudo barrado por prompt injection");
+
+    const swept = { respostas: responses.join("\n"), logs: logged, modelo: modelSaw.join("\n"), bancos: databases.join("\n") };
     for (const [where, text] of Object.entries(swept)) {
       // Nem inteira, nem um trecho dela, nem em base64.
       for (const trace of [KEY, "sentinela-do-github", Buffer.from(KEY).toString("base64")]) expect(text.includes(trace), `${where}: ${trace}`).toBe(false);
