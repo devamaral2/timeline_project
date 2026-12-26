@@ -21,8 +21,8 @@ import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.computer.ComputerPower
 import app.braid.mobile.domain.computer.ComputerTiming
 import app.braid.mobile.domain.time.AppClock
-import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.InMemoryModelSelectionStore
+import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestGraph
@@ -124,7 +124,14 @@ class ComputerConversationTest {
     fun `the run page reads from the log that the computer did not start`() {
         backend.route("GET", "/api/agent-runs/run-deploy", fixture("agent-run-deploy"))
         backend.route("GET", "/api/agent-runs/run-deploy/updates", fixture("computer-run-updates-failed"))
-        val page = AgentRunDetailViewModel(SavedStateHandle(mapOf("runId" to "run-deploy")), runs(), clock, runLog(), externalWrites = NoExternalWrites)
+        val page =
+            AgentRunDetailViewModel(
+                SavedStateHandle(mapOf("runId" to "run-deploy")),
+                runs(),
+                clock,
+                runLog(),
+                externalWrites = NoExternalWrites,
+            )
         try {
             val content =
                 await {

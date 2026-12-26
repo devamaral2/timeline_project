@@ -39,7 +39,12 @@ class ChatRequestDtoTest {
     fun `the trace of a turn lists each external write with its outcome and what released it`() {
         val request = BraidJson.decodeFromString(RequestDto.serializer(), Fixtures.text("chat-open-writes")).toDomain()
 
-        val writes = request.turns.single().trace!!.entries.filter { it.kind == TraceKind.ExternalWrite }
+        val writes =
+            request.turns
+                .single()
+                .trace!!
+                .entries
+                .filter { it.kind == TraceKind.ExternalWrite }
         assertEquals(
             listOf("Criar uma issue em dono/repo", "Fazer o merge de um pull request em dono/repo (#3)"),
             writes.map { it.label },
