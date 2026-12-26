@@ -6,6 +6,7 @@
  */
 
 import { promptInjectionRunText } from "./agent/prompt-injection";
+import type { AgentRunUpdateData } from "./agent-runs/updates";
 
 /**
  * A operacao gravada quando a pessoa escolhe um repositorio: nele vale a linha "Livre" do catalogo do servico, e so ela.
@@ -109,11 +110,9 @@ function destinationText(destination: ExternalDestinationText): string {
   return `${destination.target}${where.length > 0 ? ` (${where.join(", ")})` : ""}`;
 }
 
-interface ExternalDestinationText {
-  target: string;
-  branch?: string | undefined;
-  number?: number | undefined;
-}
+/** A escrita como o log da execução a guarda (`external.write`), sem o id da chamada. */
+type ExternalWriteRecord = Omit<AgentRunUpdateData<"external.write">, "toolCallId">;
+type ExternalDestinationText = NonNullable<ExternalWriteRecord["destination"]>;
 
 /** A acao por extenso: o rotulo da operacao e o destino ja normalizado. */
 export function describeExternalWriteAction(label: string, destination: ExternalDestinationText | undefined): string {
@@ -130,15 +129,6 @@ const AUTHORIZATION_LABELS = {
   permission: "Saiu pela sua permissão",
   approval: "Saiu com a sua aprovação",
 } as const;
-
-export interface ExternalWriteRecord {
-  service: string;
-  tool: string;
-  operation: string;
-  destination?: ExternalDestinationText | undefined;
-  outcome: keyof typeof OUTCOME_LABELS;
-  authorizedBy?: keyof typeof AUTHORIZATION_LABELS | undefined;
-}
 
 /**
  * O que a aba "Processo" diz de uma escrita do log da execucao (historia 11 da spec #569), igual no rastro da conversa e na
