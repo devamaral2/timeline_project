@@ -223,7 +223,8 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   drawer, from `GET /api/threads`: the 100 newest and, when there are more, up to 100 of each situation but Finished, so an
   old thread that still awaits review is not left out by newer ones. A thread sits in the drawer of its situation (ADR 0045, `drawers`) or,
   while it runs, in the execution drawer; its id is the conversation's, which `getRequest` takes. The API names the project
-  only by its id: the name and the mark come from `GET /api/projects`. The card shows the status in words, with no glyph.
+  only by its id: the name and the mark come from `GET /api/projects`. The card shows the status in words and its symbol
+  (`StatusGlyph.qml`, the drawings of the web), a clock for a schedule that has not run yet.
   The button that changes the situation takes the place of the date under the pointer or the keyboard and opens
   `SituationMenu.qml` (drawn over the window; `Workspace` keeps which thread and where). `ThreadList::setSituation` moves the
   card at once, tells `PUT /api/threads/:id/situation` and puts it back when the server refuses. A thread with a schedule

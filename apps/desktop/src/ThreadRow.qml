@@ -3,8 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // One thread in the list, in two lines like the web's card: the title with the status
-// of the last run in words, then the project, the program of a local chat and when it last
-// moved. No glyph of the status. Under the pointer (or with the keyboard on it) the place of the date
+// of the last run in words and its symbol at the edge (StatusGlyph), then the project, the program of a
+// local chat and when it last moved. A thread that waits to be activated has the words only. Under the pointer (or with the keyboard on it) the place of the date
 // turns into the button that puts the thread in another situation (SituationMenu); a thread with a
 // schedule that stands has none, since the server moves it. `row` is a ThreadList row; a click opens the
 // conversation in a tab and does nothing on a thread that has none.
@@ -56,6 +56,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
             Text {
+                id: statusText
                 objectName: "threadStatus"
                 readonly property string status: root.row ? root.row.status : ""
                 readonly property bool activation: root.row ? root.row.awaitingActivation : false
@@ -66,6 +67,13 @@ Rectangle {
                 color: status === "failed" ? theme.destructive
                        : activation || status === "waiting" || status === "interrupted" ? theme.warning : theme.muted
                 font.pixelSize: theme.textSmall
+            }
+            StatusGlyph {
+                objectName: "threadStatusGlyph"
+                Layout.leftMargin: -4
+                visible: statusText.visible && !statusText.activation && isStatus
+                kind: statusText.status !== "" ? statusText.status : "scheduled"
+                size: 18
             }
         }
         RowLayout {

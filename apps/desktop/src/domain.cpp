@@ -387,6 +387,8 @@ QString threadStatusOf(const QString &status, const QString &phase) {
         return phase == "waiting" ? "waiting" : "completed";
     if (status == "failed")
         return phase == "interrupted" ? phase : status;
+    if (status == "queued" && phase == "awaiting_transcription")
+        return phase; // it waits for a service outside, with a drawing of its own
     return status; // queued, cancelled, or none
 }
 

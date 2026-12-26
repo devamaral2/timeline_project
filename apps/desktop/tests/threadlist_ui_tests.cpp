@@ -140,7 +140,12 @@ private slots:
         // A local chat also says which program answers it.
         QCOMPARE(textsOf(o.h, "threadRow-H"), QStringList({"Ask the local Claude about the router", "Claude (local)", "Completed",
                                                            "omarchy-notes", "today, 14:32"}));
-        QVERIFY(!testsupport::item(o.h.find("threadRow-A"), "statusGlyph")); // the status is a word, with no glyph
+        // The symbol of the status is at the edge, after its word.
+        QQuickItem *glyph = testsupport::item(o.h.find("threadRow-A"), "threadStatusGlyph");
+        QQuickItem *word = testsupport::item(o.h.find("threadRow-A"), "threadStatus");
+        QVERIFY(glyph && glyph->isVisible());
+        QCOMPARE(glyph->property("kind").toString(), QString("completed"));
+        QVERIFY(glyph->mapToScene({0, 0}).x() >= word->mapToScene({word->width(), 0}).x());
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
@@ -155,6 +160,9 @@ private slots:
                 continue;
             QTRY_VERIFY2(laidOut(o.h, "threadRow-x-" + status), qPrintable(status));
             QCOMPARE(textIn(o.h, "threadRow-x-" + status, "threadStatus"), word);
+            QQuickItem *glyph = testsupport::item(o.h.find("threadRow-x-" + status), "threadStatusGlyph");
+            QVERIFY2(glyph && glyph->isVisible(), qPrintable(status));
+            QCOMPARE(glyph->property("kind").toString(), status);
         }
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
@@ -167,6 +175,11 @@ private slots:
         QCOMPARE(textIn(o.h, "threadRow-S", "threadStatus"), QString("Scheduled"));
         QCOMPARE(textIn(o.h, "threadRow-S", "threadTitle"), QString("Untitled routine"));
         QCOMPARE(textIn(o.h, "threadRow-W", "threadStatus"), QString("Awaiting activation"));
+        // A clock for the schedule; one that waits for the person has the words only, like the web.
+        QQuickItem *clock = testsupport::item(o.h.find("threadRow-S"), "threadStatusGlyph");
+        QVERIFY(clock && clock->isVisible());
+        QCOMPARE(clock->property("kind").toString(), QString("scheduled"));
+        QVERIFY(!testsupport::item(o.h.find("threadRow-W"), "threadStatusGlyph")->isVisible());
     }
 
     void theDrawersOpenAndCloseByClickAndShowTheirCount() {

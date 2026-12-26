@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 
 // The state of a run as a small glyph. Its `kind` is "pulse" (work in progress, a
-// breathing dot) or one of the eleven statuses of an agent task (ADR 0023): a rounded
-// square with its own drawing inside, the same ones web and Android draw
-// (agent-status-icon.tsx), on a 20 x 20 grid.
+// breathing dot), one of the eleven statuses of an agent task (ADR 0023) or "scheduled" (a
+// thread whose schedule has not fired yet): a rounded square with its own drawing inside, the
+// same ones web and Android draw (agent-status-icon.tsx, ScheduledStatusIcon.tsx), on a 20 x 20 grid.
 Item {
     id: root
 
@@ -12,7 +12,7 @@ Item {
     property real size: 16
 
     readonly property var statusKinds: ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription",
-                                        "completed", "interrupted", "failed", "cancelled", "rolled_back"]
+                                        "completed", "interrupted", "failed", "cancelled", "rolled_back", "scheduled"]
     readonly property bool isStatus: statusKinds.indexOf(kind) >= 0
     readonly property color tint: kind === "pulse" || kind === "completed" || kind === "starting" || kind === "running" ? theme.brand
                                   : kind === "waiting" || kind === "interrupted" ? theme.warning
@@ -25,7 +25,8 @@ Item {
         "interrupted": "M6.5 10H13.5",
         "failed": "M10 5.8V10.8",
         "cancelled": "M6.8 6.8L13.2 13.2M13.2 6.8L6.8 13.2",
-        "rolled_back": "M9.4 6.6L6 10L9.4 13.4M14 6.6L10.6 10L14 13.4"
+        "rolled_back": "M9.4 6.6L6 10L9.4 13.4M14 6.6L10.6 10L14 13.4",
+        "scheduled": "M10 6V10L12.6 11.6"
     })
     readonly property var statusSolids: ({
         "queued": "M8.25 10A1.75 1.75 0 1 0 11.75 10A1.75 1.75 0 1 0 8.25 10Z",

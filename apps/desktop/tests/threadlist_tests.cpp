@@ -138,6 +138,7 @@ private slots:
         QTest::addColumn<QString>("word");
         QTest::newRow("never ran") << "" << "" << "";
         QTest::newRow("queued") << "queued" << "" << "queued";
+        QTest::newRow("queued, transcription") << "queued" << "awaiting_transcription" << "awaiting_transcription";
         QTest::newRow("running") << "running" << "" << "running";
         QTest::newRow("running, preparing") << "running" << "preparing" << "preparing";
         QTest::newRow("running, transcription") << "running" << "awaiting_transcription" << "awaiting_transcription";
