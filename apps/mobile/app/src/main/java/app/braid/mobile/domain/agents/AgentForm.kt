@@ -67,6 +67,12 @@ data class AgentDraft(
     val whenToUse: String,
     val how: String,
     val access: AgentAccess,
+    /** `null`: tudo o que o acesso oferece. */
+    val features: List<String>?,
+    /** `null`: qualquer programa. */
+    val programs: List<String>?,
+    /** O nome de programa que está sendo escrito; salvar com ele o acrescenta. */
+    val typedProgram: String,
     val model: ModelSelection?,
     /** A pessoa escolheu um modelo nesta ficha; sem isso, salvar não mexe no modelo guardado. */
     val modelChanged: Boolean,
@@ -81,6 +87,9 @@ val NEW_DRAFT =
         whenToUse = "",
         how = "",
         access = AgentAccess.AppOnly,
+        features = null,
+        programs = null,
+        typedProgram = "",
         model = null,
         modelChanged = false,
     )
@@ -94,6 +103,9 @@ fun agentDraft(agent: PersonAgent): AgentDraft =
         whenToUse = agent.whenToUse,
         how = agent.how,
         access = agent.access ?: AgentAccess.AppOnly,
+        features = agent.features,
+        programs = agent.programs,
+        typedProgram = "",
         model = agent.model,
         modelChanged = false,
     )
@@ -121,13 +133,16 @@ fun withTemplate(
         whenToUse = template.whenToUse,
         how = template.how,
         access = template.access ?: AgentAccess.AppOnly,
+        features = null,
+        programs = null,
+        typedProgram = "",
         kind = template.kind,
         origin = template.origin,
         model = draft.model?.takeIf { takesModel(template.kind, it, privateProviders) },
     )
 
 /** A ordem dos campos na ficha: o foco vai ao primeiro com erro. */
-enum class AgentField { Name, When, How, Model, Form }
+enum class AgentField { Name, When, How, Program, Model, Form }
 
 /** Os códigos da recusa de criar ou editar, com o campo e o texto (`PERSON_AGENT_ERROR_MESSAGES`). */
 val AGENT_ERRORS: Map<String, Pair<AgentField, String>> =
@@ -175,26 +190,31 @@ fun draftErrors(
             } else if (whenToUse.codePointLength() > MAX_AGENT_WHEN) {
                 put(AgentField.When, message("agent_when_too_long"))
             }
+            programError(draft)?.let { put(AgentField.Program, it) }
         }
         if (draft.kind != PersonAgentKind.Checker && draft.how.trimmed().codePointLength() > MAX_AGENT_HOW) {
             put(AgentField.How, message("agent_how_too_long"))
         }
     }
 
-/** O corpo de um `POST` ou de um `PATCH`: só os campos que o tipo do agente tem. */
+/** O corpo de um `POST` ou de um `PATCH`: só os campos que o tipo do agente tem ([features] e [programs] vão junto de [access], mesmo nulos). */
 data class AgentInput(
     val name: String,
     val icon: String,
     val whenToUse: String?,
     val how: String?,
     val access: AgentAccess?,
+    val features: List<String>?,
+    val programs: List<String>?,
     val origin: String? = null,
     val model: ModelSelection? = null,
     /** O corpo leva `model`, mesmo nulo (voltar a seguir a conversa). */
     val sendsModel: Boolean = false,
 )
 
-private fun fields(draft: AgentDraft): AgentInput {
+/** O programa que ficou escrito no campo entra na lista. */
+private fun fields(form: AgentDraft): AgentInput {
+    val draft = withTypedProgram(form)
     val receiver = draft.kind == PersonAgentKind.Receiver
     return AgentInput(
         name = draft.name.trimmed(),
@@ -202,6 +222,8 @@ private fun fields(draft: AgentDraft): AgentInput {
         whenToUse = draft.whenToUse.trimmed().takeIf { receiver },
         how = draft.how.trimmed().takeIf { draft.kind != PersonAgentKind.Checker },
         access = draft.access.takeIf { receiver },
+        features = draft.features.takeIf { receiver },
+        programs = draft.programs.takeIf { receiver },
     )
 }
 

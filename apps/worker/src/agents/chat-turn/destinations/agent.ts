@@ -3,6 +3,7 @@ import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
+import { type RunFeatures, runFeatures } from "../../general-agent/features/run-features";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
@@ -42,6 +43,8 @@ interface RoleTurn {
   requested: AgentRole;
   /** O agente da pessoa que o Roteador escolheu; sem ele, responde a Conversa. */
   agent: RoutedAgent | undefined;
+  /** O que a pessoa deixou esse agente usar (ADR 0095). */
+  features: RunFeatures;
   box: RoleBox | undefined;
 }
 
@@ -64,9 +67,11 @@ async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: Mode
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
 async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
-  const { role: requested, agent } = await recordedResponder(ctx);
+  const { role, agent } = await recordedResponder(ctx);
   if (agent?.model?.provider === "claude_code") return runLocalClaude(ctx, agent, agent.model);
   const { choice } = ctx.model;
+  const features = runFeatures(role, agent);
+  const requested = features.role;
   // Antes de ligar o computador: sem modelo (sem chave, aposentado) o turno falha sem acorda-lo.
   const resolved = await ctx.model.resolve();
   const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
@@ -81,7 +86,7 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   });
   try {
     await ctx.updates.write("progress", { text: AGENT_PROGRESS });
-    return await runMountedRole(ctx, { choice, resolved, requested, agent, box });
+    return await runMountedRole(ctx, { choice, resolved, requested, agent, features, box });
   } catch (error) {
     // Cobre o que falhou antes de o papel montar; depois disso `finish` ja encerrou o uso.
     await closeRoleBox(box, error, ctx.signal);
@@ -90,7 +95,7 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
 }
 
 async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOutcome> {
-  const { choice, resolved, requested, agent, box } = turn;
+  const { choice, resolved, requested, agent, features, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
@@ -104,6 +109,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     environment: ctx.generalAgent,
     requested,
     ...(agent ? { agent } : {}),
+    features,
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),

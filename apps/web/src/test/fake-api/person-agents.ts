@@ -14,7 +14,7 @@ export function personAgentsFixture(overrides: Partial<PersonAgentsDto> = {}): P
   const agent = (
     id: string, kind: PersonAgentDto["kind"], origin: PersonAgentDto["origin"], name: string, icon: PersonAgentDto["icon"],
     when: string, access: PersonAgentDto["access"],
-  ): PersonAgentDto => ({ id, kind, origin, name, icon, when, how: "", access, model: null });
+  ): PersonAgentDto => ({ id, kind, origin, name, icon, when, how: "", access, features: null, programs: null, model: null });
   return {
     router: { model: null, status: "app", providers: ["openrouter"] },
     agents: [
@@ -50,6 +50,8 @@ function create(store: FakeStore, state: PersonAgentsDto, input: CreatePersonAge
     when: kind === "receiver" ? (input.when?.trim() ?? "") : (removed?.when ?? ""),
     how: kind === "checker" ? "" : (input.how?.trim() ?? ""),
     access: kind === "receiver" ? (input.access ?? "organizador") : null,
+    features: input.features ?? null,
+    programs: input.programs ?? null,
     model: input.model ?? null,
   };
   const behind = state.agents.findIndex((entry) => entry.kind !== "receiver");

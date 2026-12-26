@@ -1,0 +1,46 @@
+import { type AgentFeatureId, enabledFeatures } from "@repo/contracts";
+import { readPersonAgents } from "@repo/domain";
+import { SqlitePersonAgentStore } from "@repo/domain/persistence";
+import { hasEmailCommand, parseCompactCommand } from "./commands";
+import type { TurnContext } from "./destination";
+import { recordedDecision } from "./route";
+
+/** Quantas execucoes da conversa se olham para achar o ultimo agente que respondeu. */
+const LOOKBACK = 50;
+
+/** O comando do servidor que o texto traz, e o recurso do agente que o libera (ADR 0095). */
+function commandOf(text: string): { name: string; feature: AgentFeatureId } | undefined {
+  if (hasEmailCommand(text)) return { name: "/email", feature: "command.email" };
+  if (parseCompactCommand(text)) return { name: "/compact", feature: "command.compact" };
+  return undefined;
+}
+
+/** O ultimo agente da pessoa que respondeu nesta conversa. */
+async function lastAgentId(ctx: TurnContext): Promise<string | undefined> {
+  const { run } = ctx;
+  if (!run.conversationId) return undefined;
+  const runs = await ctx.store.runs.list(run.userId, { conversationId: run.conversationId, kind: run.kind, order: "desc", limit: LOOKBACK });
+  for (const earlier of runs) {
+    if (earlier.id >= run.id) continue;
+    const agent = (await recordedDecision(ctx, earlier.id))?.agent;
+    if (agent) return agent.id;
+  }
+  return undefined;
+}
+
+/**
+ * O que responder no lugar de um comando com barra que a pessoa desligou no agente; `undefined` quando o comando pode seguir. O
+ * comando chega antes de haver agente para o turno, entao vale o ultimo que respondeu na conversa, como esta agora; sem nenhum (ou
+ * com ele removido) o comando e livre, como na conversa com um modelo, que nao tem agente.
+ */
+export async function refusedCommand(ctx: TurnContext): Promise<string | undefined> {
+  if (ctx.turn.route === "model") return undefined;
+  const command = commandOf(ctx.turn.text);
+  if (!command) return undefined;
+  const id = await lastAgentId(ctx);
+  if (!id) return undefined;
+  const { agents } = await readPersonAgents(new SqlitePersonAgentStore(ctx.domain.database), ctx.run.userId);
+  const agent = agents.find((candidate) => candidate.id === id);
+  if (!agent?.access || enabledFeatures(agent.access, agent.features).includes(command.feature)) return undefined;
+  return `O ${command.name} está desligado no agente ${agent.name}, que atende esta conversa. Para usar, ligue o comando em Agentes ou comece outra conversa.`;
+}

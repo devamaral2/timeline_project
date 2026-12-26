@@ -48,6 +48,8 @@ class AgentFormFixturesTest {
 
     private fun JsonObject.strings(key: String): Map<String, String> = getValue(key).jsonObject.mapValues { it.value.jsonPrimitive.content }
 
+    private fun JsonObject.list(key: String): List<String>? = present(key)?.jsonArray?.map { it.jsonPrimitive.content }
+
     private fun selection(element: JsonElement): ModelSelection =
         requireNotNull(BraidJson.decodeFromJsonElement(ModelSelectionDto.serializer(), element).toDomain())
 
@@ -67,6 +69,9 @@ class AgentFormFixturesTest {
             whenToUse = json.text("when"),
             how = json.text("how"),
             access = requireNotNull(access(json.text("access"))),
+            features = json.list("features"),
+            programs = json.list("programs"),
+            typedProgram = json.text("typedProgram"),
             model = json.present("model")?.let(::selection),
             modelChanged = json.getValue("modelChanged").jsonPrimitive.boolean,
         )
@@ -122,6 +127,20 @@ class AgentFormFixturesTest {
                 "optional" to AgentTexts.OPTIONAL,
                 "howPlaceholder" to AgentTexts.HOW_PLACEHOLDER,
                 "access" to AgentTexts.ACCESS,
+                "allOn" to AgentTexts.ALL_ON,
+                "allOff" to AgentTexts.ALL_OFF,
+                "turnAllOn" to AgentTexts.TURN_ALL_ON,
+                "turnAllOff" to AgentTexts.TURN_ALL_OFF,
+                "localClaude" to AgentTexts.LOCAL_CLAUDE,
+                "programs" to AgentTexts.PROGRAMS,
+                "anyProgram" to AgentTexts.ANY_PROGRAM,
+                "chosenPrograms" to AgentTexts.CHOSEN_PROGRAMS,
+                "programsHelp" to AgentTexts.PROGRAMS_HELP,
+                "noPrograms" to AgentTexts.NO_PROGRAMS,
+                "addProgram" to AgentTexts.ADD_PROGRAM,
+                "programPlaceholder" to AgentTexts.PROGRAM_PLACEHOLDER,
+                "add" to AgentTexts.ADD,
+                "programInvalid" to AgentTexts.PROGRAM_INVALID,
                 "model" to AgentTexts.MODEL,
                 "modelsUnavailable" to AgentTexts.MODELS_UNAVAILABLE,
                 "remove" to AgentTexts.REMOVE,
@@ -137,6 +156,8 @@ class AgentFormFixturesTest {
                 "rowLabel" to { args -> AgentTexts.rowLabel(args[0], args[1], args[2], args[3]) },
                 "changeIcon" to { args -> AgentTexts.changeIcon(args[0]) },
                 "changeModel" to { args -> AgentTexts.changeModel(args[0]) },
+                "someOn" to { args -> AgentTexts.someOn(args[0], args[1]) },
+                "programLimit" to { args -> AgentTexts.programLimit(args[0]) },
                 "removeTitle" to { args -> AgentTexts.removeTitle(args[0]) },
                 "created" to { args -> AgentTexts.created(args[0]) },
                 "saved" to { args -> AgentTexts.saved(args[0]) },
@@ -165,6 +186,10 @@ class AgentFormFixturesTest {
             fixture.strings("behindNotes"),
             listOf(PersonAgentKind.Checker, PersonAgentKind.Helper).associate { it.code to behindText(it) },
         )
+        assertEquals(
+            fixture.strings("behindLimits"),
+            listOf(PersonAgentKind.Checker, PersonAgentKind.Helper).associate { it.code to behindLimits(it) },
+        )
         assertEquals(fixture.strings("removeNotes"), PersonAgentKind.entries.associate { it.code to removalText(it) })
         assertEquals(fixture.strings("modelRefusals"), MODEL_REFUSALS)
         assertEquals(fixture.strings("errorMessages"), AGENT_ERRORS.mapValues { it.value.second })
@@ -173,6 +198,59 @@ class AgentFormFixturesTest {
         assertEquals(limits.getValue("name").jsonPrimitive.int, MAX_AGENT_NAME)
         assertEquals(limits.getValue("when").jsonPrimitive.int, MAX_AGENT_WHEN)
         assertEquals(limits.getValue("how").jsonPrimitive.int, MAX_AGENT_HOW)
+    }
+
+    @Test
+    fun `the features, their groups and the programs are the ones of the web`() {
+        assertEquals(
+            cases("features").map { listOf(it.text("id"), it.text("group"), it.text("from"), it.text("label"), it.text("hint")) },
+            AGENT_FEATURES.map { listOf(it.id, it.group.code, it.from.code, it.label, it.hint) },
+        )
+        assertEquals(
+            cases("featureGroupTexts").map { Triple(it.text("group"), it.text("label"), it.nullable("note")) },
+            FeatureGroup.entries.map { Triple(it.code, it.label, it.warning) },
+        )
+        assertEquals(fixture.list("suggestedPrograms"), SUGGESTED_PROGRAMS)
+        assertEquals(fixture.getValue("maxPrograms").jsonPrimitive.int, MAX_PROGRAMS)
+        for (case in cases("programNames")) {
+            assertEquals(case.text("name"), case.getValue("valid").jsonPrimitive.boolean, isProgramName(case.text("name")))
+        }
+    }
+
+    @Test
+    fun `turning features and programs on and off does the same as on the web`() {
+        for (case in cases("limitCases")) {
+            val from = draft(case.getValue("draft"))
+            assertEquals(
+                case.getValue("groups").jsonArray.map { it.jsonObject }.map { group ->
+                    Triple(group.text("group"), group.text("count"), group.list("on"))
+                },
+                featureGroups(from).map { state ->
+                    Triple(state.group.code, state.count, state.items.filter { it.on }.map { it.feature.id })
+                },
+            )
+            assertEquals(case.getValue("showsPrograms").jsonPrimitive.boolean, showsPrograms(from))
+            assertEquals(case.nullable("programError"), programError(from))
+            assertEquals(draft(case.getValue("withTypedProgram")), withTypedProgram(from))
+            assertEquals(draft(case.getValue("withoutProjects")), withFeatures(from, listOf("app.projects"), false))
+            assertEquals(draft(case.getValue("withProjects")), withFeatures(from, listOf("app.projects"), true))
+            assertEquals(draft(case.getValue("anyProgram")), withAnyProgram(from, true))
+            assertEquals(draft(case.getValue("chosenPrograms")), withAnyProgram(from, false))
+            assertEquals(draft(case.getValue("withGit")), withProgram(from, "git", true))
+            assertEquals(draft(case.getValue("withoutGit")), withProgram(from, "git", false))
+            for (access in AgentAccess.entries) {
+                assertEquals(draft(case.getValue("access").jsonObject.getValue(access.code)), withAccess(from, access))
+            }
+            assertEquals(
+                case
+                    .getValue(
+                        "programItems",
+                    ).jsonArray
+                    .map { it.jsonObject }
+                    .map { ProgramItem(it.text("name"), it.getValue("on").jsonPrimitive.boolean) },
+                programItems(from.programs.orEmpty()),
+            )
+        }
     }
 
     @Test

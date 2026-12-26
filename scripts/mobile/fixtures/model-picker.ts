@@ -240,6 +240,8 @@ const agent = (id: string, kind: string, origin: string | null, name: string, ic
   when,
   how: "",
   access: kind === "receiver" ? "coder" : null,
+  features: null,
+  programs: null,
   model,
 });
 

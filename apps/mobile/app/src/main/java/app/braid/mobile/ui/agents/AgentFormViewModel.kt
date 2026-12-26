@@ -9,6 +9,7 @@ import app.braid.mobile.domain.agents.AgentDraft
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.NEW_DRAFT
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
@@ -21,9 +22,15 @@ import app.braid.mobile.domain.agents.draftErrors
 import app.braid.mobile.domain.agents.limitName
 import app.braid.mobile.domain.agents.modelSummary
 import app.braid.mobile.domain.agents.pickerKind
+import app.braid.mobile.domain.agents.programError
 import app.braid.mobile.domain.agents.refusalOf
 import app.braid.mobile.domain.agents.updateInput
+import app.braid.mobile.domain.agents.withAccess
+import app.braid.mobile.domain.agents.withAnyProgram
+import app.braid.mobile.domain.agents.withFeatures
+import app.braid.mobile.domain.agents.withProgram
 import app.braid.mobile.domain.agents.withTemplate
+import app.braid.mobile.domain.agents.withTypedProgram
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
@@ -59,6 +66,8 @@ data class AgentForm(
     /** Conta os salvamentos recusados: a cada um o foco vai ao primeiro campo com erro. */
     val refusals: Int = 0,
     val iconsOpen: Boolean = false,
+    /** Os grupos de "O que pode usar" abertos. */
+    val openGroups: Set<FeatureGroup> = emptySet(),
     /** Conta as trocas de ícone, que o redesenham. */
     val drawn: Int = 0,
     val confirming: Boolean = false,
@@ -115,6 +124,9 @@ private data class SavedForm(
     val whenToUse: String,
     val how: String,
     val access: AgentAccess,
+    val features: List<String>?,
+    val programs: List<String>?,
+    val typedProgram: String,
     val model: SavedModel?,
     val modelChanged: Boolean,
 )
@@ -212,7 +224,35 @@ class AgentFormViewModel
 
         fun setHow(value: String) = edit(AgentField.How) { it.copy(how = value) }
 
-        fun setAccess(access: AgentAccess) = edit { it.copy(access = access) }
+        fun setAccess(access: AgentAccess) = edit { withAccess(it, access) }
+
+        fun toggleGroup(group: FeatureGroup) =
+            change { it.copy(openGroups = if (group in it.openGroups) it.openGroups - group else it.openGroups + group) }
+
+        fun setFeatures(
+            ids: List<String>,
+            on: Boolean,
+        ) = edit { withFeatures(it, ids, on) }
+
+        fun setAnyProgram(any: Boolean) = edit(AgentField.Program) { withAnyProgram(it, any) }
+
+        fun setProgram(
+            name: String,
+            on: Boolean,
+        ) = edit { withProgram(it, name, on) }
+
+        fun typeProgram(value: String) = edit(AgentField.Program) { it.copy(typedProgram = value) }
+
+        /** Acrescenta o programa escrito, ou diz por que não. */
+        fun addProgram() =
+            change { form ->
+                val error = programError(form.draft)
+                if (error == null) {
+                    form.copy(draft = withTypedProgram(form.draft), errors = form.errors - AgentField.Program)
+                } else {
+                    form.copy(errors = form.errors + (AgentField.Program to error))
+                }
+            }
 
         fun toggleIcons() = change { it.copy(iconsOpen = !it.iconsOpen) }
 
@@ -287,7 +327,11 @@ class AgentFormViewModel
                     ?.agents
                     .orEmpty()
             val problems = draftErrors(form.draft, form.agentId, agents)
-            if (problems.isNotEmpty()) return set(form.copy(errors = problems, refusals = form.refusals + 1))
+            if (problems.isNotEmpty()) {
+                // O campo com erro precisa estar à vista para receber o foco.
+                val open = if (AgentField.Program in problems) form.openGroups + FeatureGroup.Computer else form.openGroups
+                return set(form.copy(errors = problems, refusals = form.refusals + 1, openGroups = open))
+            }
             set(form.copy(errors = emptyMap(), busy = AgentBusy.Saving))
             viewModelScope.launch {
                 try {
@@ -382,6 +426,9 @@ class AgentFormViewModel
                     whenToUse = draft.whenToUse,
                     how = draft.how,
                     access = draft.access,
+                    features = draft.features,
+                    programs = draft.programs,
+                    typedProgram = draft.typedProgram,
                     model = draft.model?.let { SavedModel(it.provider.code, it.model, it.effort.code, it.fast, it.ultracode) },
                     modelChanged = draft.modelChanged,
                 )
@@ -406,6 +453,9 @@ class AgentFormViewModel
                     whenToUse = saved.whenToUse,
                     how = saved.how,
                     access = saved.access,
+                    features = saved.features,
+                    programs = saved.programs,
+                    typedProgram = saved.typedProgram,
                     model = saved.model?.toSelection(),
                     modelChanged = saved.modelChanged,
                 )

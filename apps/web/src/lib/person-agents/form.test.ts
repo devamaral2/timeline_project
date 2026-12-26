@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { agentDraft, createInput, draftErrors, limitName, NEW_DRAFT, refusal, updateInput, withTemplate } from "./form";
 
 const agent = (patch: Partial<PersonAgentDto>): PersonAgentDto => ({
-  id: "a1", kind: "receiver", origin: null, name: "Nutrição", icon: "apple", when: "Receitas", how: "", access: "organizador", model: null, ...patch,
+  id: "a1", kind: "receiver", origin: null, name: "Nutrição", icon: "apple", when: "Receitas", how: "", access: "organizador", features: null, programs: null, model: null, ...patch,
 });
 
 test("o nome repetido ignora caixa, acento e espaços, conta os do app e não conta o próprio", () => {
@@ -30,8 +30,16 @@ test("vai no pedido só o que o tipo do agente tem, e o modelo só quando foi es
   expect(updateInput(checker)).toEqual({ name: "Verificador", icon: "shield" });
   expect(updateInput({ ...checker, model: null, modelChanged: true })).toEqual({ name: "Verificador", icon: "shield", model: null });
   expect(createInput({ ...NEW_DRAFT, name: " Viagens ", when: " Roteiros " })).toEqual({
-    name: "Viagens", icon: "lightbulb", when: "Roteiros", how: "", access: "organizador",
+    name: "Viagens", icon: "lightbulb", when: "Roteiros", how: "", access: "organizador", features: null, programs: null,
   });
+});
+
+test("o que o agente pode usar vai no pedido, com o programa que ficou escrito no campo", () => {
+  const draft = agentDraft(agent({ access: "coder", features: ["computer.terminal"], programs: ["git"] }));
+  expect(updateInput({ ...draft, typedProgram: "docker " })).toMatchObject({ features: ["computer.terminal"], programs: ["git", "docker"] });
+  expect(draftErrors({ ...draft, typedProgram: "git push" }, "a1", [])).toEqual({ program: "Escreva só o nome do programa, sem espaços nem pastas." });
+  const example = withTemplate(draft, { name: "Treino", icon: "dumbbell", when: "Séries", how: "", access: "organizador" }, []);
+  expect(example).toMatchObject({ features: null, programs: null, typedProgram: "" });
 });
 
 test("um pronto removido volta com a origem dele, e um exemplo depois a tira", () => {

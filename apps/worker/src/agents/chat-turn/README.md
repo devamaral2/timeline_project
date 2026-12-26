@@ -119,6 +119,8 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
   por cima desses turnos e nada se pergunta outra vez;
 - a conversa com o Gmail ligado nao leva agentes ao Roteador: ela roda sem papel e sem agente;
 - numa nova tentativa vale a decisao gravada, com o retrato: o agente mudado ou removido depois nao muda o turno;
+- comando do servidor (`/email`, `/compact`) desligado no ultimo agente que respondeu na conversa: `refusedCommand`
+  (`agent-commands.ts`, ADR 0095) responde em texto que ele esta desligado, sem rodar o comando nem marcar o Gmail;
 - o titulo da conversa so e pedido ao modelo depois que o Roteador aceitou o texto;
 - `config` sem modo modelo (a pessoa sem modelo que de para usar, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
   unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo do Roteador;
@@ -177,6 +179,8 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
   do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
   (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
+- **Recursos do agente** (`general-agent/features`, ADR 0095): dentro do papel, so chegam ao modelo as ferramentas, os MCPs e as skills
+  que a pessoa deixou ligados no agente, e o `bash` so roda os programas da lista dela. O retrato na `routing.decision` os leva.
 - **Conversa com o Gmail** (`meta.gmailEnabled`, `usesGmail` em `gmail.ts`): segue o caminho de antes dos papeis, com a capability
   de dominio e o Gmail do Composio dentro do worker, sem o MCP do app e **sem web** (ADR 0049): o que foi lido volta no historico,
   entao a marca e da conversa e nao se desliga. O turno `/email` a grava antes de o agente rodar. No modo modelo, o pi monta o mesmo Gmail e

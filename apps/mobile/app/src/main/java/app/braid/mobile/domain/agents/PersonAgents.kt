@@ -38,6 +38,10 @@ data class PersonAgent(
     val how: String,
     /** `null` em quem trabalha por trás. */
     val access: AgentAccess?,
+    /** Os recursos ligados dentro do acesso; `null`: tudo o que ele oferece. */
+    val features: List<String>?,
+    /** Os programas que o terminal dele roda; `null`: qualquer um. */
+    val programs: List<String>?,
     /** `null`: segue a conversa (no Verificador, o modelo do app). */
     val model: ModelSelection?,
 )

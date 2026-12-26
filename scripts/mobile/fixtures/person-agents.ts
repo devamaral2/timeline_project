@@ -6,13 +6,17 @@ import {
   MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
   PERSON_AGENT_ICONS, personAgentName, personAgentNameKey, RESERVED_PERSON_AGENT_NAMES,
 } from "../../../packages/contracts/src/person-agents";
+import { AGENT_FEATURE_GROUPS, AGENT_FEATURES, isProgramName, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "../../../packages/contracts/src/agent-features";
 import { modelOptionsSchema, personAgentSchema, personAgentsSchema } from "../../../packages/contracts/src/schemas";
 import { DEFAULT_PERSON_AGENTS, PERSON_AGENT_EXAMPLES } from "../../../packages/domain/src/person-agents/types/default-person-agents";
 import {
   agentDraft, type AgentDraft, createInput, draftErrors, limitName, modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "../../../apps/web/src/lib/person-agents/form";
 import {
-  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES,
+  featureGroups, programError, programItems, showsPrograms, withAccess, withAnyProgram, withFeatures, withProgram, withTypedProgram,
+} from "../../../apps/web/src/lib/person-agents/features";
+import {
+  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, GROUP_LABELS, GROUP_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES,
 } from "../../../apps/web/src/lib/person-agents/texts";
 import type { PickerTargetKind } from "../../../apps/web/src/lib/model-picker/rules";
 import { PICKER_OPTIONS } from "./model-picker";
@@ -24,7 +28,7 @@ type Access = "organizador" | "researcher" | "coder" | null;
 const agent = (
   id: string, kind: string, origin: string | null, name: string, icon: string, when: string, how: string, access: Access,
   model: AgentDraft["model"] = null,
-) => ({ id, kind, origin, name, icon, when, how, access, model });
+) => ({ id, kind, origin, name, icon, when, how, access, features: null, programs: null, model });
 
 const factory = (origin: string, id: string, model: AgentDraft["model"] = null) => {
   const template = DEFAULT_PERSON_AGENTS.find((entry) => entry.origin === origin);
@@ -34,7 +38,11 @@ const factory = (origin: string, id: string, model: AgentDraft["model"] = null) 
 };
 
 const AGENTS = [
-  factory("programmer", "ag-programmer", { provider: "claude_code", model: "opus", effort: "high" }),
+  // O que a pessoa desligou volta como foi salvo.
+  {
+    ...factory("programmer", "ag-programmer", { provider: "claude_code", model: "opus", effort: "high" }),
+    features: ["app.read", "computer.read", "computer.terminal"], programs: ["git", "docker"],
+  },
   factory("researcher", "ag-researcher"),
   factory("reviewer", "ag-reviewer"),
   agent(
@@ -81,6 +89,8 @@ const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "none"
 const openai = { provider: "openai", model: "gpt-6.2-sol", effort: "low" as const };
 
 const DRAFTS: AgentDraft[] = [
+  draft({ name: "Site", when: "x", access: "coder", features: ["computer.terminal"], programs: ["git"], typedProgram: "docker" }),
+  draft({ name: "Site", when: "x", access: "coder", programs: ["git"], typedProgram: "git push" }),
   draft(),
   draft({ model: opus, modelChanged: true }),
   draft({ name: "  Jardim  ", icon: "house", when: "  Plantas ", how: " Regue pouco. ", access: "coder", model: haiku }),
@@ -93,6 +103,22 @@ const DRAFTS: AgentDraft[] = [
   draft({ kind: "checker", origin: "checker", name: "Verificador", icon: "shield", how: "c".repeat(2001), model: openai, modelChanged: true }),
   draft({ kind: "helper", origin: "helper", name: "Subagente", icon: "bot", how: "c".repeat(2001), model: openai }),
   draft({ kind: "receiver", origin: "reviewer", name: "Revisor", icon: "glasses", when: "Conferir", modelChanged: true }),
+];
+
+const LIMITS: AgentDraft[] = [
+  draft(),
+  draft({ access: "researcher", features: ["app.read", "web.read"] }),
+  draft({ access: "coder" }),
+  draft({ access: "coder", features: ["app.projects", "computer.desktop"], programs: ["git", "docker"], typedProgram: " terraform " }),
+  draft({ access: "coder", programs: [], typedProgram: "git push" }),
+  draft({ access: "coder", programs: ["git"], typedProgram: "git" }),
+  draft({ access: "coder", features: [], programs: ["git"], typedProgram: "/bin/sh" }),
+  draft({ access: "coder", programs: Array.from({ length: MAX_PROGRAMS }, (_, index) => `p${index}`), typedProgram: "mais" }),
+];
+
+const PROGRAM_NAMES = [
+  ...SUGGESTED_PROGRAMS, "g++", "python3.12", "docker-compose", "", " git", "git status", "/usr/bin/git", "./run", "-x", "a;b", "$HOME", "a\n", "é",
+  "x".repeat(40), "x".repeat(41),
 ];
 
 const TEMPLATES = [...PERSON_AGENT_EXAMPLES, ...DEFAULT_PERSON_AGENTS];
@@ -115,6 +141,8 @@ function texts(): Record<string, unknown> {
     rowLabel: [["Revisor", "Conferir um trabalho pronto", "Igual à conversa", "Editar"]],
     changeIcon: [["Lâmpada"]],
     changeModel: [["Opus 5.5"]],
+    someOn: [["3", "10"]],
+    programLimit: [["60"]],
     removeTitle: [["Nutrição"]],
     created: [["Finanças"]],
     saved: [["Crítico"]],
@@ -146,6 +174,27 @@ export function personAgentFixtures(): Record<string, unknown> {
       texts: texts(),
       accessOptions: ACCESS_OPTIONS,
       icons: PERSON_AGENT_ICONS.map((icon) => ({ icon, label: ICON_LABELS[icon] })),
+      features: AGENT_FEATURES.map(({ id, group, from, label, hint }) => ({ id, group, from, label, hint })),
+      featureGroupTexts: AGENT_FEATURE_GROUPS.map((group) => ({ group, label: GROUP_LABELS[group], note: GROUP_NOTES[group] ?? null })),
+      suggestedPrograms: SUGGESTED_PROGRAMS,
+      maxPrograms: MAX_PROGRAMS,
+      programNames: PROGRAM_NAMES.map((name) => ({ name, valid: isProgramName(name) })),
+      limitCases: LIMITS.map((item) => ({
+        draft: item,
+        groups: featureGroups(item).map(({ group, count, items }) => ({ group, count, on: items.filter(({ on }) => on).map(({ id }) => id) })),
+        showsPrograms: showsPrograms(item),
+        programError: programError(item) ?? null,
+        programItems: programItems(item.programs ?? []),
+        withTypedProgram: withTypedProgram(item),
+        withoutProjects: withFeatures(item, ["app.projects"], false),
+        withProjects: withFeatures(item, ["app.projects"], true),
+        anyProgram: withAnyProgram(item, true),
+        chosenPrograms: withAnyProgram(item, false),
+        withGit: withProgram(item, "git", true),
+        withoutGit: withProgram(item, "git", false),
+        access: Object.fromEntries((["organizador", "researcher", "coder"] as const).map((access) => [access, withAccess(item, access)])),
+      })),
+      behindLimits: BEHIND_LIMITS,
       behindNotes: BEHIND_NOTES,
       removeNotes: REMOVE_NOTES,
       modelRefusals: MODEL_REFUSALS,

@@ -229,6 +229,8 @@ export const personAgents = defineTable("person_agents", {
   modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
+  features: c.json<string[]>().nullable(),
+  programs: c.json<string[]>().nullable(),
   position: c.integer,
   removedAt: c.timestamp.nullable(),
   createdAt: c.timestamp,

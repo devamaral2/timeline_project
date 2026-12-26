@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
@@ -9,11 +9,12 @@ import type { Helper } from "../model-choice/helper";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
 import { type RunTokenIssuer, type RunTokenLease, RunTokenRefusedError } from "../run-token/run-token-issuer";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
-import { createCapabilityCatalog, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
+import { createCapabilityCatalog, WEB_ACCESS_CAPABILITY, WORKSPACE_CAPABILITY } from "./capabilities/catalog";
 import type { TouchedEntity } from "./capabilities/touched";
 import { type BoxSession, openBox } from "./capabilities/workspace";
-import { CODEMODE_CAPABILITY, createCodemodeCapability } from "./codemode/capability";
+import { CODEMODE_CAPABILITY, CODEMODE_TOOL, createCodemodeCapability } from "./codemode/capability";
 import type { GeneralAgentEnvironment } from "./environment";
+import { type RunFeatures, runFeatures } from "./features/run-features";
 import { createMcpCapability, MCP_CAPABILITY, type McpKeys, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
@@ -35,6 +36,8 @@ export interface MountRoleOptions {
   requested: AgentRole;
   /** O agente da pessoa que responde: o nome e o "Como trabalhar" dele entram depois das regras do papel. */
   agent?: Pick<RoutedAgent, "name" | "how">;
+  /** O que a pessoa deixou esse agente usar (`runFeatures`); sem valor, tudo o que o papel oferece. */
+  features?: RunFeatures;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
   /**
@@ -295,9 +298,11 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await options.record({ type: "role.applied", requested: role.requested, applied: role.applied, reason: role.downgrade.reason });
   }
 
+  const features = options.features ?? runFeatures(options.requested, undefined);
   let names: string[] = [...role.definition.capabilities];
   // `ask_user` encerra o turno com uma pergunta: sem conversa a pessoa nao tem onde responder.
-  if (!options.askUser) names = names.filter((name) => name !== ASK_USER_CAPABILITY);
+  const askUser = options.askUser && features.narrow(options.askUser);
+  if (!askUser) names = names.filter((name) => name !== ASK_USER_CAPABILITY);
 
   const unavailable = async (name: string, reason: string) => {
     await options.record({ type: "capability.unavailable", name, reason });
@@ -319,25 +324,38 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     let app: AgentCapability | undefined;
     let refused: AbortSignal | undefined;
     const guard = options.guardInternet;
+    // O que a pessoa desligou inteiro sai tambem da lista de capabilities ativas, com a instrucao dela.
+    const without = (name: string) => {
+      names = names.filter((candidate) => candidate !== name);
+    };
+    // As tools que o app tem antes do corte: e por elas que se tira a repetida dos `extras`.
+    let appTools: ReadonlySet<string> = new Set();
     if (names.includes(APP_CAPABILITY) && issued) {
       const { capability, credential } = await openIssuedApp(options, role.applied, issued);
       refused = credential.refused;
       opened.push(capability);
       // O que o app devolve (paginas salvas pela extensao, transcricoes, notas) pode ter vindo de terceiros: passa pela conferencia.
-      app = guard(capability, "app");
+      app = features.narrow(guard(capability, "app"));
+      appTools = new Set((capability.tools ?? []).map((tool) => tool.name));
+      if (!app) without(APP_CAPABILITY);
     }
 
     const catalog = [
-      ...createCapabilityCatalog(options.model, (capability) => guard(capability, "web"), options.helper),
-      ...(options.askUser ? [options.askUser] : []),
+      ...createCapabilityCatalog(options.model, (capability) => features.narrow(guard(capability, "web")), options.helper).flatMap((capability) => features.narrow(capability) ?? []),
+      ...(askUser ? [askUser] : []),
     ];
+    for (const name of [WEB_ACCESS_CAPABILITY, SUB_AGENT_CAPABILITY]) if (!catalog.some((capability) => capability.name === name)) without(name);
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
-    const appTools = new Set((app?.tools ?? []).map((tool) => tool.name));
-    const extras = (options.extras ?? []).filter((capability) => !(capability.tools ?? []).some((tool) => appTools.has(tool.name)));
+    const extras = (options.extras ?? [])
+      .filter((capability) => !(capability.tools ?? []).some((tool) => appTools.has(tool.name)))
+      .flatMap((capability) => features.narrow(capability) ?? []);
 
     // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no fim, qualquer que seja ele.
     let mcp: AgentCapability | undefined;
+    // O agente que nao usa o computador guarda os servidores do papel dele. O desligado nem conecta.
+    const servers = features.serversRole ? env.roles.get(features.serversRole) : role.definition;
+    if (!servers.mcpServers.some(features.allowsServer)) without(MCP_CAPABILITY);
     if (names.includes(MCP_CAPABILITY)) {
       const updates: McpUpdate[] = [];
       const runtime = env.mcp;
@@ -345,8 +363,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       mcp = await createMcpCapability(
         runtime
           ? {
-              servers: serversOf(runtime, role.applied, role.definition.mcpServers),
-              allowTools: role.definition.mcpAllowTools,
+              servers: serversOf(runtime, role.applied, servers.mcpServers).filter((server) => features.allowsServer(server.name)),
+              allowTools: servers.mcpAllowTools,
               keys: options.keys,
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,
@@ -366,7 +384,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // nao a repete) e o `$keep` grava pelo `write` do box, numa pasta por chamada do codemode.
     // Do box passam pela conferencia o navegador (paginas da internet), a tela (o `desktop_*` le essas paginas e os programas), a saida
     // do terminal e o que se le dos arquivos: sem isso, um arquivo baixado e depois lido escaparia dela.
-    const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) ? box?.workspace : undefined;
+    const boxWorkspace = names.includes(WORKSPACE_CAPABILITY) && box ? features.narrow(box.workspace) : undefined;
+    if (!boxWorkspace) without(WORKSPACE_CAPABILITY);
     const external = (tool: AnyAgentTool) => !BOX_OWN_TEXT.has(tool.name);
     const workspace = boxWorkspace
       ? guard(
@@ -376,29 +395,32 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
         )
       : undefined;
     let codemode: AgentCapability | undefined;
+    if (!features.allowsTool(CODEMODE_TOOL)) without(CODEMODE_CAPABILITY);
     if (names.includes(CODEMODE_CAPABILITY)) {
       const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];
       codemode = await createCodemodeCapability({
         capabilities: others.filter((capability) => names.includes(capability.name)),
-        ...(workspace ? { keepDir: keepDirOf } : {}),
+        // O `$keep` grava pelo `write` do box: sem ele, diz o que falta.
+        ...(workspace && features.allowsTool("write") ? { keepDir: keepDirOf } : {}),
         ...(workspace && box ? { screenWait: box.screenWait } : {}),
       });
       opened.push(codemode);
     }
 
     // As skills do papel entram por ultimo: a lista vem depois das instrucoes de todas as capabilities.
+    const skillNames = role.definition.skills.filter(features.allowsSkill);
     const skills =
-      role.definition.skills.length > 0
-        ? createSkillsCapability({ skills: role.definition.skills.map((name) => env.skills.get(name) as Skill) })
+      skillNames.length > 0
+        ? createSkillsCapability({ skills: skillNames.map((name) => env.skills.get(name) as Skill) })
         : undefined;
 
     // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
-    const repository = workspace && box?.repository ? await screenedRepository(box.repository, options.screenContent) : undefined;
+    const repository = workspace && box?.repository && features.allowsTool("read") ? await screenedRepository(box.repository, options.screenContent) : undefined;
 
     const setup: RoleSetup = {
       model: options.model.model,
       streamFn: options.model.streamFn,
-      instructions: options.agent ? `${role.instructions}\n\n${personAgentInstructions(options.agent)}` : role.instructions,
+      instructions: [role.instructions, options.agent && personAgentInstructions(options.agent), features.note].filter(Boolean).join("\n\n"),
       capabilities: [
         ...catalog,
         ...(app ? [app] : []),

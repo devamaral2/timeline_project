@@ -1,5 +1,5 @@
 import {
-  type AgentRole, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
+  type AgentFeatureGroup, type AgentRole, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
 } from "@repo/contracts";
 
 /** Os textos da tela Agentes e da ficha (spec #509). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
@@ -42,6 +42,22 @@ export const AGENT_TEXTS = {
   optional: "(opcional)",
   howPlaceholder: "Ex.: responda curto e use o que tenho em casa",
   access: "O que pode usar",
+  allOn: "Tudo ligado",
+  allOff: "Nada ligado",
+  someOn: (on: string, total: string) => `${on} de ${total}`,
+  turnAllOn: "Ligar tudo",
+  turnAllOff: "Desligar tudo",
+  localClaude: "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente.",
+  programs: "Programas do terminal",
+  anyProgram: "Qualquer programa",
+  chosenPrograms: "Só os que eu escolher",
+  programsHelp: "Ajuda a evitar enganos, mas não é uma barreira: um programa ligado, como python3 ou git, pode abrir outros.",
+  noPrograms: "Sem nenhum programa, o terminal só roda os comandos dele mesmo, como cd e echo.",
+  addProgram: "Outro programa",
+  programPlaceholder: "Ex.: docker",
+  add: "Acrescentar",
+  programInvalid: "Escreva só o nome do programa, sem espaços nem pastas.",
+  programLimit: (limit: string) => `São no máximo ${limit} programas.`,
   model: "Modelo",
   changeModel: (model: string) => `Trocar o modelo, agora: ${model}`,
   modelsUnavailable: "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo.",
@@ -66,6 +82,22 @@ export const ACCESS_OPTIONS: readonly { access: AgentRole; label: string; hint: 
   { access: "coder", label: "App, internet e código", hint: "Também mexe em arquivos e roda comandos" },
 ];
 
+/** Os grupos de recursos, na ficha. */
+export const GROUP_LABELS: Record<AgentFeatureGroup, string> = {
+  app: "App",
+  internet: "Internet",
+  tools: "Ferramentas e MCP",
+  skills: "Skills",
+  computer: "Computador",
+  commands: "Comandos do chat",
+};
+
+/** O que a pessoa precisa saber de um grupo antes de ligar ou desligar algo nele. */
+export const GROUP_NOTES: Partial<Record<AgentFeatureGroup, string>> = {
+  tools: "Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.",
+  commands: "Vale o agente que respondeu por último na conversa.",
+};
+
 export const ICON_LABELS: Record<PersonAgentIcon, string> = {
   code: "Código", search: "Lupa", glasses: "Óculos", shield: "Escudo", bot: "Robô", lightbulb: "Lâmpada", apple: "Maçã",
   wallet: "Carteira", house: "Casa", "heart-pulse": "Coração", dumbbell: "Halter", "book-open": "Livro",
@@ -78,6 +110,12 @@ export const ICON_LABELS: Record<PersonAgentIcon, string> = {
 export const BEHIND_NOTES: Record<Exclude<PersonAgentKind, "receiver">, string> = {
   checker: "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem.",
   helper: "Os outros agentes chamam este quando precisam de ajuda.",
+};
+
+/** Por que quem trabalha por trás não tem recursos para ligar. */
+export const BEHIND_LIMITS: Record<Exclude<PersonAgentKind, "receiver">, string> = {
+  checker: "Nenhuma ferramenta: ele só lê e confere.",
+  helper: "Só lê páginas da internet, e só quando o agente que o chamou também pode.",
 };
 
 /** O que acontece ao remover, por tipo. */

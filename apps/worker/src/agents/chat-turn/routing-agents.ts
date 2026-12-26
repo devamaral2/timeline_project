@@ -21,5 +21,7 @@ export async function readRoutingAgents(appDatabase: SqliteDatabase, userId: str
       how: cleanForModel(agent.how),
       model: agent.model,
       when: cleanForModel(agent.when),
+      ...(agent.features ? { features: agent.features } : {}),
+      ...(agent.programs ? { programs: agent.programs } : {}),
     }));
 }

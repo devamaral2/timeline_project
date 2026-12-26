@@ -3,6 +3,7 @@
  * que as telas perguntam em vez de repetir.
  */
 import type { ModelProvider, ModelSelection } from "./agent/model.dto";
+import type { AgentFeatureId } from "./agent-features";
 import type { AgentRole } from "./agent-runs/updates";
 import type { RouterModelDto } from "./providers";
 
@@ -83,6 +84,10 @@ export interface PersonAgentDto {
   how: string;
   /** O que pode usar; `null` em quem trabalha por tras. */
   access: AgentRole | null;
+  /** O que ele pode usar dentro do acesso; `null`: tudo o que o acesso oferece (e sempre `null` em quem trabalha por tras). */
+  features: AgentFeatureId[] | null;
+  /** Os programas que o terminal dele roda; `null`: qualquer um. */
+  programs: string[] | null;
   /** `null`: segue a conversa (no Verificador, o modelo do app). */
   model: ModelSelection | null;
 }
@@ -123,6 +128,8 @@ export interface CreatePersonAgentInput {
   when?: string;
   how?: string;
   access?: AgentRole;
+  features?: AgentFeatureId[] | null;
+  programs?: string[] | null;
   model?: ModelSelection | null;
 }
 

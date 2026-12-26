@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.PersonAgent
+import app.braid.mobile.domain.agents.SUGGESTED_PROGRAMS
+import app.braid.mobile.domain.agents.featuresOf
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -102,7 +105,8 @@ class AgentFormViewModelTest {
             assertTrue(result.created)
             assertEquals(
                 """{"name":"Finanças","icon":"wallet","when":"Contas, gastos e orçamento do mês",""" +
-                    """"how":"Mostre os valores em reais e avise o que vence primeiro.","access":"organizador"}""",
+                    """"how":"Mostre os valores em reais e avise o que vence primeiro.","access":"organizador",""" +
+                    """"features":null,"programs":null}""",
                 server.bodies("POST", AGENTS_PATH).single(),
             )
             viewModel.consumeResult()
@@ -201,10 +205,50 @@ class AgentFormViewModelTest {
             assertEquals(false, result.created)
             assertEquals(
                 """{"name":"Crítico","icon":"scale","when":"Conferir um trabalho pronto",""" +
-                    """"how":"Aponte os erros, do mais grave ao mais leve.","access":"researcher"}""",
+                    """"how":"Aponte os erros, do mais grave ao mais leve.","access":"researcher",""" +
+                    """"features":null,"programs":null}""",
                 server.bodies("PATCH", agentPath("ag-reviewer")).single(),
             )
             assertEquals("Crítico", agent("ag-reviewer").name)
+        }
+
+    @Test
+    fun `what the agent may use goes in the change, with the program still being typed`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.setAccess(AgentAccess.AppWebAndCode)
+            viewModel.setFeatures(featuresOf(AgentAccess.AppWebAndCode) - "computer.terminal", on = false)
+            viewModel.setAnyProgram(false)
+            for (name in SUGGESTED_PROGRAMS - "git") viewModel.setProgram(name, on = false)
+            viewModel.typeProgram("git push")
+            viewModel.addProgram()
+            assertEquals(mapOf(AgentField.Program to AgentTexts.PROGRAM_INVALID), viewModel.form.errors)
+
+            // O campo com erro é aberto ao salvar, para receber o foco.
+            assertTrue(viewModel.form.openGroups.isEmpty())
+            viewModel.submit()
+            assertEquals(setOf(FeatureGroup.Computer), viewModel.form.openGroups)
+            assertEquals(emptyList<String>(), server.writes())
+
+            viewModel.typeProgram("make")
+            assertTrue(viewModel.form.errors.isEmpty())
+            viewModel.addProgram()
+            assertEquals("", viewModel.form.draft.typedProgram)
+            viewModel.typeProgram("docker")
+            viewModel.submit()
+            viewModel.until { it.result != null }
+
+            val body = server.bodies("PATCH", agentPath("ag-reviewer")).single()
+            assertTrue(body, body.endsWith(""""access":"coder","features":["computer.terminal"],"programs":["git","make","docker"]}"""))
+        }
+
+    @Test
+    fun `an agent opens with the features and programs that were saved`() =
+        runTest {
+            val draft = loaded().editing("ag-programmer").form.draft
+
+            assertEquals(listOf("app.read", "computer.read", "computer.terminal"), draft.features)
+            assertEquals(listOf("git", "docker"), draft.programs)
         }
 
     private val sonnet = ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-6", ModelEffort.Medium)
@@ -309,6 +353,9 @@ class AgentFormViewModelTest {
             first.setIcon("house")
             first.setWhen("Plantas")
             first.setAccess(AgentAccess.AppWebAndCode)
+            first.setFeatures(listOf("app.projects"), on = false)
+            first.setAnyProgram(false)
+            first.typeProgram("docker")
             first.openPicker()
             first.until { it.form?.picking != null }
             first.pickChanged(sonnet, first.form.picking!!.memory)

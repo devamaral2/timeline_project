@@ -12,11 +12,13 @@ import {
   AGENT_FIELDS, agentDraft, type AgentDraft, type AgentErrors, type AgentField, agentPickerKind, createInput, draftErrors, limitName,
   modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "@/lib/person-agents/form";
-import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
+import { withAccess } from "@/lib/person-agents/features";
+import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
 import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
 import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AgentFeatures } from "./agent-features";
 import styles from "./agent-form.module.css";
 
 export interface AgentFormProps {
@@ -58,6 +60,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const nameRef = useRef<HTMLInputElement>(null);
   const whenRef = useRef<HTMLTextAreaElement>(null);
   const howRef = useRef<HTMLTextAreaElement>(null);
+  const programRef = useRef<HTMLInputElement>(null);
   const modelRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
   const focusField = useRef<AgentField | null>(null);
@@ -93,7 +96,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     const field = focusField.current;
     focusField.current = null;
     if (!field || !errors[field]) return;
-    ({ name: nameRef, when: whenRef, how: howRef, model: modelRef, form: null })[field]?.current?.focus();
+    ({ name: nameRef, when: whenRef, how: howRef, program: programRef, model: modelRef, form: null })[field]?.current?.focus();
   }, [errors]);
 
   // A confirmação começa em "Cancelar" e, fechada, devolve o foco a "Remover agente".
@@ -103,7 +106,6 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     confirmed.current = confirming;
   }, [confirming]);
 
-  const receiver = draft.kind === "receiver";
   const pickerKind = agentPickerKind(draft.kind);
   const model = modelSummary(pickerKind, draft.model, options?.companies ?? []);
   const templates: readonly (PersonAgentTemplateDto | RemovedPersonAgentDto)[] = agent ? [] : [...data.removed, ...data.examples];
@@ -349,7 +351,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
               </div>
             )}
 
-            {receiver ? (
+            {draft.kind === "receiver" ? (
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>{TEXTS.access}</legend>
                 <div className={styles.options}>
@@ -359,7 +361,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                         type="radio"
                         name={`${ids}-access`}
                         checked={draft.access === access}
-                        onChange={() => change({ access })}
+                        onChange={() => change(withAccess(draft, access))}
                         aria-labelledby={`${ids}-${access}`}
                         aria-describedby={`${ids}-${access}-hint`}
                       />
@@ -370,8 +372,21 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                     </label>
                   ))}
                 </div>
+                {draft.model?.provider === "claude_code" ? <p className={styles.warning}>{TEXTS.localClaude}</p> : null}
+                <AgentFeatures
+                  limits={draft}
+                  onChange={(limits) => change(limits)}
+                  error={errors.program}
+                  onError={(program) => setErrors(({ program: _gone, ...rest }) => (program ? { ...rest, program } : rest))}
+                  programRef={programRef}
+                />
               </fieldset>
-            ) : null}
+            ) : (
+              <div>
+                <p className={styles.label}>{TEXTS.access}</p>
+                <p className={styles.help}>{BEHIND_LIMITS[draft.kind]}</p>
+              </div>
+            )}
 
             {withModel ? (
               <div>

@@ -13,6 +13,9 @@ import { MCP_CAPABILITY } from "../mcp/capability";
 /** A capability do box (arquivos e shell, `capabilities/workspace.ts`): sem box para o usuario da execucao (ADR 0057) ou com o box fora do ar, o `coder` roda como `researcher` (`applyRole`). */
 export const WORKSPACE_CAPABILITY = "workspace";
 
+/** O nome da capability `web-access` do `packages/agents`. */
+export const WEB_ACCESS_CAPABILITY = "web-access";
+
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
 const resolveAddresses = async (hostname: string): Promise<string[]> =>
   (await lookup(hostname, { all: true })).map((entry) => entry.address);
@@ -26,14 +29,13 @@ export type CatalogContext = Pick<ResolvedModel, "model" | "streamFn">;
  */
 export function createCapabilityCatalog(
   context: CatalogContext,
-  guard: (capability: AgentCapability) => AgentCapability,
+  guard: (capability: AgentCapability) => AgentCapability | undefined,
   helper: Pick<Helper, "capability">,
 ): AgentCapability[] {
   // A web passa pela conferencia de conteudo antes de ir ao sub-agente: o que ele le tambem e conferido.
   const web = guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }));
-  // O sub-agente delega pesquisa na web; nao escreve em lugar nenhum.
-  const subAgent = helper.capability(context, [web]);
-  return [web, subAgent];
+  // O sub-agente delega pesquisa na web; nao escreve em lugar nenhum. Sem a web (a pessoa a desligou no agente) nao ha o que delegar.
+  return web ? [web, helper.capability(context, [web])] : [];
 }
 
 /**

@@ -46,8 +46,8 @@ export class PersonAgentsUseCase {
     const input = createPersonAgentInputSchema.safeParse(body);
     // Mensagem fixa: a do validador cita nomes de campo que vieram no corpo.
     if (!input.success) throw new BadRequestError('Envie "name" e "icon".');
-    const { name, when = "", how = "", model, origin } = input.data;
-    refuseSensitiveData(name, when, how);
+    const { name, when = "", how = "", model, origin, programs } = input.data;
+    refuseSensitiveData(name, when, how, ...(programs ?? []));
     const kind = DEFAULT_PERSON_AGENTS.find((template) => template.origin === origin)?.kind ?? "receiver";
     if (model) await this.refuseUnusableModel(userId, kind, model);
     return answer(() => createPersonAgent(this.store, userId, input.data));
@@ -56,8 +56,8 @@ export class PersonAgentsUseCase {
   async update(userId: string, id: string, body: unknown): Promise<PersonAgentDto> {
     const input = updatePersonAgentInputSchema.safeParse(body);
     if (!input.success) throw new BadRequestError("Pedido de agente inválido.");
-    const { name = "", when = "", how = "", model } = input.data;
-    refuseSensitiveData(name, when, how);
+    const { name = "", when = "", how = "", model, programs } = input.data;
+    refuseSensitiveData(name, when, how, ...(programs ?? []));
     if (model) {
       const current = (await readPersonAgents(this.store, userId)).agents.find((agent) => agent.id === id);
       if (!current) throw new NotFoundError(new PersonAgentNotFoundError().message);

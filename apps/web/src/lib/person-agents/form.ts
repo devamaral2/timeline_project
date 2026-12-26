@@ -1,11 +1,12 @@
 import {
-  type AgentRole, type CreatePersonAgentInput, helperRunsOn, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, type ModelCompanyDto,
+  type CreatePersonAgentInput, helperRunsOn, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, type ModelCompanyDto,
   type ModelProvider, type ModelSelection, PERSON_AGENT_ERROR_MESSAGES, type PersonAgentDto, type PersonAgentErrorCode, type PersonAgentIcon,
   type PersonAgentKind, type PersonAgentOrigin, type PersonAgentTemplateDto, personAgentName, personAgentNameKey,
   type RemovedPersonAgentDto, RESERVED_PERSON_AGENT_NAMES, type UpdatePersonAgentInput,
 } from "@repo/contracts";
 import { findChoice, isRestricted, type PickerTargetKind } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
+import { type AgentLimits, ALL_ALLOWED, programError, withTypedProgram } from "./features";
 import { MODEL_REFUSALS } from "./texts";
 
 /**
@@ -13,7 +14,7 @@ import { MODEL_REFUSALS } from "./texts";
  * salvar e em que campo cada recusa aparece. Funções puras, sem React, para o Android as reproduzir pelas fixtures.
  */
 
-export interface AgentDraft {
+export interface AgentDraft extends AgentLimits {
   kind: PersonAgentKind;
   /** Qual dos prontos volta ao salvar um agente novo. */
   origin: PersonAgentOrigin | null;
@@ -21,18 +22,17 @@ export interface AgentDraft {
   icon: PersonAgentIcon;
   when: string;
   how: string;
-  access: AgentRole;
   model: ModelSelection | null;
   /** A pessoa escolheu um modelo nesta ficha; sem isso, salvar não mexe no modelo guardado. */
   modelChanged: boolean;
 }
 
 export const NEW_DRAFT: AgentDraft = {
-  kind: "receiver", origin: null, name: "", icon: "lightbulb", when: "", how: "", access: "organizador", model: null, modelChanged: false,
+  kind: "receiver", origin: null, name: "", icon: "lightbulb", when: "", how: "", access: "organizador", ...ALL_ALLOWED, model: null, modelChanged: false,
 };
 
-export function agentDraft({ kind, origin, name, icon, when, how, access, model }: PersonAgentDto): AgentDraft {
-  return { kind, origin, name, icon, when, how, access: access ?? "organizador", model, modelChanged: false };
+export function agentDraft({ kind, origin, name, icon, when, how, access, features, programs, model }: PersonAgentDto): AgentDraft {
+  return { kind, origin, name, icon, when, how, access: access ?? "organizador", features, programs, typedProgram: "", model, modelChanged: false };
 }
 
 /** O seletor de cada tipo: o Verificador tem a regra de privacidade e o Subagente, a dele (`helperRunsOn`). */
@@ -53,7 +53,7 @@ export function withTemplate(
   const removed = "origin" in template ? template : undefined;
   const kind = removed?.kind ?? "receiver";
   const model = draft.model && takesModel(kind, draft.model, privateProviders) ? draft.model : null;
-  return { ...draft, name, icon, when, how, access: access ?? "organizador", kind, origin: removed?.origin ?? null, model };
+  return { ...draft, name, icon, when, how, access: access ?? "organizador", ...ALL_ALLOWED, kind, origin: removed?.origin ?? null, model };
 }
 
 /** O que a pessoa digitou, cortado no limite em pontos de código (o `maxlength` conta unidades UTF-16). */
@@ -61,11 +61,11 @@ export function limitName(value: string): string {
   return [...value].slice(0, MAX_PERSON_AGENT_NAME).join("");
 }
 
-export type AgentField = "name" | "when" | "how" | "model" | "form";
+export type AgentField = "name" | "when" | "how" | "program" | "model" | "form";
 export type AgentErrors = Partial<Record<AgentField, string>>;
 
 /** A ordem dos campos na ficha: o foco vai ao primeiro com erro. */
-export const AGENT_FIELDS: readonly AgentField[] = ["name", "when", "how", "model", "form"];
+export const AGENT_FIELDS: readonly AgentField[] = ["name", "when", "how", "program", "model", "form"];
 
 /** O que impede de salvar, antes de perguntar ao servidor; `agentId` é o agente em edição. */
 export function draftErrors(draft: AgentDraft, agentId: string | null, agents: readonly PersonAgentDto[]): AgentErrors {
@@ -80,17 +80,20 @@ export function draftErrors(draft: AgentDraft, agentId: string | null, agents: r
     const when = draft.when.trim();
     if (!when) errors.when = message("agent_when_required");
     else if ([...when].length > MAX_PERSON_AGENT_WHEN) errors.when = message("agent_when_too_long");
+    const program = programError(draft);
+    if (program) errors.program = program;
   }
   if (draft.kind !== "checker" && [...draft.how.trim()].length > MAX_PERSON_AGENT_HOW) errors.how = message("agent_how_too_long");
   return errors;
 }
 
-/** Só os campos que o tipo tem. */
-function fields({ kind, name, icon, when, how, access }: AgentDraft) {
+/** Só os campos que o tipo tem. O programa que ficou escrito no campo entra na lista. */
+function fields(draft: AgentDraft) {
+  const { kind, name, icon, when, how, access, features, programs } = withTypedProgram(draft);
   return {
     name: name.trim(),
     icon,
-    ...(kind === "receiver" ? { when: when.trim(), access } : {}),
+    ...(kind === "receiver" ? { when: when.trim(), access, features, programs } : {}),
     ...(kind === "checker" ? {} : { how: how.trim() }),
   };
 }

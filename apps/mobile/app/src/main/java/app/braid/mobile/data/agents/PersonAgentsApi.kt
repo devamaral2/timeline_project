@@ -15,9 +15,11 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import retrofit2.Response
@@ -73,6 +75,8 @@ data class PersonAgentDto(
     val `when`: String,
     val how: String,
     val access: String? = null,
+    val features: List<String>? = null,
+    val programs: List<String>? = null,
     val model: ModelSelectionDto? = null,
 )
 
@@ -103,7 +107,7 @@ private fun accessOf(code: String?) = AgentAccess.entries.firstOrNull { it.code 
 /** Um tipo de agente que este app não conhece some da lista. */
 internal fun PersonAgentDto.toDomain(): PersonAgent? {
     val kind = kindOf(kind) ?: return null
-    return PersonAgent(id, kind, origin, name, icon, `when`, how, accessOf(access), model?.toDomain())
+    return PersonAgent(id, kind, origin, name, icon, `when`, how, accessOf(access), features, programs, model?.toDomain())
 }
 
 internal fun PersonAgentsDto.toDomain() =
@@ -126,13 +130,20 @@ internal fun PersonAgentsDto.toDomain() =
 internal fun modelElement(model: ModelSelection?): JsonElement =
     model?.let { BraidJson.encodeToJsonElement(ModelSelectionDto.serializer(), it.toDto()) } ?: JsonNull
 
+/** `null` explícito volta a liberar tudo. */
+private fun listElement(values: List<String>?): JsonElement = values?.let { JsonArray(it.map(::JsonPrimitive)) } ?: JsonNull
+
 internal fun AgentInput.toBody(): JsonObject =
     buildJsonObject {
         put("name", name)
         put("icon", icon)
         whenToUse?.let { put("when", it) }
         how?.let { put("how", it) }
-        access?.let { put("access", it.code) }
+        access?.let {
+            put("access", it.code)
+            put("features", listElement(features))
+            put("programs", listElement(programs))
+        }
         origin?.let { put("origin", it) }
         if (sendsModel) put("model", modelElement(model))
     }

@@ -36,6 +36,22 @@ object AgentTexts {
     const val OPTIONAL = "(opcional)"
     const val HOW_PLACEHOLDER = "Ex.: responda curto e use o que tenho em casa"
     const val ACCESS = "O que pode usar"
+    const val ALL_ON = "Tudo ligado"
+    const val ALL_OFF = "Nada ligado"
+    const val TURN_ALL_ON = "Ligar tudo"
+    const val TURN_ALL_OFF = "Desligar tudo"
+    const val LOCAL_CLAUDE =
+        "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente."
+    const val PROGRAMS = "Programas do terminal"
+    const val ANY_PROGRAM = "Qualquer programa"
+    const val CHOSEN_PROGRAMS = "Só os que eu escolher"
+    const val PROGRAMS_HELP =
+        "Ajuda a evitar enganos, mas não é uma barreira: um programa ligado, como python3 ou git, pode abrir outros."
+    const val NO_PROGRAMS = "Sem nenhum programa, o terminal só roda os comandos dele mesmo, como cd e echo."
+    const val ADD_PROGRAM = "Outro programa"
+    const val PROGRAM_PLACEHOLDER = "Ex.: docker"
+    const val ADD = "Acrescentar"
+    const val PROGRAM_INVALID = "Escreva só o nome do programa, sem espaços nem pastas."
     const val MODEL = "Modelo"
     const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo."
     const val REMOVE = "Remover agente"
@@ -58,6 +74,13 @@ object AgentTexts {
     fun changeIcon(label: String) = "Trocar o ícone, agora: $label"
 
     fun changeModel(model: String) = "Trocar o modelo, agora: $model"
+
+    fun someOn(
+        on: String,
+        total: String,
+    ) = "$on de $total"
+
+    fun programLimit(limit: String) = "São no máximo $limit programas."
 
     fun removeTitle(name: String) = "Remover $name?"
 
@@ -103,6 +126,14 @@ fun behindText(kind: PersonAgentKind): String =
         PersonAgentKind.Receiver -> ""
         PersonAgentKind.Checker -> "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem."
         PersonAgentKind.Helper -> "Os outros agentes chamam este quando precisam de ajuda."
+    }
+
+/** Por que quem trabalha por trás não tem recursos para ligar; vazio em quem recebe pedidos. */
+fun behindLimits(kind: PersonAgentKind): String =
+    when (kind) {
+        PersonAgentKind.Receiver -> ""
+        PersonAgentKind.Checker -> "Nenhuma ferramenta: ele só lê e confere."
+        PersonAgentKind.Helper -> "Só lê páginas da internet, e só quando o agente que o chamou também pode."
     }
 
 /** O que acontece ao remover, por tipo. */

@@ -6,6 +6,9 @@ supersedes: [0051]
 
 # O Roteador escolhe entre os agentes da pessoa
 
+> Emendada pela [ADR 0095](./0095-recursos-de-cada-agente-escolhidos-pela-pessoa.md): dentro do acesso (item 4), a pessoa liga e desliga
+> cada recurso do agente.
+
 Substitui a [ADR 0051](./0051-papel-do-agente-escolhido-pelo-jev.md) e emenda a
 [ADR 0046](./0046-status-aguardando-resposta-na-execucao.md), a [ADR 0062](./0062-sanitizador-e-modelo-barato-na-nuvem.md) e a
 [ADR 0067](./0067-chave-explicita-e-modelo-padrao-da-pessoa.md). Parte da spec #509.

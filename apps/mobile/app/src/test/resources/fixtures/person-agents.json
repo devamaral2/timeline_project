@@ -17,6 +17,15 @@
       "when": "Escrever, corrigir e explicar código",
       "how": "Mostre a mudança antes de gravar.",
       "access": "coder",
+      "features": [
+        "app.read",
+        "computer.read",
+        "computer.terminal"
+      ],
+      "programs": [
+        "git",
+        "docker"
+      ],
       "model": {
         "provider": "claude_code",
         "model": "opus",
@@ -32,6 +41,8 @@
       "when": "Buscar e comparar na internet",
       "how": "Diga de onde veio cada informação.",
       "access": "researcher",
+      "features": null,
+      "programs": null,
       "model": null
     },
     {
@@ -43,6 +54,8 @@
       "when": "Conferir um trabalho pronto",
       "how": "Aponte os erros, do mais grave ao mais leve.",
       "access": "organizador",
+      "features": null,
+      "programs": null,
       "model": null
     },
     {
@@ -54,6 +67,8 @@
       "when": "Refeições, receitas e mercado",
       "how": "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.",
       "access": "organizador",
+      "features": null,
+      "programs": null,
       "model": null
     },
     {
@@ -65,6 +80,8 @@
       "when": "Confere o que vem da internet",
       "how": "",
       "access": null,
+      "features": null,
+      "programs": null,
       "model": null
     },
     {
@@ -76,6 +93,8 @@
       "when": "Ajuda os outros agentes",
       "how": "",
       "access": null,
+      "features": null,
+      "programs": null,
       "model": null
     }
   ],

@@ -117,7 +117,7 @@ test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["POST", "/api/ai/agents", {
     name: "Finanças", icon: "wallet", when: "Contas, gastos e orçamento do mês",
-    how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador",
+    how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador", features: null, programs: null,
   }]]);
   await waitFor(() => expect(agentRow("Finanças")).toHaveFocus());
   expect(receivers()).toHaveLength(4);
@@ -191,7 +191,7 @@ test("editar grava só o que a ficha tem, sem mexer no modelo, e a linha muda na
 
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["PATCH", "/api/ai/agents/ag-reviewer", {
-    name: "Crítico", icon: "scale", when: "Conferir um trabalho pronto", how: "", access: "researcher",
+    name: "Crítico", icon: "scale", when: "Conferir um trabalho pronto", how: "", access: "researcher", features: null, programs: null,
   }]]);
   expect(agentRow("Crítico")).toHaveFocus();
   expect(notice()).toBe("Crítico salvo.");
@@ -247,6 +247,7 @@ test("o Verificador mostra só nome, ícone e modelo, e o Subagente não tem qua
   expect(within(form()).getByText("Confere sozinho tudo que vem da internet, antes de os outros agentes lerem. Não recebe pedidos, então o roteador não o escolhe.")).toBeInTheDocument();
   expect(within(form()).getAllByRole("textbox")).toHaveLength(1);
   expect(within(form()).queryAllByRole("radio")).toEqual([]);
+  expect(within(form()).getByText("Nenhuma ferramenta: ele só lê e confere.")).toBeInTheDocument();
   expect(within(form()).getByRole("button", { name: "Trocar o modelo, agora: Modelo do app" })).toBeInTheDocument();
   press("Fechar a ficha");
 
@@ -255,6 +256,88 @@ test("o Verificador mostra só nome, ícone e modelo, e o Subagente não tem qua
   expect(within(form()).queryByRole("textbox", { name: "Quando usar" })).not.toBeInTheDocument();
   expect(howField()).toBeInTheDocument();
   expect(within(form()).queryAllByRole("radio")).toEqual([]);
+  expect(within(form()).getByText("Só lê páginas da internet, e só quando o agente que o chamou também pode.")).toBeInTheDocument();
+});
+
+const groupButton = (name: string) => within(form()).getByRole("button", { name: new RegExp(`^${name}`) });
+const toggle = (name: string) => within(form()).getByRole("switch", { name });
+
+test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no pedido e volta ao reabrir", async () => {
+  await open();
+  tap(agentRow("Pesquisador"));
+
+  expect(within(form()).queryByRole("button", { name: /^Computador/ })).not.toBeInTheDocument();
+  expect(groupButton("App ?Tudo")).toHaveAttribute("aria-expanded", "false");
+  press(/^Ferramentas e MCP/);
+  expect(within(form()).getByText("Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.")).toBeInTheDocument();
+  expect(toggle("Exa")).toBeChecked();
+  expect(toggle("Exa")).toHaveAccessibleDescription("Busca na internet");
+  expect(within(form()).queryByRole("switch", { name: "GitHub" })).not.toBeInTheDocument();
+  fireEvent.click(toggle("Exa"));
+  expect(toggle("Exa")).not.toBeChecked();
+  expect(groupButton("Ferramentas e MCP")).toHaveTextContent("3 de 4");
+  press(/^Comandos do chat/);
+  const commands = within(form()).getByRole("group", { name: "Comandos do chat" });
+  fireEvent.click(within(commands).getByRole("button", { name: "Desligar tudo" }));
+  expect(groupButton("Comandos do chat")).toHaveTextContent("Nada ligado");
+  fireEvent.click(within(commands).getByRole("button", { name: "Ligar tudo" }));
+  fireEvent.click(toggle("/email"));
+  press("Salvar");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  const saved = stored().agents.find((agent) => agent.id === "ag-researcher");
+  expect(saved?.features).not.toContain("mcp.exa");
+  expect(saved?.features).not.toContain("command.email");
+  expect(saved?.features).toEqual(expect.arrayContaining(["app.read", "mcp.context7", "command.compact"]));
+
+  tap(agentRow("Pesquisador"));
+  press(/^Ferramentas e MCP/);
+  expect(toggle("Exa")).not.toBeChecked();
+});
+
+test("o terminal aceita qualquer programa ou só os escolhidos, e o Enter acrescenta sem salvar", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  press(/^Computador/);
+  expect(within(form()).getByRole("radio", { name: "Qualquer programa" })).toBeChecked();
+  fireEvent.click(within(form()).getByRole("radio", { name: "Só os que eu escolher" }));
+  fireEvent.click(within(form()).getByRole("button", { name: "curl" }));
+  const field = () => within(form()).getByRole("textbox", { name: "Outro programa" });
+
+  write(field(), "git push");
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(field()).toHaveAccessibleDescription("Escreva só o nome do programa, sem espaços nem pastas.");
+  expect(field()).toHaveFocus();
+  write(field(), "docker");
+  expect(field()).not.toHaveAttribute("aria-invalid");
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(field()).toHaveValue("");
+  expect(within(form()).getByRole("button", { name: "docker" })).toHaveAttribute("aria-pressed", "true");
+  expect(writes()).toEqual([]);
+
+  // O que ficou escrito errado abre o grupo e recebe o foco ao salvar; o certo entra na lista sozinho.
+  write(field(), "/bin/sh");
+  press(/^Computador/);
+  expect(within(form()).queryByRole("textbox", { name: "Outro programa" })).not.toBeInTheDocument();
+  press("Salvar");
+  await waitFor(() => expect(field()).toHaveFocus());
+  write(field(), "terraform");
+  press("Salvar");
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  const saved = stored().agents.find((agent) => agent.id === "ag-programmer");
+  expect(saved).toMatchObject({ features: null, programs: expect.arrayContaining(["git", "docker", "terraform"]) });
+  expect(saved?.programs).not.toContain("curl");
+});
+
+test("com o Claude (local) como modelo, a ficha avisa que as escolhas não valem para ele", async () => {
+  const fixture = personAgentsFixture();
+  await open({ agents: { agents: fixture.agents.map((agent) => (agent.id === "ag-programmer" ? { ...agent, model: { provider: "claude_code", model: "opus", effort: "high" } } : agent)) } });
+  tap(agentRow("Revisor"));
+  expect(within(form()).queryByText(/^O Claude \(local\) usa/)).not.toBeInTheDocument();
+  press("Fechar a ficha");
+
+  tap(agentRow("Programador"));
+  expect(within(form()).getByText(/^O Claude \(local\) usa as ferramentas dele/)).toBeInTheDocument();
 });
 
 test("cada remoção diz o que acontece, começa em Cancelar e tira o agente sem recarregar", async () => {

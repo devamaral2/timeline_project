@@ -1,4 +1,4 @@
-import { MODEL_EFFORTS, personAgentNameKey, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { isAgentFeatureId, MODEL_EFFORTS, personAgentNameKey, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { c, type RowDecoder, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import type { PersonAgentStore, PersonAgentWrite } from "../../person-agents/ports/person-agent-store";
@@ -18,6 +18,8 @@ const row = rowDecoder({
   modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
+  features: c.json<string[]>().nullable(),
+  programs: c.json<string[]>().nullable(),
   position: c.integer,
   removedAt: c.timestamp.nullable(),
 });
@@ -25,18 +27,22 @@ const row = rowDecoder({
 const byPerson = (userId: string) => sql`
   SELECT id, kind, origin, name, icon, when_to_use AS "when", how_to_work AS "how", access,
     model_provider AS "modelProvider", model_id AS "modelId", model_effort AS "modelEffort",
-    model_fast AS "modelFast", model_ultracode AS "modelUltracode", position, removed_at AS "removedAt"
+    model_fast AS "modelFast", model_ultracode AS "modelUltracode", features, programs, position, removed_at AS "removedAt"
   FROM person_agents WHERE user_id = ${userId}`;
 
-function toAgent({ modelProvider, modelId, modelEffort, modelFast, modelUltracode, removedAt, ...agent }: typeof row extends RowDecoder<infer Row> ? Row : never): StoredPersonAgent {
+function toAgent({ modelProvider, modelId, modelEffort, modelFast, modelUltracode, removedAt, features, ...agent }: typeof row extends RowDecoder<infer Row> ? Row : never): StoredPersonAgent {
   return {
     ...agent,
+    // Um recurso que saiu do app nao derruba a leitura: so deixa de contar.
+    features: features?.filter(isAgentFeatureId) ?? null,
     model: modelProvider && modelId && modelEffort
       ? { provider: modelProvider, model: modelId, effort: modelEffort, ...(modelFast ? { fast: true } : {}), ...(modelUltracode ? { ultracode: true } : {}) }
       : null,
     removed: removedAt !== null,
   };
 }
+
+const list = (values: readonly string[] | null) => (values === null ? null : sql.json(values));
 
 export class SqlitePersonAgentStore implements PersonAgentStore {
   constructor(
@@ -57,16 +63,16 @@ export class SqlitePersonAgentStore implements PersonAgentStore {
         const { provider = null, model = null, effort = null, fast = false, ultracode = false } = agent.model ?? {};
         await tx.execute(sql`
           INSERT INTO person_agents (id, user_id, kind, origin, name, name_key, icon, when_to_use, how_to_work, access,
-            model_provider, model_id, model_effort, model_fast, model_ultracode, position, removed_at, created_at, updated_at)
+            model_provider, model_id, model_effort, model_fast, model_ultracode, features, programs, position, removed_at, created_at, updated_at)
           VALUES (${agent.id}, ${userId}, ${agent.kind}, ${agent.origin}, ${agent.name}, ${personAgentNameKey(agent.name)}, ${agent.icon},
             ${agent.when}, ${agent.how}, ${agent.access}, ${provider}, ${model}, ${effort},
-            ${fast ? 1 : 0}, ${ultracode ? 1 : 0}, ${agent.position},
+            ${fast ? 1 : 0}, ${ultracode ? 1 : 0}, ${list(agent.features)}, ${list(agent.programs)}, ${agent.position},
             ${agent.removed ? now : null}, ${now}, ${now})
           ON CONFLICT (id) DO UPDATE SET
             name = excluded.name, name_key = excluded.name_key, icon = excluded.icon, when_to_use = excluded.when_to_use,
             how_to_work = excluded.how_to_work, access = excluded.access, model_provider = excluded.model_provider,
             model_id = excluded.model_id, model_effort = excluded.model_effort, model_fast = excluded.model_fast,
-            model_ultracode = excluded.model_ultracode, position = excluded.position,
+            model_ultracode = excluded.model_ultracode, features = excluded.features, programs = excluded.programs, position = excluded.position,
             removed_at = excluded.removed_at, updated_at = excluded.updated_at`);
       }
       return outcome.result;
