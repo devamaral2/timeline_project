@@ -4,6 +4,7 @@ import { ulid } from "ulid";
 import type {
   ClaimedExternalWrite,
   ExternalWriteDecision,
+  ExternalWriteListFilter,
   ExternalWriteRequest,
   ExternalWriteRequestStore,
   ExternalWriteSettlement,
@@ -72,8 +73,8 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
     });
   }
 
-  list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]> {
-    const where = "runId" in filter ? sql`run_id = ${filter.runId}` : sql`thread_id = ${filter.threadId}`;
+  list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequest[]> {
+    const where = "runId" in filter ? sql`run_id = ${filter.runId}` : "threadId" in filter ? sql`thread_id = ${filter.threadId}` : sql`status = 'pending'`;
     return select(this.db, sql`user_id = ${userId} AND ${where}`);
   }
 

@@ -1,5 +1,5 @@
 import type { ExternalWriteRequestDto, ExternalWriteRequestListDto } from "@repo/contracts";
-import type { ExternalWriteDecision, ExternalWriteRequest, ExternalWriteRequestStore } from "@repo/domain";
+import type { ExternalWriteDecision, ExternalWriteListFilter, ExternalWriteRequest, ExternalWriteRequestStore } from "@repo/domain";
 import { ConflictError, NotFoundError } from "../../common/http-errors";
 
 /** As situacoes em que repetir a mesma decisao nao muda nada. */
@@ -34,7 +34,7 @@ export class ExternalWritesUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequestListDto> {
+  async list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequestListDto> {
     return { requests: (await this.requests.list(userId, filter)).map(toDto) };
   }
 

@@ -995,11 +995,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "GET /api/external-writes": {
     tag: "Pedidos de aprovação",
-    summary: "Lista os pedidos de aprovação de uma execução ou de uma conversa",
-    description: "Só o dono enxerga. Informe `runId` ou `threadId`, um só.",
+    summary: "Lista os pedidos de aprovação de uma execução, de uma conversa ou os que esperam a pessoa",
+    description: "Só o dono enxerga. Informe `runId`, `threadId` ou `pending=true`, um só.",
     query: {
       runId: { type: "string", description: "A execução." },
       threadId: { type: "string", description: "A conversa." },
+      pending: { type: "boolean", description: "`true`: só os que esperam a pessoa, de qualquer execução." },
     },
     success: { status: 200, description: "Os pedidos, do mais antigo para o mais novo.", schema: "ExternalWriteRequestList" },
     errors: { 400: invalid },

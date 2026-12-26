@@ -48,6 +48,8 @@ export interface ClaimedExternalWrite extends ExternalWriteRequest {
   claim: string;
 }
 
+export type ExternalWriteListFilter = { runId: string } | { threadId: string } | { pending: true };
+
 export type ExternalWriteDecision = "approve" | "reject";
 
 export type ExternalWriteSettlement = "done" | "failed" | "unknown";
@@ -58,8 +60,8 @@ export interface ExternalWriteRequestStore {
    * pessoa, volta como esta: a retomada e a repeticao nao duplicam o cartao.
    */
   create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest>;
-  /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */
-  list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]>;
+  /** Os pedidos da pessoa numa execucao ou numa thread, ou os que esperam por ela em qualquer uma, na ordem em que foram feitos. */
+  list(userId: string, filter: ExternalWriteListFilter): Promise<ExternalWriteRequest[]>;
   /**
    * A decisao da pessoa, numa transicao atomica: so o que ainda espera muda. `changed: false` devolve o pedido como ja estava;
    * `undefined`: ele nao existe para esta pessoa.
