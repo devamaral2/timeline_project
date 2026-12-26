@@ -1,5 +1,4 @@
 import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
-import { sqlList } from "../database/schema/sets";
 import type { GrantWritePermissionInput, StoredWritePermission, WritePermissionStore } from "../../external-writes/ports/write-permission-store";
 
 const permissionRow = rowDecoder({
@@ -43,7 +42,7 @@ export class SqliteWritePermissionStore implements WritePermissionStore {
   async holds(userId: string, service: string, operations: readonly string[], target: string): Promise<boolean> {
     const rows = await this.db.all(
       sql`SELECT 1 AS "one" FROM external_write_permissions
-          WHERE user_id = ${userId} AND service = ${service} AND operation IN (${sqlList(operations)}) AND target = ${target} LIMIT 1`,
+          WHERE user_id = ${userId} AND service = ${service} AND operation IN ${sql.in(operations)} AND target = ${target} LIMIT 1`,
       rowDecoder({ one: c.integer }),
     );
     return rows.length > 0;
