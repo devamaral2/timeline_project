@@ -1,10 +1,14 @@
 "use client";
 
-import type { ExternalWriteFieldDto, ExternalWriteRequestDto, ExternalWriteStatus } from "@repo/contracts";
+import type { ExternalWriteFieldDto, ExternalWriteRequestDto } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { RepositoryConfirmationError } from "@/lib/api/external-repositories";
 import { allowExternalWrite, approveExternalWrite, type ExternalWriteFilter, listExternalWrites, rejectExternalWrite } from "@/lib/api/external-writes";
+import {
+  alwaysAllowHint, DECISION_FAILED_TEXT, eyebrowText, isLongValue, LOAD_FAILED_TEXT, NOTHING_ALLOWED_TEXT,
+  READ_OUTSIDE_WARNING, REPOSITORY_WARNINGS, statusText,
+} from "@/lib/external-writes/texts";
 import styles from "./external-writes.module.css";
 
 /**
@@ -14,21 +18,6 @@ import styles from "./external-writes.module.css";
  */
 
 const POLL_MS = 1500;
-const SERVICE_NAMES: Readonly<Record<string, string>> = { github: "GitHub" };
-
-const STATUS_TEXTS: Record<Exclude<ExternalWriteStatus, "pending">, string> = {
-  approved: "Aprovado. Executando…",
-  executing: "Aprovado. Executando…",
-  done: "Concluído",
-  rejected: "Recusado. Nada foi enviado.",
-  failed: "Falhou",
-  unknown: "Resultado desconhecido: confira no GitHub antes de pedir de novo.",
-  expired: "Venceu sem resposta. Nada foi enviado.",
-};
-
-/** `expired` com motivo é o anulado (execução cancelada, conversa apagada), que não venceu pelo prazo. */
-const statusText = (status: Exclude<ExternalWriteStatus, "pending">, detail: string | undefined) =>
-  status === "expired" && detail ? "Não vale mais." : STATUS_TEXTS[status];
 
 const running = (request: ExternalWriteRequestDto) => request.status === "approved" || request.status === "executing";
 
@@ -60,11 +49,6 @@ const SEND: Record<ExternalWriteDecision, (requestId: string) => Promise<Externa
   reject: rejectExternalWrite,
   allow: (requestId) => allowExternalWrite(requestId),
   "allow-confirmed": (requestId) => allowExternalWrite(requestId, true),
-};
-
-const WARNINGS: Record<RepositoryConfirmationError["reason"], string> = {
-  public: "O repositório é público: o agente poderá fazer isto nele sem perguntar.",
-  unknown: "Não deu para conferir se o repositório é público. Se for, o agente poderá fazer isto nele sem perguntar.",
 };
 
 export interface ExternalWrites {
@@ -163,13 +147,11 @@ export function usePendingApprovals(refreshKey: string) {
   return useExternalWrites(refreshKey ? PENDING : undefined, { refreshKey });
 }
 
-export const awaitingApprovalText = (count: number) => (count === 1 ? "Pedido aguardando aprovação" : `${count} pedidos aguardando aprovação`);
-
 /** A falha ao ler os pedidos, para onde a pessoa está esperando um. */
 export function ExternalWritesFailure({ onRetry }: { onRetry: () => void }) {
   return (
     <div className={styles.loadFailure}>
-      <p role="alert">Não foi possível carregar os pedidos de aprovação.</p>
+      <p role="alert">{LOAD_FAILED_TEXT}</p>
       <button type="button" className={styles.secondary} onClick={onRetry}>Tentar de novo</button>
     </div>
   );
@@ -199,10 +181,10 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
   const { alwaysAllow } = request;
   return (
     <article className={styles.card} data-status={request.status} aria-label={request.action}>
-      <p className={styles.eyebrow}>Pedido de aprovação · {SERVICE_NAMES[request.service] ?? request.service}</p>
+      <p className={styles.eyebrow}>{eyebrowText(request.service)}</p>
       <p className={styles.action}>{request.action}</p>
       {request.readOutside ? (
-        <p className={styles.warning}>O agente leu conteúdo de fora antes de pedir isto. Confira o destino e o texto antes de aprovar.</p>
+        <p className={styles.warning}>{READ_OUTSIDE_WARNING}</p>
       ) : null}
       <dl className={styles.fields}>
         {request.fields.map((field, index) => (
@@ -214,7 +196,7 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
         <p className={styles.status} role="status">{statusText(request.status, request.detail)}</p>
       ) : warning ? (
         <>
-          <p className={styles.warning} role="alert">{WARNINGS[warning]}</p>
+          <p className={styles.warning} role="alert">{REPOSITORY_WARNINGS[warning]}</p>
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={deciding} onClick={() => void decide("allow-confirmed")}>Liberar mesmo assim</button>
             <button type="button" className={styles.secondary} disabled={deciding} onClick={() => setWarning(undefined)}>Cancelar</button>
@@ -231,24 +213,21 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
           </div>
           {alwaysAllow ? (
             <p className={styles.hint}>
-              Sempre permitir libera “{alwaysAllow.action}” em {alwaysAllow.target}, sem perguntar de novo. Dá para desfazer em Configurações › Repositórios.
+              {alwaysAllowHint(alwaysAllow)}
             </p>
           ) : null}
         </>
       )}
       {request.detail ? <pre className={styles.detail}>{request.detail}</pre> : null}
-      {nothingAllowed && request.status !== "expired" ? <p className={styles.failure} role="alert">Este pedido já tinha sido decidido: nada novo foi liberado.</p> : null}
-      {failed ? <p className={styles.failure} role="alert">Não foi possível registrar a sua resposta. Tente de novo.</p> : null}
+      {nothingAllowed && request.status !== "expired" ? <p className={styles.failure} role="alert">{NOTHING_ALLOWED_TEXT}</p> : null}
+      {failed ? <p className={styles.failure} role="alert">{DECISION_FAILED_TEXT}</p> : null}
     </article>
   );
 }
 
-/** Acima disto o valor começa recolhido; ele está inteiro na página, e "Ver tudo" o abre. */
-const isLong = (value: string) => value.length > 280 || value.split("\n").length > 6;
-
 function Field({ field }: { field: ExternalWriteFieldDto }) {
   const [expanded, setExpanded] = useState(false);
-  const long = isLong(field.value);
+  const long = isLongValue(field.value);
   return (
     <div className={styles.field}>
       <dt>{field.label}</dt>
