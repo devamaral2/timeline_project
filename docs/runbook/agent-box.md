@@ -581,8 +581,6 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 ## Known limits
 
-- **Nothing wakes or idles a box in daily use yet** (ticket #442): a `coder` of a cloud box finds it asleep and runs as
-  `researcher` with `box_unavailable`.
 - **The disk limit is not enforced** with the k3s storage (see "Disk: storage class options") and the box files are **not backed up**.
 - **Only what is in `/workspace` survives a restart of the computer** (pause, wake or new image). The `HOME` is there
   (`/workspace/.home`, ADR 0065), so files, logins and the browser profile stay; `/tmp` does not.
