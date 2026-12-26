@@ -1,3 +1,4 @@
+import type { ExternalOperationInfo } from "@repo/contracts/external-writes";
 import type { ExternalDestination, Verdict } from "./rule";
 
 /**
@@ -5,14 +6,7 @@ import type { ExternalDestination, Verdict } from "./rule";
  * `catalogs.ts`; a regra, o registro e (adiante) o pedido e as telas nao mudam.
  */
 
-export interface OperationInfo {
-  /** O padrao: `free` e a linha que escolher um repositorio libera; `ask` so com "sempre permitir" daquela operacao. */
-  level: Verdict;
-  /** `false`: permissao nenhuma libera, mesmo com o destino certo. */
-  allowable?: false;
-  /** A acao em poucas palavras, escrita pelo codigo: nunca o texto do modelo. */
-  label: string;
-}
+export type OperationInfo = ExternalOperationInfo;
 
 /** O que o catalogo tira dos parametros de uma chamada. */
 export interface ClassifiedCall {

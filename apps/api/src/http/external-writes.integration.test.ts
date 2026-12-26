@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
+import { externalWritePermissionsSchema, externalWriteRequestSchema } from "@repo/contracts/schemas";
+import type { NewExternalWriteRequest } from "@repo/domain";
+import { SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { as, type TestIdentity } from "../testing/auth-badges";
@@ -7,40 +12,60 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
 
 /**
  * A decisao de um pedido de escrita num servico externo (spec #569, ADR 0095): so a sessao da pessoa dona. A API so grava a
- * decisao; quem executa e o worker.
+ * decisao; quem executa e o worker. O "sempre permitir" grava, junto com a aprovacao, a permissao daquela operacao naquele
+ * repositorio, que a pessoa depois ve e remove.
  */
 
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let requests: SqliteWriteRequestStore;
+let github: ReturnType<typeof createServer>;
+
+/** `ana/aberto` e publico, `ana/limite` estoura o limite e o resto o GitHub nao mostra sem chave. */
+const VISIBILITY: Readonly<Record<string, number>> = { "/repos/ana/aberto": 200, "/repos/ana/limite": 403 };
 
 beforeAll(async () => {
+  github = createServer((request, response) => {
+    const status = VISIBILITY[request.url ?? ""] ?? 404;
+    response.writeHead(status, { "content-type": "application/json" }).end(status === 200 ? JSON.stringify({ private: false }) : "{}");
+  });
+  await new Promise<void>((resolve) => github.listen(0, "127.0.0.1", resolve));
   ctx = await createSqliteTestContext();
   requests = new SqliteWriteRequestStore(ctx.db);
-  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" });
+  app = await createApiTestApp(
+    { API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" },
+    { githubApiUrl: `http://127.0.0.1:${(github.address() as AddressInfo).port}` },
+  );
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  github?.closeAllConnections();
+  github?.close();
 });
 
 const newUser = () => `writes-user-${randomUUID()}`;
 
-async function call(method: string, path: string, userId: string, identity: Omit<TestIdentity, "userId"> = {}) {
-  const response = await fetch(`${app.url}${path}`, { method, headers: as(userId, { sessionId: `session-${userId}`, ...identity }) });
-  return { status: response.status, json: (await response.json()) as Record<string, unknown> };
+async function call(method: string, path: string, userId: string, identity: Omit<TestIdentity, "userId"> = {}, body?: unknown) {
+  const response = await fetch(`${app.url}${path}`, {
+    method,
+    headers: { ...as(userId, { sessionId: `session-${userId}`, ...identity }), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return { status: response.status, json: (text ? JSON.parse(text) : {}) as Record<string, unknown> };
 }
 
 const card = { action: "Fazer o merge de um pull request em ana/app (#7)", fields: [{ label: "Número do pull request", value: "7" }] };
 
 /** O pedido como o worker o grava ao reter a escrita. */
-async function held(userId: string, patch: { runId?: string; threadId?: string; origin?: "model" | "tool" } = {}) {
+async function held(userId: string, patch: Partial<NewExternalWriteRequest> = {}) {
   const createdAt = new Date("2099-03-02T10:00:00.000Z");
   return requests.create({
     userId,
-    runId: patch.runId ?? `run-${userId}`,
-    threadId: patch.threadId ?? `thread-${userId}`,
+    runId: `run-${userId}`,
+    threadId: `thread-${userId}`,
     toolCallId: `call-${randomUUID()}`,
     service: "github",
     tool: "merge_pull_request",
@@ -50,9 +75,10 @@ async function held(userId: string, patch: { runId?: string; threadId?: string; 
     args: JSON.stringify({ pullNumber: 7, nonce: randomUUID() }),
     digest: "d".repeat(32) + randomUUID().replaceAll("-", ""),
     card,
-    origin: patch.origin ?? "model",
+    origin: "model",
     createdAt,
     expiresAt: new Date("2099-03-09T10:00:00.000Z"),
+    ...patch,
   });
 }
 
@@ -68,7 +94,10 @@ describe("os pedidos de aprovacao pela API", () => {
     const second = await held(userId, { runId: "run-2", threadId: "conversa-1", origin: "tool" });
 
     expect(await listed(userId, "runId=run-1")).toEqual([
-      { id: first.id, runId: "run-1", threadId: "conversa-1", service: "github", status: "pending", readOutside: false, createdAt: "2099-03-02T10:00:00.000Z", ...card },
+      {
+        id: first.id, runId: "run-1", threadId: "conversa-1", service: "github", status: "pending", readOutside: false, createdAt: "2099-03-02T10:00:00.000Z", ...card,
+        alwaysAllow: { action: "Fazer o merge de um pull request", target: "ana/app" },
+      },
     ]);
     expect((await listed(userId, "threadId=conversa-1")).map((request) => [request.id, request.readOutside])).toEqual([[first.id, false], [second.id, true]]);
   });
@@ -134,5 +163,164 @@ describe("os pedidos de aprovacao pela API", () => {
     expect(await listed(other, `runId=${request.runId}`)).toEqual([]);
     expect(await listed(other, `threadId=${request.threadId}`)).toEqual([]);
     expect(await statusOf(owner, request.runId)).toEqual(["pending"]);
+  });
+});
+
+const allow = (userId: string, id: string, body: unknown = {}, identity?: Omit<TestIdentity, "userId">) =>
+  call("POST", `/api/external-writes/${id}/permission`, userId, identity, body);
+/** As linhas gravadas da pessoa, direto no banco. */
+const granted = async (userId: string) =>
+  (await new SqliteWritePermissionStore(ctx.db).list(userId)).map(({ service, operation, target, createdBy, publicDestination }) => ({
+    service, operation, target, createdBy, publicDestination,
+  }));
+const permissions = async (userId: string) => {
+  const response = await call("GET", "/api/ai/permissions", userId);
+  expect(response.status).toBe(200);
+  const { permissions: listed } = externalWritePermissionsSchema.parse(response.json);
+  return listed.map(({ createdAt, ...rest }) => rest);
+};
+const revoke = (userId: string, path: string, identity?: Omit<TestIdentity, "userId">) => call("DELETE", `/api/ai/permissions/${path}`, userId, identity);
+const merge = (userId: string) => ({ service: "github", operation: "pull_request.merge", target: "ana/app", createdBy: userId, publicDestination: false });
+
+describe("sempre permitir neste repositório", () => {
+  test("aprova o pedido e libera só aquela operação naquele repositório, só para a pessoa", async () => {
+    const userId = newUser();
+    const other = newUser();
+    const request = await held(userId);
+
+    const allowed = await allow(userId, request.id);
+
+    expect(allowed).toMatchObject({ status: 200, json: { id: request.id, status: "approved" } });
+    expect(externalWriteRequestSchema.safeParse(allowed.json).error).toBeUndefined();
+    expect(await granted(userId)).toEqual([merge(userId)]);
+    expect(await granted(other)).toEqual([]);
+    // Repetir (o clique dobrado) não muda nada.
+    expect(await allow(userId, request.id)).toMatchObject({ status: 200, json: { status: "approved" } });
+    expect(await granted(userId)).toEqual([merge(userId)]);
+  });
+
+  test.each([
+    ["o que o worker disse que não cabe", { allowable: false }],
+    ["o destino indeterminado", { destination: undefined }],
+    ["a operação fora do catálogo", { operation: "unknown", destination: undefined, allowable: false }],
+    ["a pasta .github/, mesmo marcada como liberável", { operation: "commit.workflows" }],
+    ["uma operação que o catálogo não tem", { operation: "branch.delete" }],
+    ["um serviço sem catálogo", { service: "firecrawl" }],
+    ["o marcador do repositório escolhido", { operation: "chosen_repository" }],
+    ["um destino que não é um repositório", { destination: { target: "ana/app/../outro" } }],
+  ])("recusa por conta própria %s: o pedido segue aguardando e nada é gravado", async (_name, patch) => {
+    const userId = newUser();
+    const request = await held(userId, patch);
+
+    expect((await allow(userId, request.id, { confirmed: true })).status).toBe(400);
+
+    expect(await statusOf(userId, request.runId)).toEqual(["pending"]);
+    expect(await granted(userId)).toEqual([]);
+    expect((await listed(userId, `runId=${request.runId}`))[0]).not.toHaveProperty("alwaysAllow");
+  });
+
+  test("permissão e aprovação são gravadas juntas: se uma falha, não fica a outra", async () => {
+    const userId = newUser();
+    const request = await held(userId);
+    await ctx.query(`CREATE TRIGGER falha_da_permissao BEFORE INSERT ON external_write_permissions
+      WHEN NEW.user_id = '${userId}' BEGIN SELECT RAISE(ABORT, 'falha de teste'); END`);
+    try {
+      expect((await allow(userId, request.id)).status).toBe(500);
+    } finally {
+      await ctx.query("DROP TRIGGER falha_da_permissao");
+    }
+
+    expect(await statusOf(userId, request.runId)).toEqual(["pending"]);
+    expect(await granted(userId)).toEqual([]);
+  });
+
+  test.each([
+    ["recusado", reject],
+    ["aprovado só uma vez", approve],
+  ])("o pedido já %s não libera nada", async (_name, decide) => {
+    const userId = newUser();
+    const request = await held(userId);
+    await decide(userId, request.id);
+
+    expect((await allow(userId, request.id)).status).toBe(409);
+    expect(await granted(userId)).toEqual([]);
+  });
+
+  test.each([
+    ["público", "ana/aberto", PUBLIC_REPOSITORY_CODE, true],
+    ["que não deu para conferir", "ana/limite", UNKNOWN_REPOSITORY_VISIBILITY_CODE, null],
+  ])("o repositório %s só é liberado depois de a pessoa confirmar o aviso", async (_name, target, code, publicDestination) => {
+    const userId = newUser();
+    const request = await held(userId, { destination: { target } });
+
+    expect(await allow(userId, request.id)).toMatchObject({ status: 409, json: { code } });
+    expect(await statusOf(userId, request.runId)).toEqual(["pending"]);
+    expect(await granted(userId)).toEqual([]);
+
+    expect((await allow(userId, request.id, { confirmed: true })).status).toBe(200);
+    expect(await granted(userId)).toEqual([{ ...merge(userId), target, publicDestination }]);
+  });
+
+  test("só a sessão libera, e o pedido de outra pessoa responde como o que não existe", async () => {
+    const owner = newUser();
+    const other = newUser();
+    const request = await held(owner);
+
+    for (const identity of [{ credential: "access-key" }, { credential: "run-token", runId: request.runId }, { credential: "share-link" }] as const) {
+      expect([401, 403]).toContain((await allow(owner, request.id, {}, identity)).status);
+    }
+    expect((await allow(other, request.id)).status).toBe(404);
+    expect((await allow(owner, request.id, { confirmed: "sim" })).status).toBe(400);
+    expect((await allow(owner, request.id, { operation: "repository.delete" })).status).toBe(400);
+
+    expect(await statusOf(owner, request.runId)).toEqual(["pending"]);
+    expect([...(await granted(owner)), ...(await granted(other))]).toEqual([]);
+  });
+});
+
+describe("as permissões dadas", () => {
+  test("lista operação, repositório e data, e nunca o repositório escolhido; só as da pessoa", async () => {
+    const userId = newUser();
+    const other = newUser();
+    await new SqliteWritePermissionStore(ctx.db).grant({
+      userId, service: "github", operation: "chosen_repository", target: "ana/app", publicDestination: false, createdBy: userId, now: new Date(),
+    });
+    await allow(userId, (await held(userId)).id);
+    await allow(userId, (await held(userId, { toolCallId: "call-issue", operation: "issue.create", destination: { target: "ana/app" } })).id);
+
+    const response = await call("GET", "/api/ai/permissions", userId);
+
+    expect(externalWritePermissionsSchema.parse(response.json).permissions.map((item) => Number.isNaN(Date.parse(item.createdAt)))).toEqual([false, false]);
+    const line = { service: "github", target: "ana/app", public: false };
+    expect(await permissions(userId)).toEqual([
+      { ...line, operation: "issue.create", action: "Criar uma issue", freeLine: true },
+      { ...line, operation: "pull_request.merge", action: "Fazer o merge de um pull request", freeLine: false },
+    ]);
+    expect(await permissions(other)).toEqual([]);
+  });
+
+  test("remover tira só aquela linha, só da própria pessoa, e não mexe no repositório escolhido", async () => {
+    const userId = newUser();
+    const other = newUser();
+    await allow(userId, (await held(userId)).id);
+    await allow(other, (await held(other)).id);
+
+    expect((await revoke(userId, "github/pull_request.merge/ana/outro")).status).toBe(204);
+    expect(await granted(userId)).toEqual([merge(userId)]);
+    expect((await revoke(userId, "github/pull_request.merge/Ana/App")).status).toBe(204);
+    expect(await granted(userId)).toEqual([]);
+    expect(await granted(other)).toEqual([merge(other)]);
+    expect((await revoke(userId, "github/chosen_repository/ana/app")).status).toBe(400);
+  });
+
+  test("só a sessão lê e remove", async () => {
+    const userId = newUser();
+    await allow(userId, (await held(userId)).id);
+
+    for (const identity of [{ credential: "access-key" }, { credential: "run-token", runId: `run-${userId}` }, { credential: "share-link" }] as const) {
+      expect([401, 403]).toContain((await call("GET", "/api/ai/permissions", userId, identity)).status);
+      expect([401, 403]).toContain((await revoke(userId, "github/pull_request.merge/ana/app", identity)).status);
+    }
+    expect(await granted(userId)).toEqual([merge(userId)]);
   });
 });

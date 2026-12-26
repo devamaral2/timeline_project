@@ -52,6 +52,12 @@ export type ExternalWriteDecision = "approve" | "reject";
 
 export type ExternalWriteSettlement = "done" | "failed" | "unknown";
 
+/** O "sempre permitir": a permissao que se grava junto com a aprovacao, na mesma transacao. */
+export interface ExternalWriteGrant {
+  /** O que se sabe do destino; `null`: nao deu para conferir. */
+  publicDestination: boolean | null;
+}
+
 export interface ExternalWriteRequestStore {
   /**
    * Grava o pedido. A mesma chamada (`runId`, `toolCallId`), ou um pedido igual (`runId`, `digest`) que ainda espera a
@@ -60,11 +66,15 @@ export interface ExternalWriteRequestStore {
   create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest>;
   /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */
   list(userId: string, filter: { runId: string } | { threadId: string }): Promise<ExternalWriteRequest[]>;
+  /** Um pedido da pessoa; `undefined`: ele nao existe para ela. */
+  find(userId: string, id: string): Promise<ExternalWriteRequest | undefined>;
   /**
    * A decisao da pessoa, numa transicao atomica: so o que ainda espera muda. `changed: false` devolve o pedido como ja estava;
-   * `undefined`: ele nao existe para esta pessoa.
+   * `undefined`: ele nao existe para esta pessoa. Com `grant`, a aprovacao tambem libera a operacao no destino, os dois
+   * tirados do pedido gravado: ou as duas coisas sao gravadas ou nenhuma, e o pedido que nao cabe liberar (`allowable`
+   * falso ou sem destino) nao muda.
    */
-  decide(input: { userId: string; id: string; decision: ExternalWriteDecision; now: Date }): Promise<{ request: ExternalWriteRequest; changed: boolean } | undefined>;
+  decide(input: { userId: string; id: string; decision: ExternalWriteDecision; now: Date; grant?: ExternalWriteGrant }): Promise<{ request: ExternalWriteRequest; changed: boolean } | undefined>;
   /** Pega ate `limit` aprovados e os passa a `executing` numa transacao: nenhum e entregue a dois. */
   claimApproved(input: { now: Date; leaseUntil: Date; limit: number }): Promise<ClaimedExternalWrite[]>;
   /** O desfecho de quem pegou. `false`: o pedido ja nao e deste `claim`. */

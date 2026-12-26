@@ -4,12 +4,14 @@ import { ulid } from "ulid";
 import type {
   ClaimedExternalWrite,
   ExternalWriteDecision,
+  ExternalWriteGrant,
   ExternalWriteRequest,
   ExternalWriteRequestStore,
   ExternalWriteSettlement,
   ExternalWriteTarget,
   NewExternalWriteRequest,
 } from "../../external-writes/ports/write-request-store";
+import { upsertPermission } from "./sqlite-write-permission.store";
 
 const row = rowDecoder({
   id: c.text,
@@ -77,14 +79,26 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
     return select(this.db, sql`user_id = ${userId} AND ${where}`);
   }
 
-  decide({ userId, id, decision, now }: { userId: string; id: string; decision: ExternalWriteDecision; now: Date }) {
+  async find(userId: string, id: string): Promise<ExternalWriteRequest | undefined> {
+    return (await select(this.db, sql`id = ${id} AND user_id = ${userId}`))[0];
+  }
+
+  decide({ userId, id, decision, now, grant }: { userId: string; id: string; decision: ExternalWriteDecision; now: Date; grant?: ExternalWriteGrant }) {
     return this.db.transaction(async (tx) => {
       const status = decision === "approve" ? "approved" : "rejected";
+      const granting = decision === "approve" ? grant : undefined;
       const updated = await tx.execute(sql`
         UPDATE external_write_requests SET status = ${status}, decided_at = ${now}, finished_at = ${decision === "reject" ? now : null}
-        WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'`);
+        WHERE id = ${id} AND user_id = ${userId} AND status = 'pending'${sql.raw(granting ? " AND allowable = 1 AND destination IS NOT NULL" : "")}`);
       const [request] = await select(tx, sql`id = ${id} AND user_id = ${userId}`);
-      return request ? { request, changed: updated.rowCount > 0 } : undefined;
+      if (!request) return undefined;
+      const changed = updated.rowCount > 0;
+      // Na mesma transacao: sem a permissao, a aprovacao tambem nao fica. O que se libera sai do pedido, nunca de quem decide.
+      if (changed && granting && request.destination) {
+        const { service, operation, destination } = request;
+        await upsertPermission(tx, { userId, service, operation, target: destination.target, publicDestination: granting.publicDestination, createdBy: userId, now });
+      }
+      return { request, changed };
     });
   }
 

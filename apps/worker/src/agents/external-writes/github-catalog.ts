@@ -1,47 +1,12 @@
-import { githubRepository } from "@repo/contracts/external-writes";
+import { GITHUB_OPERATIONS, githubRepository } from "@repo/contracts/external-writes";
 import { type ClassifiedCall, describeAction, type OperationInfo, type ServiceCatalog } from "./catalog";
 import type { ExternalDestination } from "./rule";
 
 /**
- * O catalogo do GitHub (spec #569): para cada ferramenta de escrita do MCP dele, a operacao, o destino tirado dos parametros e o
- * padrao. A permissao da pessoa e (operacao, `dono/repositorio`): por isso o que a branch ou o caminho mudam entra no nome da
- * operacao, e liberar o commit numa branch comum nao libera o da principal.
+ * O catalogo do GitHub (spec #569): para cada ferramenta de escrita do MCP dele, a operacao e o destino tirado dos parametros.
+ * As operacoes, com o padrao e o nome de cada uma, sao de `@repo/contracts/external-writes`: a API tambem as le.
  */
-export const GITHUB_OPERATIONS = {
-  "branch.create": { level: "free", label: "Criar uma branch do agente" },
-  "branch.create_other": { level: "ask", label: "Criar uma branch que não é do agente" },
-  "commit.agent_branch": { level: "free", label: "Fazer commit numa branch do agente" },
-  "commit.default_branch": { level: "ask", label: "Fazer commit na branch principal" },
-  "commit.other_branch": { level: "ask", label: "Fazer commit numa branch que não é do agente" },
-  // Um workflow novo roda com os segredos do repositorio: nem na branch do agente, nem com "sempre permitir".
-  "commit.workflows": { level: "ask", allowable: false, label: "Alterar a pasta .github/" },
-  "file.delete_agent_branch": { level: "ask", label: "Apagar um arquivo numa branch do agente" },
-  "file.delete_default_branch": { level: "ask", label: "Apagar um arquivo na branch principal" },
-  "file.delete_other_branch": { level: "ask", label: "Apagar um arquivo numa branch que não é do agente" },
-  "pull_request.create": { level: "free", label: "Abrir o pull request de uma branch do agente" },
-  "pull_request.create_other": { level: "ask", label: "Abrir um pull request de uma branch que não é do agente" },
-  "pull_request.update": { level: "free", label: "Atualizar o pull request de uma branch do agente" },
-  "pull_request.update_other": { level: "ask", label: "Atualizar um pull request que não é do agente" },
-  "pull_request.update_branch": { level: "ask", label: "Trazer a base para o pull request do agente" },
-  "pull_request.update_branch_other": { level: "ask", label: "Trazer a base para um pull request que não é do agente" },
-  "pull_request.merge": { level: "ask", label: "Fazer o merge de um pull request" },
-  "pull_request.comment": { level: "free", label: "Comentar um pull request" },
-  "pull_request.review": { level: "ask", label: "Aprovar um pull request ou pedir mudanças" },
-  "pull_request.review_delete": { level: "ask", label: "Apagar uma revisão pendente" },
-  "pull_request.resolve_thread": { level: "ask", label: "Resolver ou reabrir uma discussão de revisão" },
-  "issue.create": { level: "free", label: "Criar uma issue" },
-  "issue.comment": { level: "free", label: "Comentar uma issue ou um pull request" },
-  "issue.comment_edit": { level: "ask", label: "Editar um comentário" },
-  "issue.update": { level: "ask", label: "Alterar uma issue" },
-  "issue.sub_issue": { level: "ask", label: "Alterar as sub-issues de uma issue" },
-  "workflow.run": { level: "ask", label: "Disparar um workflow" },
-  "workflow.rerun": { level: "ask", label: "Repetir um workflow" },
-  "workflow.cancel": { level: "ask", label: "Cancelar um workflow" },
-  "workflow.delete_logs": { level: "ask", label: "Apagar os registros de um workflow" },
-  "repository.create": { level: "ask", label: "Criar um repositório" },
-  "repository.fork": { level: "ask", label: "Fazer um fork" },
-  "repository.delete": { level: "ask", label: "Apagar um repositório" },
-} satisfies Record<string, OperationInfo>;
+export { GITHUB_OPERATIONS };
 
 export type GithubOperation = keyof typeof GITHUB_OPERATIONS;
 
