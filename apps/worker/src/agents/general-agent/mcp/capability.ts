@@ -228,9 +228,10 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
         const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
         taken.add(name);
         count += 1;
-        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`.
+        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`. Com a chave
+        // da pessoa so vale o que ele anota: a tool sem anotacao passaria sem regra nem registro (ADR 0095).
         const hint = (tool as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint;
-        const declaredRead = hint === true || (spec.readOnly && hint !== false);
+        const declaredRead = hint === true || (spec.readOnly && !service && hint !== false);
         // Para as tools do catalogo ele vale mais que o servidor: a escrita dele e escrita, anotada como for.
         const readOnly = kind !== "write" && declaredRead;
         if (!readOnly) writeTools.add(name);

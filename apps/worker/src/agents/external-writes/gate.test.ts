@@ -284,8 +284,17 @@ describe("o catalogo vale mais que o servidor", () => {
     expect(log).toEqual([{ toolCallId: "call-1", service: "github", tool: "delete_branch", operation: "unknown", outcome: "held" }]);
   });
 
+  // O `readOnly` do arquivo nao vale como anotacao onde a chave e da pessoa: os tres servicos anotam as leituras.
+  it("num servidor `readOnly` com chave, a tool sem anotacao pergunta", async () => {
+    const { capability, call, sent } = await mount({ service: "exa", readOnly: true, tools: ["agent_create"] });
+
+    expect([...(capability.writeTools ?? [])]).toEqual(["mcp__exa__agent_create"]);
+    await expect(call("agent_create")).rejects.toThrow("Não executei");
+    expect(sent).toEqual([]);
+  });
+
   it("num servico com chave sem catalogo, a escrita pergunta e a leitura segue", async () => {
-    const { call, sent } = await mount({ service: "ai-memory", readOnly: true, tools: ["memory_query", { name: "memory_write_page", readOnlyHint: false }] });
+    const { call, sent } = await mount({ service: "ai-memory", readOnly: true, tools: [{ name: "memory_query", readOnlyHint: true }, { name: "memory_write_page", readOnlyHint: false }] });
 
     expect(await call("memory_query")).toBe("feito: memory_query");
     await expect(call("memory_write_page")).rejects.toThrow("Não executei");

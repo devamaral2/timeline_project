@@ -104,6 +104,9 @@ direto. A situação gravada é a do momento da escolha: um repositório que vir
 - Vale só para as ferramentas. Um comando no computador da pessoa (`git push`, `npm publish`) não tem a chave do Vault e fica
   fora (spec #569).
 - As escritas pelas Conexões do Composio (o rascunho do Gmail) ainda não passam pela regra.
+- Num servidor que usa a chave da pessoa só é leitura o que ele anota (`readOnlyHint: true`): o `readOnly` do
+  `config/mcp.json` não basta, e a ferramenta sem anotação pergunta. Exa, Firecrawl e ai-memory anotam as leituras que o app
+  usa (conferido no código dos três; uma leitura nova sem anotação perguntaria até entrar no catálogo).
 - No Firecrawl, abrir um crawl ou uma raspagem continua leitura; criar monitor, interagir com uma página e o resto que o
   servidor não marca como leitura passam a perguntar.
 - A execução que ainda roda segura o que foi aprovado até terminar.
