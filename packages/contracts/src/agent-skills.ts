@@ -84,7 +84,10 @@ export const SKILL_ERROR_MESSAGES: Record<SkillErrorCode, string> = {
   skill_github_unavailable: "Não consegui falar com o GitHub. Tente de novo.",
 };
 
-/** As instaladas que este acesso pode ligar: a que traz programas só serve a quem tem o computador. */
+/** A que traz programas, ou avisa que precisa deles, só serve a quem tem o computador. */
+export const canUseSkill = (access: AgentRole, skill: Pick<InstalledSkillDto, "needsComputer">): boolean => access === "coder" || !skill.needsComputer;
+
+/** As instaladas que este acesso pode ligar. */
 export function skillsFor<Skill extends Pick<InstalledSkillDto, "needsComputer">>(access: AgentRole, skills: readonly Skill[]): Skill[] {
-  return skills.filter((skill) => access === "coder" || !skill.needsComputer);
+  return skills.filter((skill) => canUseSkill(access, skill));
 }

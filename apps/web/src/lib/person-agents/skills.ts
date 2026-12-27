@@ -1,4 +1,4 @@
-import { type AgentRole, type AvailableSkillDto, SKILL_ERROR_MESSAGES, type SkillErrorCode, type SkillInstallationDto, type SkillState } from "@repo/contracts";
+import { type AgentRole, type AvailableSkillDto, canUseSkill, SKILL_ERROR_MESSAGES, type SkillErrorCode, type SkillInstallationDto, type SkillState } from "@repo/contracts";
 import type { AgentLimits } from "./features";
 import { AGENT_TEXTS } from "./texts";
 
@@ -25,17 +25,15 @@ export function skillWarnings({ needsComputer, onlyWhenAsked }: Pick<AvailableSk
 
 /** A skill nova já entra ligada no rascunho aberto; a atualizada fica como estava em cada agente. */
 export function withInstalled<Draft extends AgentLimits>(draft: Draft, { skill }: SkillInstallationDto, before: SkillState): Draft {
-  if (before === "update" || !usable(draft.access, skill) || draft.skills.includes(skill.id)) return draft;
+  if (before === "update" || !canUseSkill(draft.access, skill) || draft.skills.includes(skill.id)) return draft;
   return { ...draft, skills: [...draft.skills, skill.id] };
 }
 
 /** O que a tela diz depois de instalar. */
 export function installNotice(access: AgentRole, { skill, skippedFiles }: SkillInstallationDto, before: SkillState): string {
-  const done = before === "update" ? AGENT_TEXTS.updated : usable(access, skill) ? AGENT_TEXTS.installedOn : AGENT_TEXTS.installedOff;
+  const done = before === "update" ? AGENT_TEXTS.updated : canUseSkill(access, skill) ? AGENT_TEXTS.installedOn : AGENT_TEXTS.installedOff;
   return [done(skill.name), ...(skippedFiles > 0 ? [AGENT_TEXTS.skippedFiles(String(skippedFiles))] : [])].join(" ");
 }
-
-const usable = (access: AgentRole, skill: { needsComputer: boolean }) => access === "coder" || !skill.needsComputer;
 
 /** A recusa do servidor em palavras da tela. */
 export function skillErrorText(code: string | undefined): string {

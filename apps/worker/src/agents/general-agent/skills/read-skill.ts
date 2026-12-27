@@ -1,6 +1,6 @@
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, sep } from "node:path";
-import { parseSkillFile, type SkillFiles } from "@repo/domain";
+import { MAX_SKILL_FILE_BYTES, parseSkillFile, type SkillFiles } from "@repo/domain";
 
 /** O arquivo que define a skill. */
 export const SKILL_FILE = "SKILL.md";
@@ -11,9 +11,6 @@ export interface SkillFolder {
   /** O que `read_skill` nunca deixa o modelo ultrapassar. */
   dir: string;
 }
-
-/** O maior arquivo que `read_skill` entrega: o conteudo vai inteiro ao contexto do modelo. */
-export const MAX_SKILL_FILE_BYTES = 100 * 1024;
 
 class SkillPathError extends Error {
   constructor(message: string) {

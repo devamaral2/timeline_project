@@ -1,11 +1,14 @@
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
+import { type AgentFeatureId, featuresOf } from "@repo/contracts";
 import { CHOSEN_REPOSITORY_OPERATION } from "@repo/contracts/external-writes";
-import { SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
+import { SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
+import { sanitizeEntries } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
 import { storedPermissions } from "../external-writes/stored-permissions";
@@ -170,6 +173,44 @@ async function firstRun() {
   const [run] = await runsOf(task.agentId);
   return { task, runId: run!.id };
 }
+
+describe("a tarefa que um agente da pessoa criou usa o GitHub so se ele o usa (ADR 0096)", () => {
+  /** A tarefa que o agente `name` (ou a Conversa) criou num turno e a pessoa mandou rodar. */
+  async function createdBy(name: string | undefined, change?: (agents: SqlitePersonAgentStore, id: string) => Promise<unknown>) {
+    const agents = new SqlitePersonAgentStore(app.database);
+    const id = (await readPersonAgents(agents, "ana")).agents.find((agent) => agent.name === name)?.id;
+    const { run } = await store.enqueueRun({ userId: "ana", kind: "conversa-de-teste" });
+    await store.log.append(run.id, sanitizeEntries([{ type: "routing.decision", payload: { destination: "agent", ...(id ? { agent: { id, name } } : {}) } }]));
+    const created = await store.schedules.createLimited({
+      userId: "ana", author: "agent", origin: "tool", agent: { name: "resumo", config: { instruction: "crie as branches" } }, schedule: DAILY, nextRunAt: null,
+      maxActive: 20, maxPending: 20, meta: { createdByRunId: run.id },
+    });
+    if (created.outcome !== "created") throw new Error("deveria criar");
+    // Vale o que a pessoa escolheu ate a hora de rodar, e nao o de quando a tarefa nasceu.
+    if (id) await change?.(agents, id);
+    const started = await store.schedules.startExecution(created.schedule.agentId, "ana");
+    if (started.outcome !== "started") throw new Error("deveria rodar");
+    return started.run.id;
+  }
+  const withoutGithub = featuresOf("coder").filter((feature: AgentFeatureId) => feature !== "mcp.github");
+
+  test.each([
+    ["a Conversa, que nao e um agente dela", undefined, undefined, true],
+    ["o agente com o GitHub ligado", "Programador", undefined, true],
+    ["o agente em que ela o desligou depois", "Programador", (agents: SqlitePersonAgentStore, id: string) => updatePersonAgent(agents, "ana", id, { features: withoutGithub }), false],
+    ["o agente que ela removeu", "Programador", (agents: SqlitePersonAgentStore, id: string) => removePersonAgent(agents, "ana", id), false],
+    ["o agente cujo nivel nao o oferece", "Pesquisador", undefined, false],
+  ])("%s", async (_who, name, change, allowed) => {
+    await saveKey();
+    const { seen, agent } = await scripted([{ say: "ok" }]);
+    const runId = await createdBy(name, change);
+
+    await running(agent, async () => {
+      expect((await finished(runId)).status).toBe("succeeded");
+      expect(seen.tools.includes("mcp__github__create_branch")).toBe(allowed);
+    });
+  });
+});
 
 describe("a tarefa agendada e a escrita com a chave da pessoa (#575)", () => {
   test("faz o que está livre, deixa o que pergunta como pedido e segue; o aprovado depois roda sem abrir execução nova", async () => {

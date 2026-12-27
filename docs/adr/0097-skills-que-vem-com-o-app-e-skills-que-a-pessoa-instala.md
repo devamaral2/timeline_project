@@ -26,7 +26,7 @@ assunto pede. Há repositórios públicos cheios delas, no formato que os outros
 4. **Quem baixa é a API**, só de `api.github.com` e `raw.githubusercontent.com`, com tamanho e número de arquivos limitados, sem chave e
    sem nada da pessoa no pedido. O agente não instala skill: as rotas só aceitam a sessão da pessoa.
 5. **Uma skill não dá ferramenta nenhuma.** O que ela pede e o agente não tem continua faltando. A que traz programas, ou avisa que
-   precisa deles, só aparece em agente com código, e só entra na execução quando o computador está ligado. A `agent-desktop` só entra
+   precisa deles (`allowed-tools` com `Bash`, ou `compatibility` que exige algo), só aparece em agente com código, e só entra na execução quando o computador está ligado. A `agent-desktop` só entra
    com a Tela inteira ligada. A que pede para ser usada só a pedido (`disable-model-invocation`) vai numa lista à parte do prompt.
 
 ## Por que o texto instalado não passa pela conferência de injeção

@@ -195,6 +195,20 @@ async function pendingCountIn(executor: SqlExecutor, userId: string): Promise<nu
 }
 
 /**
+ * O agente da pessoa que respondia na execucao que cria a tarefa (a decisao do Roteador no log dela). Fica na tarefa porque a
+ * execucao some com a conversa apagada, e a tarefa continua: e por ele que a agendada sabe o que a pessoa desligou (ADR 0096).
+ */
+async function answeringAgentIn(executor: SqlExecutor, runId: unknown): Promise<string | undefined> {
+  if (typeof runId !== "string") return undefined;
+  const row = await executor.get(
+    sql`SELECT json_extract(payload, '$.agent.id') AS "agentId" FROM agent_run_events
+      WHERE run_id = ${runId} AND type = 'routing.decision' AND json_extract(payload, '$.destination') IS NOT NULL ORDER BY seq LIMIT 1`,
+    rowDecoder({ agentId: c.text.nullable() }),
+  );
+  return row?.agentId ?? undefined;
+}
+
+/**
  * As tarefas agendadas (ADR 0036): o agente (nome e instrucao) mais a linha de agendamento. O horario mora aqui, nao
  * na fila: criar a execucao e avancar o proximo instante sao uma transacao so, horarios perdidos viram uma execucao, e
  * ha no maximo uma execucao aberta por tarefa. Quem calcula os instantes e o `@repo/timeline`, injetado em `claimDue`.
@@ -235,7 +249,12 @@ export class SchedulesRepository {
       if (pending) {
         if ((await pendingCountIn(tx, input.userId)) >= input.maxPending) return { outcome: "pending_limit" };
       } else if ((await activeCountIn(tx, input.userId)) >= input.maxActive) return { outcome: "limit" };
-      const meta = input.createdFrom === undefined ? input.meta : { ...input.meta, createdFrom: input.createdFrom };
+      const creator = pending ? await answeringAgentIn(tx, input.meta?.createdByRunId) : undefined;
+      const meta = {
+        ...input.meta,
+        ...(creator === undefined ? {} : { createdByAgentId: creator }),
+        ...(input.createdFrom === undefined ? {} : { createdFrom: input.createdFrom }),
+      };
       const waiting = pending ? { enabled: false, nextRunAt: null } : { enabled: true };
       const origin = pending ? agentOrigin(input.origin) : input.origin;
       return { outcome: "created", schedule: await this.insert(tx, { ...input, ...waiting, meta, origin }) };

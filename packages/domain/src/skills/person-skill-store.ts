@@ -15,7 +15,7 @@ export interface PersonSkill {
   /** O sha da pasta nesse commit: outro commit com o mesmo sha tem a mesma skill. */
   tree: string;
   onlyWhenAsked: boolean;
-  /** Tem `scripts/`: so serve a quem tem o computador. */
+  /** Tem `scripts/` ou avisa que precisa de programas: so serve a quem tem o computador. */
   needsComputer: boolean;
 }
 

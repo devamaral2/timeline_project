@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseSkillFile, skillNameProblems } from "./skill-file";
+import { MAX_SKILL_FILE_BYTES, parseSkillFile, skillNameProblems } from "./skill-file";
 
 const file = (...fields: string[]) => parseSkillFile(`---\n${fields.join("\n")}\n---\n\n# Corpo\n`);
 
 describe("ler um SKILL.md", () => {
   it("separa o cabecalho do corpo", () => {
-    expect(file("name: pdf", "description: Le PDF.")).toEqual({ name: "pdf", description: "Le PDF.", onlyWhenAsked: false, body: "# Corpo\n" });
+    expect(file("name: pdf", "description: Le PDF.")).toEqual({ name: "pdf", description: "Le PDF.", onlyWhenAsked: false, needsPrograms: false, body: "# Corpo\n" });
     expect(parseSkillFile("# Sem cabecalho")).toBeUndefined();
   });
 
@@ -20,6 +20,18 @@ describe("ler um SKILL.md", () => {
 
   it("diz quando a skill so vale a pedido e de que ferramenta ela precisa", () => {
     expect(file("name: x", "description: y", "disable-model-invocation: true", "requires-tool: desktop_snapshot")).toMatchObject({ onlyWhenAsked: true, requiresTool: "desktop_snapshot" });
+  });
+
+  it("diz quando o cabecalho avisa que ela precisa de programas", () => {
+    const warns = (...fields: string[]) => file("name: x", "description: y", ...fields)?.needsPrograms;
+    for (const field of ["allowed-tools: Bash(git:*) Read", "allowed-tools: [Read, Bash]", "compatibility: Requires git and docker"]) expect(warns(field), field).toBe(true);
+    for (const field of ["allowed-tools: Read WebFetch", "compatibility: Designed for Claude Code", "license: MIT"]) expect(warns(field), field).toBe(false);
+  });
+
+  it("um cabecalho feito para travar a leitura se le na hora", () => {
+    const started = performance.now();
+    for (const end of ["x\u2028", "x\r", "x"]) file("name: x", "description: Use: isto", `A:${"\t".repeat(MAX_SKILL_FILE_BYTES)}${end}`);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 
   it("um campo que nao e texto conta como vazio", () => {
