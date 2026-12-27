@@ -409,33 +409,41 @@ QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked, std::
     return kFavoritesBlock;
 }
 
-QList<Entry> searchModels(const Companies &companies, const QStringList &favorites, const QString &query) {
-    static const QRegularExpression spaces("\\s+"), separators("[\\s-]+"),
+static QStringList searchTerms(const QString &query) {
+    static const QRegularExpression spaces("\\s+");
+    return normalised(query).split(spaces, Qt::SkipEmptyParts);
+}
+
+// Each term is a piece of the text; `text` is already normalised.
+static bool matchesTerms(const QString &text, const QStringList &terms) {
+    return !terms.isEmpty() && std::all_of(terms.begin(), terms.end(), [&text](const QString &term) { return text.contains(term); });
+}
+
+QList<Entry> searchModels(const QList<Entry> &rows, const QStringList &favorites, const QString &query) {
+    static const QRegularExpression separators("[\\s-]+"),
         family("^(claude|gpt|gemini|grok|llama|nova|qwen|kimi|glm|minimax|deepseek|mistral|nemotron)[\\s-]*");
-    const QStringList terms = normalised(query).split(spaces, Qt::SkipEmptyParts);
-    if (terms.isEmpty())
-        return {};
-    const QStringList starred = shownFavorites(companies, favorites);
+    const QStringList terms = searchTerms(query);
     QList<QPair<int, Entry>> found;
-    for (const ModelCompany &company : companies)
-        for (const CompanyModel &model : company.models) {
-            QString free; // the free model goes by its real name: "free" finds it too
-            for (const ModelConnection &connection : model.connections)
-                if (connection.provider == kFreeProvider)
-                    free = connection.name;
-            const QString text = normalised(company.name + ' ' + model.name + ' ' + free);
-            if (!std::all_of(terms.begin(), terms.end(), [&text](const QString &term) { return text.contains(term); }))
-                continue;
-            const QStringList words = text.split(separators);
-            QString brief = normalised(model.name);
-            brief.remove(family);
-            const bool starts = std::all_of(terms.begin(), terms.end(), [&words](const QString &term) {
-                return std::any_of(words.begin(), words.end(), [&term](const QString &word) { return word.startsWith(term); });
-            });
-            const bool startsName = std::any_of(terms.begin(), terms.end(), [&brief](const QString &term) { return brief.startsWith(term); });
-            const int score = (starred.contains(model.id) ? 0 : 200) + (starts ? 0 : 120) + (startsName ? 0 : 20) + (isAlias(model) ? 90 : 0);
-            found << qMakePair(score, Entry{company.id, company.name, model});
-        }
+    for (const Entry &entry : rows) {
+        const CompanyModel &model = entry.model;
+        QString free; // the free model goes by its real name: "free" finds it too
+        for (const ModelConnection &connection : model.connections)
+            if (connection.provider == kFreeProvider)
+                free = connection.name;
+        const QString text = normalised(entry.companyName + ' ' + model.name + ' ' + free);
+        if (!matchesTerms(text, terms))
+            continue;
+        const QStringList words = text.split(separators);
+        QString brief = normalised(model.name);
+        brief.remove(family);
+        const bool starts = std::all_of(terms.begin(), terms.end(), [&words](const QString &term) {
+            return std::any_of(words.begin(), words.end(), [&term](const QString &word) { return word.startsWith(term); });
+        });
+        const bool startsName = std::any_of(terms.begin(), terms.end(), [&brief](const QString &term) { return brief.startsWith(term); });
+        const bool starred = isPinned(model) || favorites.contains(model.id);
+        const int score = (starred ? 0 : 200) + (starts ? 0 : 120) + (startsName ? 0 : 20) + (isAlias(model) ? 90 : 0);
+        found << qMakePair(score, entry);
+    }
     std::stable_sort(found.begin(), found.end(), [](const auto &left, const auto &right) { return left.first < right.first; });
     QList<Entry> entries;
     for (const auto &item : found.mid(0, kSearchLimit))
@@ -527,6 +535,15 @@ QList<ComputerRow> favoriteComputerRows(const ComputerGroup &group, const QStrin
             if (!row.favoriteId.isEmpty() && row.favoriteId == id)
                 rows << row;
     return rows;
+}
+
+QList<ComputerRow> searchComputerRows(const QList<ComputerRow> &rows, const QString &query) {
+    const QStringList terms = searchTerms(query);
+    QList<ComputerRow> found;
+    for (const ComputerRow &row : rows)
+        if (matchesTerms(normalised(row.companyId + ' ' + row.name), terms))
+            found << row;
+    return found;
 }
 
 QString freeRowNote(const FreeUsage &free, const ModelConnection &connection) {

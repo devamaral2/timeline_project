@@ -12,7 +12,7 @@ Item {
     readonly property bool model: row.type === "model" || row.type === "computer"
     readonly property bool choosable: row.type === "model" || (row.type === "computer" && row.selectable)
     // The first of a search: the one Enter picks.
-    readonly property bool first: picker.searching && index === 0 && row.type === "model"
+    readonly property bool first: picker.searching && index === 0 && model
 
     function pick() {
         if (row.type === "model")

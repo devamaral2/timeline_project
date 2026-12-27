@@ -421,14 +421,22 @@ private slots:
         QVERIFY(!r.row("modelId", "openai/gpt-y").isEmpty());
         QCOMPARE(r.settings.value("modelFavorites").toStringList(), QStringList({"openai/gpt-y"}));
 
+        // The search is of the tab in front, and goes with the person to another one.
+        QCOMPARE(r.picker->total(), 1);
         r.picker->setQuery("opus");
+        QCOMPARE(r.picker->found(), 0);
+        r.picker->pickFirst(); // nothing to pick
+        QCOMPARE(r.chosenModel(), QString("GPT X"));
+        r.picker->showBlock("claude_code");
+        QCOMPARE(r.picker->query(), QString("opus"));
         QCOMPARE(r.picker->found(), 1);
         QSignalSpy revealed(r.picker, &ModelPicker::revealRequested);
         r.picker->pickFirst();
         QCOMPARE(r.chosenModel(), QString("Claude Opus"));
         QCOMPARE(r.picker->query(), QString());
-        QCOMPARE(r.picker->block(), QString("claude_code")); // the preferred connection
+        QCOMPARE(r.picker->block(), QString("claude_code"));
         QCOMPARE(revealed.size(), 1);
+        QCOMPARE(revealed.first().first().toString(), QString("claude_code|anthropic/claude-opus"));
         // Its two connections show where the row is the model, not the provider's.
         QVERIFY(r.row("modelId", "anthropic/claude-opus").value("connections").toList().isEmpty());
         r.picker->toggleFavorite("anthropic/claude-opus");
@@ -439,6 +447,42 @@ private slots:
         r.picker->setQuery("nothing like it");
         QCOMPARE(r.picker->rows().size(), 1);
         QCOMPARE(r.picker->rows().first().toMap().value("type").toString(), QString("text"));
+    }
+
+    void theSearchFindsTheModelsOfTheComputerInTheirTabs() {
+        Rig r;
+        r.api.setMachines(machines());
+        r.signIn();
+        r.picker->show();
+        QTRY_VERIFY(r.tabs().contains("computer"));
+        r.picker->setQuery("bonsai");
+        QCOMPARE(r.picker->found(), 0); // in the tab of a provider
+        r.picker->showBlock("computer");
+        QCOMPARE(r.picker->found(), 1);
+        QSignalSpy revealed(r.picker, &ModelPicker::revealRequested);
+        r.picker->pickFirst();
+        QCOMPARE(r.chosenModel(), QString("Bonsai 2 9B"));
+        QCOMPARE(r.picker->query(), QString());
+        QCOMPARE(r.picker->block(), QString("computer"));
+        QCOMPARE(revealed.size(), 1);
+        // Kept in the favourites, it is found there too.
+        r.picker->toggleFavorite(r.row("modelId", "bonsai").value("star").toString());
+        r.picker->showBlock("favorites");
+        r.picker->setQuery("prism");
+        QCOMPARE(r.picker->found(), 1);
+    }
+
+    void aResultPickedInTheTabOfAProviderIsReachedThroughIt() {
+        Rig r;
+        r.signIn();
+        r.picker->show();
+        r.picker->showBlock("anthropic");
+        r.picker->setQuery("opus");
+        r.picker->pickFirst();
+        r.picker->close();
+        r.say("/modelo oi");
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.last("sendRequest").value("model").toMap().value("provider").toString(), QString("anthropic"));
     }
 
     void inTheTabOfAProviderTheModelIsReachedThroughIt() {

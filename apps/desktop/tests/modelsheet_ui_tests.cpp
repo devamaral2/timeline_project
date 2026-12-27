@@ -98,7 +98,10 @@ private slots:
         QVERIFY(sheet(h));
         h.click(h.find("modelSearch"));
         h.type("opus");
+        QTRY_VERIFY(h.shown("modelRow_none")); // not in the tab of OpenAI
+        h.click(h.find("modelTab_claude_code"));
         QTRY_VERIFY(h.shown("modelRow_anthropic/claude-opus"));
+        QCOMPARE(text(h, "modelSearch"), QString("opus"));
         h.key(Qt::Key_Return);
         QTRY_COMPARE(text(h, "composerModelLabel"), QString("Claude Opus"));
         QCOMPARE(text(h, "modelSearch"), QString());

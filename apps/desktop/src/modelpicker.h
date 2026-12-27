@@ -44,7 +44,7 @@ class ModelPicker : public QObject {
     // [{id, name, count, mark}]: the favourites, the computer and the providers connected.
     Q_PROPERTY(QVariantList strip READ strip NOTIFY stripChanged)
     Q_PROPERTY(QString block READ block NOTIFY blockChanged)
-    // The rows of the tab in front, or of the search: `row` is {id, type: "follow" | "head" | "text" | "model" | "computer", name, ...}.
+    // The rows of the tab in front, or the ones of it the search finds: `row` is {id, type: "follow" | "head" | "text" | "model" | "computer", name, ...}.
     Q_PROPERTY(QObject *rows READ rowsObject CONSTANT)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY queryChanged)
@@ -173,6 +173,8 @@ private:
     void sessionChanged();
     void refresh();
     void openAtChosen();
+    // A result was picked: the tab comes back whole, at its row (`row`: the id of it without the tab).
+    void leaveSearch(const QString &row);
     QVariantMap modelRow(const QString &block, const ModelRules::Entry &entry, const ModelChoice &asked) const;
     QVariantMap computerRow(const QString &block, const ModelRules::ComputerRow &row) const;
 

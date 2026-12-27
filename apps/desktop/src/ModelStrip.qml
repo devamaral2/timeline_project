@@ -43,7 +43,7 @@ Item {
             id: tab
 
             required property var modelData
-            readonly property bool current: root.picker.block === modelData.id && !root.picker.searching
+            readonly property bool current: root.picker.block === modelData.id
 
             objectName: "modelTab_" + modelData.id
             width: Math.min(124, Math.max(64, Math.ceil(label.implicitWidth) + 8))
@@ -96,10 +96,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                onTapped: {
-                    root.picker.query = "";
-                    root.picker.showBlock(tab.modelData.id);
-                }
+                onTapped: root.picker.showBlock(tab.modelData.id)
             }
         }
 

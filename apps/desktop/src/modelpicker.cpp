@@ -473,24 +473,29 @@ void ModelPicker::pickModel(const QString &modelId) {
         return;
     Picked view = viewed();
     // In the tab of a provider the choice is through it, and it is the connection asked from then on.
-    if (!searching() && m_block != kFavoritesBlock && m_block != kComputerBlock)
+    if (m_block != kFavoritesBlock && m_block != kComputerBlock)
         view.memory.provider = m_block;
     const auto picked = chooseEntry(view.asked, *model, companies, view.memory);
     if (picked)
         apply(*picked);
+    leaveSearch(modelId);
+}
+
+void ModelPicker::leaveSearch(const QString &row) {
     if (!searching())
         return;
-    m_query.clear();
-    emit queryChanged();
-    m_block = openingBlock(modelBlocks(companies, m_favorites), picked ? picked->asked : view.asked);
-    refresh();
-    emit blockChanged();
-    emit revealRequested(m_block + '|' + modelId);
+    setQuery({});
+    emit revealRequested(m_block + '|' + row);
 }
 
 void ModelPicker::pickFirst() {
-    if (searching() && m_found > 0)
-        pickModel(m_rows.rows().first().toMap().value("modelId").toString());
+    if (!searching() || m_found == 0)
+        return;
+    const QVariantMap first = m_rows.rows().first().toMap();
+    if (first.value("type") == "computer")
+        pickComputer(first.value("machineId").toString(), first.value("modelId").toString());
+    else
+        pickModel(first.value("modelId").toString());
 }
 
 void ModelPicker::pickConnection(const QString &provider) {
@@ -509,6 +514,7 @@ void ModelPicker::pickComputer(const QString &machineId, const QString &modelId)
     for (const ComputerRow &row : computerGroup(m_machines, true).rows)
         if (row.selectable && row.machineId == machineId && row.modelId == modelId) {
             useComputer(m_front, {machineId, modelId, row.name});
+            leaveSearch(row.key);
             return;
         }
 }
@@ -647,25 +653,32 @@ void ModelPicker::refresh() {
         if (favorites && !computers.rows.isEmpty())
             strip << QVariantMap{{"id", kComputerBlock}, {"name", tr("Computer")}, {"count", int(computers.rows.size())}, {"mark", QString()}};
     }
-    int total = 0;
-    for (const ModelCompany &company : companies)
-        total += int(company.models.size());
-    const bool totalChanged = assign(m_total, total);
-    if (assign(m_strip, strip) || totalChanged)
-        emit stripChanged();
+    const bool stripMoved = assign(m_strip, strip);
     // A tab that is gone gives its place to the one the sheet opens at.
     const bool shown = std::any_of(strip.begin(), strip.end(), [this](const QVariant &item) { return item.toMap().value("id") == m_block; });
     if (!shown && assign(m_block, openingBlock(blocks, view.asked)))
         emit blockChanged();
+    int total = 0;
+    for (const QVariant &item : std::as_const(m_strip))
+        if (item.toMap().value("id") == m_block)
+            total = item.toMap().value("count").toInt();
+    if (assign(m_total, total) || stripMoved)
+        emit stripChanged();
 
     QVariantList rows;
     if (searching()) {
-        const QList<Entry> found = searchModels(companies, m_favorites, m_query);
-        for (const Entry &entry : found)
-            rows << modelRow("results", entry, view.asked);
+        // Only what the tab in front has; the strip stays, to look for the same text in another one.
+        for (const Block &block : blocks)
+            if (block.id == m_block)
+                for (const Entry &entry : searchModels(block.rows, m_favorites, m_query))
+                    rows << modelRow("results", entry, view.asked);
+        const QList<ComputerRow> local = m_block == kComputerBlock ? computers.rows : m_block == kFavoritesBlock ? starred : QList<ComputerRow>();
+        for (const ComputerRow &row : searchComputerRows(local, m_query))
+            rows << computerRow("results", row);
+        const int found = int(rows.size());
         if (rows.isEmpty())
             rows << QVariantMap{{"id", "none"}, {"type", "text"}, {"name", tr("No model with that name.")}};
-        if (assign(m_found, int(found.size())))
+        if (assign(m_found, found))
             emit queryChanged();
     } else {
         m_found = 0;

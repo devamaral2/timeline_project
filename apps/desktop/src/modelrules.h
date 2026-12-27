@@ -134,7 +134,8 @@ bool isPinned(const CompanyModel &model);
 QList<Block> modelBlocks(const Companies &companies, const QStringList &favorites);
 // `computer`: the conversation uses a model of a computer, which may be a favourite (true) or not (false).
 QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked, std::optional<bool> computer = std::nullopt);
-QList<Entry> searchModels(const Companies &companies, const QStringList &favorites, const QString &query);
+// Looks only in the rows of the tab in front.
+QList<Entry> searchModels(const QList<Entry> &rows, const QStringList &favorites, const QString &query);
 
 QStringList toggleFavorite(const QStringList &favorites, const QString &id);
 
@@ -160,6 +161,7 @@ struct ComputerGroup {
 ComputerGroup computerGroup(const MachineList &machines, bool choosable);
 QString computerFavoriteId(const QString &machineId, const QString &modelId);
 QList<ComputerRow> favoriteComputerRows(const ComputerGroup &group, const QStringList &favorites);
+QList<ComputerRow> searchComputerRows(const QList<ComputerRow> &rows, const QString &query);
 
 // ---- The free use ----
 

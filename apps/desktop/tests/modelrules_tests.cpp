@@ -270,12 +270,15 @@ private slots:
         });
         check("search", [this](const QJsonObject &given) {
             QJsonArray ids;
-            for (const Entry &entry : searchModels(m_options.companies, strings(given.value("favorites")), given.value("query").toString()))
-                ids << entry.model.id;
+            const QStringList favorites = strings(given.value("favorites"));
+            for (const Block &block : modelBlocks(m_options.companies, favorites))
+                if (block.id == given.value("tab").toString())
+                    for (const Entry &entry : searchModels(block.rows, favorites, given.value("query").toString()))
+                        ids << entry.model.id;
             return QJsonValue(ids);
         });
         const QJsonObject limit = m_cases.value("searchLimit").toObject();
-        QCOMPARE(int(searchModels(ModelOptions::fromJson(limit).companies, {}, limit.value("query").toString()).size()),
+        QCOMPARE(int(searchModels(modelBlocks(ModelOptions::fromJson(limit).companies, {}).value(1).rows, {}, limit.value("query").toString()).size()),
                  int(limit.value("result").toArray().size()));
         check("toggleFavorite", [](const QJsonObject &given) {
             return QJsonValue(QJsonArray::fromStringList(toggleFavorite(strings(given.value("favorites")), given.value("id").toString())));
@@ -293,6 +296,15 @@ private slots:
         }
         const QJsonObject catalog = local.value("catalog").toObject();
         QCOMPARE(text(json(computerGroup(MachineList::fromJson({{"catalog", catalog.value("models")}}), true))), text(catalog.value("group")));
+        const QList<ComputerRow> offered = computerGroup(MachineList::fromJson({{"catalog", catalog.value("models")}}), true).rows;
+        const QJsonArray searches = local.value("search").toArray();
+        QVERIFY(!searches.isEmpty());
+        for (const QJsonValue &item : searches) {
+            QStringList keys;
+            for (const ComputerRow &row : searchComputerRows(offered, item.toObject().value("query").toString()))
+                keys << row.key;
+            QCOMPARE(keys, strings(item.toObject().value("result")));
+        }
         for (const QJsonValue &item : local.value("favorites").toArray()) {
             QStringList keys;
             for (const ComputerRow &row :
