@@ -75,6 +75,10 @@ export const ARQUIVOS_COM_OUTRO_EVENTO: { motivo: string; arquivo: RegExp }[] = 
     arquivo: /^apps\/web\/src\/fonts\//,
   },
   {
+    motivo: "skills de terceiros que vem com o app (ADR 0097): texto em ingles copiado como esta na origem, e licencas",
+    arquivo: /^apps\/worker\/skills\//,
+  },
+  {
     motivo: "testes das migrations que renomeiam o banco e os dados do agente: gravam dados com os nomes antigos de proposito, para provar que a migration os troca",
     arquivo: /^apps\/api\/src\/infrastructure\/persistence\/integration\/(task-rename(-nested)?|agent-data)-migration\.integration\.test\.ts$/,
   },

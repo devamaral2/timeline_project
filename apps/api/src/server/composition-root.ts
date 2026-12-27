@@ -147,6 +147,9 @@ import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase"
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
+import { installSkillRoute, listAvailableSkillsRoute, removeSkillRoute } from "../features/person-skills/person-skills.route";
+import { PersonSkillsUseCase } from "../features/person-skills/person-skills.usecase";
+import type { SkillRepository } from "../features/person-skills/skill-folder";
 import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
 import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
@@ -217,8 +220,9 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
+import { GithubSkillRepository } from "../infrastructure/skills/github-skill-repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
@@ -281,6 +285,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
+  /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
+  skillRepository?: SkillRepository;
 }
 
 /** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
@@ -411,7 +417,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
-    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv));
+    const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
+    const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
+    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -574,6 +582,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       createPersonAgentRoute(personAgents),
       updatePersonAgentRoute(personAgents),
       removePersonAgentRoute(personAgents),
+      listAvailableSkillsRoute(personSkills),
+      installSkillRoute(personSkills),
+      removeSkillRoute(personSkills),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),

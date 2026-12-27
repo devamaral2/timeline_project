@@ -25,6 +25,7 @@ export * from "./model-preferences/sqlite-model-preference.store";
 export * from "./machines/sqlite-machine.store";
 export * from "./machines/sqlite-machine-order.store";
 export * from "./person-agents/sqlite-person-agent.store";
+export * from "./skills/sqlite-person-skill.store";
 export * from "./projects/insert-project";
 export * from "./projects/project-mark-rows";
 export * from "./projects/resolve-project";

@@ -15,6 +15,8 @@ internal const val OPTIONS_PATH = "/api/requests/model/options"
 internal const val PROVIDERS_PATH = "/api/ai/providers"
 internal const val DEFAULT_MODEL_PATH = "/api/ai/default-model"
 internal const val FREE_USAGE_PATH = "/api/ai/free-usage"
+internal const val SKILLS_PATH = "/api/ai/skills"
+internal const val AVAILABLE_SKILLS_PATH = "/api/ai/skills/available"
 
 internal fun agentPath(id: String) = "$AGENTS_PATH/$id"
 
@@ -36,6 +38,9 @@ internal class AgentsBackend : AutoCloseable {
         backend.route("GET", FREE_USAGE_PATH, fixture("free-usage-some"))
         backend.route("POST", AGENTS_PATH, fixture("person-agent-saved", 201))
         backend.route("PATCH", agentPath("ag-reviewer"), fixture("person-agent-edited"))
+        backend.route("GET", AVAILABLE_SKILLS_PATH, fixture("skills-available"))
+        backend.route("POST", SKILLS_PATH, fixture("skill-installed", 201))
+        backend.route("DELETE", "$SKILLS_PATH/sk-receitas", MockResponse().setResponseCode(204))
         backend.route("DELETE", agentPath("ag-reviewer"), MockResponse().setResponseCode(204))
     }
 

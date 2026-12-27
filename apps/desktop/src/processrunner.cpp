@@ -62,6 +62,9 @@ public:
         m_process.start(program, args);
     }
     ~Streaming() override {
+        // ~QProcess ends a running program and emits `finished`, when the members
+        // `end` uses are already gone: nobody listens from here on.
+        m_process.disconnect(this);
         // Never leave the program (or what it started) running behind the app.
         if (!m_ended)
             signalGroup(SIGKILL);

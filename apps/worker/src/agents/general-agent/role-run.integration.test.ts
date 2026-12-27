@@ -95,7 +95,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     expect(finished.status).toBe("succeeded");
     expect(seen.text.startsWith(loadRoleCatalog().get("organizador").instructions)).toBe(true);
     expect(seen.tools).toContain("ask_user");
-    for (const name of ["web_read", "run_sub_agent", "codemode", "read_skill"]) expect(seen.tools, name).not.toContain(name);
+    for (const name of ["web_read", "run_sub_agent", "codemode"]) expect(seen.tools, name).not.toContain(name);
     // Sem o MCP do app configurado neste worker de teste, o papel segue sem as tools do app e o log fica sabendo.
     expect(log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "app", reason: "not_configured" });
     expect(log.some((entry) => entry.type === "role.applied")).toBe(false);
@@ -464,11 +464,10 @@ describe("as skills do papel", () => {
     expect(seen.tools).toContain("read_skill");
   });
 
-  it("organizador: sem skills, sem read_skill e sem lista no prompt", async () => {
+  it("organizador: so as skills que servem sem internet nem codigo", async () => {
     const { seen } = await run();
 
-    expect(seen.tools).not.toContain("read_skill");
-    expect(seen.text).not.toContain("available_skills");
+    expect([...seen.text.matchAll(/<name>(.*?)<\/name>/g)].map((match) => match[1])).toEqual(["grilling", "to-questionnaire"]);
   });
 
   it("o modelo chama read_skill e recebe o corpo da skill; uma skill de fora do papel volta como erro que diz quais existem", async () => {
@@ -491,13 +490,13 @@ describe("as skills do papel", () => {
     expect(finished.status).toBe("succeeded");
     expect(results).toHaveLength(2);
     expect(results[0]).toContain("Pesquisa na web com integridade");
-    expect(results[1]).toMatch(/^ERRO .*Skill \\"obscura\\" is not available in this role. Available skills: web-research/);
+    expect(results[1]).toMatch(/^ERRO .*Skill \\"obscura\\" is not available to this agent. Available skills: web-research/);
   });
 
   it("um papel que lista uma skill com scripts/ sem exigir o workspace derruba a partida", async () => {
-    const pesada: Skill = { name: "pesada", description: "Com codigo.", dir: "/skills/pesada", hasScripts: true };
+    const pesada: Skill = { name: "pesada", description: "Com codigo.", hasScripts: true, onlyWhenAsked: false, read: async () => "" };
     const real = loadRoleCatalog();
-    const roles = createRoleCatalog({ organizador: real.get("organizador"), researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });
+    const roles = createRoleCatalog({ organizador: { ...real.get("organizador"), skills: [] }, researcher: { ...real.get("researcher"), skills: ["pesada"] }, coder: real.get("coder") });
 
     expect(() => assertRoleSkills(roles, createSkillCatalog([pesada]))).toThrow(/scripts\/ folder/);
   });

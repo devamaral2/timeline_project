@@ -49,7 +49,7 @@ const COMPACTION = { enabled: true, thresholdPercent: 0.8, keepRecentTokens: 20_
 const ORGANIZADOR: RoleSpec = {
   capabilities: ["app", "ask-user"],
   mcpServers: [],
-  skills: [],
+  skills: ["grilling", "to-questionnaire"],
   maxTurns: 40,
   compaction: COMPACTION,
 };
@@ -59,7 +59,7 @@ const RESEARCHER_MCP = ["exa", "context7", "firecrawl"] as const;
 const RESEARCHER: RoleSpec = {
   capabilities: [...ORGANIZADOR.capabilities, "web-access", "sub-agent", "mcp", "codemode"],
   mcpServers: RESEARCHER_MCP,
-  skills: ["web-research"],
+  skills: ["web-research", ...ORGANIZADOR.skills],
   maxTurns: 40,
   compaction: COMPACTION,
 };
@@ -74,7 +74,13 @@ const CODER: RoleSpec = {
     // A memoria do dono e dele: o coder a consulta, nunca grava, apaga nem manda mensagem a outro projeto.
     "ai-memory": ["memory_query", "memory_read_page", "memory_recent", "memory_briefing", "memory_explore", "memory_status"],
   },
-  skills: ["web-research"],
+  // As do computador e do código (`skills/README.md`).
+  skills: [
+    ...RESEARCHER.skills,
+    "agent-desktop", "diagnosing-bugs", "tdd", "code-review", "codebase-design", "domain-modeling", "prototype", "research", "pr",
+    "wizard", "writing-for-agents", "grill-with-docs", "to-spec", "to-tickets", "implement", "implement-spec", "triage", "wayfinder",
+    "improve-codebase-architecture", "retro", "handoff", "teach",
+  ],
   maxTurns: 150,
   compaction: { ...COMPACTION, keepRecentTokens: 40_000 },
   requires: ["workspace"],

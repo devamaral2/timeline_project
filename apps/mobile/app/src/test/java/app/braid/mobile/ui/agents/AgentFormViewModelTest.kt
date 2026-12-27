@@ -4,7 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.PersonAgent
+import app.braid.mobile.domain.agents.SUGGESTED_PROGRAMS
+import app.braid.mobile.domain.agents.SkillState
+import app.braid.mobile.domain.agents.featureGroups
+import app.braid.mobile.domain.agents.featuresOf
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -69,6 +74,22 @@ class AgentFormViewModelTest {
         return this
     }
 
+    /** Mexe nos interruptores com estes ids, como a ficha faz. */
+    private fun AgentFormViewModel.turn(
+        ids: List<String>,
+        on: Boolean,
+    ) = setItems(
+        featureGroups(
+            form.draft,
+            requireNotNull(server.store.state.value.data).skills,
+        ).flatMap { group -> group.items.filter { it.id in ids } },
+        on,
+    )
+
+    private val AgentFormViewModel.installer get() = requireNotNull(form.installer)
+
+    private suspend fun AgentFormViewModel.idle() = until { it.form?.installer?.busy == null }
+
     private fun rename(name: String) =
         Fixtures
             .json(name)
@@ -102,7 +123,8 @@ class AgentFormViewModelTest {
             assertTrue(result.created)
             assertEquals(
                 """{"name":"Finanças","icon":"wallet","when":"Contas, gastos e orçamento do mês",""" +
-                    """"how":"Mostre os valores em reais e avise o que vence primeiro.","access":"organizador"}""",
+                    """"how":"Mostre os valores em reais e avise o que vence primeiro.","access":"organizador",""" +
+                    """"features":null,"skills":[],"programs":null}""",
                 server.bodies("POST", AGENTS_PATH).single(),
             )
             viewModel.consumeResult()
@@ -201,10 +223,152 @@ class AgentFormViewModelTest {
             assertEquals(false, result.created)
             assertEquals(
                 """{"name":"Crítico","icon":"scale","when":"Conferir um trabalho pronto",""" +
-                    """"how":"Aponte os erros, do mais grave ao mais leve.","access":"researcher"}""",
+                    """"how":"Aponte os erros, do mais grave ao mais leve.","access":"researcher",""" +
+                    """"features":null,"skills":[],"programs":null}""",
                 server.bodies("PATCH", agentPath("ag-reviewer")).single(),
             )
             assertEquals("Crítico", agent("ag-reviewer").name)
+        }
+
+    @Test
+    fun `what the agent may use goes in the change, with the program still being typed`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.setAccess(AgentAccess.AppWebAndCode)
+            viewModel.turn(featuresOf(AgentAccess.AppWebAndCode) - "computer.terminal", on = false)
+            viewModel.setAnyProgram(false)
+            for (name in SUGGESTED_PROGRAMS - "git") viewModel.setProgram(name, on = false)
+            viewModel.typeProgram("git push")
+            viewModel.addProgram()
+            assertEquals(mapOf(AgentField.Program to AgentTexts.PROGRAM_INVALID), viewModel.form.errors)
+
+            // O campo com erro é aberto ao salvar, para receber o foco.
+            assertTrue(viewModel.form.openGroups.isEmpty())
+            viewModel.submit()
+            assertEquals(setOf(FeatureGroup.Computer), viewModel.form.openGroups)
+            assertEquals(emptyList<String>(), server.writes())
+
+            viewModel.typeProgram("make")
+            assertTrue(viewModel.form.errors.isEmpty())
+            viewModel.addProgram()
+            assertEquals("", viewModel.form.draft.typedProgram)
+            viewModel.typeProgram("docker")
+            viewModel.submit()
+            viewModel.until { it.result != null }
+
+            val body = server.bodies("PATCH", agentPath("ag-reviewer")).single()
+            assertTrue(
+                body,
+                body.endsWith(""""access":"coder","features":["computer.terminal"],"skills":[],"programs":["git","make","docker"]}"""),
+            )
+        }
+
+    @Test
+    fun `an agent opens with the features and programs that were saved`() =
+        runTest {
+            val draft = loaded().editing("ag-programmer").form.draft
+
+            assertEquals(listOf("app.read", "computer.read", "computer.terminal"), draft.features)
+            assertEquals(listOf("git", "docker"), draft.programs)
+        }
+
+    @Test
+    fun `a skill installed from the form is on in it, and only the save tells the agent`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.openInstaller()
+            viewModel.typeSkillSource(" dono/skills ")
+            viewModel.searchSkills(viewModel.installer.source)
+            assertEquals(SKILL_SEARCH, viewModel.installer.busy)
+            viewModel.idle()
+
+            assertEquals(
+                "dono/skills",
+                server.backend
+                    .requestsTo("GET", AVAILABLE_SKILLS_PATH)
+                    .single()
+                    .requestUrl
+                    ?.queryParameter("source"),
+            )
+            val found = requireNotNull(viewModel.installer.found)
+            assertEquals(listOf(SkillState.New, SkillState.App, SkillState.Installed, SkillState.Update), found.skills.map { it.state })
+            viewModel.installSkill(found.skills.first())
+            viewModel.idle()
+
+            assertEquals(
+                """{"source":"dono/skills","commit":"${found.commit}","path":"skills/pdf"}""",
+                server.bodies("POST", SKILLS_PATH).single(),
+            )
+            assertTrue(viewModel.installer.notice, viewModel.installer.notice.startsWith("pdf instalada e ligada neste agente."))
+            assertEquals(SkillState.Installed, requireNotNull(viewModel.installer.found).skills.first().state)
+            assertEquals(
+                listOf("pdf", "planilhas", "receitas"),
+                viewModel.state.value.data
+                    ?.skills
+                    ?.map { it.name },
+            )
+
+            // O voltar do sistema fecha só esta camada.
+            viewModel.back()
+            assertNull(viewModel.form.installer)
+            viewModel.submit()
+            viewModel.until { it.result != null }
+            val body = server.bodies("PATCH", agentPath("ag-reviewer")).single()
+            assertTrue(body, body.contains(""""skills":["sk-pdf"]"""))
+        }
+
+    @Test
+    fun `a repository that is not found says so, and the next search clears it`() =
+        runTest {
+            val refusal =
+                Fixtures
+                    .json("person-agent-refusals")
+                    .jsonObject
+                    .getValue("skillSource")
+                    .toString()
+            server.backend.route("GET", AVAILABLE_SKILLS_PATH, status(404).setBody(refusal), fixture("skills-available"))
+            val viewModel = loaded().editing()
+            viewModel.openInstaller()
+
+            viewModel.searchSkills("dono/nada")
+            viewModel.idle()
+            assertEquals(
+                SkillProblem(SKILL_SEARCH, "Não achei esse repositório. Confira o nome e se ele é público."),
+                viewModel.installer.problem,
+            )
+            assertNull(viewModel.installer.found)
+
+            viewModel.searchSkills("dono/skills")
+            viewModel.idle()
+            assertNull(viewModel.installer.problem)
+            assertNotNull(viewModel.installer.found)
+        }
+
+    @Test
+    fun `removing a skill asks first and takes it off the list`() =
+        runTest {
+            val viewModel = loaded().editing("ag-nutri")
+            assertEquals(listOf("sk-receitas"), viewModel.form.draft.skills)
+            val skill =
+                requireNotNull(viewModel.state.value.data)
+                    .skills
+                    .first { it.id == "sk-receitas" }
+            viewModel.openInstaller()
+            viewModel.askRemoveSkill(skill.id)
+            assertEquals(emptyList<String>(), server.writes())
+
+            viewModel.removeSkill(skill)
+            viewModel.idle()
+
+            assertEquals(listOf("DELETE $SKILLS_PATH/sk-receitas"), server.writes())
+            assertNull(viewModel.installer.removing)
+            assertEquals("receitas removida.", viewModel.installer.notice)
+            assertEquals(
+                listOf("sk-planilhas"),
+                viewModel.state.value.data
+                    ?.skills
+                    ?.map { it.id },
+            )
         }
 
     private val sonnet = ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-6", ModelEffort.Medium)
@@ -309,6 +473,10 @@ class AgentFormViewModelTest {
             first.setIcon("house")
             first.setWhen("Plantas")
             first.setAccess(AgentAccess.AppWebAndCode)
+            first.turn(listOf("app.projects"), on = false)
+            first.turn(listOf("sk-receitas"), on = true)
+            first.setAnyProgram(false)
+            first.typeProgram("docker")
             first.openPicker()
             first.until { it.form?.picking != null }
             first.pickChanged(sonnet, first.form.picking!!.memory)

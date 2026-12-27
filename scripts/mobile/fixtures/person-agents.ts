@@ -6,14 +6,20 @@ import {
   MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
   PERSON_AGENT_ICONS, personAgentName, personAgentNameKey, RESERVED_PERSON_AGENT_NAMES,
 } from "../../../packages/contracts/src/person-agents";
-import { modelOptionsSchema, personAgentSchema, personAgentsSchema } from "../../../packages/contracts/src/schemas";
+import { AGENT_FEATURE_GROUPS, AGENT_FEATURES, isProgramName, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "../../../packages/contracts/src/agent-features";
+import { MAX_SKILL_SOURCE, SKILL_ERROR_CODES, SKILL_ERROR_MESSAGES, SKILL_STATES } from "../../../packages/contracts/src/agent-skills";
+import { availableSkillsSchema, modelOptionsSchema, personAgentSchema, personAgentsSchema, skillInstallationSchema } from "../../../packages/contracts/src/schemas";
 import { DEFAULT_PERSON_AGENTS, PERSON_AGENT_EXAMPLES } from "../../../packages/domain/src/person-agents/types/default-person-agents";
 import {
   agentDraft, type AgentDraft, createInput, draftErrors, limitName, modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "../../../apps/web/src/lib/person-agents/form";
 import {
-  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES,
+  featureGroups, programError, programItems, showsPrograms, withAccess, withAnyProgram, withItems, withProgram, withTypedProgram,
+} from "../../../apps/web/src/lib/person-agents/features";
+import {
+  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, GROUP_LABELS, GROUP_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES, SKILL_SOURCES,
 } from "../../../apps/web/src/lib/person-agents/texts";
+import { installNotice, skillAction, skillErrorText, skillWarnings, withInstalled } from "../../../apps/web/src/lib/person-agents/skills";
 import type { PickerTargetKind } from "../../../apps/web/src/lib/model-picker/rules";
 import { PICKER_OPTIONS } from "./model-picker";
 
@@ -24,7 +30,7 @@ type Access = "organizador" | "researcher" | "coder" | null;
 const agent = (
   id: string, kind: string, origin: string | null, name: string, icon: string, when: string, how: string, access: Access,
   model: AgentDraft["model"] = null,
-) => ({ id, kind, origin, name, icon, when, how, access, model });
+) => ({ id, kind, origin, name, icon, when, how, access, features: null, skills: [] as string[], programs: null, model });
 
 const factory = (origin: string, id: string, model: AgentDraft["model"] = null) => {
   const template = DEFAULT_PERSON_AGENTS.find((entry) => entry.origin === origin);
@@ -34,20 +40,54 @@ const factory = (origin: string, id: string, model: AgentDraft["model"] = null) 
 };
 
 const AGENTS = [
-  factory("programmer", "ag-programmer", { provider: "claude_code", model: "opus", effort: "high" }),
+  // O que a pessoa desligou volta como foi salvo.
+  {
+    ...factory("programmer", "ag-programmer", { provider: "claude_code", model: "opus", effort: "high" }),
+    features: ["app.read", "computer.read", "computer.terminal"], programs: ["git", "docker"],
+  },
   factory("researcher", "ag-researcher"),
   factory("reviewer", "ag-reviewer"),
-  agent(
-    "ag-nutri", "receiver", null, "Nutrição", "apple", "Refeições, receitas e mercado",
-    "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.", "organizador",
-  ),
+  {
+    ...agent(
+      "ag-nutri", "receiver", null, "Nutrição", "apple", "Refeições, receitas e mercado",
+      "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.", "organizador",
+    ),
+    skills: ["sk-receitas"],
+  },
   factory("checker", "ag-checker"),
   factory("helper", "ag-helper"),
 ];
 
+const COMMIT = "a".repeat(40);
+
+const skillTexts = (name: string, description: string, part: { onlyWhenAsked?: boolean; needsComputer?: boolean } = {}) => ({
+  name, description, url: `https://github.com/dono/skills/blob/${COMMIT}/${name}/SKILL.md`, onlyWhenAsked: false, needsComputer: false, ...part,
+});
+
+const SKILLS = [
+  { id: "sk-planilhas", source: "dono/skills", ...skillTexts("planilhas", "Lê e escreve planilhas", { needsComputer: true }) },
+  { id: "sk-receitas", source: "dono/skills", ...skillTexts("receitas", "Monta receitas com o que há em casa") },
+];
+
+/** Um repositório com uma skill em cada estado. */
+const AVAILABLE = availableSkillsSchema.parse({
+  source: "dono/skills",
+  commit: COMMIT,
+  skills: [
+    { path: "skills/pdf", state: "new", ...skillTexts("pdf", "Lê e preenche PDFs") },
+    { path: "skills/tdd", state: "app", ...skillTexts("tdd", "Testes primeiro") },
+    { path: "skills/receitas", state: "installed", ...skillTexts("receitas", "Monta receitas com o que há em casa") },
+    { path: "skills/planilhas", state: "update", ...skillTexts("planilhas", "Lê e escreve planilhas", { needsComputer: true, onlyWhenAsked: true }) },
+  ],
+});
+
+const INSTALLATION = skillInstallationSchema.parse({
+  skill: { id: "sk-pdf", source: "dono/skills", ...skillTexts("pdf", "Lê e preenche PDFs") }, skippedFiles: 2,
+});
+
 const router = { model: null, status: "app", providers: PRIVATE };
 
-const PERSON = personAgentsSchema.parse({ router, agents: AGENTS, removed: [], examples: PERSON_AGENT_EXAMPLES });
+const PERSON = personAgentsSchema.parse({ router, agents: AGENTS, removed: [], examples: PERSON_AGENT_EXAMPLES, skills: SKILLS });
 
 /** A mesma pessoa depois de remover o Revisor e o Verificador: os dois voltam como exemplo na ficha. */
 const WITHOUT = personAgentsSchema.parse({
@@ -55,6 +95,7 @@ const WITHOUT = personAgentsSchema.parse({
   agents: AGENTS.filter((entry) => entry.origin !== "reviewer" && entry.origin !== "checker"),
   removed: DEFAULT_PERSON_AGENTS.filter((entry) => entry.origin === "reviewer" || entry.origin === "checker"),
   examples: PERSON_AGENT_EXAMPLES,
+  skills: [],
 });
 
 const SAVED = personAgentSchema.parse(
@@ -81,6 +122,8 @@ const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "none"
 const openai = { provider: "openai", model: "gpt-6.2-sol", effort: "low" as const };
 
 const DRAFTS: AgentDraft[] = [
+  draft({ name: "Site", when: "x", access: "coder", features: ["computer.terminal"], programs: ["git"], typedProgram: "docker" }),
+  draft({ name: "Site", when: "x", access: "coder", programs: ["git"], typedProgram: "git push" }),
   draft(),
   draft({ model: opus, modelChanged: true }),
   draft({ name: "  Jardim  ", icon: "house", when: "  Plantas ", how: " Regue pouco. ", access: "coder", model: haiku }),
@@ -92,7 +135,27 @@ const DRAFTS: AgentDraft[] = [
   draft({ name: "😀".repeat(30), when: "😀".repeat(200), how: "😀".repeat(2000) }),
   draft({ kind: "checker", origin: "checker", name: "Verificador", icon: "shield", how: "c".repeat(2001), model: openai, modelChanged: true }),
   draft({ kind: "helper", origin: "helper", name: "Subagente", icon: "bot", how: "c".repeat(2001), model: openai }),
-  draft({ kind: "receiver", origin: "reviewer", name: "Revisor", icon: "glasses", when: "Conferir", modelChanged: true }),
+  draft({ kind: "receiver", origin: "reviewer", name: "Revisor", icon: "glasses", when: "Conferir", skills: ["sk-receitas"], modelChanged: true }),
+];
+
+const LIMITS: AgentDraft[] = [
+  draft(),
+  draft({ access: "researcher", features: ["app.read", "web.read"], skills: ["sk-receitas", "sk-sumiu"] }),
+  draft({ access: "coder", skills: ["sk-planilhas", "sk-receitas"] }),
+  draft({ access: "coder", features: ["app.projects", "computer.desktop"], programs: ["git", "docker"], typedProgram: " terraform " }),
+  draft({ access: "coder", programs: [], typedProgram: "git push" }),
+  draft({ access: "coder", programs: ["git"], typedProgram: "git" }),
+  draft({ access: "coder", features: [], programs: ["git"], typedProgram: "/bin/sh" }),
+  draft({ access: "coder", programs: Array.from({ length: MAX_PROGRAMS }, (_, index) => `p${index}`), typedProgram: "mais" }),
+];
+
+/** Liga ou desliga os interruptores que `matches` escolhe, como a ficha faz. */
+const turn = (item: AgentDraft, matches: (id: string, group: string) => boolean, on: boolean) =>
+  withItems(item, featureGroups(item, SKILLS).flatMap(({ group, items }) => items.filter(({ id }) => matches(id, group))), on);
+
+const PROGRAM_NAMES = [
+  ...SUGGESTED_PROGRAMS, "g++", "python3.12", "docker-compose", "", " git", "git status", "/usr/bin/git", "./run", "-x", "a;b", "$HOME", "a\n", "é",
+  "x".repeat(40), "x".repeat(41),
 ];
 
 const TEMPLATES = [...PERSON_AGENT_EXAMPLES, ...DEFAULT_PERSON_AGENTS];
@@ -115,7 +178,15 @@ function texts(): Record<string, unknown> {
     rowLabel: [["Revisor", "Conferir um trabalho pronto", "Igual à conversa", "Editar"]],
     changeIcon: [["Lâmpada"]],
     changeModel: [["Opus 5.5"]],
+    someOn: [["3", "10"]],
+    programLimit: [["60"]],
     removeTitle: [["Nutrição"]],
+    ...Object.fromEntries(
+      ["readSkillLabel", "installLabel", "updateSkillLabel", "installedOn", "installedOff", "updated", "removeSkillLabel", "removeSkillTitle", "skillRemoved"]
+        .map((key) => [key, [["pdf"]]]),
+    ),
+    availableSkills: [["dono/skills"]],
+    skippedFiles: [["2"]],
     created: [["Finanças"]],
     saved: [["Crítico"]],
     removed: [["Nutrição"]],
@@ -138,7 +209,10 @@ export function personAgentFixtures(): Record<string, unknown> {
     "person-agents-removed": WITHOUT,
     "person-agent-saved": SAVED,
     "person-agent-edited": EDITED,
+    "skills-available": AVAILABLE,
+    "skill-installed": INSTALLATION,
     "person-agent-refusals": {
+      skillSource: { error: SKILL_ERROR_MESSAGES.skill_source_not_found, code: "skill_source_not_found" },
       taken: { error: PERSON_AGENT_ERROR_MESSAGES.agent_name_taken, code: "agent_name_taken" },
       modelKey: { error: "Falta a chave.", code: "model_key_missing" },
     },
@@ -146,6 +220,42 @@ export function personAgentFixtures(): Record<string, unknown> {
       texts: texts(),
       accessOptions: ACCESS_OPTIONS,
       icons: PERSON_AGENT_ICONS.map((icon) => ({ icon, label: ICON_LABELS[icon] })),
+      features: AGENT_FEATURES.map(({ id, group, from, label, hint }) => ({ id, group, from, label, hint })),
+      featureGroupTexts: AGENT_FEATURE_GROUPS.map((group) => ({ group, label: GROUP_LABELS[group], note: GROUP_NOTES[group] ?? null })),
+      suggestedPrograms: SUGGESTED_PROGRAMS,
+      maxPrograms: MAX_PROGRAMS,
+      programNames: PROGRAM_NAMES.map((name) => ({ name, valid: isProgramName(name) })),
+      limitCases: LIMITS.map((item) => ({
+        draft: item,
+        groups: featureGroups(item, SKILLS).map(({ group, count, items }) => ({ group, count, items })),
+        showsPrograms: showsPrograms(item),
+        programError: programError(item) ?? null,
+        programItems: programItems(item.programs ?? []),
+        withTypedProgram: withTypedProgram(item),
+        withoutProjects: turn(item, (id) => id === "app.projects", false),
+        withProjects: turn(item, (id) => id === "app.projects", true),
+        allSkills: turn(item, (_id, group) => group === "skills", true),
+        noSkills: turn(item, (_id, group) => group === "skills", false),
+        onlyInstalled: turn(item, (id) => id === "sk-receitas", true),
+        anyProgram: withAnyProgram(item, true),
+        chosenPrograms: withAnyProgram(item, false),
+        withGit: withProgram(item, "git", true),
+        withoutGit: withProgram(item, "git", false),
+        access: Object.fromEntries((["organizador", "researcher", "coder"] as const).map((access) => [access, withAccess(item, access)])),
+      })),
+      skillSources: SKILL_SOURCES,
+      maxSkillSource: MAX_SKILL_SOURCE,
+      skillActions: SKILL_STATES.map((state) => ({ state, ...skillAction(state) })),
+      skillCases: AVAILABLE.skills.map((skill) => ({ path: skill.path, warnings: skillWarnings(skill) })),
+      installCases: SKILL_STATES.flatMap((before) =>
+        (["organizador", "researcher", "coder"] as const).flatMap((access) =>
+          [INSTALLATION, { skill: SKILLS[0], skippedFiles: 0 }].map((installation) => {
+            const item = draft({ access, skills: ["sk-receitas"] });
+            return { before, installation, draft: item, result: withInstalled(item, installation, before), notice: installNotice(access, installation, before) };
+          }))),
+      skillErrorMessages: SKILL_ERROR_MESSAGES,
+      skillErrors: [...SKILL_ERROR_CODES, "desconhecido", "toString", ""].map((code) => ({ code, text: skillErrorText(code) })),
+      behindLimits: BEHIND_LIMITS,
       behindNotes: BEHIND_NOTES,
       removeNotes: REMOVE_NOTES,
       modelRefusals: MODEL_REFUSALS,

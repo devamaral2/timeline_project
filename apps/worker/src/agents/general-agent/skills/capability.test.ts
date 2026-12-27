@@ -41,6 +41,15 @@ describe("a capability de skills do papel", () => {
     expect(createSkillsCapability({ skills }).instruction).not.toContain(root);
   });
 
+  it("a que so vale quando a pessoa pede vai na lista e e dita a parte; sem nenhuma, a frase nao aparece", () => {
+    const [cafe, cha] = skills as [Skill, Skill];
+    const mixed = createSkillsCapability({ skills: [cafe, { ...cha, onlyWhenAsked: true }] }).instruction;
+
+    expect(mixed).toContain("<name>cha</name>");
+    expect(mixed).toMatch(/only when the person asks for them by name.*: cha\./);
+    expect(createSkillsCapability({ skills }).instruction).not.toContain("only when the person asks");
+  });
+
   it("tem uma tool so, read_skill", () => {
     expect(createSkillsCapability({ skills }).tools?.map((tool) => tool.name)).toEqual([READ_SKILL_TOOL]);
   });
@@ -55,7 +64,7 @@ describe("a capability de skills do papel", () => {
   it("uma skill fora do papel responde um erro que diz quais existem (mesmo que a pasta a tenha)", async () => {
     const tool = createSkillsCapability({ skills }).tools?.[0];
 
-    await expect(readSkill(tool, { name: "fora" })).rejects.toThrow('Skill "fora" is not available in this role. Available skills: cafe, cha');
+    await expect(readSkill(tool, { name: "fora" })).rejects.toThrow('Skill "fora" is not available to this agent. Available skills: cafe, cha');
     await expect(readSkill(tool, { name: "nao-existe", path: "references/mais.md" })).rejects.toThrow("Available skills: cafe, cha");
   });
 

@@ -53,6 +53,10 @@ export * from "./person-agents/errors/person-agent.errors";
 export * from "./person-agents/services/person-agents";
 export * from "./person-agents/types/default-person-agents";
 export * from "./person-agents/types/person-agent";
+export type * from "./skills/person-skill-store";
+export * from "./skills/person-skills";
+export * from "./skills/skill-file";
+export * from "./skills/skill.errors";
 
 export * from "./time-zone";
 export * from "./transcription/reading-article";

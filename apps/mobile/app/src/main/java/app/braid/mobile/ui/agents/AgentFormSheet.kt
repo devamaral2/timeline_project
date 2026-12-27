@@ -38,6 +38,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -102,11 +103,13 @@ import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.PersonAgentKind
+import app.braid.mobile.domain.agents.behindLimits
 import app.braid.mobile.domain.agents.behindText
 import app.braid.mobile.domain.agents.pickerKind
 import app.braid.mobile.domain.agents.removalText
 import app.braid.mobile.domain.agents.trimmed
 import app.braid.mobile.domain.chat.PickerTarget
+import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.ui.picker.AgentIcon
 import app.braid.mobile.ui.picker.EmbeddedModelPicker
 import app.braid.mobile.ui.picker.rememberPickerReducedMotion
@@ -187,7 +190,8 @@ private fun FormDialog(
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
         val topGap = maxOf(48.dp, with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() })
         val focus = LocalFocusManager.current
-        LaunchedEffect(form.confirming) { if (form.confirming) focus.clearFocus() }
+        val covered = form.confirming || form.installer != null
+        LaunchedEffect(covered) { if (covered) focus.clearFocus() }
 
         Box(Modifier.fillMaxSize()) {
             // Tocar no véu não fecha: o que foi escrito não se perde num toque fora.
@@ -220,15 +224,16 @@ private fun FormDialog(
                         .pointerInput(Unit) { detectTapGestures { } }
                         .semantics { paneTitle = if (form.agentId == null) AgentTexts.NEW_TITLE else AgentTexts.EDIT_TITLE },
                 ) {
-                    // Com a confirmação por cima, o leitor de tela não anda pela ficha atrás dela.
+                    // Com a confirmação ou "Instalar skill" por cima, o leitor de tela não anda pela ficha atrás.
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .then(if (form.confirming) Modifier.clearAndSetSemantics {} else Modifier)
+                            .then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
                             .then(if (wide) Modifier else Modifier.navigationBarsPadding()),
                     ) {
                         FormContent(state, form, viewModel, wide, reduced)
                     }
+                    form.installer?.let { SkillInstallerPanel(it, state.data?.skills.orEmpty(), viewModel, wide, reduced) }
                     if (form.confirming) Confirmation(state, form, viewModel)
                 }
             }
@@ -253,6 +258,7 @@ private fun ColumnScope.FormContent(
     val nameFocus = remember { FocusRequester() }
     val whenFocus = remember { FocusRequester() }
     val howFocus = remember { FocusRequester() }
+    val programFocus = remember { FocusRequester() }
     val modelView = remember { BringIntoViewRequester() }
     // A cada recusa o foco vai ao primeiro campo com erro; girar a tela não o rouba de novo.
     var seen by rememberSaveable { mutableIntStateOf(form.refusals) }
@@ -263,6 +269,7 @@ private fun ColumnScope.FormContent(
             AgentField.Name -> nameFocus.requestFocus()
             AgentField.When -> whenFocus.requestFocus()
             AgentField.How -> howFocus.requestFocus()
+            AgentField.Program -> programFocus.requestFocus()
             AgentField.Model -> modelView.bringIntoView()
             AgentField.Form, null -> Unit
         }
@@ -364,7 +371,16 @@ private fun ColumnScope.FormContent(
             }
         }
 
-        if (receiver) Padded { AccessOptions(draft.access, viewModel::setAccess) }
+        Padded {
+            if (receiver) {
+                AccessOptions(draft.access, viewModel::setAccess)
+                if (draft.model?.provider == ModelProvider.ClaudeCode) LocalClaudeNotice()
+                AgentFeatures(form, state.data?.skills.orEmpty(), viewModel, reduced, programFocus)
+            } else {
+                Label(AgentTexts.ACCESS)
+                Text(behindLimits(draft.kind), Modifier.padding(top = 2.dp), color = scheme.onSurfaceVariant, style = SmallText)
+            }
+        }
 
         if (form.withModel) {
             Padded {
@@ -404,7 +420,7 @@ private fun ColumnScope.FormContent(
     }
 }
 
-private val SmallText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+internal val SmallText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
 @Composable
 private fun Padded(content: @Composable ColumnScope.() -> Unit) {
@@ -412,7 +428,7 @@ private fun Padded(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Label(text: String) {
+internal fun Label(text: String) {
     Text(text, color = MaterialTheme.colorScheme.onBackground, style = SmallText, fontWeight = FontWeight.SemiBold)
 }
 
@@ -430,7 +446,7 @@ private fun Alert(
 }
 
 @Composable
-private fun FieldError(text: String?) {
+internal fun FieldError(text: String?) {
     if (text != null) Alert(text, Modifier.padding(top = 6.dp))
 }
 
@@ -549,7 +565,7 @@ private fun IconGrid(
 }
 
 @Composable
-private fun FormField(
+internal fun FormField(
     value: String,
     onChange: (String) -> Unit,
     label: String,
@@ -557,6 +573,8 @@ private fun FormField(
     error: String?,
     modifier: Modifier,
     singleLine: Boolean = false,
+    keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    actions: KeyboardActions = KeyboardActions.Default,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -575,7 +593,8 @@ private fun FormField(
         onValueChange = onChange,
         singleLine = singleLine,
         interactionSource = interaction,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        keyboardOptions = keyboard,
+        keyboardActions = actions,
         textStyle = text.copy(color = scheme.onBackground),
         cursorBrush = SolidColor(braidTokens().brandAccent),
         modifier =
@@ -651,6 +670,22 @@ private fun AccessOptions(
             }
         }
     }
+}
+
+/** O Claude (local) não passa por estas escolhas: a pessoa precisa saber antes de confiar nelas. */
+@Composable
+private fun LocalClaudeNotice() {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        AgentTexts.LOCAL_CLAUDE,
+        Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth()
+            .background(scheme.surfaceVariant, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        color = scheme.onBackground,
+        style = SmallText,
+    )
 }
 
 @Composable

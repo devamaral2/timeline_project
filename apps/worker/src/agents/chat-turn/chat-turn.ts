@@ -12,6 +12,7 @@ import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { createPersonModels, hasUsableProviderKey, modelStateSources, type PersonModels } from "../model-choice/person-models";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { createRunKeys, type OpenRunKeys, usingRunKeys } from "../run-keys/run-keys";
+import { refusedCommand } from "./agent-commands";
 import { parseCompactCommand } from "./commands";
 import { createTurnContext, waitingSpeech } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
@@ -111,6 +112,9 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
       // `claude_code` tem o `/compact` dele e a conversa dele fica la.
       const work = async (): Promise<{ outcome: unknown; question?: string }> => {
+        // Antes de qualquer leitura do `/email`, que marca a conversa para sempre.
+        const refused = await refusedCommand(ctx);
+        if (refused) return { outcome: { text: refused } };
         const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
         if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
         // Quem nao tem saldo nem chave nao gasta o modelo do app: a roteadora e o caminho rapido sao dele e ficam atras do mesmo

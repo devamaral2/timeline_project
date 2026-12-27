@@ -63,6 +63,22 @@ describe("decideRoute", () => {
     expect(request.system).toContain("abrir um site, preencher um formulário");
   });
 
+  it("com recursos desligados diz so o que sobrou, em palavras fixas, e a decisao guarda o ajuste do agente", async () => {
+    const semNavegador: RoutingAgent = { ...PROGRAMADOR, features: ["app.read", "web.read", "computer.terminal", "command.email"], programs: ["git"] };
+    const soEscreve: RoutingAgent = { ...PROGRAMADOR, id: "01C", features: ["computer.write"] };
+    const soFala: RoutingAgent = { ...NUTRICAO, id: "01D", features: ["app.ask", "command.compact"] };
+    const agents = [semNavegador, soEscreve, soFala];
+    const request = await sent({ message: "a", agents });
+    const lines = request.user.split("\n").slice(1, 4).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
+
+    expect(lines).toEqual(["o app, a internet e código", "só arquivos", "só a conversa"]);
+
+    const chosen = await decideRoute({ message: "a", agents }, { complete: router("agente_1").port, clock });
+    expect(chosen.agent).toMatchObject({ features: semNavegador.features, programs: ["git"] });
+    const plain = await decideRoute({ message: "a", agents: AGENTS }, { complete: router("agente_1").port, clock });
+    expect(plain.agent).not.toHaveProperty("features");
+  });
+
   it("uma descricao nao fecha o bloco, nao cria linha nova, e nao muda as regras nem tira o rotulo de dado sensivel", async () => {
     const hostile: RoutingAgent = {
       ...NUTRICAO,

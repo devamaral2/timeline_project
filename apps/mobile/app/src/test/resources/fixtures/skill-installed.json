@@ -1,0 +1,12 @@
+{
+  "skill": {
+    "id": "sk-pdf",
+    "source": "dono/skills",
+    "name": "pdf",
+    "description": "Lê e preenche PDFs",
+    "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/pdf/SKILL.md",
+    "onlyWhenAsked": false,
+    "needsComputer": false
+  },
+  "skippedFiles": 2
+}

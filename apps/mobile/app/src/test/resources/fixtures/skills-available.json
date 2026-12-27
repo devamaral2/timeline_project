@@ -1,0 +1,42 @@
+{
+  "source": "dono/skills",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "skills": [
+    {
+      "path": "skills/pdf",
+      "state": "new",
+      "name": "pdf",
+      "description": "Lê e preenche PDFs",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/pdf/SKILL.md",
+      "onlyWhenAsked": false,
+      "needsComputer": false
+    },
+    {
+      "path": "skills/tdd",
+      "state": "app",
+      "name": "tdd",
+      "description": "Testes primeiro",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/tdd/SKILL.md",
+      "onlyWhenAsked": false,
+      "needsComputer": false
+    },
+    {
+      "path": "skills/receitas",
+      "state": "installed",
+      "name": "receitas",
+      "description": "Monta receitas com o que há em casa",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/receitas/SKILL.md",
+      "onlyWhenAsked": false,
+      "needsComputer": false
+    },
+    {
+      "path": "skills/planilhas",
+      "state": "update",
+      "name": "planilhas",
+      "description": "Lê e escreve planilhas",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/planilhas/SKILL.md",
+      "onlyWhenAsked": true,
+      "needsComputer": true
+    }
+  ]
+}

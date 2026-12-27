@@ -126,6 +126,20 @@ describe("criar, editar e remover", () => {
     expect(await byName("Nutrição")).toEqual(edited.json);
   });
 
+  it("guarda o que o agente pode usar e recusa recurso que nao existe, programa que nao e um nome e lista grande demais", async () => {
+    const created = await create(draft("Nutrição", { access: "coder", features: ["app.read", "computer.terminal"], programs: ["git", "ls"] }));
+
+    expect(created.status).toBe(201);
+    expect(created.json).toMatchObject({ features: ["app.read", "computer.terminal"], programs: ["git", "ls"] });
+    expect(personAgentsSchema.parse(await list()).agents.find((agent) => agent.name === "Nutrição")).toEqual(created.json);
+
+    for (const body of [{ features: ["app.inexistente"] }, { features: "tudo" }, { programs: ["git status"] }, { programs: ["/bin/sh"] }, { programs: Array.from({ length: 61 }, (_, index) => `p${index}`) }]) {
+      expect((await edit(created.json.id, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await byName("Nutrição")).toEqual(created.json);
+    expect((await edit(created.json.id, { features: null, programs: null })).json).toMatchObject({ features: null, programs: null });
+  });
+
   it("um exemplo some quando o nome dele ja esta em uso", async () => {
     await create(draft("financas"));
 

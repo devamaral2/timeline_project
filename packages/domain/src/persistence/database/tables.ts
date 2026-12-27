@@ -230,8 +230,27 @@ export const personAgents = defineTable("person_agents", {
   modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
+  features: c.json<string[]>().nullable(),
+  programs: c.json<string[]>().nullable(),
+  skills: c.json<string[]>(),
   position: c.integer,
   removedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+/** As skills que a pessoa instalou do GitHub (ADR 0097), com os textos em `files`. */
+export const personSkills = defineTable("person_skills", {
+  id: c.text,
+  userId: c.text,
+  name: c.text,
+  description: c.text,
+  source: c.text,
+  path: c.text,
+  commitSha: c.text,
+  onlyWhenAsked: c.boolean,
+  needsComputer: c.boolean,
+  files: c.json<Record<string, string>>(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

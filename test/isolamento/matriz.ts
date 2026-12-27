@@ -282,6 +282,10 @@ export const API: Matriz = {
   "POST /api/ai/agents": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/agents", { name: "do bruno", icon: "bot", when: "do bruno" }))),
   "PATCH /api/ai/agents/:agentId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/agents/${ids.agente}`, corpo: { when: "outra" } }))),
   "DELETE /api/ai/agents/:agentId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/agents/${ids.agente}` }))),
+  // As skills que a pessoa instala (ADR 0097): so a sessao dela. O endereco recusado responde antes de qualquer pedido ao GitHub.
+  "GET /api/ai/skills/available": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills/available?source=invalido"))),
+  "POST /api/ai/skills": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills", { source: "invalido", commit: "a".repeat(40), path: "" }))),
+  "DELETE /api/ai/skills/:skillId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}` }))),
   // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),
   // O pedido de longe vem antes do DELETE e do PUT, que tiram ou trocam a maquina e os modelos dela. O do Bruno e 404 de qualquer jeito: o

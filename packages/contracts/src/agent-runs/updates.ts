@@ -52,6 +52,15 @@ export const routedAgentSchema = z.object({
   how: z.string(),
   /** O modelo proprio dele; `null` segue a conversa. */
   model: modelSelectionSchema.nullable(),
+  /**
+   * O que ele pode usar dentro do papel (`AgentFeatureId`); ausente, tudo o que o papel oferece. Texto livre aqui: o retrato antigo
+   * continua legivel quando um recurso sai do app, e quem o le ignora o que nao conhece.
+   */
+  features: z.array(z.string().min(1)).optional(),
+  /** Os programas que o terminal dele roda; ausente, qualquer um. */
+  programs: z.array(z.string().min(1)).optional(),
+  /** Os ids das skills instaladas que ele usa; ausente, nenhuma. A que foi removida depois é ignorada por quem a lê. */
+  skills: z.array(z.string().min(1)).optional(),
 }).strict();
 export type RoutedAgent = z.infer<typeof routedAgentSchema>;
 

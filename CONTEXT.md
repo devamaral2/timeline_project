@@ -67,7 +67,7 @@ O laço do agente do worker que atende o destino `agent` do **Roteamento**, em n
 _Avoid_: Hermes, fallback, agente padrão
 
 **Agente da pessoa**:
-Um agente que a pessoa tem na lista dela, com ícone, nome, "Quando usar", "Como trabalhar", o que pode usar e um modelo (spec #509). Há três tipos: o que **recebe pedidos**, o **Verificador** (dá nome, ícone e modelo à **Conferência de conteúdo**, cujas instruções são do app) e o **Subagente** (quem os outros agentes chamam), os dois trabalhando por trás. Cada pessoa começa com cinco prontos (Programador, Pesquisador, Revisor, Verificador e Subagente), que nascem na primeira leitura; o pronto removido não volta sozinho, e o criado por ela é apagado de vez. O que pode usar reusa o **Papel** (só o app = `organizador`; app e internet = `researcher`; app, internet e código = `coder`), e sem modelo próprio ele segue o da conversa. O "Como trabalhar" do agente que responde entra depois das regras do **Papel**, sem as substituir. O nome tem até 30 caracteres e é único por pessoa sem contar maiúsculas, acentos e espaços nas pontas; "Conversa" e "Roteador" são do app. Mora no `app.db` (`person_agents`) e é lido e escrito pelas funções de `packages/domain`, as mesmas na API e no worker.
+Um agente que a pessoa tem na lista dela, com ícone, nome, "Quando usar", "Como trabalhar", o que pode usar e um modelo (spec #509). Há três tipos: o que **recebe pedidos**, o **Verificador** (dá nome, ícone e modelo à **Conferência de conteúdo**, cujas instruções são do app) e o **Subagente** (quem os outros agentes chamam), os dois trabalhando por trás. Cada pessoa começa com cinco prontos (Programador, Pesquisador, Revisor, Verificador e Subagente), que nascem na primeira leitura; o pronto removido não volta sozinho, e o criado por ela é apagado de vez. O que pode usar reusa o **Papel** (só o app = `organizador`; app e internet = `researcher`; app, internet e código = `coder`), e dentro dele a pessoa liga e desliga os **Recursos do agente**; sem modelo próprio ele segue o da conversa. O "Como trabalhar" do agente que responde entra depois das regras do **Papel**, sem as substituir. O nome tem até 30 caracteres e é único por pessoa sem contar maiúsculas, acentos e espaços nas pontas; "Conversa" e "Roteador" são do app. Mora no `app.db` (`person_agents`) e é lido e escrito pelas funções de `packages/domain`, as mesmas na API e no worker.
 _Avoid_: agente (sozinho, na documentação), Agente geral (o laço que atende o pedido), Arquivo do agente (markdown do ADR 0005), Tarefa agendada (a tabela `agents`), perfil, persona, assistente
 
 **Capability**:
@@ -102,13 +102,21 @@ _Avoid_: falha, tentativa
 O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino só (o MCP do app ou o computador da pessoa). O projeto, a execução e o papel de uma chamada vêm dele, nunca de um argumento. O auth o assina com a chave da sessão, de tipo próprio, por pouco tempo, e o worker o renova enquanto a execução vive; quando ela para (acaba, é cancelada, fica **Aguardando resposta** ou volta à fila), o auth deixa de aceitá-lo no gateway e no MCP, e o box mantém o prazo (ADR 0087); quem recebe confere com a chave pública (`@repo/runtime/auth-run-token`, ADR 0061). O `apps/mcp` e o **Box do coder** só aceitam esse token; não há mais segredo combinado entre os serviços (ADR 0070).
 _Avoid_: chave da API, sessão
 
+**Recursos do agente** (`features`):
+O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e comandos do chat (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096).
+_Avoid_: permissão, feature flag
+
 **Papel** (`role`):
 O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). Na conversa ele é o que o **Agente da pessoa** escolhido pode usar; na dúvida, `researcher`, o da **Conversa** (ADR 0075). Vai no token da execução e no box.
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:
-Um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
 _Avoid_: skill solta, arquivo do agente
+
+**Skill instalada** (`person_skills`):
+Uma skill que a pessoa trouxe de um repositório público do GitHub pela ficha do agente, com o texto e os arquivos de apoio guardados na versão que ela viu. É da pessoa, e cada **Agente da pessoa** diz quais usa; instalar não a liga nos outros, e ela não dá ferramenta nenhuma (ADR 0097).
+_Avoid_: plugin, extensão, skill do papel
 
 **Compactação**:
 Trocar o começo de uma transcrição por um resumo, mantendo o fim intacto, para caber na janela do modelo. Automática, quando o contexto passa de 80% da janela (padrão, ajustável por **Papel**), ou manual, por `/compact` no chat. O resumo é gravado no log da execução (ou no `meta.summary` da conversa) e a retomada parte dele (ADR 0052).

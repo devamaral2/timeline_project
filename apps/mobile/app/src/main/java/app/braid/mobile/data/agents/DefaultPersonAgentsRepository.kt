@@ -83,6 +83,20 @@ class DefaultPersonAgentsRepository
             failing { api.update(id, buildJsonObject { put("model", modelElement(model)) }) }
         }
 
+        override suspend fun availableSkills(source: String) = failing { api.availableSkills(source).toDomain() }
+
+        override suspend fun installSkill(
+            source: String,
+            commit: String,
+            path: String,
+        ) = failing { api.installSkill(InstallSkillDto(source, commit, path)).toDomain() }
+
+        override suspend fun removeSkill(id: String) =
+            failing {
+                val response = api.removeSkill(id)
+                if (!response.isSuccessful) throw HttpException(response)
+            }
+
         override suspend fun setRouterModel(model: ModelSelection?) {
             failing {
                 if (model == null) {

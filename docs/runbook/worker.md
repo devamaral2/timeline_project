@@ -164,6 +164,15 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   agent's name and "Como trabalhar" go after the role instructions. A role fixes the capabilities, the external MCP servers, the skills,
   the instructions (`apps/worker/roles/<role>/AGENTS.md`), the turn limit and the compaction. `organizador` and `researcher` never
   depend on the box.
+- **Features of each agent** (ADR 0096, `general-agent/features`): inside the role, the person turns each tool group, MCP server, skill,
+  computer tool and chat command on or off, and may list the programs the terminal runs. The list is `packages/contracts/src/agent-features.ts`;
+  `null` means all of the role. The worker cuts when it builds the run: what is off never reaches the model, the codemode or the
+  sub-agent, and an MCP server that is off is not connected. A `coder` with no computer feature does not wake the box. A new tool, server
+  or skill of a role needs a feature (`test/general-agent/roles.test.ts`). The program list is a usage limit, not a security barrier.
+- **Skills** (ADR 0097): the ones in `apps/worker/skills/` come with the app and are features like the others. The ones the person installs
+  from GitHub live in `person_skills` (`app.db`) and each agent lists the ids it uses (`person_agents.skills`); the worker reads them when
+  it builds the run. A skill gives no tool: one that brings programs only mounts with the computer, and `agent-desktop` only with the
+  whole screen. A removed skill just stops mounting.
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
   (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders
   next to `dist/`.

@@ -1,8 +1,8 @@
 import { RunFailedError } from "@repo/agents";
 import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { createPersonAgent, readPersonAgents } from "@repo/domain";
-import { SqlitePersonAgentStore } from "@repo/domain/persistence";
+import { createPersonAgent, installPersonSkill, readPersonAgents } from "@repo/domain";
+import { SqlitePersonAgentStore, SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { type ChoiceCompletion, toRunUpdate } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
@@ -73,15 +73,18 @@ test("o texto final do agente e o resultado do turno, e o turno fecha concluido 
 });
 
 /** O turno inteiro, com o Roteador de mentira: o agente criado pela pessoa e o quarto da lista (`agente_4`). */
-async function askAgent(label: string, access: "organizador" | "researcher" | "coder") {
+async function askAgent(label: string, access: "organizador" | "researcher" | "coder", skills: string[] = [], reads?: string) {
   const people = new SqlitePersonAgentStore(host.app.database);
   await readPersonAgents(people, USER);
-  await createPersonAgent(people, USER, { name: "Nutrição", icon: "apple", when: "Refeições e receitas", how: "Use o que já tenho em casa.", access });
+  await createPersonAgent(people, USER, { name: "Nutrição", icon: "apple", when: "Refeições e receitas", how: "Use o que já tenho em casa.", access, skills });
   const { faux: script, ai, options } = await faux();
   let seen: ReturnType<typeof systemSeenBy> | undefined;
+  let last = "";
   script.setResponses([
+    ...(reads ? [ai.fauxAssistantMessage([ai.fauxToolCall("read_skill", { name: reads })], { stopReason: "toolUse" })] : []),
     (context: never) => {
       seen = systemSeenBy(context);
+      last = JSON.stringify((context as { messages: unknown[] }).messages.at(-1));
       return ai.fauxAssistantMessage("Pronto.");
     },
   ] as never);
@@ -89,7 +92,14 @@ async function askAgent(label: string, access: "organizador" | "researcher" | "c
   const id = await turn("monte o jantar de sexta");
   const run = await host.runTurn(id, { ...options, resolveDestination: createResolveDestination({ complete }) });
   expect(run.status).toBe("succeeded");
-  return { id, text: seen?.text ?? "", tools: seen?.tools ?? [] };
+  return { id, text: seen?.text ?? "", tools: seen?.tools ?? [], last };
+}
+
+function install(userId: string, name: string) {
+  return installPersonSkill(new SqlitePersonSkillStore(host.app.database), userId, {
+    name, description: `Quando usar ${name}`, source: "dono/skills", path: name, commit: "a".repeat(40), tree: "b".repeat(40),
+    onlyWhenAsked: false, needsComputer: false, files: { "SKILL.md": `---\nname: ${name}\ndescription: Quando usar ${name}\n---\n\nO texto de ${name}.\n` },
+  });
 }
 
 test("o agente da pessoa trabalha com o acesso dele e o 'Como trabalhar' vem depois das regras do papel, sem as substituir", async () => {
@@ -114,6 +124,30 @@ test("o agente com acesso a codigo sem box roda como o coder sem box: sem as mao
   expect(text).toContain("Use o que já tenho em casa.");
   expect(tools).not.toContain("bash");
   expect((await host.log(id)).find((entry) => entry.type === "role.applied")?.payload).toMatchObject({ requested: "coder", applied: "researcher" });
+});
+
+test("so as skills instaladas pela pessoa e ligadas no agente chegam a ele, com o texto; a desligada e a de outra pessoa, nao", async () => {
+  const on = await install(USER, "receitas");
+  await install(USER, "desligada");
+  // O id de outra pessoa na lista do agente, como se a API o tivesse deixado passar.
+  const foreign = await install("u2", "alheia");
+
+  const { text, last } = await askAgent("agente_4", "organizador", [on.id, foreign.id], "receitas");
+
+  expect(text).toContain("receitas");
+  expect(text).toContain("Quando usar receitas");
+  expect(text).not.toContain("desligada");
+  expect(text).not.toContain("alheia");
+  expect(last).toContain("O texto de receitas.");
+});
+
+test("a skill de outra pessoa nao se le nem pelo nome", async () => {
+  const foreign = await install("u2", "alheia");
+
+  const { last } = await askAgent("agente_4", "organizador", [foreign.id], "alheia");
+
+  expect(last).toContain("alheia");
+  expect(last).not.toContain("O texto de alheia.");
 });
 
 test("a Conversa responde sem identidade de agente", async () => {

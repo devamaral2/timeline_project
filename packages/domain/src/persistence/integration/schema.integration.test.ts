@@ -96,6 +96,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "machines",
       "model_preferences",
       "person_agents",
+      "person_skills",
       "project_colors",
       "project_glyph_categories",
       "project_glyphs",
