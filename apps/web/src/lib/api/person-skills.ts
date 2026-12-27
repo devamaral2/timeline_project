@@ -8,7 +8,7 @@ export const personSkillsRoutes = {
   removePersonSkill: "DELETE /api/ai/skills/{skillId}",
 } as const;
 
-/** As skills de um repositorio do GitHub (ADR 0096), sem instalar nada. */
+/** As skills de um repositorio do GitHub (ADR 0097), sem instalar nada. */
 export function listAvailableSkills(source: string): Promise<AvailableSkillsDto> {
   return apiRequest<AvailableSkillsDto>("GET", "/api/ai/skills/available", { query: { source } });
 }

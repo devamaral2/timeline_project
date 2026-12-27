@@ -82,7 +82,7 @@ private const val BUSY_ALPHA = 0.6f
 /** Quantas linhas da descrição que veio no arquivo da skill aparecem. */
 internal const val SKILL_HINT_LINES = 3
 
-/** "Instalar skill" (ADR 0096), por cima da ficha: ocupa a mesma folha e volta para ela. */
+/** "Instalar skill" (ADR 0097), por cima da ficha: ocupa a mesma folha e volta para ela. */
 @Composable
 internal fun SkillInstallerPanel(
     installer: SkillInstaller,

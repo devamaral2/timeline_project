@@ -46,6 +46,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     retry: () => {},
     refused: null,
     cancel: () => {},
+    followContinuation: async () => {},
     startNewConversation: () => {},
     ...overrides,
   };

@@ -1,7 +1,7 @@
 package app.braid.mobile.domain.agents
 
 /*
- * O que um agente pode usar, na ficha (ADR 0095): os recursos de cada acesso, em grupos, e os programas do terminal. São as regras
+ * O que um agente pode usar, na ficha (ADR 0096): os recursos de cada acesso, em grupos, e os programas do terminal. São as regras
  * de `lib/person-agents/features.ts` e a lista de `@repo/contracts` (agent-features), conferidas pelas fixtures `person-agent-rules`.
  */
 

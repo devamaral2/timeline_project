@@ -18,7 +18,7 @@ export const SKILLS_DIR = resolve(__dirname, "../../../../skills");
 /** A pasta que torna a skill "com codigo" (so um papel com `workspace` a recebe). */
 const SCRIPTS_DIR = "scripts";
 
-/** Uma skill como o agente a usa, venha da pasta do worker ou das que a pessoa instalou (ADR 0096). */
+/** Uma skill como o agente a usa, venha da pasta do worker ou das que a pessoa instalou (ADR 0097). */
 export interface Skill {
   name: string;
   description: string;

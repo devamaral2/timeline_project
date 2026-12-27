@@ -37,7 +37,7 @@ function argument(params: unknown, key: "name" | "path"): string | undefined {
 }
 
 /**
- * As skills do agente (TDD item 5, ADR 0096): a lista de nome e descricao no prompt, e `read_skill(name, path?)` para o corpo ou um arquivo de
+ * As skills do agente (TDD item 5, ADR 0097): a lista de nome e descricao no prompt, e `read_skill(name, path?)` para o corpo ou um arquivo de
  * apoio, confinado a skill (`Skill.read`). Nao confundir com as skills do `AGENT_FILES_DIR` (ADR 0005), que o dono
  * edita pelo app.
  */
@@ -66,7 +66,7 @@ export function createSkillsCapability(options: SkillsCapabilityOptions): AgentC
       return { content: [{ type: "text" as const, text: await skill.read(path) }], details: { name, path: path ?? null } };
     },
   };
-  // O que `read_skill` devolve sao instrucoes, do repo ou que a pessoa leu e instalou (ADR 0096): vai ao modelo sem a moldura do
+  // O que `read_skill` devolve sao instrucoes, do repo ou que a pessoa leu e instalou (ADR 0097): vai ao modelo sem a moldura do
   // conteudo de fora.
   return { name: SKILLS_CAPABILITY, tools: [readSkill], instruction: formatSkills(options.skills), returnsInstructions: true };
 }

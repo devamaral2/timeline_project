@@ -7,7 +7,7 @@ import { roleTurnOptions } from "../general-agent/testing";
 import { GMAIL_META_KEY } from "./gmail";
 import { openTurnHost, type TurnHost } from "./test-host";
 
-/** Os comandos com barra que a pessoa desligou num agente (ADR 0095): vale o ultimo agente que respondeu na conversa. */
+/** Os comandos com barra que a pessoa desligou num agente (ADR 0096): vale o ultimo agente que respondeu na conversa. */
 let host: TurnHost;
 beforeAll(async () => {
   host = await openTurnHost();

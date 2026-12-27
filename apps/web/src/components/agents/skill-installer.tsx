@@ -24,7 +24,7 @@ export interface SkillInstallerProps {
 
 const failureText = (error: unknown) => skillErrorText(error instanceof ApiRequestError || error instanceof ApiError ? error.code : undefined);
 
-/** "Instalar skill" (ADR 0096), por cima da ficha: procura num repositório do GitHub, instala, atualiza e remove. */
+/** "Instalar skill" (ADR 0097), por cima da ficha: procura num repositório do GitHub, instala, atualiza e remove. */
 export function SkillInstaller({ ref, access, installed, onInstalled, onClose }: SkillInstallerProps) {
   const [source, setSource] = useState("");
   const [found, setFound] = useState<AvailableSkillsDto | null>(null);

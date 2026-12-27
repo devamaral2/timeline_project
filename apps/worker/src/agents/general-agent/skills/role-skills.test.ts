@@ -70,7 +70,7 @@ describe("as skills que o worker entrega", () => {
     expect(coder).toEqual(expect.arrayContaining(["agent-desktop", "tdd", "diagnosing-bugs", "code-review"]));
   });
 
-  it("as skills sao as que a pessoa pode ligar e desligar, no mesmo nivel (ADR 0096)", () => {
+  it("as skills sao as que a pessoa pode ligar e desligar, no mesmo nivel (ADR 0097)", () => {
     const byRole = Object.fromEntries(ROLE_NAMES.map((name) => [name, AGENT_FEATURES.filter((spec) => spec.group === "skills" && featuresOf(name).includes(spec.id)).map((spec) => (spec.covers as AgentFeatureCover).skill)]));
     for (const name of ROLE_NAMES) expect([...(byRole[name] ?? [])].sort(), name).toEqual([...roles.get(name).skills].sort());
   });

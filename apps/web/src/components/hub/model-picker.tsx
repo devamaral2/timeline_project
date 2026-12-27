@@ -34,6 +34,8 @@ export interface ModelPickerState {
   returnFocus: RefObject<HTMLElement | null>;
   /** O menu dos agentes; a edição de um item roda sem eles. */
   agents: boolean;
+  /** Quem abriu a folha sai da frente quando ela leva a outra página (o painel do chat fecha). */
+  onLeave?: (() => void) | undefined;
 }
 
 /**
@@ -42,7 +44,7 @@ export interface ModelPickerState {
  */
 export function useModelPicker(
   controls: ModelSelectionControls,
-  { returnFocus, agents = true }: { returnFocus: RefObject<HTMLElement | null>; agents?: boolean },
+  { returnFocus, agents = true, onLeave }: { returnFocus: RefObject<HTMLElement | null>; agents?: boolean; onLeave?: (() => void) | undefined },
 ): ModelPickerState {
   const [asked, setAsked] = useState(false);
   const panelId = useId();
@@ -67,7 +69,7 @@ export function useModelPicker(
     if (!choice) void load();
   }, [off, choice, load]);
 
-  return { choice, open, waiting, show, close, panelId, controls, returnFocus, agents };
+  return { choice, open, waiting, show, close, panelId, controls, returnFocus, agents, onLeave };
 }
 
 /** A folha da escolha, montada só enquanto está aberta: cada abertura começa na Conversa e com a busca vazia. */

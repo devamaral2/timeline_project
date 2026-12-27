@@ -7,7 +7,7 @@ import { as } from "../testing/auth-badges";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
 import { fakeSkillRepository } from "../testing/fake-skill-repository";
 
-/** As skills que a pessoa instala (ADR 0096) pela API de verdade, sobre o `app.db` migrado; so o GitHub e de mentira. */
+/** As skills que a pessoa instala (ADR 0097) pela API de verdade, sobre o `app.db` migrado; so o GitHub e de mentira. */
 
 const skill = (name: string, fields = "", body = `Passos de ${name}.`) => `---\nname: ${name}\ndescription: Use para ${name}.\n${fields}---\n\n${body}\n`;
 const REPOSITORIES: Record<string, Record<string, string>> = {};

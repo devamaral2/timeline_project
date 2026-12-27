@@ -45,8 +45,12 @@ const CUSTOM_TYPE_ORIGIN = "0032_origem_dos_tipos_da_pessoa.sql";
 const MACHINES = "0033_maquinas_da_pessoa.sql";
 const MACHINE_MODELS = "0034_modelos_da_maquina.sql";
 const MACHINE_ORDERS = "0035_ordens_ao_computador.sql";
-const AGENT_FEATURES = "0036_recursos_dos_agentes.sql";
-const PERSON_SKILLS = "0037_skills_da_pessoa.sql";
+const WRITE_PERMISSIONS = "0036_permissoes_de_escrita.sql";
+const WRITE_REQUESTS = "0037_pedidos_de_escrita.sql";
+const WRITE_CONTINUATION = "0038_continuacao_dos_pedidos_de_escrita.sql";
+const WRITE_PINNED_STATE = "0039_estado_preso_dos_pedidos.sql";
+const AGENT_FEATURES = "0040_recursos_dos_agentes.sql";
+const PERSON_SKILLS = "0041_skills_da_pessoa.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
   test("um banco que parou na 0018 so tem as que vieram depois pendentes, sem ser visto como mais novo ou editado", () => {
@@ -57,7 +61,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, AGENT_FEATURES, PERSON_SKILLS]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, WRITE_PERMISSIONS, WRITE_REQUESTS, WRITE_CONTINUATION, WRITE_PINNED_STATE, AGENT_FEATURES, PERSON_SKILLS]);
   });
 });
 

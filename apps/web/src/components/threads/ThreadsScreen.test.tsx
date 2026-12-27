@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { beforeEach, expect, test, vi } from "vitest";
 import { type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
 import { agentRunFixture, agentRunsArea, FAKE_ROUTINE_RULE } from "@/test/fake-api/agent-runs";
 import { projectsArea } from "@/test/fake-api/projects";
 import { threadFixture } from "@/test/fake-api/threads";
@@ -25,7 +26,7 @@ const work = projectFixture("p-trabalho", "Trabalho");
 
 function install(seed: Record<string, unknown[]> = {}) {
   api = createFakeApi({
-    areas: [agentRunsArea, threadsArea, projectsArea],
+    areas: [agentRunsArea, threadsArea, projectsArea, externalWritesArea()],
     seed: {
       projects: [home, work],
       "agent-runs": [
@@ -565,4 +566,14 @@ test("um arrasto que comeca a ate 24 px da borda troca de aba e a linha embaixo 
     pointer(target, "pointerup", -600);
   });
   expect(tab("Reservadas")).toHaveAttribute("aria-selected", "true");
+});
+
+test("a thread com pedido esperando diz isso na linha, mesmo com a execução concluída", async () => {
+  install({ [EXTERNAL_WRITES]: [externalWriteFixture({ id: "w1", runId: "r4", threadId: "t-routine" })] });
+  render(<ThreadsScreen userId="user-1" />);
+  await screen.findByRole("tab", { name: /^Rotinas,/ });
+
+  const row = within(group("Rotinas")).getByRole("link", { name: /Resumo da manhã/ });
+  await waitFor(() => expect(row).toHaveTextContent("Pedido aguardando aprovação"));
+  expect(within(group("Rotinas")).getByRole("link", { name: /Backup semanal/ })).not.toHaveTextContent("aguardando aprovação");
 });

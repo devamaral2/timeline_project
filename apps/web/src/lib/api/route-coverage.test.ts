@@ -19,6 +19,9 @@ import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
+import { chooseRepository, externalRepositoriesRoutes, listChosenRepositories, removeRepository } from "./external-repositories";
+import { listExternalPermissions, externalPermissionsRoutes, removeExternalPermission } from "./external-permissions";
+import { allowExternalWrite, approveExternalWrite, externalWritesRoutes, listExternalWrites, rejectExternalWrite } from "./external-writes";
 import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
@@ -57,10 +60,13 @@ const declaredRoutes: string[] = [
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
   ...Object.values(vaultRoutes),
+  ...Object.values(externalRepositoriesRoutes),
+  ...Object.values(externalPermissionsRoutes),
   ...Object.values(providersRoutes),
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
+  ...Object.values(externalWritesRoutes),
 ];
 
 /**
@@ -130,6 +136,7 @@ const ANY_RESPONSE = {
   artifactId: "ID",
   recurrenceId: "ID",
   requestId: "ID",
+  requests: [],
 };
 
 beforeEach(() => {
@@ -256,6 +263,11 @@ const cases: Case[] = [
     saveVaultKey: () => saveVaultKey("ID", "sk-test-12345678"),
     deleteVaultKey: () => deleteVaultKey("ID"),
   }),
+  ...casesOf("repositórios do agente", externalRepositoriesRoutes, {
+    listChosenRepositories: () => listChosenRepositories(),
+    chooseRepository: () => chooseRepository("ID/ID"),
+    removeRepository: () => removeRepository("ID/ID"),
+  }),
   ...casesOf("provedores", providersRoutes, {
     listProviders: () => listProviders(),
     getFreeUsage: () => getFreeUsage(),
@@ -275,6 +287,16 @@ const cases: Case[] = [
     listAvailableSkills: () => listAvailableSkills("dono/repo"),
     installPersonSkill: () => installPersonSkill(anyBody()),
     removePersonSkill: () => removePersonSkill("ID"),
+  }),
+  ...casesOf("permissões de escrita", externalPermissionsRoutes, {
+    listExternalPermissions: () => listExternalPermissions(),
+    removeExternalPermission: () => removeExternalPermission({ service: "ID", operation: "ID", target: "ID/ID" }),
+  }),
+  ...casesOf("pedidos de aprovação", externalWritesRoutes, {
+    listExternalWrites: () => listExternalWrites({ runId: "ID" }),
+    approveExternalWrite: () => approveExternalWrite("ID"),
+    rejectExternalWrite: () => rejectExternalWrite("ID"),
+    allowExternalWrite: () => allowExternalWrite("ID"),
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),

@@ -4,7 +4,7 @@ import { readInstalledFile } from "./read-skill";
 import type { Skill } from "./skills";
 
 /**
- * As skills que a pessoa instalou e ligou neste agente (ADR 0096), lidas do `app.db`. O texto e de terceiros: sai limpo como
+ * As skills que a pessoa instalou e ligou neste agente (ADR 0097), lidas do `app.db`. O texto e de terceiros: sai limpo como
  * qualquer texto livre dela, e uma skill nunca da ao agente uma ferramenta que ele nao tem.
  */
 export function installedSkills(skills: readonly PersonSkillWithFiles[]): Skill[] {

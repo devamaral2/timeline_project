@@ -69,7 +69,7 @@ data class AgentDraft(
     val access: AgentAccess,
     /** `null`: tudo o que o acesso oferece. */
     val features: List<String>?,
-    /** Os ids das skills instaladas que ele usa (ADR 0096). */
+    /** Os ids das skills instaladas que ele usa (ADR 0097). */
     val skills: List<String>,
     /** `null`: qualquer programa. */
     val programs: List<String>?,

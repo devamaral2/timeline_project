@@ -2,7 +2,7 @@ import { type AgentRole, type AvailableSkillDto, SKILL_ERROR_MESSAGES, type Skil
 import type { AgentLimits } from "./features";
 import { AGENT_TEXTS } from "./texts";
 
-/** As regras da tela "Instalar skill" (ADR 0096). Funções puras, sem React, para o Android as reproduzir pelas fixtures. */
+/** As regras da tela "Instalar skill" (ADR 0097). Funções puras, sem React, para o Android as reproduzir pelas fixtures. */
 
 /** O que a linha oferece: um botão, ou só o texto de por que não há o que fazer. */
 export function skillAction(state: SkillState): { text: string; installs: boolean } {

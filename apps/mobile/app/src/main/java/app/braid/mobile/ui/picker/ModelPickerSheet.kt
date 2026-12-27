@@ -88,6 +88,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.Followed
 import app.braid.mobile.domain.chat.Picked
@@ -117,6 +118,7 @@ import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.computerFavoriteId
 import app.braid.mobile.domain.machines.computerPickerGroup
 import app.braid.mobile.domain.machines.favoriteComputerRows
+import app.braid.mobile.domain.machines.searchComputerRows
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelOptions
@@ -210,18 +212,27 @@ internal fun ModelPickerSheet(
         val starredComputer = remember(computer, favorites) { favoriteComputerRows(computer, favorites) }
         val strip = remember(blocks, computer, starredComputer) { withComputerBlock(blocks, computer, starredComputer.size) }
         val computerFavorite = computerChosen?.let { computerFavoriteId(it.machineId, it.modelId) in favorites }
-        val results = remember(companies, favorites, query) { if (query.isBlank()) null else searchModels(companies, favorites, query) }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind
-        val total = companies.sumOf { it.models.size }
         val resultsList = rememberLazyListState()
         // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
         val follows = kind != PickerTargetKind.Conversation && kind != PickerTargetKind.Default
-        // A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo.
+        // A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa ou com outro alvo.
         var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked, computerFavorite)) }
         // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
         val current = if (strip.any { it.id == tab }) tab else openingBlock(blocks, asked)
         val block = strip.firstOrNull { it.id == current }
+        // A busca é só na aba à mostra; a faixa segue na tela, para trocar de aba sem perder o texto.
+        val results =
+            remember(block, favorites, query) { if (query.isBlank()) null else searchModels(block?.rows.orEmpty(), favorites, query) }
+        val foundComputer =
+            remember(current, computer, starredComputer, query) {
+                when (current) {
+                    COMPUTER_BLOCK -> searchComputerRows(computer?.rows.orEmpty(), query)
+                    FAVORITES_BLOCK -> searchComputerRows(starredComputer, query)
+                    else -> emptyList()
+                }
+            }
         val list =
             rememberSaveable(target.key, current, saver = LazyListState.Saver) { LazyListState(startIndex(block, asked, follows)) }
         val scroll = rememberPickerScroll(list, block, follows)
@@ -237,12 +248,12 @@ internal fun ModelPickerSheet(
                 query = ""
             }
         }
-        LaunchedEffect(query) { resultsList.scrollToItem(0) }
+        LaunchedEffect(query, current) { resultsList.scrollToItem(0) }
 
         val apply = { picked: Picked? -> if (picked != null) onChange(picked.asked, picked.memory) }
         val pick = { model: CompanyModel, row: String ->
             // Na aba de um provedor a escolha é por ele, e a conexão pedida passa a ser essa.
-            val byProvider = results == null && current != FAVORITES_BLOCK
+            val byProvider = current != FAVORITES_BLOCK
             val through = if (byProvider) memory.copy(provider = model.connections.first().provider) else memory
             val picked = chooseEntry(asked, model, companies, through)
             if (results == null) {
@@ -250,11 +261,20 @@ internal fun ModelPickerSheet(
             } else {
                 query = ""
                 clearFocus()
-                tab = openingBlock(blocks, picked?.asked ?: asked)
                 scroll.reveal(model.id)
             }
             apply(picked)
         }
+        val pickComputer =
+            onPickComputer?.let { choose ->
+                { row: ComputerPickerRow ->
+                    if (results != null) {
+                        query = ""
+                        clearFocus()
+                    }
+                    choose(row)
+                }
+            }
 
         Box(Modifier.fillMaxSize()) {
             Box(
@@ -335,22 +355,18 @@ internal fun ModelPickerSheet(
                                 lineHeight = 20.sp,
                             )
                         }
-                        if (results ==
-                            null
-                        ) {
-                            ProviderStrip(
-                                blocks = strip,
-                                current = current,
-                                onPick = { tab = it },
-                                onAdd =
-                                    onAddProvider?.let { open ->
-                                        {
-                                            onClose()
-                                            open()
-                                        }
-                                    },
-                            )
-                        }
+                        ProviderStrip(
+                            blocks = strip,
+                            current = current,
+                            onPick = { tab = it },
+                            onAdd =
+                                onAddProvider?.let { open ->
+                                    {
+                                        onClose()
+                                        open()
+                                    }
+                                },
+                        )
                         ModelList(
                             block = block,
                             results = results,
@@ -359,9 +375,9 @@ internal fun ModelPickerSheet(
                             asked = asked,
                             favorites = favorites,
                             computer = computer,
-                            starredComputer = starredComputer,
+                            starredComputer = if (results == null) starredComputer else foundComputer,
                             computerChosen = computerChosen,
-                            onPickComputer = onPickComputer,
+                            onPickComputer = pickComputer,
                             follow =
                                 FollowRow(
                                     label = if (kind.isRestricted) PickerTexts.APP_MODEL else PickerTexts.FOLLOW_CONVERSATION,
@@ -395,11 +411,18 @@ internal fun ModelPickerSheet(
                         }
                         SearchBar(
                             query = query,
-                            total = total,
-                            found = results?.size,
+                            total = block?.count ?: 0,
+                            found = results?.let { it.size + foundComputer.size },
                             onQuery = { query = it },
                             onFocus = { searchFocused = it },
-                            onSubmit = { results?.firstOrNull()?.let { pick(it.model, "") } },
+                            onSubmit = {
+                                val first = results?.firstOrNull()
+                                if (first != null) {
+                                    pick(first.model, "")
+                                } else if (results != null) {
+                                    foundComputer.firstOrNull()?.takeIf { it.selectable }?.let { pickComputer?.invoke(it) }
+                                }
+                            },
                         )
                     }
                     if (menu != null && menuOpen) {

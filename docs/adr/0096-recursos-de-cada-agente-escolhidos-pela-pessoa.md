@@ -8,7 +8,7 @@ date: 2026-12-26
 Pedido do dono do repo em 26/12/2026. Emenda a [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md), item 4 ("O acesso
 continua sendo o papel").
 
-> Emendada pela [ADR 0096](./0096-skills-que-vem-com-o-app-e-skills-que-a-pessoa-instala.md): além das skills do app, a pessoa instala as
+> Emendada pela [ADR 0097](./0097-skills-que-vem-com-o-app-e-skills-que-a-pessoa-instala.md): além das skills do app, a pessoa instala as
 > dela, e cada agente guarda quais usa.
 
 ## Contexto

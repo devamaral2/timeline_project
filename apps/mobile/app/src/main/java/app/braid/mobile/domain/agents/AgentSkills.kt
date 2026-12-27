@@ -1,7 +1,7 @@
 package app.braid.mobile.domain.agents
 
 /*
- * As skills que a pessoa instala do GitHub (ADR 0096): os modelos de `@repo/contracts` (agent-skills) e as regras de
+ * As skills que a pessoa instala do GitHub (ADR 0097): os modelos de `@repo/contracts` (agent-skills) e as regras de
  * `lib/person-agents/skills.ts`, conferidas pelas fixtures `person-agent-rules`.
  */
 

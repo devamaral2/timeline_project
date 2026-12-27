@@ -39,6 +39,16 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
   "content.withheld": { source: "terminal", tool: "bash", reason: "no_key" },
   // run-agent.ts `sync`
   "screen.wait": { state: "waiting" },
+  // apps/worker `external-writes/gate.ts`: uma escrita num servico externo, liberada ou retida pela regra
+  "external.write": {
+    toolCallId: "call-1",
+    service: "github",
+    tool: "create_or_update_file",
+    operation: "commit.agent_branch",
+    destination: { target: "ana/app", branch: "agente/x" },
+    outcome: "done",
+    authorizedBy: "rule",
+  },
   "message.discarded": { stopReason: "error", error: "rate limited" },
   // run-agent.ts `emit`
   text: { delta: "Cri" },

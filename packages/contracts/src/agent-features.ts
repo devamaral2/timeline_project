@@ -1,5 +1,5 @@
 /**
- * O que cada agente da pessoa pode usar, recurso por recurso (ADR 0095). O nível de acesso (`AgentRole`) diz o máximo; daqui sai a
+ * O que cada agente da pessoa pode usar, recurso por recurso (ADR 0096). O nível de acesso (`AgentRole`) diz o máximo; daqui sai a
  * lista do que a pessoa deixou ligado dentro dele. Quem corta é o worker (`general-agent/features`); as telas só escolhem.
  *
  * `null` no lugar da lista é tudo o que o nível oferece, inclusive o que o app ganhar depois. Uma lista é só o que está nela: um

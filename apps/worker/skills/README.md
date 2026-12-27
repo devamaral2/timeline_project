@@ -1,7 +1,7 @@
 # Skills que vêm com o app
 
 Uma pasta por skill, com um `SKILL.md`. Cada uma é um recurso do agente em `packages/contracts/src/agent-features.ts` (nome em
-português e o nível de acesso) e entra nos papéis de `src/agents/general-agent/roles/catalog.ts` (ADR 0096). O worker as lê na partida.
+português e o nível de acesso) e entra nos papéis de `src/agents/general-agent/roles/catalog.ts` (ADR 0097). O worker as lê na partida.
 
 | Skills | De onde vêm | Licença |
 |---|---|---|

@@ -6,7 +6,7 @@ supersedes: [0051]
 
 # O Roteador escolhe entre os agentes da pessoa
 
-> Emendada pela [ADR 0095](./0095-recursos-de-cada-agente-escolhidos-pela-pessoa.md): dentro do acesso (item 4), a pessoa liga e desliga
+> Emendada pela [ADR 0096](./0096-recursos-de-cada-agente-escolhidos-pela-pessoa.md): dentro do acesso (item 4), a pessoa liga e desliga
 > cada recurso do agente.
 
 Substitui a [ADR 0051](./0051-papel-do-agente-escolhido-pelo-jev.md) e emenda a

@@ -57,6 +57,10 @@ import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.ui.chat.ModelSettingsLink
 import app.braid.mobile.ui.computer.ComputerNotice
 import app.braid.mobile.ui.computer.ScreenShortcut
+import app.braid.mobile.ui.externalwrite.ExternalWriteActions
+import app.braid.mobile.ui.externalwrite.ExternalWriteCards
+import app.braid.mobile.ui.externalwrite.ExternalWritesFailure
+import app.braid.mobile.ui.externalwrite.ExternalWritesState
 import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskdetail.ChoiceChip
 import app.braid.mobile.ui.taskdetail.DetailTopBar
@@ -89,6 +93,7 @@ fun AgentRunPage(
     viewModel: AgentRunDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val writes by viewModel.writes.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
         onPauseOrDispose { viewModel.setVisible(false) }
@@ -108,6 +113,9 @@ fun AgentRunPage(
         onOpenScheduled = onOpenScheduled,
         onOpenComputer = onOpenComputer,
         onOpenModels = onOpenModels,
+        writes = writes,
+        writeActions = ExternalWriteActions(viewModel::decideExternalWrite, viewModel::dismissExternalWriteWarning),
+        onReloadWrites = viewModel::reloadExternalWrites,
         deployBody = {
             val model: DeployRunViewModel = hiltViewModel()
             deploy = model
@@ -128,6 +136,9 @@ internal fun AgentRunScreen(
     deployBody: @Composable () -> Unit,
     onOpenComputer: () -> Unit = {},
     onOpenModels: (ModelSettingsTarget) -> Unit = {},
+    writes: ExternalWritesState = ExternalWritesState(),
+    writeActions: ExternalWriteActions = ExternalWriteActions(),
+    onReloadWrites: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -175,6 +186,9 @@ internal fun AgentRunScreen(
                                     ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) })
                                 }
                             }
+                        // Os pedidos de aprovação desta execução (ADR 0095), também da que já terminou.
+                        if (writes.loadFailed) ExternalWritesFailure(onReloadWrites)
+                        ExternalWriteCards(writes.requests, writes, writeActions)
                         Body(state.detail.run, deployBody, onOpenScheduled)
                     }
                 }

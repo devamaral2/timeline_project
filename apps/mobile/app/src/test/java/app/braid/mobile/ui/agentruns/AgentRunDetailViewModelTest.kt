@@ -3,8 +3,12 @@ package app.braid.mobile.ui.agentruns
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.agentruns.AgentRunsApi
 import app.braid.mobile.data.agentruns.DefaultAgentRunRepository
+import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
+import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.runSituationOf
+import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
+import app.braid.mobile.domain.externalwrite.ExternalWriteStatus
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.time.AppClock
@@ -29,6 +33,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -64,6 +69,7 @@ class AgentRunDetailViewModelTest {
             SavedStateHandle(mapOf("runId" to id)),
             DefaultAgentRunRepository(graph.apis.create(AgentRunsApi::class.java)),
             AppClock { now },
+            externalWrites = DefaultExternalWriteRepository(graph.apis.create(ExternalWritesApi::class.java)),
         ).also(created::add)
 
     private suspend fun AgentRunDetailViewModel.content() =
@@ -279,5 +285,25 @@ class AgentRunDetailViewModelTest {
             broken = false
             viewModel.pull()
             viewModel.state.first { it is AgentRunDetailUiState.Content && it.pullNotice == null && !it.refreshing && reads() >= 3 }
+        }
+
+    @Test
+    fun `it shows the requests of the run, also of one already finished, and records the refusal`() =
+        runTest {
+            backend.route("GET", path, fixture("agent-run-deploy"))
+            backend.route("GET", "/api/external-writes", fixture("external-writes-pending"))
+            backend.route("POST", "/api/external-writes/w1/rejection", fixture("external-write-rejected"))
+            val viewModel = newViewModel()
+
+            val read = viewModel.writes.first { it.requests.isNotEmpty() }
+            assertEquals("Fazer o merge de um pull request em ana/app (#7)", read.requests.single().action)
+            val query = backend.requestsTo("GET", "/api/external-writes").single().requestUrl!!
+            assertEquals(setOf("runId"), query.queryParameterNames)
+            assertEquals("run-deploy", query.queryParameter("runId"))
+
+            viewModel.decideExternalWrite("w1", ExternalWriteDecision.Reject)
+
+            val after = viewModel.writes.first { it.requests.single().status == ExternalWriteStatus.Rejected }
+            assertFalse(after.card("w1").deciding)
         }
 }

@@ -5,7 +5,7 @@ import {
 import { AGENT_TEXTS, GROUP_LABELS } from "./texts";
 
 /**
- * O que um agente pode usar, na ficha (ADR 0095): os grupos de recursos do acesso dele e os programas do terminal. Funções puras,
+ * O que um agente pode usar, na ficha (ADR 0096): os grupos de recursos do acesso dele e os programas do terminal. Funções puras,
  * sem React, para o Android as reproduzir pelas fixtures.
  */
 
@@ -14,7 +14,7 @@ export interface AgentLimits {
   access: AgentRole;
   /** `null`: tudo o que o acesso oferece. */
   features: AgentFeatureId[] | null;
-  /** Os ids das skills instaladas que ele usa (ADR 0096). */
+  /** Os ids das skills instaladas que ele usa (ADR 0097). */
   skills: string[];
   /** `null`: qualquer programa. */
   programs: string[] | null;

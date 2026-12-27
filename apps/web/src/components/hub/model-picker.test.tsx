@@ -187,7 +187,7 @@ test("the sheet opens on the tab of the model in use and lists only the models o
   expect(within(dialog()).queryByText("Em uso")).toBeNull();
   expect(levels()).toEqual(["Baixo", "Médio", "Alto", "Máximo"]);
   expect(level()).toBe("Médio");
-  expect(search()).toHaveAttribute("placeholder", "Buscar em 5 modelos");
+  expect(search()).toHaveAttribute("placeholder", "Buscar em 0 modelos");
   // Na conversa não há "Igual à conversa".
   expect(within(dialog()).queryByRole("button", { name: "Igual à conversa" })).toBeNull();
 });
@@ -411,7 +411,7 @@ test("the strip swaps the list, the arrows walk both and the mouse wheel scrolls
   expect(arrow("after")).toBeNull();
 });
 
-test("the search gives the place back, and picking a result opens the tab of its provider", async () => {
+test("the search looks only in the tab on show, the strip stays, and switching the tab searches the other one", async () => {
   await enterModelMode();
   openPanel();
   fireEvent.click(tab("OpenAI"));
@@ -423,8 +423,14 @@ test("the search gives the place back, and picking a result opens the tab of its
   expect(list.scrollTop).toBe(70);
   expect(currentTab()).toMatch(/^OpenAI,/);
 
+  expect(search()).toHaveAttribute("placeholder", "Buscar em 2 modelos");
   fireEvent.change(search(), { target: { value: "gemini" } });
+  expect(screen.getByText("Nenhum modelo com esse nome.")).toBeInTheDocument();
+  expect(currentTab()).toMatch(/^OpenAI,/);
+  fireEvent.click(tab("OpenRouter"));
+  expect(search()).toHaveValue("gemini");
   fireEvent.click(within(block("Resultados")).getByRole("button", { name: "Gemini 4 Neon" }));
+  expect(search()).toHaveValue("");
   expect(currentTab()).toMatch(/^OpenRouter,/);
   expect(marked()).toEqual(["Gemini 4 Neon"]);
   expect(row("Gemini 4 Neon", "OpenRouter")).toHaveFocus();
@@ -439,7 +445,7 @@ test("the search ignores accents, puts the best result by the field and Escape u
   search().focus();
   fireEvent.change(search(), { target: { value: "erico" } });
   expect(results()).toEqual(["Claude Érico"]);
-  expect(within(dialog()).queryByRole("group", { name: "Provedores" })).toBeNull();
+  expect(currentTab()).toMatch(/^Anthropic,/);
   // O esforço segue na folha.
   expect(block("Esforço")).toBeInTheDocument();
 
@@ -942,4 +948,24 @@ test("no seletor da conversa o modelo salvo no computador vai aos favoritos, e d
   expect(currentTab()).toBe("Favoritos, 1 modelo");
   fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: Bonsai 2 9B" }));
   expect(currentTab()).toBe("Favoritos, 0 modelos");
+});
+
+test("a busca nas abas Computador e Favoritos acha os modelos do computador, e o Enter escolhe", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  render(<Harness />);
+  await choiceReady();
+  openPanel();
+  const group = await computerTab();
+  fireEvent.click(within(group).getByRole("button", { name: "Favoritar: Bonsai 2 9B" }));
+
+  fireEvent.change(search(), { target: { value: "gemma" } });
+  expect(rows()).toEqual(["Resultados: Gemma 4 E4B, 4,6 GB"]);
+  fireEvent.click(tab("Favoritos"));
+  expect(rows()).toEqual([]);
+  fireEvent.change(search(), { target: { value: "bonsai" } });
+  expect(rows()).toEqual(["Resultados: Bonsai 2 9B, 2,6 GB"]);
+  fireEvent.keyDown(search(), { key: "Enter" });
+  expect(search()).toHaveValue("");
+  expect(currentTab()).toBe("Favoritos, 1 modelo");
+  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
 });

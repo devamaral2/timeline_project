@@ -1,4 +1,4 @@
--- As skills que a pessoa instala do GitHub (ADR 0096). `files` guarda os textos da versao em `commit_sha` (um objeto do caminho ao
+-- As skills que a pessoa instala do GitHub (ADR 0097). `files` guarda os textos da versao em `commit_sha` (um objeto do caminho ao
 -- texto, com o `SKILL.md`): a skill nao muda sozinha quando o repositorio muda, e `tree_sha` diz se a pasta dela mudou. O nome e unico por pessoa, porque e por ele que o
 -- agente a chama.
 CREATE TABLE person_skills (

@@ -1,8 +1,13 @@
 import { maskSecrets } from "@repo/sanitizer";
 import { createHash } from "node:crypto";
-import type { AnyAgentTool } from "@repo/agents";
+import type { AnyAgentTool, MarksOutsideAfter } from "@repo/agents";
 import type { SecretMask } from "@repo/runtime";
-import type { RunKeys } from "../../run-keys/run-keys";
+import { type AskForApproval, isWriteRequest } from "../../external-writes/approval";
+import { catalogOf } from "../../external-writes/catalogs";
+import { createWriteGate, type ExternalWriteEntry } from "../../external-writes/gate";
+import { isClearRefusal, toolError } from "../../external-writes/outcome";
+import { NO_PERMISSIONS, type WritePermissions } from "../../external-writes/rule";
+import { type RunKeys, VaultKeyRefusedError } from "../../run-keys/run-keys";
 import { type McpServerSpec, resolveServer } from "./config";
 import { type McpClient, type McpTool, loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
@@ -20,11 +25,31 @@ export const CONNECT_TIMEOUT_MS = 10_000;
 /** O que a capability usa da porta das chaves da execucao (`run-keys/`). */
 export type McpKeys = Pick<RunKeys, "get" | "refused" | "mask">;
 
+/**
+ * A regra das escritas (ADR 0095). Ela vale sempre para o servidor com `vaultKey`, com ou sem isto: sem permissoes toda escrita
+ * fica retida, e sem o endereco da API o que depende de consultar o GitHub tambem.
+ */
+export interface McpWriteOptions {
+  /** As permissoes de quem e dona da execucao. */
+  permissions?: WritePermissions;
+  githubApiUrl?: string;
+  /** A atualizacao `external.write`, que o worker grava no log da execucao. */
+  onWrite?(entry: ExternalWriteEntry): Promise<void>;
+  /** Com ela, a escrita que pergunta vira pedido (so o turno de uma conversa a tem). */
+  ask?: AskForApproval;
+}
+
 export interface McpCapabilityOptions {
   /** Os servidores do papel; so estes conectam. */
   servers: readonly McpServerSpec[];
   /** As chaves de quem e dona da execucao, para o servidor com `vaultKey`. Sem a porta, nenhum deles esta ligado. */
   keys?: McpKeys;
+  /**
+   * A chave recusada ate conectar so tira o servidor do conjunto (`capability.unavailable`, motivo `key_refused`), em vez de
+   * derrubar a execucao: e a execucao sem conversa, que pode nao precisar dele. No meio de uma chamada a recusa ainda derruba.
+   */
+  tolerateRefusedKey?: boolean;
+  writes?: McpWriteOptions;
   /** `capability.unavailable` e `mcp.connected`, que o worker grava no log da execucao. */
   onUpdate(update: McpUpdate): void;
   /** Cancelamento da execucao: a conexao em curso para e o que ja abriu fecha. */
@@ -35,7 +60,7 @@ export interface McpCapabilityOptions {
   connectTimeoutMs?: number;
 }
 
-type Outcome = { spec: McpServerSpec; client: McpClient; tools: McpTool[] } | undefined;
+type Outcome = { spec: McpServerSpec; client: McpClient; tools: McpTool[]; userKey: string | undefined } | undefined;
 
 class ConnectTimeoutError extends Error {
   constructor() {
@@ -52,7 +77,7 @@ function safeReason(error: unknown, mask: SecretMask | undefined): string {
 }
 
 /** Um redirecionamento levaria o cabecalho com a chave a outro endereco (o `fetch` so tira o `Authorization`). */
-const withoutRedirects: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
+export const withoutRedirects: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
 
 /**
  * A capability `mcp` (TDD 4.1): conecta, em paralelo e com 10 s cada, so os servidores do papel e entrega as tools deles ao
@@ -62,6 +87,9 @@ const withoutRedirects: typeof fetch = (input, init) => fetch(input, { ...init, 
  * tambem nao e erro: sai do conjunto e o `onUpdate` avisa o log da execucao com `capability.unavailable`. So o HTTP 401 recusa a
  * chave, e ai a execucao falha com o aviso do Vault, como a chave ja recusada. O `dispose` fecha as conexoes. Cancelar durante a
  * conexao fecha o que ja abriu e lanca a razao do cancelamento.
+ *
+ * Nenhuma tool que escreve com uma chave do vault sai daqui sem a trava da regra (`external-writes/`, ADR 0095), em volta do
+ * `execute`; a que o catalogo marca como `never` nem sai.
  */
 export async function createMcpCapability(options: McpCapabilityOptions): Promise<CapabilityWithWrites> {
   const mcp = await loadPiMcp();
@@ -81,12 +109,20 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
   };
 
   /** O erro a lancar quando o servico recusou a chave (401); nada em qualquer outra falha. */
-  const refusalOf = async (spec: McpServerSpec, error: unknown) =>
-    spec.vaultKey && error instanceof mcp.McpHttpError && error.status === 401 ? await options.keys?.refused(spec.vaultKey) : undefined;
+  const refusalOf = async (spec: McpServerSpec, error: unknown, tolerance?: { tolerateRefusal: boolean }) =>
+    spec.vaultKey && error instanceof mcp.McpHttpError && error.status === 401 ? await options.keys?.refused(spec.vaultKey, tolerance) : undefined;
+  const connecting = options.tolerateRefusedKey ? { tolerateRefusal: true } : undefined;
 
   const connect = async (spec: McpServerSpec): Promise<Outcome> => {
-    // A chave e pedida so aqui. A ja recusada, ou que nao abre, lanca: a execucao falha em vez de seguir com outra.
-    const userKey = spec.vaultKey ? await options.keys?.get(spec.vaultKey) : undefined;
+    // A chave e pedida so aqui. A que nao abre lanca, e a ja recusada tambem, a menos que se tolere: a execucao falha em vez
+    // de seguir com outra.
+    let userKey: string | undefined;
+    try {
+      userKey = spec.vaultKey ? await options.keys?.get(spec.vaultKey, connecting) : undefined;
+    } catch (error) {
+      if (connecting && error instanceof VaultKeyRefusedError) return unavailable(spec, "key_refused");
+      throw error;
+    }
     if (spec.vaultKey && !userKey) return unavailable(spec, "not_connected");
     const resolved = resolveServer(spec, userKey);
     if (!resolved.ok) return unavailable(spec, "not_configured");
@@ -129,12 +165,15 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
 
     try {
       const tools = await Promise.race([work, stop]);
-      return { spec, client, tools };
+      return { spec, client, tools, userKey };
     } catch (error) {
       await client.close().catch(() => undefined);
       if (options.signal?.aborted) throw options.signal.reason ?? error;
-      const refused = await refusalOf(spec, error);
-      if (refused) throw refused;
+      const refused = await refusalOf(spec, error, connecting);
+      if (refused) {
+        if (connecting) return unavailable(spec, "key_refused");
+        throw refused;
+      }
       return unavailable(spec, error instanceof ConnectTimeoutError ? "timeout" : `connect_failed: ${safeReason(error, options.keys?.mask)}`);
     } finally {
       clearTimeout(timer);
@@ -158,38 +197,70 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
     // Uma tool que o servidor nao declara so de leitura (nem o arquivo marca o servidor `readOnly`) pode escrever em outro sistema (P8): o laco nao a repete depois de uma queda
     // e o codemode nao a chama de dentro de um script. Na duvida e escrita, como as tools do `app`.
     const writeTools = new Set<string>();
-    for (const { spec, client, tools: listed } of connected) {
+    for (const { spec, client, tools: listed, userKey } of connected) {
       let count = 0;
+      const service = spec.vaultKey;
+      const catalog = service
+        ? catalogOf(service, {
+            githubApiUrl: options.writes?.githubApiUrl,
+            token: userKey,
+            refused: async () => options.keys?.refused(service),
+            signal: options.signal,
+          })
+        : undefined;
+      const gate = service
+        ? createWriteGate({
+            service,
+            catalog,
+            permissions: options.writes?.permissions ?? NO_PERMISSIONS,
+            record: async (entry) => options.writes?.onWrite?.(entry),
+            clearRefusal: (error) => isClearRefusal(error, mcp),
+            ...(options.writes?.ask ? { ask: options.writes.ask } : {}),
+          })
+        : undefined;
       const allowed = options.allowTools?.[spec.name];
       for (const tool of listed) {
         if (allowed && !allowed.includes(tool.name)) continue;
         if (!mcp.isMcpInputSchemaDeclarable(tool.inputSchema)) continue;
+        const kind = catalog?.kindOf(tool.name);
+        if (kind === "never") continue;
         const unprefixed = !spec.prefixTools && !taken.has(tool.name);
         const name = unprefixed ? tool.name : mcp.createMcpToolName(spec.name, tool.name, (candidate) => taken.has(candidate));
         taken.add(name);
         count += 1;
-        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`.
+        // O servidor marcado `readOnly` no arquivo vale como leitura, salvo a tool que declara `readOnlyHint: false`. Com a chave
+        // da pessoa so vale o que ele anota: a tool sem anotacao passaria sem regra nem registro (ADR 0095).
         const hint = (tool as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint;
-        const readOnly = hint === true || (spec.readOnly && hint !== false);
+        const declaredRead = hint === true || (spec.readOnly && !service && hint !== false);
+        // Para as tools do catalogo ele vale mais que o servidor: a escrita dele e escrita, anotada como for.
+        const readOnly = kind !== "write" && declaredRead;
         if (!readOnly) writeTools.add(name);
+        const ruled = kind === "write" || (kind === undefined && !declaredRead) ? gate : undefined;
         tools.push({
           name,
           label: tool.title ?? tool.name,
           description: tool.description ?? tool.name,
           parameters: mcp.normalizeMcpInputSchema(tool.inputSchema as unknown as Record<string, unknown>),
           ...(readOnly ? {} : { replay: "never" as const }),
-          execute: async (_toolCallId, params, signal) => {
-            const result = await client.callTool(tool.name, (params ?? {}) as Record<string, unknown>, { signal }).catch(async (error: unknown) => {
-              throw (await refusalOf(spec, error)) ?? error;
-            });
-            const limited = await mcp.limitMcpContent(await mcp.toMcpModelContent(spec.name, result));
-            const content = limited.content.map((block) =>
-              block.type === "text" && block.text.startsWith(TRUNCATED_PREFIX) ? { ...block, text: `${block.text}\n\n${ASK_FOR_LESS}` } : block,
-            );
-            if (result.isError === true) {
-              throw new Error(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
-            }
-            return { content, details: undefined };
+          // Sob a regra, a escrita nao le nada antes de responder: o pedido precisa saber o que a execucao leu ate ela.
+          ...(ruled ? ({ marksOutsideAfter: (result) => !isWriteRequest(result) } satisfies MarksOutsideAfter) : {}),
+          execute: async (toolCallId, params, signal) => {
+            // Um objeto so: a regra decide sobre os parametros que vao na chamada.
+            const args = (params ?? {}) as Record<string, unknown>;
+            const send = async () => {
+              const result = await client.callTool(tool.name, args, { signal }).catch(async (error: unknown) => {
+                throw (await refusalOf(spec, error)) ?? error;
+              });
+              const limited = await mcp.limitMcpContent(await mcp.toMcpModelContent(spec.name, result));
+              const content = limited.content.map((block) =>
+                block.type === "text" && block.text.startsWith(TRUNCATED_PREFIX) ? { ...block, text: `${block.text}\n\n${ASK_FOR_LESS}` } : block,
+              );
+              if (result.isError === true) {
+                throw toolError(content.map((block) => (block.type === "text" ? block.text : "")).join("\n") || `The tool ${tool.name} failed`);
+              }
+              return { content, details: undefined };
+            };
+            return ruled ? ruled({ toolCallId, tool: tool.name, args }, send) : send();
           },
         } as AnyAgentTool);
       }

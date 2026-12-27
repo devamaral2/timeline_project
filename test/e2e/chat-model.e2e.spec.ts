@@ -91,6 +91,13 @@ test("o seletor do chat mostra os modelos que a pessoa alcança, marca o escolhi
   await expect(sheet).toBeVisible();
   await expect(defaultButton).toHaveAttribute("aria-pressed", "true");
   await expect(alternateButton).toHaveAttribute("aria-pressed", "false");
+
+  // O "+ Novo provedor" abre a página, com a folha e o chat fora da frente dela.
+  await strip.getByRole("link", { name: "Novo provedor" }).click();
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/provedores`));
+  await expect(sheet).toBeHidden();
+  await expect(chat(page)).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Provedores", level: 1 })).toBeVisible();
 });
 
 test("o menu do seletor grava o modelo de um agente e o do roteador no servidor", { tag: "@mobile" }, async ({ page, owner }) => {

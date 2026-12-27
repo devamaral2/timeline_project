@@ -854,6 +854,30 @@
       ]
     }
   },
+  "search": [
+    {
+      "query": "",
+      "result": []
+    },
+    {
+      "query": "gemma",
+      "result": []
+    },
+    {
+      "query": "GOOGLE",
+      "result": []
+    },
+    {
+      "query": "9b",
+      "result": [
+        "|bonsai-2-9b"
+      ]
+    },
+    {
+      "query": "zzz",
+      "result": []
+    }
+  ],
   "favorites": [
     {
       "machines": [],

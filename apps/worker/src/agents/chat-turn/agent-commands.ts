@@ -9,7 +9,7 @@ import { recordedDecision } from "./route";
 /** Quantas execucoes da conversa se olham para achar o ultimo agente que respondeu. */
 const LOOKBACK = 50;
 
-/** O comando do servidor que o texto traz, e o recurso do agente que o libera (ADR 0095). */
+/** O comando do servidor que o texto traz, e o recurso do agente que o libera (ADR 0096). */
 function commandOf(text: string): { name: string; feature: AgentFeatureId } | undefined {
   if (hasEmailCommand(text)) return { name: "/email", feature: "command.email" };
   if (parseCompactCommand(text)) return { name: "/compact", feature: "command.compact" };

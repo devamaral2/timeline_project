@@ -1,5 +1,5 @@
 /**
- * O que a pessoa deixou o agente usar (ADR 0095), aplicado a uma execucao. O papel diz o maximo; daqui so sai menos. O corte e na
+ * O que a pessoa deixou o agente usar (ADR 0096), aplicado a uma execucao. O papel diz o maximo; daqui so sai menos. O corte e na
  * montagem: a ferramenta desligada nao chega ao modelo, nem pelo codemode, nem pelo sub-agente, que recebem as capabilities ja
  * cortadas.
  */

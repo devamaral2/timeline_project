@@ -63,7 +63,7 @@ import app.braid.mobile.domain.agents.showsPrograms
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
-/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0095). */
+/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0096). */
 @Composable
 internal fun AgentFeatures(
     form: AgentForm,

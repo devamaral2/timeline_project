@@ -21,7 +21,7 @@ export interface AgentFeaturesProps {
   programRef: RefObject<HTMLInputElement | null>;
 }
 
-/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0095). */
+/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0096). */
 export function AgentFeatures(props: AgentFeaturesProps) {
   const { limits, skills, error } = props;
   const [open, setOpen] = useState<readonly AgentFeatureGroup[]>([]);

@@ -15,7 +15,7 @@ import { ToolListCache } from "../mcp/tool-list-cache";
 import { enqueueRoleTurn, roleTurnOptions } from "../testing";
 
 /**
- * O que a pessoa desligou num agente (ADR 0095), pelo laco de verdade do worker: a ficha gravada no `app.db`, o Roteador que
+ * O que a pessoa desligou num agente (ADR 0096), pelo laco de verdade do worker: a ficha gravada no `app.db`, o Roteador que
  * escolhe o agente, o papel montado e o que chega ao modelo. O app, o box e os servidores MCP sao falsos e contam quem os chamou.
  */
 let host: TurnHost;

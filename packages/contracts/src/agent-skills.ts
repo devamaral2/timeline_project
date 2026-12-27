@@ -1,5 +1,5 @@
 /**
- * As skills que a pessoa instala do GitHub (ADR 0096): o que `/api/ai/skills` fala. As que vêm com o app são recursos do agente
+ * As skills que a pessoa instala do GitHub (ADR 0097): o que `/api/ai/skills` fala. As que vêm com o app são recursos do agente
  * (`agent-features`); estas são da pessoa, e cada agente diz quais usa (`PersonAgentDto.skills`).
  */
 import type { AgentRole } from "./agent-runs/updates";

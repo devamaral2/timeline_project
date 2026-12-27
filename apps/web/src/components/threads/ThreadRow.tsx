@@ -6,6 +6,7 @@ import { ProjectLine } from "@/components/projects/project-line";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
+import { awaitingApprovalText } from "@/lib/external-writes/texts";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { localName } from "@/lib/tasks/local-chat";
 import { type SwipeAction, swipeTarget, threadTitle } from "@/lib/threads/thread-groups";
@@ -45,11 +46,13 @@ function RowStatus({ thread }: { thread: ThreadDto }) {
  * direita finaliza, para a esquerda reserva (e volta a Aguardando revisao quando ja esta no destino). A rotina nao desliza. A
  * tarefa agendada que aguarda ativacao (ADR 0081) diz isso na segunda linha e tem o botao "Ativar", fora do link.
  */
-export function ThreadRow({ thread, userId, project, now, onSwipe, onSwipeChange, onSwipeLeave, onActivated }: {
+export function ThreadRow({ thread, userId, project, now, approvals, onSwipe, onSwipeChange, onSwipeLeave, onActivated }: {
   thread: ThreadDto;
   userId: string;
   project?: ProjectDto;
   now: Date | null;
+  /** Os pedidos de aprovacao da thread que esperam a pessoa (ADR 0095). */
+  approvals: number;
   /** Ao soltar numa parada: a tela grava a situacao. */
   onSwipe: (thread: ThreadDto, action: SwipeAction) => void;
   /** A linha passou a mostrar a situacao nova e, depois, terminou de sair. */
@@ -78,6 +81,7 @@ export function ThreadRow({ thread, userId, project, now, onSwipe, onSwipeChange
         </span>
         <span className={styles.threadMeta}>
           {waiting ? <span className={styles.waiting}>{agentStatusNames.awaiting_activation}</span> : null}
+          {approvals > 0 ? <span className={styles.waiting}>{awaitingApprovalText(approvals)}</span> : null}
           {project ? <ProjectLine project={project} markFirst /> : null}
           {thread.local ? <span>{localName(thread.local)}</span> : null}
           <span className={parts.when}>{when}</span>

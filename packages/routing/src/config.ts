@@ -48,7 +48,7 @@ const ROLE_USES: Record<AgentRole, string> = {
 };
 
 /**
- * O mesmo, para o agente em que a pessoa desligou recursos (ADR 0095): so os assuntos que sobraram, em palavras fixas, para o
+ * O mesmo, para o agente em que a pessoa desligou recursos (ADR 0096): so os assuntos que sobraram, em palavras fixas, para o
  * pedido que precisa do navegador nao ir a quem nao o tem.
  */
 function usesOf({ role, features }: Pick<RoutingAgent, "role" | "features">): string {

@@ -1,11 +1,12 @@
 "use client";
 
-import { type AgentRunDetailDto, type AgentRunStatus, isOpenAgentRun, agentRunErrorText } from "@repo/contracts";
+import { type AgentRunDetailDto, type AgentRunStatus, type ExternalWriteRequestDto, isOpenAgentRun, agentRunErrorText, CONTINUATION_TEXT } from "@repo/contracts";
 import Link from "next/link";
-import { useEffect } from "react";
+import { type RefObject, useEffect } from "react";
 import { RunProcess, processCount } from "@/components/agent-runs/RunProcess";
 import { ComputerNotice } from "@/components/computer/ComputerNotice";
 import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
+import { ExternalWriteCards, useExternalWrites, useSettledRuns } from "@/components/external-writes/external-writes";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { answerOf, askedOf, liveText, runPhase } from "@/lib/agent-runs/run-extras";
@@ -21,17 +22,23 @@ export interface TurnInfo {
   missing: boolean;
 }
 
+const NO_REQUESTS: readonly ExternalWriteRequestDto[] = [];
+
 /**
  * Um turno da conversa: o pedido da pessoa, a resposta do agente (que aparece aos poucos, com o cursor, e é trocada
  * pela mensagem inteira quando ela chega), o que o turno criou e o caminho para a execução completa. Cada turno acompanha
  * a própria execução (o log pelas páginas e o stream). Na aba Processo, o mesmo turno mostra o que o agente fez.
  */
-export function ChatTurn({ userId, runId, pane, number, onInfo }: {
+export function ChatTurn({ userId, runId, pane, number, awaited, onInfo, onSettled }: {
   userId: string;
   runId: string;
   pane: "conversa" | "processo";
   number: number;
+  /** As execuções com pedido em aberto, guardadas fora do turno: ele remonta quando a aba troca. */
+  awaited: RefObject<Set<string>>;
   onInfo: (runId: string, info: TurnInfo) => void;
+  /** Os pedidos de aprovação deste turno foram decididos: a conversa dele vai continuar. */
+  onSettled: (runId: string, conversationId: string) => void;
 }) {
   const view = useAgentRun(runId);
   const { detail, timeline, status, error } = view;
@@ -40,6 +47,14 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
   useEffect(() => {
     onInfo(runId, { status, detail, steps, missing: error === "not_found" });
   }, [runId, status, detail, steps, error, onInfo]);
+
+  // Lidos nas duas abas: quem aprova pode ir ao Processo enquanto executa.
+  const writes = useExternalWrites({ runId }, { refreshKey: status ?? "", expected: status === "awaiting_user" });
+  // Só com o detalhe, que diz de que conversa o turno é.
+  useSettledRuns(detail ? writes.requests : NO_REQUESTS, (asking) => {
+    void view.refreshUpdates();
+    if (detail?.conversationId) onSettled(asking, detail.conversationId);
+  }, awaited);
 
   if (pane === "processo") {
     return (
@@ -64,7 +79,8 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
   const phase = detail ? runPhase(detail) : null;
   const rawFailure = status === "failed" ? (timeline.finished?.error ?? detail?.error ?? "A execução falhou.") : null;
   const failure = agentRunErrorText(rawFailure) ?? rawFailure;
-  const asked = detail ? askedOf(detail, timeline) : "";
+  // O turno que continua a conversa depois de uma decisão não tem fala da pessoa: o texto dele é do produto.
+  const asked = detail && detail.prompt !== CONTINUATION_TEXT ? askedOf(detail, timeline) : "";
   const tasks = detail?.tasks ?? [];
   const artifacts = detail?.artifacts ?? [];
 
@@ -83,6 +99,7 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
       {timeline.computer && (active || timeline.computer.state === "start_failed") ? <ComputerNotice computer={timeline.computer} /> : null}
       {active && (timeline.usesScreen || timeline.waitingScreen) ? <ScreenShortcut userId={userId} waiting={timeline.waitingScreen} /> : null}
       {failure ? <p role="alert" className={styles.failure}>{failure}</p> : null}
+      <ExternalWriteCards writes={writes} />
       {status === "cancelled" && !answer ? <p className={styles.aside}>Execução interrompida.</p> : null}
       {tasks.length + artifacts.length > 0 ? (
         <ul className={styles.entities} aria-label="O que este turno produziu">

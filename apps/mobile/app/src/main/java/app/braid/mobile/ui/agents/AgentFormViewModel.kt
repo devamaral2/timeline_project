@@ -69,7 +69,7 @@ data class SkillProblem(
     val text: String,
 )
 
-/** "Instalar skill" (ADR 0096), por cima da ficha: procura num repositório do GitHub, instala, atualiza e remove. */
+/** "Instalar skill" (ADR 0097), por cima da ficha: procura num repositório do GitHub, instala, atualiza e remove. */
 data class SkillInstaller(
     val source: String = "",
     val found: AvailableSkills? = null,

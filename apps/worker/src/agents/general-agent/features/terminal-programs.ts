@@ -1,5 +1,5 @@
 /**
- * Que programas um comando do terminal roda, para a lista que a pessoa liberou no agente (ADR 0095). Le o comando como o bash o
+ * Que programas um comando do terminal roda, para a lista que a pessoa liberou no agente (ADR 0096). Le o comando como o bash o
  * leria e, no que nao da para saber so lendo (um nome que vem de variavel, crase, funcao, `case`), recusa em vez de adivinhar: a
  * trava de comando destrutivo do box procura o que conhece, esta so deixa passar o que entende.
  *

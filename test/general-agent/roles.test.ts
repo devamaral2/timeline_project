@@ -122,7 +122,7 @@ describe("o invariante de nomes de tool de cada papel", () => {
 });
 
 /**
- * Os recursos que a pessoa liga e desliga por agente (ADR 0095): quem ajustou um agente so tem o que um recurso cobre. Uma ferramenta,
+ * Os recursos que a pessoa liga e desliga por agente (ADR 0096): quem ajustou um agente so tem o que um recurso cobre. Uma ferramenta,
  * um servidor ou uma skill nova sem recurso sumiria desses agentes sem ninguem poder ligar; um recurso sem nada atras seria uma chave
  * que nao faz nada.
  */

@@ -26,7 +26,7 @@ export function installedSkillDto({ id, name, description, source, path, commit,
 }
 
 /**
- * As skills que a pessoa instala do GitHub (ADR 0096): so texto, de um repositorio publico, na versao que ela viu na lista. A API
+ * As skills que a pessoa instala do GitHub (ADR 0097): so texto, de um repositorio publico, na versao que ela viu na lista. A API
  * busca e guarda; quem as entrega ao agente e o worker, sem voltar a rede.
  */
 export class PersonSkillsUseCase {

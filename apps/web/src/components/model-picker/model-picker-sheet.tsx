@@ -13,7 +13,7 @@ import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { useSessionState } from "@/lib/session/use-session";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import { computerFavoriteId, type ComputerPickerGroup, type ComputerPickerRow, favoriteComputerRows } from "@/lib/machines/models";
+import { computerFavoriteId, type ComputerPickerGroup, type ComputerPickerRow, favoriteComputerRows, searchComputerRows } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { ChevronDown, Search, X } from "lucide-react";
 import {
@@ -60,10 +60,19 @@ export interface PickerSheetProps {
   onChange: (asked: ModelSelection | null, memory: PickerMemory) => void;
   onToggleFavorite: (modelId: string) => void;
   onClose: () => void;
+  /** O "+" leva a Provedores: além de fechar a folha, quem a abriu sai da frente da página (o painel do chat). */
+  onLeave?: (() => void) | undefined;
+}
+
+/** A lista começa no alto, ou na linha do modelo escolhido se ele fica fora da vista. */
+function showChosen(list: HTMLElement) {
+  const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]')?.closest<HTMLElement>("[data-row]");
+  const below = row && row.offsetTop + row.offsetHeight > list.clientHeight;
+  list.scrollTop = below ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0;
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, staysOnPage, returnFocus, onChange, onToggleFavorite, onClose,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, staysOnPage, returnFocus, onChange, onToggleFavorite, onClose, onLeave,
 }: PickerSheetProps) {
   const readOnly = useReadOnly();
   const { user } = useSessionState();
@@ -88,15 +97,13 @@ export function ModelPickerSheet({
   const chosen = asked ? findChoice(companies, asked)?.model.id : undefined;
   const blocks = useMemo(() => modelBlocks(companies, favorites), [companies, favorites]);
   const local = computerChosen ? { favorite: favorites.includes(computerFavoriteId(computerChosen)) } : null;
-  /** A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo. */
+  /** A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa ou com outro alvo. */
   const [tab, setTab] = useState(() => openingBlock(blocks, asked, local));
   const searching = query.trim() !== "";
-  const results = useMemo(() => (searching ? searchModels(companies, favorites, query) : null), [searching, companies, favorites, query]);
   const followed = conversation ? { sent: conversation, companies: options.companies } : null;
   const subtitle = pickerSubtitle(target.kind, asked, companies, followed);
   const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
   const switches = pickerSwitches(target.kind, asked, companies);
-  const total = companies.reduce((sum, company) => sum + company.models.length, 0);
   const starredComputer = favoriteComputerRows(computer, favorites);
   const tabs = blocks.map((item) => (item.id === FAVORITES_BLOCK ? { ...item, count: item.count + starredComputer.length } : item));
   // "Computador" vem logo depois dos favoritos.
@@ -106,6 +113,12 @@ export function ModelPickerSheet({
   // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
   const current = strip.some((item) => item.id === tab) ? tab : openingBlock(blocks, asked);
   const block = tabs.find((item) => item.id === current);
+  const total = strip.find((item) => item.id === current)?.count ?? 0;
+  // A busca é só na aba à mostra; a faixa segue na tela, para trocar de aba sem perder o texto.
+  const blockRows = blocks.find((item) => item.id === current)?.rows;
+  const results = useMemo(() => (searching ? searchModels(blockRows ?? [], favorites, query) : null), [searching, blockRows, favorites, query]);
+  const tabComputer = current === COMPUTER_BLOCK ? (computer?.rows ?? []) : current === FAVORITES_BLOCK ? starredComputer : [];
+  const foundComputer = searching ? searchComputerRows(tabComputer, query) : [];
 
   // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
   useKeyboardViewport(overlayRef, true);
@@ -144,9 +157,9 @@ export function ModelPickerSheet({
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]')?.closest<HTMLElement>("[data-row]");
-    const below = row && row.offsetTop + row.offsetHeight > list.clientHeight;
-    list.scrollTop = below ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0;
+    // Nos resultados o zero é o pé da lista, onde está o melhor.
+    if (searching) list.scrollTop = 0;
+    else showChosen(list);
   }, [current, target.key]);
 
   // A linha tocada fica onde estava, e a lista volta da busca para o lugar dela.
@@ -168,6 +181,7 @@ export function ModelPickerSheet({
     // De volta da busca: a lista retoma o lugar dela.
     wasSearching.current = false;
     if (searchedFrom.current === current) list.scrollTop = beforeSearch.current;
+    else showChosen(list);
     if (focusChosen.current) {
       focusChosen.current = false;
       const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]');
@@ -246,12 +260,20 @@ export function ModelPickerSheet({
 
   function pick(model: CompanyModelDto) {
     // Na aba de um provedor a escolha é por ele, e a conexão pedida passa a ser essa.
-    const through = !searching && block && block.id !== FAVORITES_BLOCK ? { ...memory, provider: block.id as ModelProvider } : memory;
-    const picked = chooseEntry(asked, model, companies, through);
-    apply(picked);
+    const through = block && block.id !== FAVORITES_BLOCK ? { ...memory, provider: block.id as ModelProvider } : memory;
+    apply(chooseEntry(asked, model, companies, through));
+    leaveSearch();
+  }
+
+  function pickComputer(row: ComputerPickerRow) {
+    onPickComputer?.(row);
+    leaveSearch();
+  }
+
+  /** Um resultado escolhido: a aba volta inteira, com o foco nele. */
+  function leaveSearch() {
     if (!searching) return;
     setQuery("");
-    setTab(openingBlock(blocks, picked?.asked ?? asked));
     focusChosen.current = true;
   }
 
@@ -320,23 +342,24 @@ export function ModelPickerSheet({
         </div>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
-        {searching ? null : (
-          <ProviderStrip
-            items={strip}
-            current={current}
-            onPick={showTab}
-            addHref={user && !readOnly && !staysOnPage ? modelSettingsHref(user.userId) : undefined}
-            onLeave={onClose}
-          />
-        )}
+        <ProviderStrip
+          items={strip}
+          current={current}
+          onPick={showTab}
+          addHref={user && !readOnly && !staysOnPage ? modelSettingsHref(user.userId) : undefined}
+          onLeave={() => {
+            onClose();
+            onLeave?.();
+          }}
+        />
 
         <ModelList
           listRef={listRef}
           block={block}
-          computer={current === COMPUTER_BLOCK ? computer : null}
-          starredComputer={current === FAVORITES_BLOCK ? starredComputer : undefined}
+          computer={current === COMPUTER_BLOCK && !searching ? computer : null}
+          starredComputer={searching ? foundComputer : current === FAVORITES_BLOCK ? starredComputer : undefined}
           computerChosen={computerChosen}
-          onPickComputer={onPickComputer}
+          onPickComputer={onPickComputer && pickComputer}
           results={results}
           options={options}
           asked={asked}
@@ -380,14 +403,16 @@ export function ModelPickerSheet({
                 if (event.key !== "Enter") return;
                 event.preventDefault();
                 const first = results?.[0];
+                const local = foundComputer[0];
                 if (first) pick(first.model);
+                else if (local?.selectable && onPickComputer) pickComputer(local);
               }}
               placeholder={TEXTS.searchPlaceholder(total)}
               aria-label={TEXTS.search}
               autoComplete="off"
               enterKeyHint="search"
             />
-            {results ? <span className={styles.count} role="status">{TEXTS.modelCount(results.length)}</span> : null}
+            {results ? <span className={styles.count} role="status">{TEXTS.modelCount(results.length + foundComputer.length)}</span> : null}
             {query ? (
               <button
                 type="button"

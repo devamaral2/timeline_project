@@ -1,7 +1,7 @@
 /** Os textos de uma skill, pelo caminho dentro da pasta dela. Sempre ha um `SKILL.md`. */
 export type SkillFiles = Readonly<Record<string, string>>;
 
-/** Uma skill que a pessoa instalou (ADR 0096), sem os textos. */
+/** Uma skill que a pessoa instalou (ADR 0097), sem os textos. */
 export interface PersonSkill {
   id: string;
   name: string;

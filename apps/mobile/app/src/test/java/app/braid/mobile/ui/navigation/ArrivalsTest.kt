@@ -46,4 +46,16 @@ class ArrivalsTest {
             launchRequest(recreated = true, intentTask = "task-1", pendingTask = "task-2", intentChat = true),
         )
     }
+
+    @Test
+    fun `the run of an approval request opens once, and survives a recreation only while it waits for the login`() {
+        fun request(
+            recreated: Boolean,
+            pending: String?,
+        ) = launchRequest(recreated, intentTask = null, pendingTask = null, intentChat = false, intentRun = "run-1", pendingRun = pending)
+
+        assertEquals(LaunchRequest(task = null, chat = false, run = "run-1"), request(recreated = false, pending = null))
+        assertEquals(LaunchRequest(task = null, chat = false), request(recreated = true, pending = null))
+        assertEquals(LaunchRequest(task = null, chat = false, run = "run-2"), request(recreated = true, pending = "run-2"))
+    }
 }

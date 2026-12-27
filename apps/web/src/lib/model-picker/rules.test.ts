@@ -180,7 +180,8 @@ test("o mesmo modelo por dois provedores só leva a marca na aba da conexão esc
 });
 
 test("a busca ignora acentos e ordena pelo favorito, pelo início da palavra e do nome curto", () => {
-  const found = (query: string, favorites: string[] = []) => searchModels(COMPANIES, favorites, query).map((entry) => entry.model.name);
+  const all = COMPANIES.flatMap((company) => company.models.map((model) => ({ company, model })));
+  const found = (query: string, favorites: string[] = []) => searchModels(all, favorites, query).map((entry) => entry.model.name);
   expect(found("GRATIS")).toEqual(["DeepSeek Flash"]);
   // "op" também está dentro de "Anthropic": quem tem o termo no começo de uma palavra vem antes.
   expect(found("anthropic op")[0]).toBe("Claude Opus 5.5");
