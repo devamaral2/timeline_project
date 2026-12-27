@@ -137,6 +137,35 @@ class PersonAgentsStore
                     changed(id) { agents -> agents.filter { it.id != id } }
                 }.await()
 
+        suspend fun availableSkills(source: String): AvailableSkills = repository.availableSkills(source)
+
+        /** Instala, ou troca pela versão nova a que já estava (o id é o mesmo). */
+        suspend fun installSkill(
+            source: String,
+            commit: String,
+            path: String,
+        ): SkillInstallation =
+            scope
+                .async {
+                    val installation = repository.installSkill(source, commit, path)
+                    val skill = installation.skill
+                    changedSkills { skills -> (skills.filter { it.id != skill.id } + skill).sortedBy { it.name } }
+                    installation
+                }.await()
+
+        suspend fun removeSkill(id: String) =
+            scope
+                .async {
+                    repository.removeSkill(id)
+                    changedSkills { skills -> skills.filter { it.id != id } }
+                }.await()
+
+        /** As instaladas mudam na hora; uma leitura que começou antes já vem velha. */
+        private fun changedSkills(skills: (List<InstalledSkill>) -> List<InstalledSkill>) {
+            changes += 1
+            mutableState.update { it.copy(data = it.data?.let { data -> data.copy(skills = skills(data.skills)) }) }
+        }
+
         private fun stored(agent: PersonAgent): PersonAgent {
             confirmed[agent.id] = agent.model
             changed(agent.id) { it.with(agent) }

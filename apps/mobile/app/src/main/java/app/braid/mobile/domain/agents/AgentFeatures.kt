@@ -80,6 +80,162 @@ val AGENT_FEATURES: List<AgentFeature> =
             "Como pesquisar e conferir as fontes",
         ),
         AgentFeature(
+            "skill.grilling",
+            FeatureGroup.Skills,
+            AgentAccess.AppOnly,
+            "Questionar um plano",
+            "Faz perguntas até o plano ficar claro",
+        ),
+        AgentFeature(
+            "skill.to-questionnaire",
+            FeatureGroup.Skills,
+            AgentAccess.AppOnly,
+            "Montar um questionário",
+            "Perguntas para outra pessoa responder; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.agent-desktop",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Usar programas na tela",
+            "Da Vercel; precisa de Tela inteira",
+        ),
+        AgentFeature(
+            "skill.diagnosing-bugs",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Investigar bugs",
+            "Acha a causa antes de corrigir",
+        ),
+        AgentFeature("skill.tdd", FeatureGroup.Skills, AgentAccess.AppWebAndCode, "Testes primeiro", "Escreve o teste e depois o código"),
+        AgentFeature(
+            "skill.code-review",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Revisar código",
+            "Confere as regras do projeto e o pedido",
+        ),
+        AgentFeature(
+            "skill.codebase-design",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Desenhar módulos",
+            "Módulos simples de usar e de testar",
+        ),
+        AgentFeature(
+            "skill.domain-modeling",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Modelar o domínio",
+            "Termos do projeto e decisões registradas",
+        ),
+        AgentFeature(
+            "skill.prototype",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Fazer um protótipo",
+            "Um teste rápido para decidir algo",
+        ),
+        AgentFeature(
+            "skill.research",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Pesquisa em arquivo",
+            "Pesquisa em fontes primárias e guarda no projeto",
+        ),
+        AgentFeature("skill.pr", FeatureGroup.Skills, AgentAccess.AppWebAndCode, "Descrever um PR", "O texto de um pull request"),
+        AgentFeature(
+            "skill.wizard",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Criar um passo a passo",
+            "Um assistente de terminal para o que só você faz",
+        ),
+        AgentFeature(
+            "skill.writing-for-agents",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Escrever para agentes",
+            "Skills, AGENTS.md e CLAUDE.md",
+        ),
+        AgentFeature(
+            "skill.grill-with-docs",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Questionar e documentar",
+            "Questiona o plano e registra as decisões; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.to-spec",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Transformar em spec",
+            "Escreve a spec da conversa; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.to-tickets",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Dividir em tickets",
+            "Quebra uma spec em tarefas; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.implement",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Implementar um ticket",
+            "Faz o que o ticket pede; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.implement-spec",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Implementar uma spec",
+            "Faz todos os tickets da spec; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.triage",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Triar issues",
+            "Organiza issues e PRs de fora; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.wayfinder",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Mapear um trabalho grande",
+            "Divide em decisões e resolve uma a uma; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.improve-codebase-architecture",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Melhorar a arquitetura",
+            "Procura o que simplificar no projeto; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.retro",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Fazer a retrospectiva",
+            "O que melhorar depois de uma sessão; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.handoff",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Passar o trabalho adiante",
+            "Resume a conversa para outro agente; só quando você pedir",
+        ),
+        AgentFeature(
+            "skill.teach",
+            FeatureGroup.Skills,
+            AgentAccess.AppWebAndCode,
+            "Ensinar um assunto",
+            "Aulas guardadas no projeto; só quando você pedir",
+        ),
+        AgentFeature(
             "computer.read",
             FeatureGroup.Computer,
             AgentAccess.AppWebAndCode,
@@ -153,9 +309,13 @@ private fun storedFeatures(
     features: List<String>,
 ): List<String>? = enabledFeatures(access, features).takeIf { it.size < featuresOf(access).size }
 
+/** Um interruptor da ficha: um recurso do app ou uma skill que a pessoa instalou. */
 data class FeatureItem(
-    val feature: AgentFeature,
+    val id: String,
+    val label: String,
+    val hint: String,
     val on: Boolean,
+    val installed: Boolean,
 )
 
 data class FeatureGroupState(
@@ -176,23 +336,41 @@ data class FeatureGroupState(
         }
 }
 
-/** Só os grupos que o acesso oferece, na ordem da ficha. */
-fun featureGroups(draft: AgentDraft): List<FeatureGroupState> {
+/** Só os grupos que o acesso oferece, na ordem da ficha. As skills instaladas vêm depois das do app. */
+fun featureGroups(
+    draft: AgentDraft,
+    installed: List<InstalledSkill>,
+): List<FeatureGroupState> {
     val on = enabledFeatures(draft.access, draft.features)
     return FeatureGroup.entries.mapNotNull { group ->
-        val items = AGENT_FEATURES.filter { it.group == group && it.from <= draft.access }.map { FeatureItem(it, it.id in on) }
-        if (items.isEmpty()) null else FeatureGroupState(group, items)
+        val own =
+            AGENT_FEATURES
+                .filter { it.group == group && it.from <= draft.access }
+                .map { FeatureItem(it.id, it.label, it.hint, it.id in on, installed = false) }
+        val skills =
+            skillsFor(draft.access, installed)
+                .takeIf { group == FeatureGroup.Skills }
+                .orEmpty()
+                .map { FeatureItem(it.id, it.name, it.description, it.id in draft.skills, installed = true) }
+        (own + skills).takeIf { it.isNotEmpty() }?.let { FeatureGroupState(group, it) }
     }
 }
 
-/** Liga ou desliga um recurso, ou um grupo inteiro. */
-fun withFeatures(
+/** Liga ou desliga um interruptor, ou um grupo inteiro. */
+fun withItems(
     draft: AgentDraft,
-    ids: List<String>,
+    items: List<FeatureItem>,
     on: Boolean,
 ): AgentDraft {
+    val (installed, own) = items.partition { it.installed }
+    val ids = own.map { it.id }
+    val skills = installed.map { it.id }
     val rest = enabledFeatures(draft.access, draft.features) - ids.toSet()
-    return draft.copy(features = storedFeatures(draft.access, if (on) rest + ids else rest))
+    val others = draft.skills - skills.toSet()
+    return draft.copy(
+        features = if (ids.isEmpty()) draft.features else storedFeatures(draft.access, if (on) rest + ids else rest),
+        skills = if (on) others + skills else others,
+    )
 }
 
 /** Trocar o acesso guarda o que a pessoa já desligou; o que só o novo oferece chega ligado. */

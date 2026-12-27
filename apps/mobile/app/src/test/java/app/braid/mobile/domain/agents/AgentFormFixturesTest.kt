@@ -2,7 +2,9 @@ package app.braid.mobile.domain.agents
 
 import app.braid.mobile.core.designsystem.AGENT_ICONS
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.agents.AvailableSkillsDto
 import app.braid.mobile.data.agents.PersonAgentsDto
+import app.braid.mobile.data.agents.SkillInstallationDto
 import app.braid.mobile.data.agents.toBody
 import app.braid.mobile.data.agents.toDomain
 import app.braid.mobile.data.requests.ModelOptionsDto
@@ -70,6 +72,7 @@ class AgentFormFixturesTest {
             how = json.text("how"),
             access = requireNotNull(access(json.text("access"))),
             features = json.list("features"),
+            skills = requireNotNull(json.list("skills")),
             programs = json.list("programs"),
             typedProgram = json.text("typedProgram"),
             model = json.present("model")?.let(::selection),
@@ -141,6 +144,25 @@ class AgentFormFixturesTest {
                 "programPlaceholder" to AgentTexts.PROGRAM_PLACEHOLDER,
                 "add" to AgentTexts.ADD,
                 "programInvalid" to AgentTexts.PROGRAM_INVALID,
+                "installSkill" to AgentTexts.INSTALL_SKILL,
+                "installTitle" to AgentTexts.INSTALL_TITLE,
+                "installClose" to AgentTexts.INSTALL_CLOSE,
+                "installHelp" to AgentTexts.INSTALL_HELP,
+                "skillSource" to AgentTexts.SKILL_SOURCE,
+                "skillSourcePlaceholder" to AgentTexts.SKILL_SOURCE_PLACEHOLDER,
+                "searchSkills" to AgentTexts.SEARCH_SKILLS,
+                "searchingSkills" to AgentTexts.SEARCHING_SKILLS,
+                "skillExamples" to AgentTexts.SKILL_EXAMPLES,
+                "installedSkills" to AgentTexts.INSTALLED_SKILLS,
+                "readSkill" to AgentTexts.READ_SKILL,
+                "install" to AgentTexts.INSTALL,
+                "installing" to AgentTexts.INSTALLING,
+                "updateSkill" to AgentTexts.UPDATE_SKILL,
+                "skillInstalled" to AgentTexts.SKILL_INSTALLED,
+                "skillFromApp" to AgentTexts.SKILL_FROM_APP,
+                "skillNeedsComputer" to AgentTexts.SKILL_NEEDS_COMPUTER,
+                "skillOnlyWhenAsked" to AgentTexts.SKILL_ONLY_WHEN_ASKED,
+                "skillFailed" to AgentTexts.SKILL_FAILED,
                 "model" to AgentTexts.MODEL,
                 "modelsUnavailable" to AgentTexts.MODELS_UNAVAILABLE,
                 "remove" to AgentTexts.REMOVE,
@@ -158,6 +180,17 @@ class AgentFormFixturesTest {
                 "changeModel" to { args -> AgentTexts.changeModel(args[0]) },
                 "someOn" to { args -> AgentTexts.someOn(args[0], args[1]) },
                 "programLimit" to { args -> AgentTexts.programLimit(args[0]) },
+                "availableSkills" to { args -> AgentTexts.availableSkills(args[0]) },
+                "readSkillLabel" to { args -> AgentTexts.readSkillLabel(args[0]) },
+                "installLabel" to { args -> AgentTexts.installLabel(args[0]) },
+                "updateSkillLabel" to { args -> AgentTexts.updateSkillLabel(args[0]) },
+                "installedOn" to { args -> AgentTexts.installedOn(args[0]) },
+                "installedOff" to { args -> AgentTexts.installedOff(args[0]) },
+                "updated" to { args -> AgentTexts.updated(args[0]) },
+                "skippedFiles" to { args -> AgentTexts.skippedFiles(args[0]) },
+                "removeSkillLabel" to { args -> AgentTexts.removeSkillLabel(args[0]) },
+                "removeSkillTitle" to { args -> AgentTexts.removeSkillTitle(args[0]) },
+                "skillRemoved" to { args -> AgentTexts.skillRemoved(args[0]) },
                 "removeTitle" to { args -> AgentTexts.removeTitle(args[0]) },
                 "created" to { args -> AgentTexts.created(args[0]) },
                 "saved" to { args -> AgentTexts.saved(args[0]) },
@@ -217,23 +250,67 @@ class AgentFormFixturesTest {
         }
     }
 
+    private fun item(json: JsonObject) =
+        FeatureItem(
+            id = json.text("id"),
+            label = json.text("label"),
+            hint = json.text("hint"),
+            on = json.getValue("on").jsonPrimitive.boolean,
+            installed = json.getValue("installed").jsonPrimitive.boolean,
+        )
+
+    /** Liga ou desliga os interruptores que [matches] escolhe, como a ficha faz. */
+    private fun turn(
+        from: AgentDraft,
+        on: Boolean,
+        matches: (FeatureGroup, String) -> Boolean,
+    ) = withItems(from, featureGroups(from, person.skills).flatMap { state -> state.items.filter { matches(state.group, it.id) } }, on)
+
+    @Test
+    fun `installing a skill does and says the same as on the web`() {
+        assertEquals(fixture.list("skillSources"), SKILL_SOURCES)
+        assertEquals(fixture.getValue("maxSkillSource").jsonPrimitive.int, MAX_SKILL_SOURCE)
+        assertEquals(
+            cases("skillActions").associate {
+                it.text("state") to SkillAction(it.text("text"), it.getValue("installs").jsonPrimitive.boolean)
+            },
+            SkillState.entries.associate { it.code to skillAction(it) },
+        )
+        val available = BraidJson.decodeFromJsonElement(AvailableSkillsDto.serializer(), Fixtures.json("skills-available")).toDomain()
+        assertEquals(
+            cases("skillCases").map { it.text("path") to it.list("warnings") },
+            available.skills.map { it.path to skillWarnings(it) },
+        )
+        for (case in cases("installCases")) {
+            val before = SkillState.entries.first { it.code == case.text("before") }
+            val installation =
+                BraidJson.decodeFromJsonElement(SkillInstallationDto.serializer(), case.getValue("installation")).toDomain()
+            val from = draft(case.getValue("draft"))
+            assertEquals(draft(case.getValue("result")), withInstalled(from, installation, before))
+            assertEquals(case.text("notice"), installNotice(from.access, installation, before))
+        }
+        assertEquals(fixture.strings("skillErrorMessages"), SKILL_ERRORS)
+        for (case in cases("skillErrors")) assertEquals(case.text("text"), skillErrorText(case.text("code")))
+    }
+
     @Test
     fun `turning features and programs on and off does the same as on the web`() {
         for (case in cases("limitCases")) {
             val from = draft(case.getValue("draft"))
             assertEquals(
                 case.getValue("groups").jsonArray.map { it.jsonObject }.map { group ->
-                    Triple(group.text("group"), group.text("count"), group.list("on"))
+                    Triple(group.text("group"), group.text("count"), group.getValue("items").jsonArray.map { item(it.jsonObject) })
                 },
-                featureGroups(from).map { state ->
-                    Triple(state.group.code, state.count, state.items.filter { it.on }.map { it.feature.id })
-                },
+                featureGroups(from, person.skills).map { Triple(it.group.code, it.count, it.items) },
             )
             assertEquals(case.getValue("showsPrograms").jsonPrimitive.boolean, showsPrograms(from))
             assertEquals(case.nullable("programError"), programError(from))
             assertEquals(draft(case.getValue("withTypedProgram")), withTypedProgram(from))
-            assertEquals(draft(case.getValue("withoutProjects")), withFeatures(from, listOf("app.projects"), false))
-            assertEquals(draft(case.getValue("withProjects")), withFeatures(from, listOf("app.projects"), true))
+            assertEquals(draft(case.getValue("withoutProjects")), turn(from, false) { _, id -> id == "app.projects" })
+            assertEquals(draft(case.getValue("withProjects")), turn(from, true) { _, id -> id == "app.projects" })
+            assertEquals(draft(case.getValue("allSkills")), turn(from, true) { group, _ -> group == FeatureGroup.Skills })
+            assertEquals(draft(case.getValue("noSkills")), turn(from, false) { group, _ -> group == FeatureGroup.Skills })
+            assertEquals(draft(case.getValue("onlyInstalled")), turn(from, true) { _, id -> id == "sk-receitas" })
             assertEquals(draft(case.getValue("anyProgram")), withAnyProgram(from, true))
             assertEquals(draft(case.getValue("chosenPrograms")), withAnyProgram(from, false))
             assertEquals(draft(case.getValue("withGit")), withProgram(from, "git", true))

@@ -9,25 +9,35 @@ import app.braid.mobile.domain.agents.AgentDraft
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.AvailableSkill
+import app.braid.mobile.domain.agents.AvailableSkills
 import app.braid.mobile.domain.agents.FeatureGroup
+import app.braid.mobile.domain.agents.FeatureItem
+import app.braid.mobile.domain.agents.InstalledSkill
+import app.braid.mobile.domain.agents.MAX_SKILL_SOURCE
 import app.braid.mobile.domain.agents.NEW_DRAFT
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgents
 import app.braid.mobile.domain.agents.PersonAgentsException
 import app.braid.mobile.domain.agents.PersonAgentsStore
+import app.braid.mobile.domain.agents.SkillState
 import app.braid.mobile.domain.agents.agentDraft
 import app.braid.mobile.domain.agents.createInput
 import app.braid.mobile.domain.agents.draftErrors
+import app.braid.mobile.domain.agents.installNotice
 import app.braid.mobile.domain.agents.limitName
 import app.braid.mobile.domain.agents.modelSummary
 import app.braid.mobile.domain.agents.pickerKind
 import app.braid.mobile.domain.agents.programError
 import app.braid.mobile.domain.agents.refusalOf
+import app.braid.mobile.domain.agents.skillErrorText
+import app.braid.mobile.domain.agents.trimmed
 import app.braid.mobile.domain.agents.updateInput
 import app.braid.mobile.domain.agents.withAccess
 import app.braid.mobile.domain.agents.withAnyProgram
-import app.braid.mobile.domain.agents.withFeatures
+import app.braid.mobile.domain.agents.withInstalled
+import app.braid.mobile.domain.agents.withItems
 import app.braid.mobile.domain.agents.withProgram
 import app.braid.mobile.domain.agents.withTemplate
 import app.braid.mobile.domain.agents.withTypedProgram
@@ -53,6 +63,27 @@ import javax.inject.Inject
 
 enum class AgentBusy { Saving, Removing }
 
+/** A falha de uma ação, ao lado de quem a causou: a busca, ou a pasta ou o id da skill. */
+data class SkillProblem(
+    val at: String,
+    val text: String,
+)
+
+/** "Instalar skill" (ADR 0096), por cima da ficha: procura num repositório do GitHub, instala, atualiza e remove. */
+data class SkillInstaller(
+    val source: String = "",
+    val found: AvailableSkills? = null,
+    /** O que está em andamento: a busca, ou a pasta ou o id da skill. */
+    val busy: String? = null,
+    val problem: SkillProblem? = null,
+    val notice: String = "",
+    /** A skill cuja remoção está em pergunta. */
+    val removing: String? = null,
+)
+
+/** A chave da busca em [SkillInstaller.busy]; uma pasta não tem esse nome. */
+internal const val SKILL_SEARCH = "?search"
+
 /** A ficha aberta: um rascunho, que só chega ao agente quando é salvo. */
 data class AgentForm(
     /** O agente em edição; `null` cria um. */
@@ -75,6 +106,8 @@ data class AgentForm(
     val removeFailed: Boolean = false,
     /** O seletor de modelo aberto por cima da ficha. */
     val picking: EmbeddedPick? = null,
+    /** "Instalar skill" aberto por cima da ficha. */
+    val installer: SkillInstaller? = null,
 )
 
 sealed interface AgentFormResult {
@@ -125,6 +158,7 @@ private data class SavedForm(
     val how: String,
     val access: AgentAccess,
     val features: List<String>?,
+    val skills: List<String>,
     val programs: List<String>?,
     val typedProgram: String,
     val model: SavedModel?,
@@ -170,6 +204,7 @@ class AgentFormViewModel
         /** De quem é o rascunho: outra conta não o encontra. */
         private var owner: String? = null
         private var pickerJob: Job? = null
+        private var installerJob: Job? = null
 
         init {
             restore()
@@ -201,16 +236,18 @@ class AgentFormViewModel
         /** Fecha e descarta o rascunho, sem confirmar. */
         fun close() {
             pickerJob?.cancel()
+            installerJob?.cancel()
             savedState.remove<String>(SAVED_KEY)
             mutableState.update { it.copy(form = null) }
         }
 
-        /** O voltar do sistema fecha só a camada de cima: a confirmação, a grade de ícones, a ficha. */
+        /** O voltar do sistema fecha só a camada de cima: a confirmação, "Instalar skill", a grade de ícones, a ficha. */
         fun back() {
             val form = current() ?: return
             when {
                 form.busy != null -> Unit
                 form.confirming -> set(form.copy(confirming = false))
+                form.installer != null -> closeInstaller()
                 form.iconsOpen -> set(form.copy(iconsOpen = false))
                 else -> close()
             }
@@ -229,10 +266,80 @@ class AgentFormViewModel
         fun toggleGroup(group: FeatureGroup) =
             change { it.copy(openGroups = if (group in it.openGroups) it.openGroups - group else it.openGroups + group) }
 
-        fun setFeatures(
-            ids: List<String>,
+        fun setItems(
+            items: List<FeatureItem>,
             on: Boolean,
-        ) = edit { withFeatures(it, ids, on) }
+        ) = edit { withItems(it, items, on) }
+
+        fun openInstaller() = change { if (it.busy != null) it else it.copy(installer = SkillInstaller()) }
+
+        /** O que já foi pedido segue no servidor; a skill que terminar de instalar entra na lista, sem ligar. */
+        fun closeInstaller() {
+            installerJob?.cancel()
+            change { it.copy(installer = null) }
+        }
+
+        fun typeSkillSource(value: String) = installer { it.copy(source = value.take(MAX_SKILL_SOURCE)) }
+
+        fun searchSkills(source: String) =
+            installing(SKILL_SEARCH) {
+                installer { it.copy(source = source, found = null) }
+                val found = store.availableSkills(source.trimmed())
+                installer { it.copy(found = found) }
+            }
+
+        fun installSkill(skill: AvailableSkill) {
+            val found = current()?.installer?.found ?: return
+            installing(skill.path) {
+                val installation = store.installSkill(found.source, found.commit, skill.path)
+                change { it.copy(draft = withInstalled(it.draft, installation, skill.state)) }
+                installer {
+                    it
+                        .withState(SkillState.Installed) { entry -> entry.path == skill.path }
+                        .copy(notice = installNotice(requireNotNull(current()).draft.access, installation, skill.state))
+                }
+            }
+        }
+
+        /** Pergunta antes de remover, ou desiste da pergunta. */
+        fun askRemoveSkill(id: String?) = installer { it.copy(removing = id) }
+
+        fun removeSkill(skill: InstalledSkill) =
+            installing(skill.id) {
+                store.removeSkill(skill.id)
+                installer {
+                    it
+                        .withState(SkillState.New) { entry -> it.found?.source == skill.source && entry.name == skill.name }
+                        .copy(removing = null, notice = AgentTexts.skillRemoved(skill.name))
+                }
+            }
+
+        private fun SkillInstaller.withState(
+            state: SkillState,
+            matches: (AvailableSkill) -> Boolean,
+        ) = copy(found = found?.let { all -> all.copy(skills = all.skills.map { if (matches(it)) it.copy(state = state) else it }) })
+
+        private fun installer(transform: (SkillInstaller) -> SkillInstaller) =
+            change { form -> form.copy(installer = form.installer?.let(transform)) }
+
+        /** Uma coisa de cada vez; a falha aparece ao lado de quem a causou. */
+        private fun installing(
+            key: String,
+            action: suspend () -> Unit,
+        ) {
+            val open = current()?.installer ?: return
+            if (open.busy != null) return
+            installer { it.copy(busy = key, problem = null, notice = "") }
+            installerJob =
+                viewModelScope.launch {
+                    try {
+                        action()
+                    } catch (failure: PersonAgentsException) {
+                        installer { it.copy(problem = SkillProblem(key, skillErrorText(failure.code))) }
+                    }
+                    installer { it.copy(busy = null) }
+                }
+        }
 
         fun setAnyProgram(any: Boolean) = edit(AgentField.Program) { withAnyProgram(it, any) }
 
@@ -386,6 +493,7 @@ class AgentFormViewModel
             remembered: PickerMemory = PickerMemory(),
         ) {
             pickerJob?.cancel()
+            installerJob?.cancel()
             memory = remembered
             owner = (session.state.value as? SessionState.SignedIn)?.user?.userId
             set(form)
@@ -427,6 +535,7 @@ class AgentFormViewModel
                     how = draft.how,
                     access = draft.access,
                     features = draft.features,
+                    skills = draft.skills,
                     programs = draft.programs,
                     typedProgram = draft.typedProgram,
                     model = draft.model?.let { SavedModel(it.provider.code, it.model, it.effort.code, it.fast, it.ultracode) },
@@ -454,6 +563,7 @@ class AgentFormViewModel
                     how = saved.how,
                     access = saved.access,
                     features = saved.features,
+                    skills = saved.skills,
                     programs = saved.programs,
                     typedProgram = saved.typedProgram,
                     model = saved.model?.toSelection(),

@@ -19,6 +19,7 @@
       "access": "coder",
       "features": null,
       "programs": null,
+      "skills": [],
       "model": {
         "provider": "claude_code",
         "model": "opus",
@@ -36,6 +37,7 @@
       "access": "coder",
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -49,6 +51,7 @@
       "access": null,
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -62,9 +65,11 @@
       "access": null,
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     }
   ],
   "removed": [],
-  "examples": []
+  "examples": [],
+  "skills": []
 }

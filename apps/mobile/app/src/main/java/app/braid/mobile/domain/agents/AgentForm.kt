@@ -69,6 +69,8 @@ data class AgentDraft(
     val access: AgentAccess,
     /** `null`: tudo o que o acesso oferece. */
     val features: List<String>?,
+    /** Os ids das skills instaladas que ele usa (ADR 0096). */
+    val skills: List<String>,
     /** `null`: qualquer programa. */
     val programs: List<String>?,
     /** O nome de programa que está sendo escrito; salvar com ele o acrescenta. */
@@ -88,6 +90,7 @@ val NEW_DRAFT =
         how = "",
         access = AgentAccess.AppOnly,
         features = null,
+        skills = emptyList(),
         programs = null,
         typedProgram = "",
         model = null,
@@ -104,6 +107,7 @@ fun agentDraft(agent: PersonAgent): AgentDraft =
         how = agent.how,
         access = agent.access ?: AgentAccess.AppOnly,
         features = agent.features,
+        skills = agent.skills,
         programs = agent.programs,
         typedProgram = "",
         model = agent.model,
@@ -134,6 +138,7 @@ fun withTemplate(
         how = template.how,
         access = template.access ?: AgentAccess.AppOnly,
         features = null,
+        skills = emptyList(),
         programs = null,
         typedProgram = "",
         kind = template.kind,
@@ -197,7 +202,7 @@ fun draftErrors(
         }
     }
 
-/** O corpo de um `POST` ou de um `PATCH`: só os campos que o tipo do agente tem ([features] e [programs] vão junto de [access], mesmo nulos). */
+/** O corpo de um `POST` ou de um `PATCH`: só os campos que o tipo do agente tem ([features], [skills] e [programs] vão junto de [access], mesmo nulos). */
 data class AgentInput(
     val name: String,
     val icon: String,
@@ -205,6 +210,7 @@ data class AgentInput(
     val how: String?,
     val access: AgentAccess?,
     val features: List<String>?,
+    val skills: List<String>,
     val programs: List<String>?,
     val origin: String? = null,
     val model: ModelSelection? = null,
@@ -223,6 +229,7 @@ private fun fields(form: AgentDraft): AgentInput {
         how = draft.how.trimmed().takeIf { draft.kind != PersonAgentKind.Checker },
         access = draft.access.takeIf { receiver },
         features = draft.features.takeIf { receiver },
+        skills = draft.skills,
         programs = draft.programs.takeIf { receiver },
     )
 }

@@ -190,7 +190,8 @@ private fun FormDialog(
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
         val topGap = maxOf(48.dp, with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() })
         val focus = LocalFocusManager.current
-        LaunchedEffect(form.confirming) { if (form.confirming) focus.clearFocus() }
+        val covered = form.confirming || form.installer != null
+        LaunchedEffect(covered) { if (covered) focus.clearFocus() }
 
         Box(Modifier.fillMaxSize()) {
             // Tocar no véu não fecha: o que foi escrito não se perde num toque fora.
@@ -223,15 +224,16 @@ private fun FormDialog(
                         .pointerInput(Unit) { detectTapGestures { } }
                         .semantics { paneTitle = if (form.agentId == null) AgentTexts.NEW_TITLE else AgentTexts.EDIT_TITLE },
                 ) {
-                    // Com a confirmação por cima, o leitor de tela não anda pela ficha atrás dela.
+                    // Com a confirmação ou "Instalar skill" por cima, o leitor de tela não anda pela ficha atrás.
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .then(if (form.confirming) Modifier.clearAndSetSemantics {} else Modifier)
+                            .then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
                             .then(if (wide) Modifier else Modifier.navigationBarsPadding()),
                     ) {
                         FormContent(state, form, viewModel, wide, reduced)
                     }
+                    form.installer?.let { SkillInstallerPanel(it, state.data?.skills.orEmpty(), viewModel, wide, reduced) }
                     if (form.confirming) Confirmation(state, form, viewModel)
                 }
             }
@@ -373,7 +375,7 @@ private fun ColumnScope.FormContent(
             if (receiver) {
                 AccessOptions(draft.access, viewModel::setAccess)
                 if (draft.model?.provider == ModelProvider.ClaudeCode) LocalClaudeNotice()
-                AgentFeatures(form, viewModel, reduced, programFocus)
+                AgentFeatures(form, state.data?.skills.orEmpty(), viewModel, reduced, programFocus)
             } else {
                 Label(AgentTexts.ACCESS)
                 Text(behindLimits(draft.kind), Modifier.padding(top = 2.dp), color = scheme.onSurfaceVariant, style = SmallText)

@@ -52,6 +52,25 @@ object AgentTexts {
     const val PROGRAM_PLACEHOLDER = "Ex.: docker"
     const val ADD = "Acrescentar"
     const val PROGRAM_INVALID = "Escreva só o nome do programa, sem espaços nem pastas."
+    const val INSTALL_SKILL = "Instalar skill"
+    const val INSTALL_TITLE = "Instalar skill"
+    const val INSTALL_CLOSE = "Voltar para o agente"
+    const val INSTALL_HELP = "Uma skill é um texto que o agente segue. Instale só de quem você confia e leia antes no GitHub."
+    const val SKILL_SOURCE = "Repositório no GitHub"
+    const val SKILL_SOURCE_PLACEHOLDER = "Ex.: anthropics/skills"
+    const val SEARCH_SKILLS = "Procurar"
+    const val SEARCHING_SKILLS = "Procurando..."
+    const val SKILL_EXAMPLES = "Repositórios conhecidos"
+    const val INSTALLED_SKILLS = "Instaladas"
+    const val READ_SKILL = "Ler no GitHub"
+    const val INSTALL = "Instalar"
+    const val INSTALLING = "Instalando..."
+    const val UPDATE_SKILL = "Atualizar"
+    const val SKILL_INSTALLED = "Instalada"
+    const val SKILL_FROM_APP = "Já vem com o app"
+    const val SKILL_NEEDS_COMPUTER = "Traz programas: só serve a quem usa código."
+    const val SKILL_ONLY_WHEN_ASKED = "Só entra quando você pede pelo nome."
+    const val SKILL_FAILED = "Não deu certo. Tente de novo."
     const val MODEL = "Modelo"
     const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo."
     const val REMOVE = "Remover agente"
@@ -81,6 +100,28 @@ object AgentTexts {
     ) = "$on de $total"
 
     fun programLimit(limit: String) = "São no máximo $limit programas."
+
+    fun availableSkills(source: String) = "Skills de $source"
+
+    fun readSkillLabel(name: String) = "Ler $name no GitHub"
+
+    fun installLabel(name: String) = "Instalar $name"
+
+    fun updateSkillLabel(name: String) = "Atualizar $name"
+
+    fun installedOn(name: String) = "$name instalada e ligada neste agente. Salve o agente para valer."
+
+    fun installedOff(name: String) = "$name instalada. Ela traz programas, então só aparece em agentes que usam código."
+
+    fun updated(name: String) = "$name atualizada."
+
+    fun skippedFiles(count: String) = "Arquivos deixados de fora por serem imagem ou grandes demais: $count."
+
+    fun removeSkillLabel(name: String) = "Remover $name"
+
+    fun removeSkillTitle(name: String) = "Remover $name de todos os agentes?"
+
+    fun skillRemoved(name: String) = "$name removida."
 
     fun removeTitle(name: String) = "Remover $name?"
 

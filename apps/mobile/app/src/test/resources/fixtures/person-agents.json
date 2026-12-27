@@ -26,6 +26,7 @@
         "git",
         "docker"
       ],
+      "skills": [],
       "model": {
         "provider": "claude_code",
         "model": "opus",
@@ -43,6 +44,7 @@
       "access": "researcher",
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -56,6 +58,7 @@
       "access": "organizador",
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -69,6 +72,9 @@
       "access": "organizador",
       "features": null,
       "programs": null,
+      "skills": [
+        "sk-receitas"
+      ],
       "model": null
     },
     {
@@ -82,6 +88,7 @@
       "access": null,
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -95,6 +102,7 @@
       "access": null,
       "features": null,
       "programs": null,
+      "skills": [],
       "model": null
     }
   ],
@@ -127,6 +135,26 @@
       "when": "Exercícios, séries e descanso",
       "how": "",
       "access": "organizador"
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk-planilhas",
+      "source": "dono/skills",
+      "name": "planilhas",
+      "description": "Lê e escreve planilhas",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/planilhas/SKILL.md",
+      "onlyWhenAsked": false,
+      "needsComputer": true
+    },
+    {
+      "id": "sk-receitas",
+      "source": "dono/skills",
+      "name": "receitas",
+      "description": "Monta receitas com o que há em casa",
+      "url": "https://github.com/dono/skills/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/receitas/SKILL.md",
+      "onlyWhenAsked": false,
+      "needsComputer": false
     }
   ]
 }

@@ -241,6 +241,7 @@ const agent = (id: string, kind: string, origin: string | null, name: string, ic
   how: "",
   access: kind === "receiver" ? "coder" : null,
   features: null,
+  skills: [],
   programs: null,
   model,
 });
@@ -255,6 +256,7 @@ const PERSON_AGENTS = personAgentsSchema.parse({
   ],
   removed: [],
   examples: [],
+  skills: [],
 });
 
 const LOGO_IDS = [

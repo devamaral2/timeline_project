@@ -40,6 +40,8 @@ data class PersonAgent(
     val access: AgentAccess?,
     /** Os recursos ligados dentro do acesso; `null`: tudo o que ele oferece. */
     val features: List<String>?,
+    /** Os ids das skills instaladas que ele usa. */
+    val skills: List<String>,
     /** Os programas que o terminal dele roda; `null`: qualquer um. */
     val programs: List<String>?,
     /** `null`: segue a conversa (no Verificador, o modelo do app). */
@@ -69,6 +71,8 @@ data class PersonAgents(
     val removed: List<AgentTemplate>,
     /** Os exemplos cujo nome ela ainda não usa. */
     val examples: List<AgentTemplate>,
+    /** As skills que a pessoa instalou, por nome. */
+    val skills: List<InstalledSkill>,
 )
 
 /**
@@ -98,6 +102,18 @@ interface PersonAgentsRepository {
         id: String,
         model: ModelSelection?,
     )
+
+    /** As skills de um repositório do GitHub, sem instalar nada. */
+    suspend fun availableSkills(source: String): AvailableSkills
+
+    /** Instala a skill da pasta [path], na versão lida, ou troca por ela a que já estava. */
+    suspend fun installSkill(
+        source: String,
+        commit: String,
+        path: String,
+    ): SkillInstallation
+
+    suspend fun removeSkill(id: String)
 
     /** O modelo do Roteador; `null` volta ao do app. */
     suspend fun setRouterModel(model: ModelSelection?)

@@ -56,6 +56,7 @@ import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.FeatureGroupState
 import app.braid.mobile.domain.agents.FeatureItem
+import app.braid.mobile.domain.agents.InstalledSkill
 import app.braid.mobile.domain.agents.featureGroups
 import app.braid.mobile.domain.agents.programItems
 import app.braid.mobile.domain.agents.showsPrograms
@@ -66,6 +67,7 @@ private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 @Composable
 internal fun AgentFeatures(
     form: AgentForm,
+    skills: List<InstalledSkill>,
     viewModel: AgentFormViewModel,
     reduced: Boolean,
     programFocus: FocusRequester,
@@ -79,7 +81,7 @@ internal fun AgentFeatures(
             .clip(shape)
             .border(1.dp, scheme.outline, shape),
     ) {
-        featureGroups(form.draft).forEachIndexed { index, state ->
+        featureGroups(form.draft, skills).forEachIndexed { index, state ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
             val open = state.group in form.openGroups
             GroupHead(state, open) { viewModel.toggleGroup(state.group) }
@@ -131,12 +133,22 @@ private fun GroupItems(
         state.group.warning?.let { SmallNotice(it) }
         for (item in state.items) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-            FeatureSwitch(item, reduced) { on -> viewModel.setFeatures(listOf(item.feature.id), on) }
+            FeatureSwitch(item, reduced) { on -> viewModel.setItems(listOf(item), on) }
         }
         if (state.items.size > 1) {
             TextButton(if (state.allOn) AgentTexts.TURN_ALL_OFF else AgentTexts.TURN_ALL_ON) {
-                viewModel.setFeatures(state.items.map { it.feature.id }, !state.allOn)
+                viewModel.setItems(state.items, !state.allOn)
             }
+        }
+        if (state.group == FeatureGroup.Skills) {
+            Box(
+                Modifier
+                    .padding(top = 4.dp)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(hairline),
+            )
+            InstallSkill(viewModel::openInstaller)
         }
         if (state.group == FeatureGroup.Computer && showsPrograms(form.draft)) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
@@ -167,6 +179,22 @@ private fun TextButton(
 }
 
 @Composable
+private fun InstallSkill(onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.onBackground
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(BraidIcons.plus, size = 18.dp, color = color)
+        Text(AgentTexts.INSTALL_SKILL, color = color, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 private fun FeatureSwitch(
     item: FeatureItem,
     reduced: Boolean,
@@ -193,8 +221,14 @@ private fun FeatureSwitch(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(item.feature.label, color = scheme.onBackground, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
-            Text(item.feature.hint, color = scheme.onSurfaceVariant, style = SmallText)
+            Text(item.label, color = scheme.onBackground, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
+            Text(
+                item.hint,
+                color = scheme.onSurfaceVariant,
+                style = SmallText,
+                maxLines = if (item.installed) SKILL_HINT_LINES else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Box(Modifier.size(44.dp, 26.dp).background(track, RoundedCornerShape(13.dp))) {
             Box(Modifier.offset(x = knob, y = 3.dp).size(20.dp).background(scheme.surface, CircleShape))
