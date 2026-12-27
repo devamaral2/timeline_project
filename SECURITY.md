@@ -56,11 +56,22 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   ativar [0081]; credencial e permissão restringem o que a execução alcança [0060, 0061]). O detector não foi medido
   contra um modelo real (ADR 0062/0080); o teste de envenenamento usa modelo falso e o `pnpm eval:modelo` é opcional e
   pago.
+- **Num repositório escolhido, o agente escreve sem perguntar** [0095]. Ler conteúdo de fora não tira essa liberdade: o que
+  limita o dano é a lista de repositórios e de operações. O CI dele pode rodar o código da branch do agente com segredos, e num
+  repositório público o que o agente escreve fica à vista. As regras do app não substituem a proteção de branch nem o escopo do
+  token no GitHub. O aviso de público usa o que o GitHub mostrava na hora da escolha. A regra vale para as ferramentas do
+  agente: um `git push` ou `npm publish` pelo computador não passa por ela nem leva a chave do Vault.
+- **"Sempre permitir" vale para a operação inteira naquele repositório** [0095]: qualquer pull request, issue, workflow ou
+  branch daquele tipo, e não só o do cartão que a pessoa leu. Vale até ela remover, e também para o que o agente pedir depois de
+  ler conteúdo de fora. A permissão dada continua mesmo que a execução que fez o pedido seja depois barrada pela
+  conferência; o pedido ainda não enviado é anulado.
 - **O que sai por uma fronteira permitida pode levar dados.** A conferência olha o texto que chega ao modelo, não impede
   que o próprio modelo, se convencido, mande um pedido para um provedor de modelo, para o Composio/Gmail, para um MCP
   externo ou para um endereço da web que ele pode abrir no papel `researcher`. A conversa com Gmail fecha a web, mas não
   torna o modelo imune a uma ordem que caiba nas ferramentas dela (um rascunho, uma tarefa). O rascunho de e-mail não é
-  enviado: o envio só sai pelo Gmail da pessoa.
+  enviado: o envio só sai pelo Gmail da pessoa. A tarefa agendada, que roda sem ninguém olhando, junta a web e o GitHub da
+  pessoa (leitura sem pergunta, escrita sob a regra [0095]): o que ela lê num repositório privado pode sair num endereço que
+  ela abra.
 - **A lista de destinos do box não inspeciona TLS.** Um `git push` para um repositório alheio no GitHub, uma publicação
   no npm ou uma CDN que atenda outro site pelo mesmo endereço continuam possíveis com uma credencial que o atacante
   trouxe; `http`, `ssh`, portas fora da 443 e ferramentas que ignoram as variáveis de proxy não saem [0084]. O navegador
@@ -85,7 +96,7 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
 - **Em desenvolvimento, o terminal do box é o da máquina.** No modo local (`AGENT_BOX_MODE=local`, o que o `pnpm dev` sobe) o
   servidor do box roda no computador do dono com acesso completo: os caminhos absolutos valem na máquina toda e não há
   proxy de saída nem contêiner em volta [0057, item 6].
-- **Nem toda escrita pede confirmação depois de uma leitura de fora.** Só a tarefa agendada espera a pessoa [0081]. Editar uma
+- **Nem toda escrita pede confirmação depois de uma leitura de fora.** Só a tarefa agendada [0081] e a escrita num serviço com a chave da pessoa que a regra não libera [0095] esperam a pessoa. Editar uma
   tarefa, gravar um artefato ou escrever no GitHub pelo box segue sem pergunta; o que se grava fica marcado como `tool` [0082].
 - **Retenção e sanitização têm limites.** Conteúdo de fora pode sobreviver mais de 30 dias em texto de resposta,
   raciocínio, argumentos de chamada ou result de ferramenta de app; linhas antigas não são remascaradas retroativamente; os

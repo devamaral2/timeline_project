@@ -11,7 +11,8 @@ export interface FakeHttpTool {
   call(args: Record<string, unknown>): FakeHttpResult | Promise<FakeHttpResult>;
 }
 
-export type FakeHttpResult = { content: unknown[]; isError?: boolean };
+/** `error` responde o pedido com um erro do protocolo, no lugar do resultado. */
+export type FakeHttpResult = { content: unknown[]; isError?: boolean } | { error: { code: number; message: string } };
 
 export interface FakeHttpServer {
   url: string;
@@ -73,7 +74,11 @@ export async function startFakeHttpMcp(
         case "tools/call": {
           const tool = toolsOf(request.headers).find((candidate) => candidate.name === message.params?.name);
           if (!tool) return reply({ content: [{ type: "text", text: "unknown tool" }], isError: true });
-          return void Promise.resolve(tool.call(message.params?.arguments ?? {})).then(reply);
+          return void Promise.resolve(tool.call(message.params?.arguments ?? {})).then((result) =>
+            "error" in result
+              ? response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: message.id, error: result.error }))
+              : reply(result),
+          );
         }
         case "ping":
           return reply({});

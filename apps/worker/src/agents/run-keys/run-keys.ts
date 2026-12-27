@@ -92,16 +92,18 @@ export interface RunKeys {
   readonly signal: AbortSignal;
   /**
    * A chave da pessoa para o servico; `undefined` quando ela nao tem nenhuma em uso. Lanca (e a execucao falha) se a chave dela
-   * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro, nem se trata como sem chave.
+   * ja esta recusada ou nao pode ser aberta: nunca se troca em silencio pela chave de outro, nem se trata como sem chave. Com
+   * `tolerateRefusal`, a recusada ainda lanca, mas nao derruba a execucao: e para o que ela pode deixar de usar, dizendo.
    */
-  get(service: RunKeyName, options?: { modelProvider?: string }): Promise<string | undefined>;
+  get(service: RunKeyName, options?: { modelProvider?: string; tolerateRefusal?: boolean }): Promise<string | undefined>;
   /** Poe na mascara e nos logs um segredo que a execucao usa sem sair do vault (a chave do app do uso gratis, spec #436). */
   hide(value: string): void;
   /**
    * O servico recusou a chave que `get` entregou: marca-a como recusada (so se ainda for a mesma linha), aborta `signal` e
-   * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`.
+   * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`. Com `tolerateRefusal`,
+   * marca e devolve sem abortar.
    */
-  refused(service: RunKeyName): Promise<VaultKeyRefusedError | undefined>;
+  refused(service: RunKeyName, options?: { tolerateRefusal?: boolean }): Promise<VaultKeyRefusedError | undefined>;
   /** O provedor do modelo diz que a chave esta sem credito: aborta `signal` e devolve o erro a lancar. A chave segue valendo. */
   noCredit(service: RunKeyName): ModelNoCreditError;
   /** Esquece as chaves e desliga a mascara. Depois disto a porta nao entrega mais nada. */
@@ -139,7 +141,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
       failure.abort(error);
       return error;
     };
-    const refuse = (service: RunKeyName): VaultKeyRefusedError => fatal(new VaultKeyRefusedError(service, modelProviders.get(service)));
+    const refusalOf = (service: RunKeyName): VaultKeyRefusedError => new VaultKeyRefusedError(service, modelProviders.get(service));
     const nameOf = (service: RunKeyName): string => SERVICE_NAMES[service] ?? modelProviders.get(service) ?? service;
 
     const unreadable = (service: RunKeyName): RunFailedError =>
@@ -149,7 +151,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
       const row = await store.findUsable(userId, service);
       if (!row) {
         const rejected = (await store.list(userId)).some((key) => key.name === service && key.slot === "current" && key.status === "rejected");
-        if (rejected) throw refuse(service);
+        if (rejected) throw refusalOf(service);
         return undefined;
       }
       if (row.userId !== userId || !keyring) throw unreadable(service);
@@ -185,13 +187,19 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
           pending = load(service);
           loaded.set(service, pending);
         }
-        return (await pending)?.value;
+        try {
+          return (await pending)?.value;
+        } catch (error) {
+          if (error instanceof VaultKeyRefusedError && !options?.tolerateRefusal) fatal(error);
+          throw error;
+        }
       },
-      async refused(service) {
+      async refused(service, options) {
         const used = await loaded.get(service);
         if (!used) return undefined;
         await store.refuseCurrent(used.id, clock());
-        return refuse(service);
+        const error = refusalOf(service);
+        return options?.tolerateRefusal ? error : fatal(error);
       },
       noCredit: (service) => fatal(new ModelNoCreditError(service, nameOf(service))),
       dispose() {

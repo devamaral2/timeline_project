@@ -85,6 +85,7 @@ class BraidVoiceInteractionSession(
                                 microphone = entry.microphone(),
                                 personAgents = entry.personAgents(),
                                 machines = entry.machines(),
+                                externalWrites = entry.externalWrites(),
                             ) as T
                         }
                 },
@@ -119,6 +120,11 @@ class BraidVoiceInteractionSession(
                         onClose = ::finish,
                         onOpenApp = {
                             startAssistantActivity(Intent(context, MainActivity::class.java))
+                            finish()
+                        },
+                        // O cartão do pedido de aprovação não cabe no painel: o detalhe da execução, no app, o mostra.
+                        onOpenApproval = { runId ->
+                            startAssistantActivity(MainActivity.openRunIntent(context, runId))
                             finish()
                         },
                         // O cartão da tarefa criada abre o detalhe dela no app, pelo mesmo extra da notificação do lembrete.

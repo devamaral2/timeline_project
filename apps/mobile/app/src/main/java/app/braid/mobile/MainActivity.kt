@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
     /** A tarefa que a notificação tocada quer abrir, até a navegação consumi-la. */
     private var requestedTask by mutableStateOf<String?>(null)
 
+    /** A execução cujo pedido de aprovação o assistente quer mostrar, até a navegação abri-la. */
+    private var requestedRun by mutableStateOf<String?>(null)
+
     /** Verdadeiro até a navegação abrir o chat que o assistente pediu. */
     private var requestedChat by mutableStateOf(false)
 
@@ -66,8 +69,11 @@ class MainActivity : ComponentActivity() {
                 intentTask = intent.requestedTaskId(),
                 pendingTask = savedInstanceState?.getString(PENDING_TASK),
                 intentChat = intent.wantsChat(),
+                intentRun = intent.requestedRunId(),
+                pendingRun = savedInstanceState?.getString(PENDING_RUN),
             )
         requestedTask = request.task
+        requestedRun = request.run
         requestedChat = request.chat
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -112,6 +118,8 @@ class MainActivity : ComponentActivity() {
                         onOpenTaskHandled = { requestedTask = null },
                         openChat = requestedChat,
                         onOpenChatHandled = { requestedChat = false },
+                        openRunId = requestedRun,
+                        onOpenRunHandled = { requestedRun = null },
                     )
                 }
             }
@@ -121,23 +129,28 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(PENDING_TASK, requestedTask)
+        outState.putString(PENDING_RUN, requestedRun)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.requestedTaskId()?.let { requestedTask = it }
+        intent.requestedRunId()?.let { requestedRun = it }
         if (intent.wantsChat()) requestedChat = true
     }
 
     /** O lembrete de ensaio não é de tarefa nenhuma: abre o app e só. */
     private fun Intent.requestedTaskId(): String? = getStringExtra(EXTRA_TASK_ID)?.takeIf { it.isNotBlank() }
 
+    private fun Intent.requestedRunId(): String? = getStringExtra(EXTRA_RUN_ID)?.takeIf { it.isNotBlank() }
+
     /** O gesto do assistente do sistema, direto (`ASSIST`) ou pela sessão do Braid ([EXTRA_OPEN_CHAT]). */
     private fun Intent.wantsChat(): Boolean = action == Intent.ACTION_ASSIST || getBooleanExtra(EXTRA_OPEN_CHAT, false)
 
     companion object {
         private const val PENDING_TASK = "pending-task"
+        private const val PENDING_RUN = "pending-run"
 
         /** O extra que a notificação do lembrete leva: o id da tarefa cujo detalhe abrir. */
         const val EXTRA_TASK_ID = "app.braid.mobile.TASK_ID"
@@ -145,6 +158,14 @@ class MainActivity : ComponentActivity() {
         /** O extra que o assistente digital leva: abrir o app já com o chat à vista. */
         const val EXTRA_OPEN_CHAT = "app.braid.mobile.OPEN_CHAT"
 
+        /** O extra que o painel do assistente leva no "Ver o pedido de aprovação": o id da execução que pediu. */
+        const val EXTRA_RUN_ID = "app.braid.mobile.RUN_ID"
+
         fun openChatIntent(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_CHAT, true)
+
+        fun openRunIntent(
+            context: Context,
+            runId: String,
+        ): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_RUN_ID, runId)
     }
 }

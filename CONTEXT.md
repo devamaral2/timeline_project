@@ -338,6 +338,22 @@ _Avoid_: token de serviço, API key, sessão do serviço
 Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio**, em Conexões (ADR 0094). No código, a cifra é o `packages/vault`.
 _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
 
+**Repositório escolhido**:
+Um repositório do GitHub em que a pessoa deixou o agente trabalhar sozinho (ADR 0095), na tela **Repositórios** de Configurações: nele o agente cria branch `agente/…`, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar (a linha "Livre" da regra), e nada além disso. A permissão é daquela pessoa, só a sessão a grava e remover vale para a próxima ação.
+_Avoid_: repositório liberado (é ambíguo com a permissão de uma operação só), repositório confiável, projeto (que é o Projeto da agenda)
+
+**Branch do agente**:
+A branch cujo nome começa com `agente/`, a única em que o **Repositório escolhido** deixa o agente criar e fazer commit sem perguntar (ADR 0095). Mudança em `.github/` pergunta mesmo nela.
+_Avoid_: branch de trabalho, branch temporária
+
+**Pedido de aprovação**:
+A escrita num serviço de fora, com a chave da pessoa, que a regra não libera e fica esperando o sim dela num cartão (ADR 0095): guarda a ação e os parâmetros exatos, que o worker executa sem o modelo se ela aprovar. Só a sessão dela decide; uma resposta em texto na conversa não aprova. Deixa de valer em 7 dias ou quando a execução que o fez é cancelada, apagada, barrada pela **Conferência de conteúdo** ou, numa conversa, falha. Não é o **Pedido** (o que a pessoa pede ao agente).
+_Avoid_: pedido (sozinho), confirmação, autorização
+
+**Sempre permitir**:
+A permissão de **uma operação num repositório**, que a pessoa dá pelo cartão de um pedido de aprovação (ADR 0095): aprova aquele pedido e, dali em diante, o agente faz a mesma operação naquele repositório sem perguntar. A pessoa vê e remove cada uma na tela **Repositórios**. Não é o **Repositório escolhido** (que libera a linha "Livre" inteira): tirar um não apaga o outro.
+_Avoid_: liberar o repositório, lista branca, regra personalizada
+
 **Chave de provedor**:
 A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI…) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
 _Avoid_: API key, segredo, credencial, token

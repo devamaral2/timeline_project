@@ -62,7 +62,8 @@ const withKey = (url: string, service = "exa") => ({ url, vaultKey: service, hea
 
 describe("o cliente MCP por HTTP", () => {
   let fake: FakeHttpServer;
-  const echo = { name: "echo", description: "Devolve o texto.", inputSchema: { type: "object", properties: { text: { type: "string" } } }, call: (args: Record<string, unknown>) => text(`eco: ${String(args.text)}`) };
+  // Anunciada como leitura: a escrita com chave do vault fica retida pela regra (ADR 0095), e aqui o assunto e o transporte.
+  const echo = { name: "echo", annotations: { readOnlyHint: true }, description: "Devolve o texto.", inputSchema: { type: "object", properties: { text: { type: "string" } } }, call: (args: Record<string, unknown>) => text(`eco: ${String(args.text)}`) };
   const big = { name: "big", call: () => text("y".repeat(60_000)) };
   const failing = { name: "boom", call: () => ({ content: [{ type: "text", text: "quebrou" }], isError: true }) };
 
@@ -268,7 +269,7 @@ describe("servidor indisponivel", () => {
 });
 
 describe("a chave recusada pelo servico (so o 401)", () => {
-  const echo = { name: "echo", call: () => text("oi") };
+  const echo = { name: "echo", annotations: { readOnlyHint: true }, call: () => text("oi") };
   const KEY = "chave-da-ana-1234";
   const deniedAt = async (method: string, status: number) => {
     const fake = await startFakeHttpMcp([echo], { deny: (_headers, sent) => (sent === method ? status : undefined) });

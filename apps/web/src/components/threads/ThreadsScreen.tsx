@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
+import { usePendingApprovals } from "@/components/external-writes/external-writes";
 import { requestHubOpen } from "@/components/hub/hub-open";
 import { OpenMark } from "@/components/tasks/open-mark";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
@@ -100,7 +101,10 @@ export function ThreadsScreen({ userId }: { userId: string }) {
     };
   }, [load]);
 
-  usePullRefresh(load);
+  const approvals = usePendingApprovals(threads?.map((thread) => `${thread.id}:${thread.status}:${thread.updatedAt}`).join() ?? "");
+  const reloadApprovals = approvals.reload;
+  usePullRefresh(useCallback(async () => { await Promise.all([load(), reloadApprovals()]); }, [load, reloadApprovals]));
+  const approvalsOf = (thread: ThreadDto) => approvals.requests.filter((request) => request.threadId === thread.id).length;
   const anyRunning = Boolean(threads?.some(isThreadRunning));
   useOpenAgentRefresh(anyRunning, load, REFRESH_MS);
 
@@ -238,7 +242,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
                     {groups[key].map((placed) => {
                       // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
                       const thread = latest.get(placed.id) ?? placed;
-                      return <ThreadRow key={keyOf(thread.id)} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} onActivated={activated} />;
+                      return <ThreadRow key={keyOf(thread.id)} thread={thread} userId={userId} project={projectOf(thread)} now={now} approvals={approvalsOf(thread)} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} onActivated={activated} />;
                     })}
                   </ul>
                 )

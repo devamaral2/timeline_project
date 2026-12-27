@@ -1,18 +1,21 @@
 import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
+import { SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
+import { createWriteApproval } from "../../external-writes/approval";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
-import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
+import { ASK_USER_CAPABILITY, askedOwner } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
-import { promptOf } from "../commands";
 import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { recordedComputer, recordedResponder } from "../route";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
+import { type TurnRequest, turnRequest } from "../turn-request";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
@@ -27,8 +30,8 @@ function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
 }
 
 /** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora e o pedido. */
-function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
-  const context = historyBlock(input.history);
+function agentMessage(input: TurnRequest & { history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
+  const context = [historyBlock(input.history), input.results].filter((part) => part !== undefined).join("\n\n");
   return {
     ...(context ? { context } : {}),
     prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}`,
@@ -53,7 +56,8 @@ interface RoleTurn {
 async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: ModelChoice): Promise<TurnOutcome> {
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const history = await ctx.history();
-  const prompt = [historyBlock(history), promptOf(ctx.turn.text)].filter((part) => part !== undefined).join("\n\n");
+  const request = await turnRequest(ctx);
+  const prompt = [historyBlock(history), request.results, request.text].filter((part) => part !== undefined).join("\n\n");
   return ctx.providers.require("claude_code").run(ctx, { choice, prompt, history, agent: { name: agent.name, how: agent.how } });
 }
 
@@ -89,6 +93,21 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   }
 }
 
+function writeApproval(ctx: TurnContext) {
+  const requests = new SqliteWriteRequestStore(ctx.domain.database);
+  return createWriteApproval({
+    requests,
+    run: ctx.run,
+    origin: () => runOriginPort(ctx.store.runs, ctx.run.id, ctx.run.userId).current(),
+    // A que ficou sem pedido deixa de aguardar, a menos que tambem tenha perguntado.
+    moved: async (runId) => {
+      if ((await requests.list(ctx.run.userId, { runId })).length > 0) return;
+      const run = await ctx.store.runs.get(runId, ctx.run.userId);
+      if (run && !askedOwner(run)) await ctx.store.closeAwaiting(runId, ctx.run.userId);
+    },
+  });
+}
+
 async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOutcome> {
   const { choice, resolved, requested, agent, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
@@ -107,6 +126,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
+    // A escrita que pergunta vira pedido (ADR 0095): na conversa o turno acaba nele; sem conversa a execucao segue.
+    askForApproval: writeApproval(ctx),
     extras: [...customTypeCapabilities(ctx), ...chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY)],
     model: { model: resolved.model, streamFn },
     helper: ctx.helper,
@@ -133,7 +154,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
         ...mounted.setup,
         // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
         instructions: `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
-        ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+        ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
       },
@@ -180,7 +201,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       instructions: CHAT_AGENT_INSTRUCTIONS,
       capabilities: [domain, ...extras],
       active: [domain.name, ...extras.map((capability) => capability.name)],
-      ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+      ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });
