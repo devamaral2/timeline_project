@@ -1,59 +1,79 @@
 #include "tasklist.h"
 
-#include <QDateTime>
+#include <QHash>
 #include <QPointer>
+#include <algorithm>
 
-#include "drawers.h"
+#include "agenda.h"
 
 namespace {
 
-// What the card draws left of the title: the Situation's glyph once the task
-// finished well and has one, otherwise the glyph of the status itself (the
-// status name, which SituationGlyph also knows how to draw).
-QString glyphOf(const TaskItem &task) {
-    if (task.status == "completed") {
-        if (task.situation == "bookmarked")
-            return "bookmarked";
-        if (task.situation == "to_review")
-            return "review";
-        if (task.situation == "reviewed")
-            return "reviewed";
+bool isOpenStatus(const QString &status) {
+    return status == "todo" || status == "reserved";
+}
+
+bool isClosedStatus(const QString &status) {
+    return status == "done" || status == "cancel";
+}
+
+// The instant that places a task in time: its start or, for a long one, its deadline.
+QString instantOf(const TaskItem &task) {
+    return task.longRunning ? task.estimatedFinishAt : task.startedAt;
+}
+
+// What a task says of its date, on its card or on its line under another.
+void insertWhen(QVariantMap &row, const TaskItem &task, const QDateTime &now) {
+    const QVariantMap when = Agenda::momentOf(instantOf(task), now);
+    row.insert("when", when);
+    row.insert("deadline", task.longRunning);
+    // Only an open task is late: a reserved one was left for later.
+    row.insert("late", task.status == "todo" && when.value("distance").toInt() < 0);
+}
+
+QVariantMap ruleOf(const TaskRecurrence &recurrence) {
+    if (!recurrence.follows())
+        return {};
+    return {{"frequency", recurrence.frequency}, {"interval", recurrence.interval},
+            {"byWeekday", recurrence.byWeekday}, {"byMonthDay", recurrence.byMonthDay},
+            {"byMonth", recurrence.byMonth},     {"time", recurrence.timeOfDay}};
+}
+
+using Children = QHash<QString, QList<TaskItem>>;
+
+// Which tasks go under another one: the ones whose parent is in the list, and only when going up the parents ends
+// (a cycle from the network hides nobody). The others are `roots`.
+Children nest(const QList<TaskItem> &tasks, QList<TaskItem> *roots) {
+    QHash<QString, QString> parentOf;
+    for (const TaskItem &task : tasks)
+        parentOf.insert(task.id, task.parentTaskId);
+    const auto reachesRoot = [&parentOf](const QString &id) {
+        QSet<QString> seen{id};
+        for (QString parent = parentOf.value(id); !parent.isEmpty() && parentOf.contains(parent); parent = parentOf.value(parent)) {
+            if (seen.contains(parent))
+                return false;
+            seen << parent;
+        }
+        return true;
+    };
+    Children children;
+    for (const TaskItem &task : tasks) {
+        if (!task.parentTaskId.isEmpty() && parentOf.contains(task.parentTaskId) && reachesRoot(task.id))
+            children[task.parentTaskId] << task;
+        else
+            *roots << task;
     }
-    return task.status;
+    return children;
 }
 
-QVariantMap listRow(const TaskItem &task) {
-    const bool chat = task.kind == "chat";
-    const QString route = !chat ? "type"
-                          : task.local ? "local"
-                          : !task.modelProvider.isEmpty() ? "provider"
-                                                          : "assistant";
-    return {{"id", task.id},
-            {"title", task.name},
-            {"glyph", glyphOf(task)},
-            {"status", task.status},
-            {"kind", task.kind},
-            {"openable", chat},
-            {"projectName", task.projectName},
-            {"personal", task.personal},
-            {"projectGlyph", task.projectGlyph},
-            {"projectHue", task.projectHue},
-            {"routeKind", route},
-            {"program", task.localProgram},
-            {"provider", task.modelProvider}};
-}
-
-QVariantMap runRow(const TaskItem &task) {
-    return {{"id", task.id},
-            {"title", task.name},
-            {"projectName", task.projectName},
-            {"personal", task.personal},
-            {"projectGlyph", task.projectGlyph},
-            {"projectHue", task.projectHue},
-            {"kind", task.kind},
-            {"status", task.status},
-            {"glyph", task.status},
-            {"openable", task.kind == "chat"}};
+// The lines under a card: the subtasks of `id`, each followed by its own.
+void appendSubtasks(QVariantList &lines, const Children &children, const QString &id, int depth, const QDateTime &now) {
+    for (const TaskItem &task : children.value(id)) {
+        QVariantMap line{{"id", task.id}, {"title", task.name}, {"depth", depth},
+                         {"closed", isClosedStatus(task.status)}};
+        insertWhen(line, task, now);
+        lines << line;
+        appendSubtasks(lines, children, task.id, depth + 1, now);
+    }
 }
 
 template <typename T>
@@ -66,27 +86,48 @@ bool assign(T &field, const T &value) {
 
 } // namespace
 
-int TaskList::pollIntervalMs(bool anythingOpen, bool windowActive, const Polling &polling) {
-    if (!windowActive)
-        return 0;
-    return anythingOpen ? polling.activeMs : polling.idleMs;
+QList<TaskItem> TaskList::oneRowPerSeries(const QList<TaskItem> &tasks) {
+    QHash<QString, const TaskItem *> chosen; // by series
+    for (const TaskItem &task : tasks) {
+        if (!task.recurrence.follows())
+            continue;
+        const TaskItem *&current = chosen[task.recurrence.id];
+        const bool open = isOpenStatus(task.status);
+        if (!current || (open != isOpenStatus(current->status) ? open : task.recurrence.occurrenceOn < current->recurrence.occurrenceOn))
+            current = &task;
+    }
+    QList<TaskItem> rows;
+    for (const TaskItem &task : tasks)
+        if (!task.recurrence.follows() || chosen.value(task.recurrence.id) == &task)
+            rows << task;
+    return rows;
 }
 
 TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObject *parent)
     : QObject(parent), m_api(api), m_workspace(workspace) {
-    m_timer.setSingleShot(true);
-    connect(&m_timer, &QTimer::timeout, this, &TaskList::refresh);
-    // Typing, opening a drawer and expanding the execution drawer all change
-    // what is shown, not what was fetched.
+    connect(&m_timer, &QTimer::timeout, this, [this] {
+        if (inFront())
+            refresh();
+    });
     connect(workspace, &Workspace::sidebarSearchChanged, this, &TaskList::rebuild);
-    connect(workspace, &Workspace::drawerLaterOpenChanged, this, &TaskList::openChanged);
-    connect(workspace, &Workspace::drawerDoneOpenChanged, this, &TaskList::openChanged);
-    connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
+    connect(workspace, &Workspace::openDrawersChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::tasksChanged, this, &TaskList::refresh);
-    connect(workspace, &Workspace::windowActiveChanged, this, &TaskList::followWindow);
-    connect(workspace, &Workspace::chatRunStarted, this, &TaskList::pendingStarted);
-    connect(workspace, &Workspace::chatRunIdentified, this, &TaskList::pendingIdentified);
-    connect(workspace, &Workspace::chatRunFailed, this, &TaskList::pendingFailed);
+    connect(workspace, &Workspace::windowActiveChanged, this, [this] {
+        if (!m_running)
+            return;
+        if (!m_workspace->windowActive()) {
+            m_timer.stop();
+            return;
+        }
+        if (m_pollMs > 0)
+            m_timer.start(m_pollMs);
+        if (inFront())
+            refresh();
+    });
+    connect(workspace, &Workspace::sidebarModeChanged, this, [this] {
+        if (inFront())
+            refresh();
+    });
     if (session) {
         auto follow = [this, session] {
             if (session->state() == "signedIn")
@@ -104,24 +145,19 @@ QString TaskList::query() const {
     return m_workspace->sidebarSearch().trimmed().toLower();
 }
 
-bool TaskList::laterOpen() const {
-    return searching() ? !m_laterRows.isEmpty() : m_workspace->drawerLaterOpen();
+bool TaskList::drawerOpen(const QString &name, const QVariantList &rows) const {
+    return searching() ? !rows.isEmpty() : m_workspace->drawerOpen(name);
 }
 
-bool TaskList::doneOpen() const {
-    return searching() ? !m_doneRows.isEmpty() : m_workspace->drawerDoneOpen();
-}
-
-QVariantList TaskList::visibleRunRows() const {
-    return m_runRows.mid(0, Drawers::shownRowCount(m_workspace->execDrawerExpanded(), runCount()));
-}
-
-int TaskList::runExtra() const {
-    return runCount() - Drawers::shownRowCount(m_workspace->execDrawerExpanded(), runCount());
+bool TaskList::noMatches() const {
+    return m_loaded && !m_tasks.isEmpty() && searching() && m_openRows.isEmpty() && m_reservedRows.isEmpty()
+           && m_doneRows.isEmpty() && m_cancelledRows.isEmpty();
 }
 
 void TaskList::start() {
     m_running = true;
+    if (m_pollMs > 0 && m_workspace->windowActive())
+        m_timer.start(m_pollMs);
     refresh();
 }
 
@@ -132,10 +168,9 @@ void TaskList::stop() {
     ++m_generation; // an answer still on its way is for somebody else
     m_timer.stop();
     m_tasks.clear();
-    m_pending.clear();
+    m_foldedSubtasks.clear();
     m_loaded = false;
     m_failed = false;
-    m_anythingOpen = false;
     rebuild();
     emit statusChanged();
 }
@@ -148,43 +183,24 @@ void TaskList::refresh() {
         return;
     }
     m_inFlight = true;
-    m_timer.stop();
     const quint64 generation = m_generation;
     QPointer<TaskList> self(this);
-    m_api->listRequests(kRequestListLimit, [self, generation](const ApiReply<QList<RequestDto>> &reply) {
+    m_api->trackedTasks([self, generation](const ApiReply<QList<TaskItem>> &reply) {
         if (self)
             self->answered(reply, generation);
     });
 }
 
-void TaskList::answered(const ApiReply<QList<RequestDto>> &reply, quint64 generation) {
+void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation) {
     if (generation != m_generation)
         return;
     m_inFlight = false;
     const bool wasFailed = m_failed, wasLoaded = m_loaded;
     if (reply.ok()) {
-        m_tasks.clear();
-        for (const RequestDto &request : reply.value)
-            m_tasks << TaskItem::fromRequest(request);
+        m_tasks = oneRowPerSeries(reply.value);
+        m_tasks.removeIf([](const TaskItem &task) { return task.status.isEmpty(); });
         m_failed = false;
         m_loaded = true;
-        m_anythingOpen = false;
-        QVariantMap names;
-        for (const TaskItem &task : m_tasks) {
-            names.insert(task.id, task.name);
-            if (Drawers::isOpenAgentStatus(task.status))
-                m_anythingOpen = true;
-        }
-        emit m_workspace->taskNamesRead(names);
-        // The server has the chats the user started (in any drawer): the card is the server's now.
-        // One it never lists (it is not a task of the agent's list after all) is given up after a while.
-        const qint64 now = QDateTime::currentMSecsSinceEpoch();
-        for (int i = int(m_pending.size()) - 1; i >= 0; --i) {
-            const Pending &pending = m_pending[i];
-            if (isListed(pending) || (pending.identifiedAt > 0 && now - pending.identifiedAt > kPendingGiveUpMs))
-                m_pending.removeAt(i);
-        }
-        m_anythingOpen = m_anythingOpen || !m_pending.isEmpty();
         rebuild();
     } else {
         m_failed = true; // the rows stay as they were
@@ -194,102 +210,73 @@ void TaskList::answered(const ApiReply<QList<RequestDto>> &reply, quint64 genera
     if (m_again) {
         m_again = false;
         refresh();
-    } else {
-        schedule();
     }
 }
 
-void TaskList::schedule() {
-    m_timer.stop();
-    if (!m_running)
-        return;
-    const int interval = pollIntervalMs(m_anythingOpen, m_workspace->windowActive(), m_polling);
-    if (interval > 0)
-        m_timer.start(interval);
-}
-
-void TaskList::followWindow() {
-    if (!m_workspace->windowActive())
-        m_timer.stop();
-    else
-        refresh();
-}
-
-// Whether the server already lists the task of a card started here.
-bool TaskList::isListed(const Pending &pending) const {
-    return !pending.id.isEmpty()
-           && std::any_of(m_tasks.cbegin(), m_tasks.cend(), [&pending](const TaskItem &task) { return task.id == pending.id; });
+void TaskList::toggleSubtasks(const QString &id) {
+    if (!m_foldedSubtasks.remove(id))
+        m_foldedSubtasks << id;
+    rebuild();
 }
 
 void TaskList::rebuild() {
     const QString needle = query();
-    QVariantList now, later, done;
-    int listed = 0;
-    for (const TaskItem &task : m_tasks) {
-        // Every request; one in progress is in the execution drawer instead.
-        const Drawers::Drawer drawer = Drawers::drawerOf(task);
-        if (drawer == Drawers::Drawer::None || drawer == Drawers::Drawer::Execution)
-            continue;
-        ++listed;
-        if (!needle.isEmpty() && !task.name.toLower().contains(needle) && !task.projectName.toLower().contains(needle))
-            continue;
-        (drawer == Drawers::Drawer::Now ? now : drawer == Drawers::Drawer::Later ? later : done) << listRow(task);
-    }
-    QVariantList runs;
-    // The chats just started come first, "preparing", until the server lists them.
-    for (const Pending &pending : std::as_const(m_pending)) {
-        if (!isListed(pending))
-            runs << QVariantMap{{"id", pending.id.isEmpty() ? pending.key : pending.id},
-                                {"title", pending.title},
-                                {"projectName", pending.project.name},
-                                {"personal", pending.project.personal},
-                                {"projectGlyph", pending.project.glyph},
-                                {"projectHue", pending.project.hue},
-                                {"kind", "chat"},
-                                {"status", "preparing"},
-                                {"glyph", "preparing"},
-                                {"openable", !pending.id.isEmpty()}};
-    }
-    for (const TaskItem &task : Drawers::executionRunsOf(m_tasks))
-        runs << runRow(task);
+    const QDateTime instant = now();
+    QList<TaskItem> matching;
+    for (const TaskItem &task : std::as_const(m_tasks))
+        if (needle.isEmpty() || task.name.toLower().contains(needle) || task.projectName.toLower().contains(needle)
+            || std::any_of(task.tags.cbegin(), task.tags.cend(), [&needle](const QString &tag) { return tag.toLower().contains(needle); }))
+            matching << task;
+    // A subtask that matches while its task does not is a row of its own.
+    QList<TaskItem> roots;
+    const Children children = nest(matching, &roots);
+
+    QList<TaskItem> open, reserved, done, cancelled;
+    for (const TaskItem &task : std::as_const(roots))
+        (task.status == "reserved" ? reserved : task.status == "done" ? done : task.status == "cancel" ? cancelled : open) << task;
+    // Open by date, with the ones without a date at the end; the drawers by the last change, newest first. The
+    // instants are all in the server's own format, so their text orders them.
+    std::stable_sort(open.begin(), open.end(), [](const TaskItem &a, const TaskItem &b) {
+        const QString left = instantOf(a), right = instantOf(b);
+        return left.isEmpty() || right.isEmpty() ? !left.isEmpty() && right.isEmpty() : left < right;
+    });
+    for (QList<TaskItem> *drawer : {&reserved, &done, &cancelled})
+        std::stable_sort(drawer->begin(), drawer->end(), [](const TaskItem &a, const TaskItem &b) { return a.updatedAt > b.updatedAt; });
+
+    const auto rowsOf = [this, &children, &instant](const QList<TaskItem> &tasks) {
+        QVariantList rows;
+        for (const TaskItem &task : tasks) {
+            QVariantList subtasks;
+            appendSubtasks(subtasks, children, task.id, 0, instant);
+            // The fraction is of the task's own subtasks; the ones of a subtask are not counted.
+            const QList<TaskItem> own = children.value(task.id);
+            const auto done = std::count_if(own.cbegin(), own.cend(), [](const TaskItem &subtask) { return subtask.status == "done"; });
+            QVariantMap row{{"id", task.id},
+                            {"title", task.name},
+                            {"kind", task.kind},
+                            {"priority", task.priority},
+                            {"tags", task.tags},
+                            {"projectName", task.projectName},
+                            {"personal", task.personal},
+                            {"projectGlyph", task.projectGlyph},
+                            {"projectHue", task.projectHue},
+                            {"rule", ruleOf(task.recurrence)},
+                            {"subtasks", subtasks},
+                            {"subtasksDone", int(done)},
+                            {"subtasksTotal", int(own.size())},
+                            {"subtasksOpen", !m_foldedSubtasks.contains(task.id)}};
+            insertWhen(row, task, instant);
+            rows << row;
+        }
+        return rows;
+    };
 
     const bool wasSearching = m_lastSearching;
-    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_laterRows, later) | assign(m_doneRows, done)
-                            | assign(m_listedCount, listed);
-    const bool runsDiffer = assign(m_runRows, runs);
+    const bool rowsDiffer = assign(m_openRows, rowsOf(open)) | assign(m_reservedRows, rowsOf(reserved))
+                            | assign(m_doneRows, rowsOf(done)) | assign(m_cancelledRows, rowsOf(cancelled));
     m_lastSearching = searching();
     if (rowsDiffer)
         emit rowsChanged();
     if (rowsDiffer || wasSearching != m_lastSearching)
         emit openChanged();
-    if (runsDiffer)
-        emit runsChanged();
-}
-
-void TaskList::pendingStarted(const QString &key, const QString &title, const Project &project) {
-    if (!m_running)
-        return;
-    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
-        if (m_pending[i].key == key)
-            m_pending.removeAt(i); // the same message sent again
-    m_pending << Pending{key, {}, title, project, 0};
-    m_anythingOpen = true;
-    rebuild();
-    schedule();
-}
-
-void TaskList::pendingIdentified(const QString &key, const QString &id) {
-    for (Pending &pending : m_pending)
-        if (pending.key == key) {
-            pending.id = id;
-            pending.identifiedAt = QDateTime::currentMSecsSinceEpoch();
-        }
-    rebuild();
-}
-
-void TaskList::pendingFailed(const QString &key) {
-    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
-        if (m_pending[i].key == key)
-            m_pending.removeAt(i);
-    rebuild();
 }

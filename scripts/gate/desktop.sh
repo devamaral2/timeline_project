@@ -50,6 +50,9 @@ fi
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/braid/desktop-ccache"
 mkdir -p "$APP/build" "$cache"
 
+# As respostas das regras do web, que os testes do app desktop repetem (as mesmas do Android).
+fixtures=apps/mobile/app/src/test/resources/fixtures
+
 # O container fica fora do teto de memoria dos agentes, dai o limite proprio. O caminho /repo, igual em toda worktree, e o
 # que faz o ccache valer entre elas. Sem rede: os testes usam servidores falsos.
 name="braid-desktop-test-$$"
@@ -59,5 +62,6 @@ docker run --rm --init --name "$name" --network none --user "$(id -u):$(id -g)" 
   --env HOME=/tmp/home --env CCACHE_DIR=/ccache --env CMAKE_CXX_COMPILER_LAUNCHER=ccache --env CMAKE_BUILD_PARALLEL_LEVEL="$JOBS" \
   --tmpfs /tmp:exec,mode=1777 --tmpfs /repo/apps/desktop/build:exec,mode=1777 --volume "$cache:/ccache" \
   --volume "$APP:/repo/apps/desktop:ro" --volume "$ROOT/packages/contracts:/repo/packages/contracts:ro" \
+  --volume "$ROOT/$fixtures:/repo/$fixtures:ro" \
   "$image" bash -c 'mkdir -p "$HOME" && exec /repo/apps/desktop/bin/test "$@"' test -j "$JOBS" "$@" &
 wait $!

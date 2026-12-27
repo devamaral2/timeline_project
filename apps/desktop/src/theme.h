@@ -52,6 +52,10 @@ class Theme : public QObject {
     Q_PROPERTY(QColor warning READ warning NOTIFY changed)
     Q_PROPERTY(QColor destructive READ destructive NOTIFY changed)
     Q_PROPERTY(QColor routine READ routine NOTIFY changed)
+    // The kinds of a task of the person (a common one takes `routine`).
+    Q_PROPERTY(QColor meal READ meal NOTIFY changed)
+    Q_PROPERTY(QColor sleep READ sleep NOTIFY changed)
+    Q_PROPERTY(QColor training READ training NOTIFY changed)
 
     // The emblem's three strands.
     Q_PROPERTY(QColor strandBack READ strandBack NOTIFY changed)
@@ -136,6 +140,9 @@ public:
     QColor warning() const { return color("yellow"); }
     QColor destructive() const { return color("red"); }
     QColor routine() const { return color("blue"); }
+    QColor meal() const { return color("orange"); }
+    QColor sleep() const { return color("magenta"); }
+    QColor training() const { return color("green"); }
     QColor strandBack() const;
     QColor strandBrand() const { return designSystem() ? own().strandDestaque : accent(); }
     QColor strandInk() const { return designSystem() ? own().strandTinta : foreground(); }

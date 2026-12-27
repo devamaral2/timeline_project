@@ -6,7 +6,7 @@ import QtQuick.Layouts
 // mode: one line and "+N" when collapsed, every run when expanded. It takes no
 // room while nothing runs. A chat run opens its tab; other runs (a deploy, a
 // transcription) only show their title. The runs are the API's, and nothing
-// else: a local chat is here as the task it is (ticket 289).
+// else: a local chat is here as the thread it is (ticket 289).
 Rectangle {
     id: root
 
@@ -14,8 +14,8 @@ Rectangle {
     Wording {
         id: wording
     }
-    readonly property int total: tasks.runRows.length
-    readonly property var shownRows: workspace.execDrawerExpanded ? tasks.runRows : tasks.runRows.slice(0, 1)
+    readonly property int total: threads.runRows.length
+    readonly property var shownRows: workspace.execDrawerExpanded ? threads.runRows : threads.runRows.slice(0, 1)
     readonly property int extra: total - shownRows.length
     visible: total > 0
     implicitHeight: visible ? column.implicitHeight : 0
@@ -44,7 +44,7 @@ Rectangle {
                 anchors.rightMargin: 12
                 spacing: 8
 
-                SituationGlyph {
+                StatusGlyph {
                     kind: "pulse"
                     size: 12
                 }
@@ -114,6 +114,7 @@ Rectangle {
                         id: runRow
                         required property var modelData
                         required property int index
+                        readonly property string title: wording.threadTitle(modelData)
                         readonly property bool current: modelData.openable && workspace.activeConversationId === modelData.id
 
                         objectName: "executionRow-" + modelData.id
@@ -127,14 +128,14 @@ Rectangle {
                             anchors.rightMargin: 12
                             spacing: 8
 
-                            SituationGlyph {
+                            StatusGlyph {
                                 objectName: "executionGlyph"
-                                kind: runRow.modelData.glyph
+                                kind: runRow.modelData.status
                                 size: 14
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: runRow.modelData.title
+                                text: runRow.title
                                 color: theme.fg
                                 font.pixelSize: theme.textLabel
                                 font.weight: Font.Medium
@@ -168,7 +169,7 @@ Rectangle {
                         }
                         TapHandler {
                             enabled: runRow.modelData.openable
-                            onTapped: workspace.openConversation(runRow.modelData.id, runRow.modelData.title)
+                            onTapped: workspace.openConversation(runRow.modelData.id, runRow.title)
                         }
                     }
                 }

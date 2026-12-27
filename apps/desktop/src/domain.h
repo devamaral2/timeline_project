@@ -2,7 +2,7 @@
 
 // Plain structs for what the API sends, parsed tolerantly (unknown fields are
 // ignored, a missing one is empty) and handed to QML as QVariantMaps. Tickets
-// append their own structs (TaskItem, Turn, AgendaBlock, Artifact ...) at the
+// append their own structs (TaskItem, ThreadItem, Turn, Artifact ...) at the
 // end, each with `fromJson` and `toVariant`.
 
 #include <QJsonObject>
@@ -12,7 +12,6 @@
 #include <QVariantList>
 #include <QVariantMap>
 
-#include <functional>
 
 // What the desktop keeps of a sign-in: both tokens, who it is, and which server
 // it belongs to (a local worktree and production never share a session).
@@ -69,28 +68,39 @@ struct MarkCatalogAnswer {
 // being worked on (a turn is running, queued or waiting for the user).
 bool isOpenRequestStatus(const QString &status);
 
-// {provider, model, effort}: what a model-route (or steps) message carries.
+// {provider, model, effort} and the switches of the connection: what a model-route (or steps) message carries.
 struct ModelChoice {
     QString provider;
     QString model;
     QString effort;
+    bool fast = false;      // "Modo rápido", only where the connection has it
+    bool ultracode = false; // several agents per task, only where the connection has it
 
     bool isValid() const { return !provider.isEmpty() && !model.isEmpty(); }
+    bool sameModel(const ModelChoice &other) const { return provider == other.provider && model == other.model; }
+    bool operator==(const ModelChoice &other) const {
+        return sameModel(other) && effort == other.effort && fast == other.fast && ultracode == other.ultracode;
+    }
+    bool operator!=(const ModelChoice &other) const { return !(*this == other); }
     static ModelChoice fromJson(const QJsonObject &object);
     QJsonObject toJson() const;
     QVariantMap toVariant() const;
 };
 
-// One way the person has to reach a model: a provider, the model's id there and the levels it takes there.
+// One way the person has to reach a model: a provider, the model's id there and what can be chosen there.
 struct ModelConnection {
     QString provider;
     QString name; // "OpenRouter"
     QString model;
-    QStringList efforts; // empty: nothing to choose
+    QStringList efforts{}; // empty: nothing to choose
+    bool fast = false;
+    bool ultracode = false;
+    bool providerDefault = false; // what `/claude`, `/openai` and `/openrouter` choose
 };
 
 // A model of a company, once, with its connections; the first is the preferred one.
 struct CompanyModel {
+    QString id; // the same between readings: what the favourites keep
     QString name;
     QList<ModelConnection> connections;
 };
@@ -101,24 +111,90 @@ struct ModelCompany {
     QList<CompanyModel> models;
 };
 
-// GET /api/requests/model/options
+// The free use of the person (spec #436): `off` (this server has none), `limited` or `unlimited` (administrators).
+struct FreeUsage {
+    QString status; // empty: not known
+    QString model;
+    int limit = 0;
+    int remaining = 0;
+
+    static FreeUsage fromJson(const QJsonObject &object);
+};
+
+// GET /api/requests/model/options. The rules of what can be chosen from it are in modelrules.h.
 struct ModelOptions {
     QList<ModelCompany> companies;
     ModelChoice defaults;
+    FreeUsage free;
 
     bool isValid() const { return !companies.isEmpty(); }
     static ModelOptions fromJson(const QJsonObject &object);
-    // One row per model, in the server's order: {company, companyName, heading (the first of its
-    // company), name, provider, model (those of the preferred connection), connections: [{provider,
-    // name, model}]}. A hidden connection is left out, and a model left with none with it.
-    QVariantList choices(const std::function<bool(const ModelConnection &)> &hidden = {}) const;
-    // {provider, providerName, model, name} of a choice; {} when the options don't have it.
-    QVariantMap describe(const ModelChoice &choice) const;
-    // The levels the chosen model takes in that connection.
-    QStringList effortsOf(const ModelChoice &choice) const;
-    // The level a request carries: the asked one, else the highest the model takes below it,
-    // else its lowest. The server refuses a level the model does not take.
-    QString effectiveEffort(const ModelChoice &choice, const QString &asked) const;
+};
+
+// A model a computer of the person reported, as GET /api/ai/machines lists it.
+struct MachineModelInfo {
+    QString id;
+    QString name;
+    QString companyId;
+    qint64 bytes = 0;
+    QString fit;                 // "good", "slow" or "no"
+    QString state;               // "available", "downloading" or "ready"
+    qint64 downloadedBytes = -1; // only while downloading
+
+    static MachineModelInfo fromJson(const QJsonObject &object);
+};
+
+struct MachineInfo {
+    QString id;
+    QString name;
+    bool online = false;
+    QList<MachineModelInfo> models;
+};
+
+// GET /api/ai/machines: the computers of the person and what any computer could install.
+struct MachineList {
+    QList<MachineInfo> machines;
+    QList<MachineModelInfo> catalog;
+
+    static MachineList fromJson(const QJsonObject &object);
+};
+
+// A message to a model of a computer of the person (POST /api/ai/machines/{id}/turns, ADR 0093): text only.
+struct MachineTurn {
+    QString id; // the message's id: sent again, it is the same turn
+    QString modelId;
+    QString message;
+    QString projectId; // of a new conversation
+    QString sessionId; // of the conversation it continues
+    bool allowSensitive = false;
+
+    QJsonObject toJson() const;
+};
+
+// Who answers requests by the person's choice (spec #509). `model` invalid: follows the conversation (the checker, the app's).
+struct PersonAgent {
+    QString id;
+    QString kind;   // "receiver", "checker" or "helper"
+    QString origin; // which of the ready-made ones it is, empty for the person's own
+    QString name;
+    QString icon;
+    QString when;
+    ModelChoice model;
+};
+
+// GET /api/ai/agents
+struct PersonAgents {
+    ModelChoice router;           // invalid: the app's model
+    QStringList privateProviders; // the providers the router and the checker may use
+    QList<PersonAgent> agents;
+
+    static PersonAgents fromJson(const QJsonObject &object);
+};
+
+// POST /api/tasks/transcription-requests: a message that is only the link of a video.
+struct TranscriptionRequest {
+    bool created = false; // false: that video was already waiting today
+    QString taskId;
 };
 
 struct TraceField {
@@ -220,7 +296,6 @@ struct RequestDto {
     QString status;
     QString title;
     Project project;
-    QString situation;
     QString text;
     QString message;
     QString progress;
@@ -230,9 +305,12 @@ struct RequestDto {
     // session that holds the conversation in it, on the computer it ran in.
     QString localProgram;
     QString localSessionId;
-    QString createdAt; // ISO-8601; the list orders the execution drawer by it
+    QString localModel; // the name of the model that answered ("Bonsai 2 9B")
+    QString machineId;  // the computer that holds it, when it is one the API can send turns to
+    bool machineOnline = false;
+    QString createdAt; // ISO-8601
     QString updatedAt;
-    QList<Turn> turns; // GET /api/requests/{id} only: the list (GET /api/requests) never carries them
+    QList<Turn> turns;
 
     bool isOpen() const { return isOpenRequestStatus(status); }
     bool isValid() const { return !id.isEmpty(); }
@@ -261,34 +339,76 @@ struct SendRequest {
     ModelChoice model; // steps (optional) and model
     QString contextScreen; // steps only
     QString contextEntityId;
+    bool allowSensitive = false; // the person read the warning about sensitive data and sent it anyway
 };
 
 // ---- Tasks (ticket 261) ----
 
-// One card of the left bar: a request of GET /api/requests (TaskItem::fromRequest) or a block of the agenda
-// (GET /api/tasks, TaskCardDto). No dates for display, only `startedAt` to order the execution drawer.
+// The series a task is an occurrence of, with its rule.
+struct TaskRecurrence {
+    QString id;
+    QString occurrenceOn; // the civil day of this occurrence, "2026-12-25"
+    bool detached = false; // edited on its own: it no longer follows the series
+    QString frequency; // daily | weekly | monthly | yearly
+    int interval = 1;
+    int byWeekday = 0; // bit 0 is Sunday
+    int byMonthDay = 0;
+    int byMonth = 0;
+    QString timeOfDay; // "18:30"
+
+    // Whether the task is an occurrence that still follows its series.
+    bool follows() const { return !id.isEmpty() && !detached; }
+    static TaskRecurrence fromJson(const QJsonObject &object);
+};
+
+// A task (TaskCardDto): a card of the Tasks list (GET /api/tasks/tracked), a block of the agenda (GET /api/tasks)
+// or a line of a project.
 struct TaskItem {
     QString id; // for kind "chat" this is the conversation id
-    QString kind;
-    QString status; // empty for a reference task
+    QString kind; // common | meal | sleep | training, or chat for a conversation of the agenda
+    QString status; // todo | reserved | done | cancel; empty for a reference task
     QString name;
-    QString situation; // "to_review" | "reviewed" | "bookmarked", empty when none
     QString projectId;
     QString projectName;
     bool personal = false;
     QString projectGlyph; // the project's mark in use, as in Project
     int projectHue = -1;
-    QString startedAt; // ISO-8601, empty when it never started
-    QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
-    QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
-    bool local = false; // a chat with a program of a computer (route `local`, ADR 0032)
-    QString localProgram; // which one answered it (`claude`, `opencode`...), as the API lists it; empty when the list did not say
+    QString startedAt; // ISO-8601, empty without a date; local midnight means the day, with no hour
+    QString estimatedFinishAt; // ISO-8601: the end of an agenda block, or the deadline of a long task
+    QString priority; // urgent | high | medium | low
+    QStringList tags;
+    bool longRunning = false;
+    QString parentTaskId; // empty when it is not a subtask
+    TaskRecurrence recurrence;
+    QString updatedAt;
 
     static TaskItem fromJson(const QJsonObject &object);
-    // The card the left bar draws for a conversation of GET /api/requests (S32a): its id is the conversation's,
-    // whatever stores it (an agents.db conversation, or a task of the old store).
-    static TaskItem fromRequest(const RequestDto &request);
-    QVariantMap toVariant() const;
+};
+
+// ---- Threads (ADR 0045) ----
+
+// The word the app uses for the status of a thread's last run: the statuses of a run (AgentRunStatus) and the finer
+// states of its phase, in the vocabulary a turn already has (`Wording.statusWord`, `StatusGlyph`). Empty for a
+// routine that never ran.
+QString threadStatusOf(const QString &status, const QString &phase);
+
+// One card of the Threads list: a thread of GET /api/threads. The project comes only as an id.
+struct ThreadItem {
+    QString id; // the conversation's id for a chat or a local chat
+    QString kind; // chat | local | run | routine
+    QString title; // empty until something names it
+    QString situation = QStringLiteral("awaiting_review"); // awaiting_review | reserved | routines | finished
+    QString status; // see threadStatusOf
+    QString projectId;
+    QString localProgram; // kind `local`: the program of a computer that answered (ADR 0032)
+    bool scheduled = false; // a schedule still stands: the server refuses to change the situation
+    bool awaitingActivation = false; // the schedule waits for the person to turn it on (ADR 0081)
+    QString startedAt; // ISO-8601: when the last run was made, which orders the execution drawer
+    QString updatedAt; // ISO-8601: the latest activity, which orders the list
+
+    // Whether there is a conversation to open in a tab.
+    bool isConversation() const { return kind == QLatin1String("chat") || kind == QLatin1String("local"); }
+    static ThreadItem fromJson(const QJsonObject &object);
 };
 
 // ---- Local chat (ticket 288, ADR 0032) ----
@@ -490,7 +610,7 @@ struct ProjectDetails {
 
     bool isValid() const { return !project.id.isEmpty(); }
     static ProjectDetails fromJson(const QJsonObject &object);
-    // {id, name, personal, description, tasks: [{id, name, kind, status,
-    // situation}], tasksTotal, artifacts: [{id, name, type}], artifactsTotal}
+    // {id, name, personal, description, tasks: [{id, name, kind, status}],
+    // tasksTotal, artifacts: [{id, name, type}], artifactsTotal}
     QVariantMap toVariant() const;
 };

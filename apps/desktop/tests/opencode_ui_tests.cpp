@@ -239,7 +239,7 @@ private slots:
         QVERIFY(!last.finishedAt.isEmpty());
     }
 
-    void theTaskListNamesTheProgramOfEachLocalChatEvenWhenNoTabHasItOpen() {
+    void theThreadListNamesTheProgramOfEachLocalChatEvenWhenNoTabHasItOpen() {
         Oc o("reply");
         LocalTurnReport turn;
         turn.id = "turn-1";
@@ -253,10 +253,10 @@ private slots:
         o.start();
         const QString opencode = o.h.api.localTaskId("ses_fakeopen0001");
         const QString claude = o.h.api.localTaskId("5e55a10e-0288-4288-8288-000000000288");
-        QTRY_VERIFY(laidOut(o.h, "taskRow-" + opencode));
-        QTRY_VERIFY(laidOut(o.h, "taskRow-" + claude));
-        QCOMPARE(textOf(o.h.find("taskRow-" + opencode), "taskRouteLabel"), QString("OpenCode (local)"));
-        QCOMPARE(textOf(o.h.find("taskRow-" + claude), "taskRouteLabel"), QString("Claude (local)"));
+        QTRY_VERIFY(laidOut(o.h, "threadRow-" + opencode));
+        QTRY_VERIFY(laidOut(o.h, "threadRow-" + claude));
+        QCOMPARE(textOf(o.h.find("threadRow-" + opencode), "threadProgram"), QString("OpenCode (local)"));
+        QCOMPARE(textOf(o.h.find("threadRow-" + claude), "threadProgram"), QString("Claude (local)"));
         QVERIFY(o.h.chat.tabs().size() <= 1); // none was opened
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
@@ -465,8 +465,8 @@ private slots:
         o.h.api.seedLocalChat("ses_fakeresume01", kCasa, {turn}, "opencode");
         o.start();
         const QString task = o.h.api.localTaskId("ses_fakeresume01");
-        QTRY_VERIFY(laidOut(o.h, "taskRow-" + task));
-        o.h.click(o.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(o.h, "threadRow-" + task));
+        o.h.click(o.h.find("threadRow-" + task));
         QTRY_COMPARE_WITH_TIMEOUT(o.written("session/load").size(), 1, 10000);
         QCOMPARE(o.written("session/load").first().value("params").toObject().value("sessionId").toString(), QString("ses_fakeresume01"));
         QVERIFY(o.written("session/new").isEmpty());

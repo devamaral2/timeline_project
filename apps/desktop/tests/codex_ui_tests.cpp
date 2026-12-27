@@ -249,7 +249,7 @@ private slots:
         QVERIFY(!last.finishedAt.isEmpty());
     }
 
-    void theTaskListNamesCodexForItsChatsEvenWhenNoTabHasThemOpen() {
+    void theThreadListNamesCodexForItsChatsEvenWhenNoTabHasThemOpen() {
         Cx c("reply");
         LocalTurnReport turn;
         turn.id = "turn-1";
@@ -263,10 +263,10 @@ private slots:
         c.start();
         const QString codex = c.h.api.localTaskId("019e0000-0000-7000-8000-0000000000e1");
         const QString opencode = c.h.api.localTaskId("ses_fakeopen0001");
-        QTRY_VERIFY(laidOut(c.h, "taskRow-" + codex));
-        QTRY_VERIFY(laidOut(c.h, "taskRow-" + opencode));
-        QCOMPARE(textOf(c.h.find("taskRow-" + codex), "taskRouteLabel"), QString("Codex (local)"));
-        QCOMPARE(textOf(c.h.find("taskRow-" + opencode), "taskRouteLabel"), QString("OpenCode (local)"));
+        QTRY_VERIFY(laidOut(c.h, "threadRow-" + codex));
+        QTRY_VERIFY(laidOut(c.h, "threadRow-" + opencode));
+        QCOMPARE(textOf(c.h.find("threadRow-" + codex), "threadProgram"), QString("Codex (local)"));
+        QCOMPARE(textOf(c.h.find("threadRow-" + opencode), "threadProgram"), QString("OpenCode (local)"));
         QVERIFY(c.h.chat.tabs().size() <= 1);
         QVERIFY_NO_QML_WARNINGS(c.h);
     }
@@ -595,8 +595,8 @@ private slots:
         c.h.api.seedLocalChat(thread, kCasa, {turn}, "codex");
         c.start();
         const QString task = c.h.api.localTaskId(thread);
-        QTRY_VERIFY(laidOut(c.h, "taskRow-" + task));
-        c.h.click(c.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(c.h, "threadRow-" + task));
+        c.h.click(c.h.find("threadRow-" + task));
         QTRY_COMPARE_WITH_TIMEOUT(c.written("thread/resume").size(), 1, 10000);
         const QJsonObject params = c.written("thread/resume").first().value("params").toObject();
         QCOMPARE(params.value("threadId").toString(), thread);
@@ -630,8 +630,8 @@ private slots:
         c.h.api.seedLocalChat("019e0000-0000-7000-8000-0000000000c8", kCasa, {turn}, "codex");
         c.start();
         const QString task = c.h.api.localTaskId("019e0000-0000-7000-8000-0000000000c8");
-        QTRY_VERIFY(laidOut(c.h, "taskRow-" + task));
-        c.h.click(c.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(c.h, "threadRow-" + task));
+        c.h.click(c.h.find("threadRow-" + task));
         QTRY_COMPARE_WITH_TIMEOUT(c.h.chat.activeClaude().value("error").toMap().value("kind").toString(), QString("notFound"), 10000);
     }
 

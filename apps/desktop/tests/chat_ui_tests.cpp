@@ -78,6 +78,15 @@ class ChatUiTests : public QObject {
     }
 
 private slots:
+    void aConversationThatIsNotThereStopsLoading() {
+        Harness h;
+        QVERIFY(open(h));
+        h.workspace.openConversation("01GONE", "Sumiu");
+        QTRY_VERIFY(!h.chat.activeLoading());
+        QVERIFY(h.find("chatWelcomeText")->property("text").toString().startsWith("Pick a task"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
 
     void theChatColumnHasTabsAStreamAndAComposerAndNoStatusBar() {
@@ -147,19 +156,18 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
-    // S32a: a conversation of agents.db has no task behind it; the left bar lists it from GET /api/requests and
+    // S32a: a conversation of agents.db has no task behind it; the left bar lists it from GET /api/threads and
     // its row opens it by the conversation id (GET /api/requests/{id}).
     void aRunBackedConversationOfTheListOpensByItsConversationId() {
         Harness h;
         QVERIFY(open(h));
         QJsonObject listed = QJsonDocument::fromJson(kConversation).object();
         listed.insert("id", "01CONV");
-        listed.insert("situation", "to_review");
-        h.api.setRequests({RequestDto::fromJson(listed)}); // and no setTasks: nothing is a task
-        h.tasks.refresh();
-        QTRY_VERIFY(h.shown("taskRow-01CONV"));
+        h.api.setRequests({RequestDto::fromJson(listed)});
+        h.threads.refresh();
+        QTRY_VERIFY(h.shown("threadRow-01CONV"));
         QTest::qWait(30); // the layout of the row
-        h.click(h.find("taskRow-01CONV"));
+        h.click(h.find("threadRow-01CONV"));
         QTRY_COMPARE(h.chat.activeConversationId(), QString("01CONV"));
         QTRY_VERIFY(h.shown("turnMessage"));
         QVERIFY(h.find("turnMessage")->property("text").toString().contains("tudo certo"));
@@ -261,101 +269,6 @@ private slots:
         QTRY_VERIFY(h.shown("turnMessage"));
         QTRY_VERIFY(!h.shown("turnWorking"));
         QCOMPARE(h.find("turnMessage")->property("text").toString(), QString("a resposta"));
-        QVERIFY_NO_QML_WARNINGS(h);
-    }
-
-    void theRouteChipCyclesInANewTabAndIsLockedInAConversation() {
-        Harness h;
-        QVERIFY(open(h));
-        auto *route = h.find("composerRoute");
-        QVERIFY(route);
-        h.click(route);
-        QTRY_COMPARE(h.chat.route(), QString("model"));
-        QVERIFY(h.shown("composerModel"));
-        QVERIFY(h.shown("composerEffort"));
-        h.workspace.openConversation("01CHAT", "Planejar migracao");
-        QTRY_VERIFY(h.chat.routeLocked());
-        h.click(h.find("composerRoute"));
-        QCOMPARE(h.chat.route(), QString("steps"));
-        QVERIFY_NO_QML_WARNINGS(h);
-    }
-
-    void effortAndModelCanBeChosen() {
-        Harness h;
-        QVERIFY(open(h));
-        QTRY_COMPARE(h.chat.effort(), QString("medium"));
-        // The chips appear with the options: until the row is laid out they sit on top of the route's.
-        const auto laidOutBesideTheRoute = [&h](const char *name) {
-            QQuickItem *route = h.find("composerRoute"), *chip = h.find(name);
-            return route && chip && chip->mapToScene({}).x() >= route->mapToScene({}).x() + route->width();
-        };
-        QTRY_VERIFY(laidOutBesideTheRoute("composerEffort") && laidOutBesideTheRoute("composerModel"));
-        h.click(h.find("composerEffort"));
-        QTRY_COMPARE(h.chat.effort(), QString("high"));
-        h.click(h.find("composerModel"));
-        QCOMPARE(h.chat.route(), QString("steps"));
-        QTRY_VERIFY(h.shown("modelOption_gpt-x"));
-        QVERIFY(!h.find("modelOption_claude-opus-5-5")); // the server's Claude is not offered in a new chat
-        QTest::qWait(60);
-        h.click(h.find("modelOption_gpt-x"));
-        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-x"));
-        QTRY_VERIFY(!h.shown("modelPopover"));
-        QVERIFY_NO_QML_WARNINGS(h);
-    }
-
-    void theModelListIsByCompanyAndOffersTheConnectionsOfTheChosenModel() {
-        Harness h;
-        QVERIFY(open(h));
-        QTRY_COMPARE(h.chat.effort(), QString("medium"));
-        QTRY_VERIFY(h.shown("composerModel"));
-        QTest::qWait(60);
-        h.click(h.find("composerModel"));
-        QTRY_VERIFY(h.shown("modelCompany_openai"));
-        QCOMPARE(h.find("modelCompany_openai")->property("text").toString(), QString("OpenAI"));
-        QVERIFY(!h.shown("modelCompany_anthropic")); // nothing of it is offered in a new chat
-        QVERIFY(!h.shown("modelConnection_openrouter")); // only under the chosen model
-        QTest::qWait(60);
-        h.click(h.find("modelOption_gpt-y"));
-        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-y"));
-        QCOMPARE(h.chat.modelChoice().value("provider").toString(), QString("openai")); // the preferred one
-        QTRY_VERIFY(h.shown("modelConnection_openrouter"));
-        QVERIFY(h.shown("modelPopover")); // still open, to say by which connection
-        QTest::qWait(60);
-        h.click(h.find("modelConnection_openrouter"));
-        QTRY_COMPARE(h.chat.modelChoice().value("provider").toString(), QString("openrouter"));
-        QCOMPARE(h.chat.modelChoice().value("model").toString(), QString("openai/gpt-y"));
-        QTRY_VERIFY(!h.shown("modelPopover"));
-        QVERIFY_NO_QML_WARNINGS(h);
-    }
-
-    void theConnectionsOfAModelAtTheFootOfTheListComeIntoView() {
-        Harness h;
-        // Five models of one connection, then one of two, which ends where the list's box does.
-        ModelOptions long_;
-        ModelCompany company{"openai", "OpenAI", {}};
-        for (int i = 1; i <= 5; ++i)
-            company.models << CompanyModel{QString("GPT %1").arg(i), {{"openai", "OpenAI", QString("gpt-%1").arg(i), {"low"}}}};
-        company.models << CompanyModel{"GPT Y", {{"openai", "OpenAI", "gpt-y", {"low"}}, {"openrouter", "OpenRouter", "openai/gpt-y", {"low"}}}};
-        long_.companies = {company};
-        long_.defaults = {"openai", "gpt-1", "low"};
-        h.api.setModelOptions(long_);
-        QVERIFY(h.load() && h.signIn());
-        QTRY_VERIFY(h.shown("composerRoute"));
-        h.chat.chooseRoute("model");
-        QTRY_VERIFY(h.shown("composerModel"));
-        QTest::qWait(60);
-        h.click(h.find("composerModel"));
-        QTRY_VERIFY(h.shown("modelOption_gpt-y"));
-        QTest::qWait(60);
-        h.click(h.find("modelOption_gpt-y"));
-        QTRY_VERIFY(h.shown("modelConnection_openrouter"));
-        const auto inside = [&h] {
-            QQuickItem *list = h.find("modelList"), *chip = h.find("modelConnection_openrouter");
-            const qreal bottom = chip->mapToItem(list, QPointF(0, chip->height())).y();
-            return bottom > 0 && bottom <= list->height();
-        };
-        QTest::qWait(100); // the positioners lay the pills out after the tap
-        QTRY_VERIFY(inside());
         QVERIFY_NO_QML_WARNINGS(h);
     }
 

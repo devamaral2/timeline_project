@@ -30,7 +30,7 @@ const char *const kRunningId = "01DEMOCHAT0000000000000002";
 const char *const kFinished = R"json({
   "id": "01DEMOCONVERSATION00000001", "kind": "chat", "route": "steps", "status": "completed",
   "title": "Resumo da semana de estudos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false, "glyph": "branch", "hue": 227},
-  "situation": "to_review", "turnId": "demo-turn-2",
+  "turnId": "demo-turn-2",
   "turns": [
     {"id": "demo-turn-1", "route": "steps", "status": "completed", "text": "O que tenho na agenda de quinta?",
      "message": "Quinta-feira tem **dois blocos**: revisão de notas às 9h e um bloco livre à tarde.",
@@ -149,16 +149,16 @@ void seedProject(FakeApiClient &api) {
     api.setProjectDetails(details);
 }
 
-// Made-up chat tasks, one or more in every drawer and a few runs in progress.
+// Made-up conversations, and what the composer offers to choose from.
 void seedChats(FakeApiClient &api) {
     api.setRequests({parse(kFinished), parse(kRunning)});
     const QStringList levels{"low", "medium", "high", "max"};
     const auto anthropic = [&levels](const QString &name, const QString &id) {
-        return CompanyModel{name, {{"anthropic", "Anthropic", id, levels}}};
+        return CompanyModel{"anthropic/" + id, name, {{"anthropic", "Anthropic", id, levels}}};
     };
     ModelOptions options;
     options.companies = {{"openai", "OpenAI",
-                          {{"GPT 6.2 Sol",
+                          {{"openai/gpt-6.2-sol", "GPT 6.2 Sol",
                             {{"openai", "OpenAI", "gpt-6.2-sol", levels},
                              {"openrouter", "OpenRouter", "openai/gpt-6.2-sol", {"none", "low", "high"}}}}}},
                          {"anthropic", "Anthropic",
@@ -171,45 +171,58 @@ void seedChats(FakeApiClient &api) {
                             {"01DEMOARTIFACT00000000003", "Resumo do e-mail do banco", "email_summary"}});
 }
 
-void seedTasks(FakeApiClient &api) {
-    auto chat = [](const QString &id, const QString &name, const QString &status, const QString &situation,
-                   const QString &project, const QString &startedAt = {}) {
-        TaskItem task;
-        task.id = "01DEMOCHAT" + id.rightJustified(16, '0');
-        task.kind = "chat";
-        task.status = status;
-        task.name = name;
-        task.situation = situation;
-        setProject(task, project);
-        task.startedAt = startedAt;
-        return task;
+// The threads: one or more in every drawer, and a few runs in progress.
+void seedThreads(FakeApiClient &api) {
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const auto thread = [now](const QString &id, const QString &title, const QString &status, const QString &situation,
+                              const QString &project, int minutesAgo) {
+        ThreadItem item;
+        item.id = "01DEMOCHAT" + id.rightJustified(16, '0');
+        item.kind = "chat";
+        item.title = title;
+        item.status = status;
+        item.situation = situation;
+        item.projectId = demoProject(project).id;
+        item.updatedAt = now.addSecs(-minutesAgo * 60).toString(Qt::ISODateWithMs);
+        item.startedAt = item.updatedAt;
+        return item;
     };
-    // The first and the last in-progress task are the two demo conversations
+    // The first and the last in-progress thread are the two demo conversations
     // (same id, title and project), so a click shows their real turns.
-    TaskItem finished = chat("1", "Resumo da semana de estudos", "completed", "to_review", "timeline_project");
+    ThreadItem finished = thread("1", "Resumo da semana de estudos", "completed", "awaiting_review", "timeline_project", 60);
     finished.id = kFinishedId;
-    TaskItem modelReview = chat("12", "Compare Qt Quick Controls styles for the desktop app", "completed", "to_review", "omarchy-notes");
-    modelReview.modelProvider = "anthropic";
-    TaskItem waiting = chat("3", "Which calendar should the reminders use?", "waiting", {}, "casa");
-    TaskItem laterOne = chat("4", "Draft the weekly review", "completed", "bookmarked", "diario");
-    laterOne.modelProvider = "openrouter";
-    TaskItem laterTwo = chat("5", "Sort the router firmware notes", "completed", "bookmarked", "omarchy-notes");
-    laterTwo.modelProvider = "openai";
-    TaskItem doneOne = chat("6", "Summarise the Hyprland config reload talk", "completed", "reviewed", "omarchy-notes");
-    doneOne.modelProvider = "openrouter";
-    TaskItem doneTwo = chat("7", "Morning summary", "completed", "reviewed", "diario");
-    TaskItem doneThree = chat("8", "Rename the worktree helpers and check every caller in the repository", "completed", "reviewed", "timeline_project");
-    TaskItem runOne = chat("9", "Refatorar a fila de turnos", "running", {}, "timeline_project", "2026-12-05T11:00:00.000Z");
-    runOne.id = kRunningId;
-    runOne.modelProvider = "anthropic";
-    TaskItem runTwo = chat("10", "Check the grocery list against the pantry", "queued", {}, "casa", "2026-12-05T10:30:00.000Z");
-    runTwo.modelProvider = "openai";
-    // The other ways a chat ends: one that was interrupted and one that was cancelled, and a chat just asked (preparing).
-    TaskItem interrupted = chat("17", "Rebuild the search index", "interrupted", "to_review", "timeline_project");
-    TaskItem cancelled = chat("18", "Plan the trip to Gramado", "cancelled", "reviewed", "casa");
-    TaskItem preparing = chat("19", "Which plants need water this week?", "preparing", {}, "casa", "2026-12-05T10:45:00.000Z");
-    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, interrupted,
-                  cancelled, preparing});
+    ThreadItem running = thread("9", "Refatorar a fila de turnos", "running", "awaiting_review", "timeline_project", 2);
+    running.id = kRunningId;
+    ThreadItem transcription = thread("20", "Transcrição da reunião de quinta", "completed", "awaiting_review", "omarchy-notes", 1620);
+    transcription.kind = "run";
+    ThreadItem reminder = thread("21", "Remind me to renew the passport", {}, "reserved", "casa", 1800);
+    reminder.kind = "routine";
+    reminder.scheduled = true;
+    ThreadItem morning = thread("22", "Morning summary", "completed", "routines", "diario", 480);
+    morning.kind = "routine";
+    morning.scheduled = true;
+    ThreadItem news = thread("23", "Friday news digest", {}, "routines", "omarchy-notes", 4320);
+    news.kind = "routine";
+    news.scheduled = true;
+    news.awaitingActivation = true;
+    api.setThreads({
+        finished,
+        thread("3", "Which calendar should the reminders use?", "waiting", "awaiting_review", "casa", 180),
+        thread("17", "Rebuild the search index", "interrupted", "awaiting_review", "timeline_project", 360),
+        thread("12", "Compare Qt Quick Controls styles for the desktop app", "failed", "awaiting_review", "omarchy-notes", 1560),
+        transcription,
+        thread("4", "Draft the weekly review", "completed", "reserved", "diario", 3000),
+        thread("5", "Sort the router firmware notes", "completed", "reserved", "omarchy-notes", 4440),
+        reminder,
+        morning,
+        news,
+        thread("6", "Summarise the Hyprland config reload talk", "completed", "finished", "omarchy-notes", 5760),
+        thread("8", "Rename the worktree helpers and check every caller in the repository", "completed", "finished", "timeline_project", 7200),
+        thread("18", "Plan the trip to Gramado", "cancelled", "finished", "casa", 576000),
+        running,
+        thread("10", "Check the grocery list against the pantry", "queued", "awaiting_review", "casa", 3),
+        thread("19", "Which plants need water this week?", "preparing", "awaiting_review", "casa", 4),
+    });
     // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
     // demo has no session of theirs on disk, so they open read only.
     const Project project = demoProject("timeline_project");
@@ -227,6 +240,60 @@ void seedTasks(FakeApiClient &api) {
                                  "Each worktree gets its own port, kept in `.env.local`.")});
     api.seedLocalChat("5e55a10e-demo-4288-8288-000000000002", project,
                       {localTurn("demo-local-2", "Run the tests of the timeline package", "running", {})});
+}
+
+// The person's own tasks: every kind and priority, one late, a series, one with subtasks, and the closed ones.
+void seedTasks(FakeApiClient &api) {
+    const QDate today = Agenda::dayOf(QDateTime::currentDateTimeUtc());
+    // An hour of the day `days` from today; local midnight means the day, with no hour.
+    const auto at = [today](int days, int hour = 0, int minute = 0) {
+        return QDateTime(today.addDays(days), QTime(hour, minute), QTimeZone(Agenda::zoneName())).toUTC().toString(Qt::ISODateWithMs);
+    };
+    const auto task = [](const QString &id, const QString &name, const QString &project, const QString &priority,
+                         const QString &startedAt, const QString &kind = "common", const QString &status = "todo") {
+        TaskItem item;
+        item.id = "01DEMOTASK" + id.rightJustified(16, '0');
+        item.kind = kind;
+        item.status = status;
+        item.name = name;
+        setProject(item, project);
+        item.priority = priority;
+        item.startedAt = startedAt;
+        return item;
+    };
+    const auto repeats = [today](TaskItem item, const QString &frequency, int byWeekday, const QString &timeOfDay) {
+        item.recurrence.id = "series-" + item.id;
+        item.recurrence.occurrenceOn = today.toString(Qt::ISODate);
+        item.recurrence.frequency = frequency;
+        item.recurrence.byWeekday = byWeekday;
+        item.recurrence.timeOfDay = timeOfDay;
+        return item;
+    };
+    TaskItem rent = task("1", "Pay the rent", "casa", "urgent", at(-2));
+    rent.tags = {"bills"};
+    TaskItem trip = task("4", "Plan the trip to Gramado", "casa", "medium", at(3));
+    trip.longRunning = true;
+    trip.estimatedFinishAt = at(12);
+    TaskItem hotel = task("5", "Book the hotel", "casa", "medium", {}, "common", "done");
+    TaskItem car = task("6", "Rent the car", "casa", "medium", at(2, 10));
+    TaskItem route = task("7", "Choose the route through the mountains", "casa", "medium", {});
+    for (TaskItem *subtask : {&hotel, &car, &route})
+        subtask->parentTaskId = trip.id;
+    api.setTrackedTasks({
+        rent,
+        repeats(task("2", "Morning run", "diario", "medium", at(0, 6, 30), "training"), "weekly", 0b0101010, "06:30"),
+        task("3", "Review the desktop design with the team", "timeline_project", "high", at(0, 16)),
+        repeats(task("8", "Lunch", "diario", "low", at(0, 12), "meal"), "daily", 0, "12:00"),
+        repeats(task("9", "Sleep", "diario", "low", at(0, 22, 30), "sleep"), "daily", 0, "22:30"),
+        trip,
+        hotel,
+        car,
+        route,
+        task("10", "Read the router firmware notes", "omarchy-notes", "low", {}),
+        task("11", "Learn to make sourdough bread", "diario", "low", {}, "common", "reserved"),
+        task("12", "Groceries", "casa", "medium", at(-1, 18, 30), "common", "done"),
+        task("13", "Call the internet provider", "casa", "medium", at(-3, 9), "common", "cancel"),
+    });
 }
 
 // Made-up blocks for today (Sao Paulo), one of them running at this very moment
@@ -252,7 +319,6 @@ void seedAgenda(FakeApiClient &api) {
     };
     TaskItem chat = make("5", "Resumo da semana de estudos", at(16, 0), at(17, 30), "timeline_project", "chat");
     chat.id = kFinishedId;
-    chat.situation = "to_review";
     api.setAgendaBlocks({make("1", "Pay the rent", at(0, 0), {}, "casa"),
                          make("2", "Morning run", at(6, 30), at(7, 30), "diario"),
                          make("3", "Weekly review with the team", at(9, 0), at(10, 0), "timeline_project"),
@@ -318,6 +384,7 @@ void seed(FakeApiClient &api, MemorySessionStore &store) {
     api.setMarkCatalog(QJsonDocument::fromJson(kMarkCatalog).object());
     seedChats(api);
     seedProject(api);
+    seedThreads(api);
     seedTasks(api);
     seedAgenda(api);
     seedArtifacts(api);

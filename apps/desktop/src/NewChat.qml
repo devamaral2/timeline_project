@@ -279,8 +279,10 @@ FocusScope {
                         visible: rowFolder.pickingRow === newChat.current
                         error: folderLinks.error
                         onPicked: path => {
-                            if (newChat.linkRowFolder(path))
-                                rowFolder.pickingRow = -1;
+                            if (!newChat.linkRowFolder(path))
+                                return;
+                            rowFolder.pickingRow = -1;
+                            root.forceActiveFocus(); // Enter starts the chat again
                         }
                     }
                 }

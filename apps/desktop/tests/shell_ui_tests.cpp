@@ -177,8 +177,8 @@ private slots:
         auto *left = h.find("leftSidebar");
         QCOMPARE(left->width(), 260.0);
         QCOMPARE(h.find("rightBar")->width(), 178.0);
-        // The left bar holds the three modes, search, collapse, a list, a footer.
-        for (const char *name : {"modeAgenda", "modeTasks", "modeArtifacts", "sidebarSearchButton",
+        // The left bar holds the four modes, search, collapse, a list, a footer.
+        for (const char *name : {"modeAgenda", "modeThreads", "modeTasks", "modeArtifacts", "sidebarSearchButton",
                                  "sidebarCollapseButton", "sidebarList", "sidebarFooter"})
             QVERIFY2(h.shown(name), name);
         QVERIFY_NO_QML_WARNINGS(h);
@@ -246,6 +246,9 @@ private slots:
         Harness h;
         QVERIFY(h.load());
         QVERIFY(h.signIn());
+        QCOMPARE(h.workspace.sidebarMode(), QString("threads"));
+        QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Threads"));
+        h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(h.workspace.sidebarMode(), QString("tasks"));
         QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Tasks"));
         h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
@@ -254,6 +257,8 @@ private slots:
         h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(h.workspace.sidebarMode(), QString("agenda"));
         QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Agenda"));
+        h.click(h.find("modeThreads"));
+        QCOMPARE(h.workspace.sidebarMode(), QString("threads"));
         h.click(h.find("modeTasks"));
         QCOMPARE(h.workspace.sidebarMode(), QString("tasks"));
         h.click(h.find("modeArtifacts"));
@@ -265,7 +270,7 @@ private slots:
         Harness h;
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        for (const char *mode : {"agenda", "tasks", "artifacts"}) {
+        for (const char *mode : {"agenda", "threads", "tasks", "artifacts"}) {
             h.workspace.setSidebarMode(mode);
             QTRY_VERIFY2(h.shown(QString("%1View").arg(mode)), mode);
         }
@@ -402,16 +407,16 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
-    void aDemoTaskOnTheLeftBarOpensARealConversation() {
+    void aDemoThreadOnTheLeftBarOpensARealConversation() {
         Harness h;
         Demo::seed(h.api, h.store);
         QVERIFY(h.load());
         h.session.restore();
         QTRY_VERIFY(h.shown("shell"));
         // The finished one, in the list.
-        QTRY_VERIFY(h.shown("taskRow-01DEMOCONVERSATION00000001"));
-        QTRY_VERIFY(h.find("taskRow-01DEMOCONVERSATION00000001")->width() > 0); // laid out
-        h.click(h.find("taskRow-01DEMOCONVERSATION00000001"));
+        QTRY_VERIFY(h.shown("threadRow-01DEMOCONVERSATION00000001"));
+        QTRY_VERIFY(h.find("threadRow-01DEMOCONVERSATION00000001")->width() > 0); // laid out
+        h.click(h.find("threadRow-01DEMOCONVERSATION00000001"));
         QTRY_COMPARE(h.chat.activeConversationId(), QString("01DEMOCONVERSATION00000001"));
         QTRY_COMPARE(h.chat.activeTurns().size(), 2);
         // The running one, in the execution drawer.

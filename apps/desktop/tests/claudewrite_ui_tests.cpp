@@ -95,8 +95,8 @@ private slots:
         QTRY_VERIFY(laidOut(o.h, "composerInput"));
         QVERIFY(laidOut(o.h, "composerSend"));
         QVERIFY(!o.h.shown("composerReadOnly"));
-        QVERIFY(laidOut(o.h, "composerRoute"));
-        QCOMPARE(o.h.find("composerRouteLabel")->property("text").toString(), QString("Claude (local)"));
+        QVERIFY(laidOut(o.h, "composerProgram"));
+        QCOMPARE(o.h.find("composerProgramLabel")->property("text").toString(), QString("Claude (local)"));
         QVERIFY(!o.h.shown("composerAttach"));
         QVERIFY(!o.h.shown("composerContinueHere"));
         QVERIFY_NO_QML_WARNINGS(o.h);

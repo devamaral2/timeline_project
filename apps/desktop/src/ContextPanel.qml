@@ -14,7 +14,7 @@ Rectangle {
 
     readonly property string tool: workspace.drawerTool
     readonly property var meta: ({
-        "project": {"title": qsTr("Project"), "icon": "tasks"},
+        "project": {"title": qsTr("Project"), "icon": "chat"},
         "worktree": {"title": qsTr("Worktree & deploy"), "icon": "worktree"},
         "commits": {"title": qsTr("Commits"), "icon": "commits"},
         "files": {"title": qsTr("Files"), "icon": "files"},
@@ -70,7 +70,7 @@ Rectangle {
                 }
                 Icon {
                     visible: root.tool === "project" && (inspector.projectName === "" || inspector.claudeActive)
-                    name: inspector.claudeActive ? "claude" : "tasks"
+                    name: inspector.claudeActive ? "claude" : "chat"
                     size: 15
                     color: theme.brandText
                 }

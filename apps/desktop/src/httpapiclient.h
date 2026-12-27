@@ -25,16 +25,25 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    void listThreads(ApiCallback<QList<ThreadItem>> done) override;
+    void setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) override;
+    void trackedTasks(ApiCallback<QList<TaskItem>> done) override;
     void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
     void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
-    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+    void freeUsage(ApiCallback<FreeUsage> done) override;
+    void listMachines(ApiCallback<MachineList> done) override;
+    void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) override;
+    void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) override;
+    void personAgents(ApiCallback<PersonAgents> done) override;
+    void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) override;
+    void setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) override;
 
     void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
     void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
@@ -66,6 +75,8 @@ protected:
     static constexpr int kOrdersTimeoutMs = 40000;
 
 private:
+    void threadPages(const QStringList &situations, const QList<ThreadItem> &collected,
+                     ApiCallback<QList<ThreadItem>> done);
     void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
                     std::shared_ptr<QList<TaskItem>> collected, ApiCallback<QList<TaskItem>> done);
     struct Raw {

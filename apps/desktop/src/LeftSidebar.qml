@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The left bar: the three modes, search, collapse, then the list of the active
-// mode, the execution drawer and a quiet footer. TasksView, AgendaView and
-// ArtifactsView (tickets 261 and 262) fill the list area.
+// The left bar: the four modes, search, collapse, then the name and the list of the active
+// mode, the execution drawer and a quiet footer. AgendaView, ThreadsView, TasksView and
+// ArtifactsView fill the list area.
 Rectangle {
     id: root
 
@@ -15,10 +15,12 @@ Rectangle {
         switch (workspace.sidebarMode) {
         case "agenda":
             return qsTr("Agenda");
+        case "tasks":
+            return qsTr("Tasks");
         case "artifacts":
             return qsTr("Artifacts");
         default:
-            return qsTr("Tasks");
+            return qsTr("Threads");
         }
     }
 
@@ -49,14 +51,21 @@ Rectangle {
                 IconButton {
                     objectName: "modeAgenda"
                     icon: "agenda"
-                    tip: qsTr("Agenda")
+                    tip: qsTr("Agenda (Ctrl+Shift+A)")
                     active: workspace.sidebarMode === "agenda"
                     onClicked: workspace.setSidebarMode("agenda")
                 }
                 IconButton {
+                    objectName: "modeThreads"
+                    icon: "chat"
+                    tip: qsTr("Threads (Ctrl+Shift+A)")
+                    active: workspace.sidebarMode === "threads"
+                    onClicked: workspace.setSidebarMode("threads")
+                }
+                IconButton {
                     objectName: "modeTasks"
                     icon: "tasks"
-                    tip: qsTr("Chat tasks (Ctrl+Shift+A)")
+                    tip: qsTr("Tasks (Ctrl+Shift+A)")
                     active: workspace.sidebarMode === "tasks"
                     onClicked: workspace.setSidebarMode("tasks")
                 }
@@ -67,15 +76,8 @@ Rectangle {
                     active: workspace.sidebarMode === "artifacts"
                     onClicked: workspace.setSidebarMode("artifacts")
                 }
-                Label {
-                    objectName: "sidebarModeLabel"
+                Item {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 4
-                    text: root.modeLabel
-                    color: theme.muted
-                    font.pixelSize: theme.textBody
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
                 }
                 IconButton {
                     objectName: "newChatButton"
@@ -130,7 +132,7 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: 8
                 anchors.topMargin: 8
-                placeholder: qsTr("Filter agenda, tasks or artifacts…")
+                placeholder: qsTr("Filter this list…")
                 text: workspace.sidebarSearch
                 onTextChanged: workspace.sidebarSearch = text
             }
@@ -141,14 +143,30 @@ Rectangle {
             }
         }
 
+        Label {
+            objectName: "sidebarModeLabel"
+            Layout.fillWidth: true
+            leftPadding: 12
+            rightPadding: 12
+            topPadding: 10
+            bottomPadding: 4
+            text: root.modeLabel
+            color: theme.muted
+            font.pixelSize: theme.textBody
+            font.weight: Font.Medium
+            elide: Text.ElideRight
+        }
+
         // One list per mode; the mode picks which one shows.
         StackLayout {
             objectName: "sidebarList"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: Math.max(0, ["agenda", "tasks", "artifacts"].indexOf(workspace.sidebarMode))
+            currentIndex: Math.max(0, ["agenda", "threads", "tasks", "artifacts"].indexOf(workspace.sidebarMode))
 
             AgendaView {
+            }
+            ThreadsView {
             }
             TasksView {
             }

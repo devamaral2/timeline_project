@@ -75,7 +75,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "]"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleRightBar() }
-    Shortcut { sequence: "Escape"; enabled: win.signedIn; onActivated: workspace.escape() }
+    Shortcut { sequence: "Escape"; enabled: win.signedIn; onActivated: modelSheet.item ? modelSheet.item.back() : workspace.escape() }
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
@@ -214,6 +214,11 @@ ApplicationWindow {
             visible: session.state === "signedOut" || session.state === "signingIn"
         }
 
+        // The situation of a thread, chosen from the button of its card.
+        SituationMenu {
+            anchors.fill: parent
+        }
+
         ShortcutsOverlay {
             anchors.fill: parent
             visible: win.signedIn && workspace.shortcutsOpen
@@ -245,6 +250,18 @@ ApplicationWindow {
             anchors.fill: parent
             active: win.signedIn && workspace.modelsOpen
             sourceComponent: ModelsView {
+                anchors.fill: parent
+            }
+        }
+
+        // The choice of the model that answers (`/model`, or the chip of the composer). Loaded only while open, like the ones above.
+        Loader {
+            id: modelSheet
+
+            anchors.fill: parent
+            active: win.signedIn && chat.picker.open
+            focus: active
+            sourceComponent: ModelSheet {
                 anchors.fill: parent
             }
         }

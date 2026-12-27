@@ -1,29 +1,22 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The state of a task as a small glyph. Its `kind` is a Situation ("review": an
-// empty ring that waits for you, "reviewed": a ring with a check, "bookmarked":
-// a filled bookmark), "pulse" (work in progress, a breathing dot) or one of the
-// eleven statuses of an agent task (ADR 0023): a rounded square with its own
-// drawing inside, the same ones web and Android draw (agent-status-icon.tsx), on
-// a 20 x 20 grid.
+// The state of a run as a small glyph. Its `kind` is "pulse" (work in progress, a
+// breathing dot), one of the eleven statuses of an agent task (ADR 0023) or "scheduled" (a
+// thread whose schedule has not fired yet): a rounded square with its own drawing inside, the
+// same ones web and Android draw (agent-status-icon.tsx, ScheduledStatusIcon.tsx), on a 20 x 20 grid.
 Item {
     id: root
 
-    property string kind: "review"
+    property string kind: "pulse"
     property real size: 16
 
     readonly property var statusKinds: ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription",
-                                        "completed", "interrupted", "failed", "cancelled", "rolled_back"]
+                                        "completed", "interrupted", "failed", "cancelled", "rolled_back", "scheduled"]
     readonly property bool isStatus: statusKinds.indexOf(kind) >= 0
-    readonly property color tint: kind === "reviewed" || kind === "pulse" || kind === "completed" || kind === "starting" || kind === "running" ? theme.brand
-                                  : kind === "bookmarked" || kind === "waiting" || kind === "interrupted" ? theme.warning
+    readonly property color tint: kind === "pulse" || kind === "completed" || kind === "starting" || kind === "running" ? theme.brand
+                                  : kind === "waiting" || kind === "interrupted" ? theme.warning
                                   : kind === "failed" ? theme.destructive : theme.muted
-    readonly property var paths: ({
-        "review": "M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z",
-        "reviewed": "M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM8.5 12.2L10.8 14.5L15.6 9.5",
-        "bookmarked": "M19 21L12 16L5 21V5A2 2 0 0 1 7 3H17A2 2 0 0 1 19 5Z"
-    })
     // The status drawings, centred on (10, 10): the lines, and the shapes filled with the tint.
     readonly property var statusLines: ({
         "starting": "M5.75 10A4.25 4.25 0 1 0 14.25 10A4.25 4.25 0 1 0 5.75 10Z",
@@ -32,7 +25,8 @@ Item {
         "interrupted": "M6.5 10H13.5",
         "failed": "M10 5.8V10.8",
         "cancelled": "M6.8 6.8L13.2 13.2M13.2 6.8L6.8 13.2",
-        "rolled_back": "M9.4 6.6L6 10L9.4 13.4M14 6.6L10.6 10L14 13.4"
+        "rolled_back": "M9.4 6.6L6 10L9.4 13.4M14 6.6L10.6 10L14 13.4",
+        "scheduled": "M10 6V10L12.6 11.6"
     })
     readonly property var statusSolids: ({
         "queued": "M8.25 10A1.75 1.75 0 1 0 11.75 10A1.75 1.75 0 1 0 8.25 10Z",
@@ -43,28 +37,6 @@ Item {
 
     implicitWidth: size
     implicitHeight: size
-
-    SmoothShape {
-        visible: root.kind !== "pulse" && !root.isStatus
-        width: 24
-        height: 24
-        scale: root.size * 0.94 / 24
-        x: root.size * 0.03
-        y: root.size * 0.03
-        transformOrigin: Item.TopLeft
-
-        ShapePath {
-            strokeColor: root.tint
-            strokeWidth: root.kind === "review" ? 1.7 : 1.8
-            fillColor: root.kind === "bookmarked" ? root.tint : "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            PathSvg {
-                path: root.paths[root.kind] || ""
-            }
-        }
-    }
 
     // The status glyph: a rounded square (18 wide, radius 5, line 1.6) on a 20 grid, scaled to `size`.
     Item {

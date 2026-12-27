@@ -117,6 +117,7 @@ Harness::Harness()
       session(&api, &store, &settings, "https://fake.invalid"),
       chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
+      threads(&api, &workspace, &session),
       tasks(&api, &workspace, &session),
       files(&runner, &worktree),
       terminal(&runner, &worktree, &workspace),
@@ -134,10 +135,12 @@ Harness::Harness()
       fileMentions(&runner),
       localChats(&api, &session, &workspace, &settings),
       marks(&api, &session, &settings) {
+    chat.picker()->setSettings(&settings);
     chat.setLocalReporter(&localChats); // ticket 288
     localChats.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // ADR 0093: the models of this computer are told with its id
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    claudeOpen.setFolderLinks(&folderLinks);
     QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     chat.setClaudeStore(&claudeStore); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
@@ -180,6 +183,7 @@ Harness::Harness()
     setContext("workspace", &workspace);
     setContext("chat", &chat);
     setContext("worktree", &worktree);
+    setContext("threads", &threads);
     setContext("tasks", &tasks);
     setContext("files", &files);
     setContext("terminal", &terminal);
