@@ -1,6 +1,6 @@
 # Candeia desktop
 
-The native Linux app of Candeia (Braid): the chat tasks, agenda and artifacts of a Candeia
+The native Linux app of Candeia (Braid): the threads, tasks, agenda and artifacts of a Candeia
 server in one window, driven from the keyboard. C++ and Qt Quick, built with CMake into one
 binary, `candeia`. It signs in against the auth gateway, which also proxies the API.
 
@@ -192,7 +192,7 @@ the keyboard.
 | Keys | Action |
 |---|---|
 | `Ctrl+B` | Show or hide the left bar |
-| `Ctrl+Shift+A` | Cycle Agenda, Tasks and Artifacts |
+| `Ctrl+Shift+A` | Cycle Agenda, Threads, Tasks and Artifacts |
 | `]` | Fold or expand the right bar (single key) |
 | `Alt+T`, `Ctrl+O` | New chat (asks for the Project; the "+" of the tabs and the icon of the left bar do the same) |
 | `Ctrl+W` | Close the tab |
@@ -201,7 +201,7 @@ the keyboard.
 | `Alt+2` | Artifacts |
 | `Alt+3` | Browser |
 | `Alt+4` | Terminal |
-| `Esc` | Close the topmost: shortcuts, expanded panel, panel, search; with none open, interrupt the running Claude Code turn |
+| `Esc` | Close the topmost: the menu of a thread, shortcuts, expanded panel, panel, search; with none open, interrupt the running Claude Code turn |
 | `?` | Show the shortcuts (single key) |
 | `F1`, `Ctrl+?` | Show the shortcuts, also while typing |
 | `Ctrl+Q` | Quit (asks first while a Claude Code turn is running) |
@@ -219,12 +219,21 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `appearance`: the desktop's light/dark preference, from the XDG settings portal (`xdg-desktop-portal-xapp` on Mint).
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
-- `tasklist`: the left bar's list. Its chats (and the execution drawer) come from `GET /api/requests?limit=50`
-  (`ApiClient::listRequests`; `TaskItem::fromRequest` turns each `RequestDto` into a card). The id is the conversation's,
-  whichever store holds it (an `agents.db` conversation, or a task of the old store: the API merges both), and
-  `getRequest`, `cancelRequest` and `moveConversationProject` take the same id. Only the newest 50 are listed (the
-  server's ceiling). Nothing else feeds the list (S32b): scheduled runs and deploys are agent runs, not chats, and the
-  old task list (`GET /api/tasks/tracked`) is no longer asked.
+- `threadlist` (context `threads`, `ThreadsView.qml`, `ThreadRow.qml`): the Threads mode of the left bar and the execution
+  drawer, from `GET /api/threads`: the 100 newest and, when there are more, up to 100 of each situation but Finished, so an
+  old thread that still awaits review is not left out by newer ones. A thread sits in the drawer of its situation (ADR 0045, `drawers`) or,
+  while it runs, in the execution drawer; its id is the conversation's, which `getRequest` takes. The Reserved, Routines and Finished drawers stay at the
+  foot of the list and open upwards, each scrolling its own rows. The API names the project
+  only by its id: the name and the mark come from `GET /api/projects`. The card shows the status in words and its symbol
+  (`StatusGlyph.qml`, the drawings of the web), a clock for a schedule that has not run yet.
+  The button that changes the situation takes the place of the date under the pointer or the keyboard and opens
+  `SituationMenu.qml` (drawn over the window; `Workspace` keeps which thread and where). `ThreadList::setSituation` moves the
+  card at once, tells `PUT /api/threads/:id/situation` and puts it back when the server refuses. A thread with a schedule
+  that stands has no button (the server answers 409).
+- `tasklist` (context `tasks`, `TasksView.qml`, `TaskRow.qml`): the Tasks mode, the person's own tasks, from
+  `GET /api/tasks/tracked`: the open ones by date, then the Reserved, Done and Cancelled drawers (ADR 0047). A series is one
+  row, with its rule in place of the date, and the subtasks sit under their task. It only reads: a click on a card does
+  nothing, because the app has no screen for a task.
 - `claudestore`, `claudetranscript`: what the app reads (never writes) of Claude Code's own folder, `$CLAUDE_CONFIG_DIR`
   or `~/.claude`. One session by its id (its history on disk, its folder and branch, and whether a live `claude` process
   has it open, from the processes' registry), for the local chat that resumes it, and the folders Claude Code worked in
@@ -288,13 +297,23 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   permission, and every session is started with `--permission-mode` so the user's own default cannot choose bypass; a session
   the CLI reports in bypass gets a warning with a way back to Default); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
-- Model and effort of a chat task (`ModelOptions`, `Chat::modelChoices`, the popover of `Composer.qml`):
-  `GET /api/requests/model/options` is read by company (`companies`), each model once with the connections that reach it
-  (provider, the model's id there and the levels it takes there); `default` is the first choice. The list is split by
-  company and, under the chosen model, offers its connections when there is more than one. The level asked for is kept
-  and a request carries it, else the highest the connection takes below it, else its lowest (`effectiveEffort`, the rule
-  of `@repo/contracts`); a model with no levels shows no effort chip. A turn that one of the person's agents answered
-  shows its name on top (`agent` of the turn). The local Claude chat has its own list, from Claude Code itself.
+- The route of a chat message (`chatrules`, `Chat::dispatch`): a message goes where the web's would. A new conversation goes to
+  `POST /api/requests` (the assistant), or to `POST /api/requests/model` when the chosen model is the Claude of the subscription
+  (ADR 0037) or the person entered model mode; an open one stays on its route. The commands are the web's: `/modelo`, `/claude`,
+  `/openai` and `/openrouter` (with or without a message) enter model mode, `/app` leaves it, `/model` opens the choice of the model.
+  A message that is only the link of a YouTube video asks for its transcription, and a model of a computer of the person goes to
+  `POST /api/ai/machines/{id}/turns` (ADR 0093), never to a server in its place. A message refused for sensitive data comes back with
+  "Send anyway"; the refusals only the server can explain (a missing key, a computer that is off) show its own words.
+- Which model answers (`modelpicker`, `modelrules`, `ModelSheet.qml`, as `chat.picker`): the web's sheet, opened by the chip of the
+  composer or by `/model`. A tab for the favourites (kept in the local settings), one for the models of the person's computers and one
+  for each connected provider; each model once, with its connections when there is more than one; the effort, "Think before answering",
+  the fast mode and Ultracode as the connection takes them; the search. The button at the top changes whose model it is: the
+  conversation's (each tab has its own), the router's or an agent's, saved at once. A new agent and a new provider are made on the web.
+  `modelrules` is the web's `lib/model-picker`, and `modelrules_tests` and `chatrules_tests` run the cases the web's own code
+  answered (`apps/mobile/app/src/test/resources/fixtures`, read through `CANDEIA_WEB_FIXTURES`): a rule changed there fails here. The logos
+  (`src/marks`, `src/brandart.h`, drawn by `brandmarks`) are generated from the web's by `pnpm --filter @repo/mobile run generate:marks`.
+  A turn that one of the person's agents answered shows its name on top (`agent` of the turn). The local Claude chat has its own list,
+  from Claude Code itself.
 - `claudecommands`: the `/` list of a local chat. The session announces its commands, skills and agents on
   `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
   ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
@@ -332,10 +351,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   last row makes a new one from a name of 1 to 60 characters), reuses a project whose name is the typed one
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
   `Chat::openNewChat(project, folder)`: a tab whose first message goes with that `projectId` (and `tabs()` entry
-  `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route is
-  still chosen in the composer (assistant or model, ADR 0019). That first message also puts the chat's card in the
-  execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `TaskList` pending rows), until the list of the API has
-  the task with the same id. `--demo --new-chat` opens the flow.
+  `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route
+  follows the model chosen in the composer. That first message also puts the chat's card in the
+  execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `ThreadList` pending rows), until the list of the API has
+  the thread with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
   link (ADR 0032), which folder of THIS computer a Project is linked to. It is kept only in the local settings, for each
   server and user (`Session::accountKey`) and project id, never on the API; one folder per project; link, change and unlink
@@ -349,9 +368,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
   computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
   question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
-  folder the server's routes are used, and the Claude of the VPS is never offered: the assistant and model mode leave out
-  the `anthropic` and `claude_code` providers and the `anthropic/*` models for a new chat and for one that never used them (a conversation
-  that already did keeps them). `LocalChatReporter` sends each turn to
+  folder the server's routes are used, with the same models as the web. `LocalChatReporter` sends each turn to
   `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`: `claude` or `opencode`, as the tab says; a conversation is
   person, program and session; the outbox entries carry it too): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the

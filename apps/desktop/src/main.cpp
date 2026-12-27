@@ -1,4 +1,4 @@
-// candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
+// candeia — the Candeia desktop app: threads, tasks, agenda and artifacts of a Candeia server.
 
 #include <QGuiApplication>
 #include <QCoreApplication>
@@ -60,6 +60,7 @@
 #include "tasklist.h"
 #include "terminal.h"
 #include "theme.h"
+#include "threadlist.h"
 #include "translator.h"
 #include "workspace.h"
 #include "worktree.h"
@@ -77,7 +78,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("candeia");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion(CANDEIA_VERSION);
     app.setOrganizationName("candeia");
 
     QCommandLineParser parser;
@@ -177,6 +178,7 @@ int main(int argc, char *argv[]) {
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    ThreadList threads(api.get(), &workspace, &session);
     TaskList tasks(api.get(), &workspace, &session);
     // Ticket 266: the file tree, the console and the browser preview follow the worktree.
     FileTree files(runner.get(), &worktree);
@@ -199,6 +201,7 @@ int main(int argc, char *argv[]) {
     }
     ModelLibrary modelLibrary(&llamaHost, libraryOptions);
     Chat chat(api.get(), &session, &workspace);
+    chat.picker()->setSettings(demo ? nullptr : &settings); // the favourite models of this computer
     Inspector inspector(api.get(), &workspace, &chat);
     // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
     // ~/.claude): the sessions of the local chats and the recent folders. `--demo`
@@ -285,6 +288,7 @@ int main(int argc, char *argv[]) {
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    claudeOpen.setFolderLinks(&folderLinks);
     // A model that finishes downloading, or is deleted, shows in (or leaves) the dialog that asks which one answers, with no restart.
     QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
@@ -306,6 +310,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("worktree", &worktree);
+    engine.rootContext()->setContextProperty("threads", &threads);
     engine.rootContext()->setContextProperty("tasks", &tasks);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("terminal", &terminal);

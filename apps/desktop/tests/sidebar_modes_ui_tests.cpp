@@ -53,9 +53,13 @@ QList<Artifact> artifacts() {
             artifact("M1", "Lunch", "food", {}, "casa")};
 }
 
-TaskItem running(const QString &id, const QString &name) {
-    TaskItem item = block(id, name, "2026-12-05T13:00:00.000Z", {}, "chat");
+ThreadItem running(const QString &id, const QString &title) {
+    ThreadItem item;
+    item.id = id;
+    item.kind = "chat";
+    item.title = title;
     item.status = "running";
+    item.startedAt = "2026-12-05T13:00:00.000Z";
     return item;
 }
 
@@ -83,23 +87,24 @@ QStringList textsOf(const Harness &h, const QString &name) {
 
 } // namespace
 
-// The left bar's three modes in the real window on the fake server.
+// The left bar's modes in the real window on the fake server.
 class SidebarModesUiTests : public QObject {
     Q_OBJECT
 
     struct Open {
         Harness h;
         explicit Open(const QList<TaskItem> &agenda = blocks(), const QList<Artifact> &list = artifacts(),
-                      const QList<TaskItem> &tracked = {running("RUN", "Draft the weekly review")}) {
+                      const QList<ThreadItem> &threads = {running("RUN", "Draft the weekly review")}) {
             h.api.setAgendaBlocks(agenda);
             h.api.setArtifacts(list);
-            h.api.setTasks(tracked);
+            h.api.setThreads(threads);
             h.api.setTaskRequests("A", {{"CHAT-A", "Draft the spec", "chat"}});
             h.agenda.setClock([] { return morning(); });
             QVERIFY(h.load());
             QVERIFY(h.signIn());
             QTRY_VERIFY(h.agenda.loaded());
             QTRY_VERIFY(h.artifacts.loaded());
+            QTRY_VERIFY(h.threads.loaded());
             QTRY_VERIFY(h.tasks.loaded());
         }
     };
@@ -117,14 +122,15 @@ private slots:
 
     // ---- The mode switch ----
 
-    void clickingTheThreeModesSwitchesTheTitleAndTheList() {
+    void clickingTheModesSwitchesTheTitleAndTheList() {
         Open o;
-        QCOMPARE(o.h.find("sidebarModeLabel")->property("text").toString(), QString("Tasks"));
-        QVERIFY(o.h.shown("tasksView"));
+        QCOMPARE(o.h.find("sidebarModeLabel")->property("text").toString(), QString("Threads"));
+        QVERIFY(o.h.shown("threadsView"));
         o.h.click(o.h.find("modeAgenda"));
         QCOMPARE(o.h.workspace.sidebarMode(), QString("agenda"));
         QCOMPARE(o.h.find("sidebarModeLabel")->property("text").toString(), QString("Agenda"));
         QTRY_VERIFY(o.h.shown("agendaView"));
+        QVERIFY(!o.h.shown("threadsView"));
         QVERIFY(!o.h.shown("tasksView"));
         QVERIFY(!o.h.shown("artifactsView"));
         o.h.click(o.h.find("modeArtifacts"));
@@ -135,27 +141,33 @@ private slots:
         QCOMPARE(o.h.find("sidebarModeLabel")->property("text").toString(), QString("Tasks"));
         QTRY_VERIFY(o.h.shown("tasksView"));
         QVERIFY(!o.h.shown("artifactsView"));
+        o.h.click(o.h.find("modeThreads"));
+        QTRY_VERIFY(o.h.shown("threadsView"));
+        QVERIFY(!o.h.shown("tasksView"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void controlShiftACyclesTheModesAndTheViewsFollow() {
         Open o;
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(o.h.workspace.sidebarMode(), QString("tasks"));
+        QTRY_VERIFY(o.h.shown("tasksView"));
+        o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(o.h.workspace.sidebarMode(), QString("artifacts"));
         QTRY_VERIFY(o.h.shown("artifactsView"));
-        QVERIFY(!o.h.find("modeClaude")); // three modes (ticket 289)
+        QVERIFY(!o.h.find("modeClaude")); // no mode of its own (ticket 289)
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(o.h.workspace.sidebarMode(), QString("agenda"));
         QTRY_VERIFY(o.h.shown("agendaView"));
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
-        QCOMPARE(o.h.workspace.sidebarMode(), QString("tasks"));
-        QTRY_VERIFY(o.h.shown("tasksView"));
+        QCOMPARE(o.h.workspace.sidebarMode(), QString("threads"));
+        QTRY_VERIFY(o.h.shown("threadsView"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void theExecutionDrawerStaysAtTheFootInEveryMode() {
         Open o;
-        for (const char *mode : {"modeAgenda", "modeArtifacts", "modeTasks"}) {
+        for (const char *mode : {"modeAgenda", "modeArtifacts", "modeTasks", "modeThreads"}) {
             o.h.click(o.h.find(mode));
             QTRY_VERIFY2(laidOut(o.h, "executionDrawer"), mode);
             QQuickItem *drawer = o.h.find("executionDrawer");
@@ -328,7 +340,6 @@ private slots:
 
     void theSearchFiltersWhicheverModeIsShown() {
         Open o;
-        QTRY_VERIFY(o.h.tasks.loaded());
         openSearch(o.h, "router"); // an artifact's title and snippet; nothing in the agenda
         o.h.workspace.setSidebarMode("artifacts");
         QTRY_VERIFY(laidOut(o.h, "artifactRow-N1"));

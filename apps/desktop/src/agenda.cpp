@@ -30,6 +30,19 @@ QDate Agenda::dayOf(const QDateTime &instant) {
     return instant.toTimeZone(zone()).date();
 }
 
+QVariantMap Agenda::momentOf(const QString &iso, const QDateTime &now) {
+    const QDateTime instant = parse(iso);
+    if (!instant.isValid())
+        return {};
+    const QDateTime local = instant.toTimeZone(zone());
+    const QDate today = dayOf(now);
+    return {{"distance", int(today.daysTo(local.date()))},
+            {"date", local.date().toString(Qt::ISODate)},
+            {"thisYear", local.date().year() == today.year()},
+            // A start at local midnight means the day, with no hour (api-notes 2.3).
+            {"time", local.time() == QTime(0, 0) ? QString() : local.toString("HH:mm")}};
+}
+
 bool Agenda::isCurrent(const QString &startedAt, const QString &estimatedFinishAt, const QDateTime &now) {
     const QDateTime start = parse(startedAt), finish = parse(estimatedFinishAt);
     return start.isValid() && finish.isValid() && start <= now && now < finish;

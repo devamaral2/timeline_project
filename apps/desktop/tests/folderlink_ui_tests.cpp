@@ -223,6 +223,13 @@ private slots:
         QTRY_VERIFY(w.h.shown("newChatLinked-1"));
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), w.repo);
         QVERIFY(w.h.shown("newChat"));
+        // The keyboard is the window's again: Enter goes on in the folder.
+        w.h.key(Qt::Key_Return);
+        QTRY_VERIFY(w.h.shown("openFolderChosen"));
+        QCOMPARE(w.h.claudeOpen.folder(), w.repo);
+        w.h.key(Qt::Key_Escape);
+        QTRY_VERIFY(!w.h.shown("openFolder"));
+        w.open();
         // Another folder.
         w.h.click(w.h.find("newChatRowLink"));
         QTRY_VERIFY(w.h.shown("newChatRowPath"));
@@ -249,15 +256,29 @@ private slots:
         QVERIFY(textOf(w.h.find("projectFolder"), "projectFolderPathText").endsWith("work/casa-app"));
         QVERIFY(!w.h.shown("projectFolderPickPath")); // the chooser closes by itself
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), w.repo);
+        // The tab is a new chat with nothing in it: it goes on in the folder, not on the server.
+        QTRY_VERIFY(w.h.shown("openFolderChosen"));
+        QCOMPARE(w.h.claudeOpen.folder(), w.repo);
+        w.h.claudeOpen.cancel();
+        QTRY_VERIFY(!w.h.shown("openFolder"));
+        // And whenever it is asked for.
+        w.h.click(w.h.find("projectFolderChat"));
+        QTRY_VERIFY(w.h.shown("openFolderChosen"));
+        QCOMPARE(w.h.claudeOpen.projectName(), QString("Casa"));
+        w.h.claudeOpen.cancel();
+        QTRY_VERIFY(!w.h.shown("openFolder"));
 
         openChooser(w.h, "projectFolderLink", "projectFolderPickPath"); // now "Change"
         QTRY_VERIFY(w.h.shown("projectFolderPickPath"));
         enterPath(w.h, "projectFolderPickPath", w.other);
         QTRY_VERIFY(textOf(w.h.find("projectFolder"), "projectFolderPathText").endsWith("work/outro"));
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), w.other);
+        w.h.claudeOpen.cancel();
+        QTRY_VERIFY(!w.h.shown("openFolder"));
 
         w.h.click(w.h.find("projectFolderUnlink"));
         QTRY_VERIFY(w.h.shown("projectFolderNone"));
+        QVERIFY(!w.h.shown("projectFolderChat"));
         QVERIFY(!w.h.shown("projectFolderPathText"));
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), QString());
         QVERIFY_NO_QML_WARNINGS(w.h);

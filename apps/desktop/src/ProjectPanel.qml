@@ -27,7 +27,7 @@ Item {
         objectName: "projectEmpty"
         anchors.fill: parent
         visible: !inspector.hasConversation && !inspector.claudeActive && workspace.activeProjectId === ""
-        icon: "tasks"
+        icon: "chat"
         message: qsTr("Open a conversation to see its project")
     }
 
@@ -227,9 +227,19 @@ Item {
                     visible: folderBox.picking
                     error: folderLinks.error
                     onPicked: path => {
-                        if (folderLinks.link(workspace.activeProjectId, path))
-                            folderBox.picking = false;
+                        if (!folderLinks.link(workspace.activeProjectId, path))
+                            return;
+                        folderBox.picking = false;
+                        // A new chat with nothing in it yet goes on in the folder: its first message would go to the server.
+                        if (chat.activeConversationId === "" && chat.activeKind === "task")
+                            claudeOpen.openForActiveProject();
                     }
+                }
+                PanelButton {
+                    objectName: "projectFolderChat"
+                    visible: folderLinks.linked && !folderLinks.missing
+                    text: qsTr("New chat in this folder")
+                    onClicked: claudeOpen.openForActiveProject()
                 }
             }
 
@@ -353,7 +363,7 @@ Item {
                             spacing: 8
 
                             Icon {
-                                name: taskRow.modelData.kind === "chat" ? "tasks" : "agenda"
+                                name: taskRow.modelData.kind === "chat" ? "chat" : "agenda"
                                 size: 14
                                 color: theme.muted
                             }

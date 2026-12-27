@@ -235,6 +235,40 @@ private slots:
         l.h.claudeOpen.cancel();
     }
 
+    // What the owner met: with a model ready, the flow offered the server and the model and no way to a folder.
+    void aProjectWithNoFolderIsLinkedToOneRightWhereTheChatStarts() {
+        Lm l;
+        const QString folder = l.h.dir.filePath("work/casa-app");
+        QDir().mkpath(folder);
+        l.start();
+        l.h.settings.setValue("agent/lastProgram/" + kDiario.id, "local-model");
+        QVERIFY(l.h.claudeOpen.openForProjectWithoutFolder(kDiario));
+        QTRY_VERIFY(laidOut(l.h, "openFolderLink"));
+        QCOMPARE(l.h.claudeOpen.program(), QString("local-model"));
+        l.h.click(l.h.find("openFolderLink"));
+        QTRY_VERIFY(laidOut(l.h, "openFolderPickPath"));
+        // A path that is no folder says so and changes nothing.
+        l.h.type("/nope/nothing");
+        l.h.key(Qt::Key_Return);
+        QTRY_VERIFY(l.h.shown("openFolderPickError"));
+        QVERIFY(l.h.claudeOpen.folder().isEmpty());
+        l.h.find("openFolderPickPath")->setProperty("text", folder);
+        l.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(l.h, "openFolderChosen"));
+        QCOMPARE(l.h.folderLinks.folderOf(kDiario.id), folder);
+        QCOMPARE(l.h.claudeOpen.folder(), folder);
+        // A program that works in the folder is the one chosen, not the model of the last chat (which leaves the folder out).
+        QCOMPARE(l.h.claudeOpen.program(), QString("claude"));
+        QVERIFY(!l.h.shown("openFolderNone"));
+        // Enter starts the chat, in the folder (Claude Code asks about one it does not know first).
+        l.h.key(Qt::Key_Return);
+        QTRY_COMPARE(l.h.claudeOpen.step(), QString("confirm"));
+        l.h.claudeOpen.confirm();
+        QTRY_VERIFY(l.h.claudeCode.last());
+        QCOMPARE(l.h.claudeCode.last()->options().cwd, folder);
+        QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
     // ---- Answering ----
 
     void theModelOpensWithTheFirstMessageTheAnswerArrivesGraduallyAndNoFolderIsInvolved() {
@@ -423,9 +457,9 @@ private slots:
         l.h.chat.closeActiveTab();
         QTRY_VERIFY(l.h.chat.tabs().size() <= 1);
         const QString task = l.h.api.localTaskId(session);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        QCOMPARE(textOf(l.h.find("taskRow-" + task), "taskRouteLabel"), QString("Model on this computer"));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        QCOMPARE(textOf(l.h.find("threadRow-" + task), "threadProgram"), QString("Model on this computer"));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_COMPARE_WITH_TIMEOUT(l.h.chat.activeProgram(), QString("local-model"), 10000);
         QTRY_COMPARE_WITH_TIMEOUT(int(l.h.chat.activeTurns().size()), 1, 10000);
         QCOMPARE(l.h.chat.activeTurns().first().toMap().value("userText").toString(), QString("pergunta um"));
@@ -455,9 +489,9 @@ private slots:
         l.h.api.seedLocalChat("5e55a10e-0530-4530-8530-000000000530", kDiario, {turn}, "local-model");
         l.start();
         const QString task = l.h.api.localTaskId("5e55a10e-0530-4530-8530-000000000530");
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
         QVERIFY(!l.client.canResume("5e55a10e-0530-4530-8530-000000000530"));
-        l.h.click(l.h.find("taskRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY_WITH_TIMEOUT(!l.h.chat.activeTurns().isEmpty(), 10000);
         QVERIFY(l.lines().isEmpty()); // nothing was started to read it
     }

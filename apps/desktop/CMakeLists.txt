@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(candeia VERSION 0.1.0 LANGUAGES CXX)
+project(candeia VERSION 0.3.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,7 +30,7 @@ file(REMOVE ${CMAKE_BINARY_DIR}/candeia_core_autogen/timestamp)
 # catalog needs no line anywhere (tickets add files without touching a shared
 # qrc). Aliases drop the src/ prefix: qrc:/Main.qml, :/i18n/en.json.
 file(GLOB candeia_resources CONFIGURE_DEPENDS
-  RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/i18n/*.json src/fonts/*.ttf)
+  RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/i18n/*.json src/fonts/*.ttf src/marks/*.png)
 set(candeia_qrc "<RCC>\n  <qresource prefix=\"/\">\n")
 foreach(resource ${candeia_resources})
   string(APPEND candeia_qrc
@@ -56,6 +56,8 @@ add_executable(candeia src/main.cpp $<TARGET_OBJECTS:candeia_resources>)
 # Only the app links WebEngine (main.cpp initialises it); the tests never load
 # it, so BrowserWebView.qml's import is resolved only in a real window.
 target_link_libraries(candeia PRIVATE candeia_core Qt6::WebEngineQuick)
+# The version the app reports (`candeia --version`, the computer's report) is the package's.
+target_compile_definitions(candeia PRIVATE CANDEIA_VERSION="${PROJECT_VERSION}")
 
 # Every tests/*_tests.cpp is its own executable and its own ctest entry, so a
 # ticket adds its file and never edits another's. They all carry the resources
@@ -69,7 +71,9 @@ target_include_directories(candeia_testsupport PUBLIC tests)
 target_link_libraries(candeia_testsupport PUBLIC candeia_core Qt6::Test)
 # The bodies both sides of the API are checked against (packages/contracts tests them against the schemas).
 target_compile_definitions(candeia_testsupport PUBLIC
-  CANDEIA_CONTRACT_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../packages/contracts/fixtures")
+  CANDEIA_CONTRACT_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../packages/contracts/fixtures"
+  # What the web's own rules answer, generated from its code (scripts/mobile): the Android app and this one repeat them.
+  CANDEIA_WEB_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../mobile/app/src/test/resources/fixtures")
 foreach(test_source ${candeia_test_sources})
   get_filename_component(test_name ${test_source} NAME_WE)
   add_executable(${test_name} ${test_source} $<TARGET_OBJECTS:candeia_resources>)

@@ -61,18 +61,40 @@ static QVariantList fieldsVariant(const QList<TraceField> &fields) {
 }
 
 ModelChoice ModelChoice::fromJson(const QJsonObject &object) {
-    return {str(object, "provider"), str(object, "model"), str(object, "effort")};
+    return {str(object, "provider"), str(object, "model"), str(object, "effort"), object.value("fast").toBool(),
+            object.value("ultracode").toBool()};
 }
 
 QJsonObject ModelChoice::toJson() const {
     QJsonObject object{{"provider", provider}, {"model", model}};
     if (!effort.isEmpty())
         object.insert("effort", effort);
+    if (fast)
+        object.insert("fast", true);
+    if (ultracode)
+        object.insert("ultracode", true);
     return object;
 }
 
 QVariantMap ModelChoice::toVariant() const {
-    return {{"provider", provider}, {"model", model}, {"effort", effort}};
+    return {{"provider", provider}, {"model", model}, {"effort", effort}, {"fast", fast}, {"ultracode", ultracode}};
+}
+
+FreeUsage FreeUsage::fromJson(const QJsonObject &object) {
+    return {str(object, "status"), str(object, "model"), object.value("limit").toInt(), object.value("remaining").toInt()};
+}
+
+static ModelConnection connectionFromJson(const QJsonObject &object) {
+    ModelConnection connection;
+    connection.provider = str(object, "provider");
+    connection.name = str(object, "name");
+    connection.model = str(object, "model");
+    for (const QJsonValue &effort : object.value("efforts").toArray())
+        connection.efforts << effort.toString();
+    connection.fast = object.value("fast").toBool();
+    connection.ultracode = object.value("ultracode").toBool();
+    connection.providerDefault = object.value("providerDefault").toBool();
+    return connection;
 }
 
 ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
@@ -81,87 +103,68 @@ ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
         const QJsonObject company = value.toObject();
         ModelCompany parsed{str(company, "id"), str(company, "name"), {}};
         for (const QJsonValue &entry : company.value("models").toArray()) {
-            CompanyModel model{str(entry.toObject(), "name"), {}};
-            for (const QJsonValue &item : entry.toObject().value("connections").toArray()) {
-                const QJsonObject connection = item.toObject();
-                ModelConnection way{str(connection, "provider"), str(connection, "name"), str(connection, "model"), {}};
-                for (const QJsonValue &effort : connection.value("efforts").toArray())
-                    way.efforts << effort.toString();
-                model.connections << way;
-            }
+            CompanyModel model{str(entry.toObject(), "id"), str(entry.toObject(), "name"), {}};
+            for (const QJsonValue &item : entry.toObject().value("connections").toArray())
+                model.connections << connectionFromJson(item.toObject());
             parsed.models << model;
         }
         options.companies << parsed;
     }
-    options.defaults = ModelChoice::fromJson(object.value("default").toObject());
+    // A default the person saved and cannot use now stays on screen as it is: another provider is never put in its place in silence.
+    const QJsonValue unavailable = object.value("unavailableDefault");
+    options.defaults = ModelChoice::fromJson((unavailable.isObject() ? unavailable : object.value("default")).toObject());
+    options.free = FreeUsage::fromJson(object.value("free").toObject());
     return options;
 }
 
-QVariantList ModelOptions::choices(const std::function<bool(const ModelConnection &)> &hidden) const {
-    QVariantList list;
-    for (const ModelCompany &company : companies) {
-        bool heading = true;
-        for (const CompanyModel &model : company.models) {
-            QVariantList connections;
-            for (const ModelConnection &connection : model.connections)
-                if (!hidden || !hidden(connection))
-                    connections << QVariantMap{{"provider", connection.provider},
-                                               {"name", connection.name},
-                                               {"model", connection.model}};
-            if (connections.isEmpty())
-                continue;
-            const QVariantMap preferred = connections.first().toMap();
-            list << QVariantMap{{"company", company.id},
-                                {"companyName", company.name},
-                                {"heading", heading},
-                                {"name", model.name},
-                                {"provider", preferred.value("provider")},
-                                {"model", preferred.value("model")},
-                                {"connections", connections}};
-            heading = false;
-        }
+MachineModelInfo MachineModelInfo::fromJson(const QJsonObject &object) {
+    MachineModelInfo model{str(object, "id"), str(object, "name"), str(object, "companyId"),
+                           object.value("bytes").toInteger(), str(object, "fit"), str(object, "state")};
+    if (object.value("downloadedBytes").isDouble())
+        model.downloadedBytes = object.value("downloadedBytes").toInteger();
+    return model;
+}
+
+MachineList MachineList::fromJson(const QJsonObject &object) {
+    MachineList list;
+    for (const QJsonValue &value : object.value("machines").toArray()) {
+        const QJsonObject machine = value.toObject();
+        MachineInfo parsed{str(machine, "id"), str(machine, "name"), machine.value("online").toBool(), {}};
+        for (const QJsonValue &model : machine.value("models").toArray())
+            parsed.models << MachineModelInfo::fromJson(model.toObject());
+        list.machines << parsed;
     }
+    for (const QJsonValue &value : object.value("catalog").toArray())
+        list.catalog << MachineModelInfo::fromJson(value.toObject());
     return list;
 }
 
-QVariantMap ModelOptions::describe(const ModelChoice &choice) const {
-    for (const ModelCompany &company : companies)
-        for (const CompanyModel &model : company.models)
-            for (const ModelConnection &connection : model.connections)
-                if (connection.provider == choice.provider && connection.model == choice.model)
-                    return {{"provider", connection.provider},
-                            {"providerName", connection.name},
-                            {"model", connection.model},
-                            {"name", model.name}};
-    return {};
+QJsonObject MachineTurn::toJson() const {
+    QJsonObject object{{"id", id}, {"modelId", modelId}, {"message", message}};
+    if (!sessionId.isEmpty())
+        object.insert("sessionId", sessionId);
+    else if (!projectId.isEmpty())
+        object.insert("projectId", projectId);
+    if (allowSensitive)
+        object.insert("allowSensitive", true);
+    return object;
 }
 
-QStringList ModelOptions::effortsOf(const ModelChoice &choice) const {
-    for (const ModelCompany &company : companies)
-        for (const CompanyModel &model : company.models)
-            for (const ModelConnection &connection : model.connections)
-                if (connection.provider == choice.provider && connection.model == choice.model)
-                    return connection.efforts;
-    return {};
-}
-
-QString ModelOptions::effectiveEffort(const ModelChoice &choice, const QString &asked) const {
-    static const QStringList scale{"none", "minimal", "low", "medium", "high", "xhigh", "max"};
-    const QStringList accepted = effortsOf(choice);
-    if (accepted.isEmpty() || accepted.contains(asked))
-        return asked;
-    // By the scale, whatever order the server listed them in; "none" only when asked or alone.
-    QStringList ordered = scale;
-    ordered.removeIf([&accepted](const QString &level) { return !accepted.contains(level); });
-    if (ordered.isEmpty())
-        return accepted.first();
-    if (ordered.size() > 1)
-        ordered.removeAll("none");
-    QString effective = ordered.first();
-    for (const QString &level : std::as_const(ordered))
-        if (scale.indexOf(level) < scale.indexOf(asked))
-            effective = level;
-    return effective;
+PersonAgents PersonAgents::fromJson(const QJsonObject &object) {
+    PersonAgents parsed;
+    const QJsonObject router = object.value("router").toObject();
+    parsed.router = ModelChoice::fromJson(router.value("model").toObject());
+    if (parsed.router.isValid())
+        parsed.router.effort = "medium"; // the router has no level
+    for (const QJsonValue &provider : router.value("providers").toArray())
+        parsed.privateProviders << provider.toString();
+    for (const QJsonValue &value : object.value("agents").toArray()) {
+        const QJsonObject agent = value.toObject();
+        parsed.agents << PersonAgent{str(agent, "id"), str(agent, "kind"), str(agent, "origin"), str(agent, "name"),
+                                     str(agent, "icon"), str(agent, "when"),
+                                     ModelChoice::fromJson(agent.value("model").toObject())};
+    }
+    return parsed;
 }
 
 TraceEntry TraceEntry::fromJson(const QJsonObject &object) {
@@ -288,7 +291,6 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.status = str(object, "status");
     request.title = str(object, "title");
     request.project = Project::fromJson(object.value("project").toObject());
-    request.situation = str(object, "situation");
     request.text = str(object, "text");
     request.message = str(object, "message");
     request.progress = str(object, "progress");
@@ -296,6 +298,9 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.turnId = str(object, "turnId");
     request.localSessionId = str(object, "localSessionId");
     request.localProgram = str(object.value("local").toObject(), "program");
+    request.localModel = str(object.value("local").toObject(), "model");
+    request.machineId = str(object.value("localMachine").toObject(), "id");
+    request.machineOnline = object.value("localMachine").toObject().value("online").toBool();
     request.createdAt = str(object, "createdAt");
     request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
@@ -313,7 +318,6 @@ QVariantMap RequestDto::toVariant() const {
             {"status", status},
             {"title", title},
             {"project", project.toVariant()},
-            {"situation", situation},
             {"text", text},
             {"message", message},
             {"progress", progress},
@@ -336,50 +340,80 @@ QVariantMap ArtifactChoice::toVariant() const {
 
 // ---- Tasks (ticket 261) ----
 
+TaskRecurrence TaskRecurrence::fromJson(const QJsonObject &object) {
+    const QJsonObject rule = object.value("rule").toObject();
+    TaskRecurrence recurrence;
+    recurrence.id = str(object, "id");
+    recurrence.occurrenceOn = str(object, "occurrenceOn");
+    recurrence.detached = object.value("detached").toBool();
+    recurrence.frequency = str(rule, "frequency");
+    recurrence.interval = rule.value("interval").toInt(1);
+    recurrence.byWeekday = rule.value("byWeekday").toInt();
+    recurrence.byMonthDay = rule.value("byMonthDay").toInt();
+    recurrence.byMonth = rule.value("byMonth").toInt();
+    recurrence.timeOfDay = str(rule, "timeOfDay");
+    return recurrence;
+}
+
 TaskItem TaskItem::fromJson(const QJsonObject &object) {
     const QJsonObject project = object.value("project").toObject();
     TaskItem task;
-    task.id = object.value("id").toString();
-    task.kind = object.value("kind").toString();
-    task.status = object.value("status").toString();
-    task.name = object.value("name").toString();
-    task.situation = object.value("situation").toString();
-    task.projectId = project.value("id").toString();
-    task.projectName = project.value("name").toString();
+    task.id = str(object, "id");
+    task.kind = str(object, "kind");
+    task.status = str(object, "status");
+    task.name = str(object, "name");
+    task.projectId = str(project, "id");
+    task.projectName = str(project, "name");
     task.personal = project.value("personal").toBool();
-    task.projectGlyph = project.value("glyph").toString();
+    task.projectGlyph = str(project, "glyph");
     task.projectHue = projectHueOf(project);
-    task.startedAt = object.value("startedAt").toString();
-    task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
-    task.modelProvider = object.value("model").toObject().value("provider").toString();
-    task.local = object.value("local").toBool();
+    task.startedAt = str(object, "startedAt");
+    task.estimatedFinishAt = str(object, "estimatedFinishAt");
+    task.priority = str(object, "priority");
+    for (const QJsonValue &tag : object.value("tags").toArray())
+        task.tags << tag.toString();
+    task.longRunning = object.value("longRunning").toBool();
+    task.parentTaskId = str(object, "parentTaskId");
+    task.recurrence = TaskRecurrence::fromJson(object.value("recurrence").toObject());
+    task.updatedAt = str(object, "updatedAt");
     return task;
 }
 
-TaskItem TaskItem::fromRequest(const RequestDto &request) {
-    TaskItem task;
-    task.id = request.id;
-    task.kind = request.kind;
-    task.status = request.status;
-    task.name = request.title;
-    task.situation = request.situation;
-    task.projectId = request.project.id;
-    task.projectName = request.project.name;
-    task.personal = request.project.personal;
-    task.projectGlyph = request.project.glyph;
-    task.projectHue = request.project.hue;
-    task.startedAt = request.createdAt;
-    task.modelProvider = request.model.provider;
-    task.local = request.route == "local";
-    task.localProgram = request.localProgram;
-    return task;
+// ---- Threads (ADR 0045) ----
+
+QString threadStatusOf(const QString &status, const QString &phase) {
+    // The same table the server uses for a request (apps/api, status-map.ts), kept finer where the app has a word for it.
+    if (status == "awaiting_user")
+        return "waiting";
+    if (status == "running") {
+        static const QStringList finer = {"preparing", "waiting", "awaiting_transcription", "completed", "failed", "cancelled", "interrupted"};
+        return finer.contains(phase) ? phase : status;
+    }
+    if (status == "succeeded")
+        return phase == "waiting" ? "waiting" : "completed";
+    if (status == "failed")
+        return phase == "interrupted" ? phase : status;
+    if (status == "queued" && phase == "awaiting_transcription")
+        return phase; // it waits for a service outside, with a drawing of its own
+    return status; // queued, cancelled, or none
 }
 
-QVariantMap TaskItem::toVariant() const {
-    return {{"id", id},         {"kind", kind},           {"status", status},
-            {"name", name},     {"situation", situation},
-            {"projectName", projectName}, {"personal", personal}, {"projectGlyph", projectGlyph},
-            {"projectHue", projectHue}, {"local", local}, {"provider", modelProvider}};
+ThreadItem ThreadItem::fromJson(const QJsonObject &object) {
+    const QJsonObject schedule = object.value("schedule").toObject();
+    const QJsonObject lastRun = object.value("lastRun").toObject();
+    ThreadItem thread;
+    thread.id = str(object, "id");
+    thread.kind = str(object, "kind");
+    thread.title = str(object, "title");
+    thread.situation = str(object, "situation");
+    thread.status = threadStatusOf(str(object, "status"), str(object, "phase"));
+    thread.projectId = str(object, "projectId");
+    thread.localProgram = str(object.value("local").toObject(), "program");
+    thread.scheduled = !schedule.isEmpty();
+    thread.awaitingActivation = schedule.value("awaitingActivation").toBool();
+    thread.startedAt = str(lastRun.isEmpty() ? object : lastRun, "createdAt");
+    thread.updatedAt = str(object, "updatedAt");
+    return thread;
 }
 
 // ---- Local chat (ticket 288, ADR 0032) ----
@@ -578,7 +612,7 @@ QVariantMap ProjectDetails::toVariant() const {
     QVariantList taskList;
     for (const TaskItem &task : tasks)
         taskList << QVariantMap{{"id", task.id}, {"name", task.name}, {"kind", task.kind},
-                                {"status", task.status}, {"situation", task.situation}};
+                                {"status", task.status}};
     QVariantList artifactList;
     for (const Artifact &artifact : artifacts)
         artifactList << QVariantMap{{"id", artifact.id}, {"name", artifact.name}, {"type", artifact.type}};

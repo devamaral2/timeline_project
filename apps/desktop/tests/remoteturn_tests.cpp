@@ -5,6 +5,7 @@
 
 #include "llamafake.h"
 #include "llamahost.h"
+#include "localmodelclient.h"
 #include "localchatstore.h"
 #include "localmodels.h"
 #include "remoteturnrunner.h"
@@ -308,6 +309,54 @@ private slots:
         rig.h.api.pushOrder(turnOrder(turn, session, "voltei"));
         QTRY_VERIFY_WITH_TIMEOUT(rig.holds(session, turn, "completed"), 15000);
         QVERIFY(rig.h.api.callCount("pollMachineOrders") >= 3);
+    }
+
+    // The model of this very computer, chosen in the chat of this very window: the message goes to the API and comes back as an order.
+    void aMessageOfTheChatHereIsAnsweredHereAndShowsOnce() {
+        Rig rig(scriptOf({turnOf({"primeira"}), turnOf({"segunda"}), turnOf({"terceira"})}));
+        LocalModelClient client(&rig.host);
+        Chat &chat = rig.h.chat;
+        chat.setAgentClient(&client);
+        chat.setPollInterval(20);
+        MachineList list;
+        list.machines = {{kMachine, "aqui", true, {{"bonsai-2-9b", "Bonsai 2 9B", "prism-ml", 2'600'000'000, "good", "ready", -1}}}};
+        rig.h.api.setMachines(list);
+        const auto say = [&chat](const QString &text) {
+            chat.setDraft(text);
+            chat.send();
+        };
+        const auto answers = [&chat] {
+            QStringList said;
+            for (const QVariant &turn : chat.activeTurns())
+                said << turn.toMap().value("message").toString();
+            return said;
+        };
+        chat.openNewChat(kCasa, QString());
+        chat.picker()->useComputer(chat.activeKey(), {kMachine, "bonsai-2-9b", "Bonsai 2 9B"});
+        say("um");
+        QTRY_COMPARE_WITH_TIMEOUT(answers(), QStringList({"primeira"}), 15000);
+        const QString id = chat.activeConversationId();
+        QVERIFY(!id.isEmpty());
+        say("dois");
+        QTRY_COMPARE_WITH_TIMEOUT(answers(), QStringList({"primeira", "segunda"}), 15000);
+        QTest::qWait(150);
+        // Still the same conversation, followed through the API; one run for each message.
+        QCOMPARE(answers(), QStringList({"primeira", "segunda"}));
+        QCOMPARE(chat.activeConversationId(), id);
+        QVERIFY(!chat.elsewhere());
+        QCOMPARE(rig.completions().size(), 2);
+        QCOMPARE(chat.tabs().size(), 1);
+
+        // Opened again, it is resumed from the history this computer keeps, and goes on.
+        chat.closeTab(chat.activeKey());
+        rig.h.workspace.openConversation(id, "um");
+        QTRY_COMPARE_WITH_TIMEOUT(answers(), QStringList({"primeira", "segunda"}), 15000);
+        QTRY_VERIFY(!chat.elsewhere());
+        QTRY_COMPARE_WITH_TIMEOUT(chat.activeClaude().value("live").toString(), QString("idle"), 10000);
+        say("tres");
+        QTRY_COMPARE_WITH_TIMEOUT(answers(), QStringList({"primeira", "segunda", "terceira"}), 15000);
+        QCOMPARE(rig.completions().size(), 3);
+        QCOMPARE(rig.h.api.callCount("sendRequest"), 0);
     }
 
     void failuresAreToldInWordsAPersonReads() {

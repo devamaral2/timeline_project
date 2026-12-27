@@ -9,73 +9,39 @@ namespace Drawers {
 
 namespace {
 
-const QStringList kOpen{"preparing", "queued", "starting", "running", "waiting", "awaiting_transcription"};
 const QStringList kInProgress{"preparing", "queued", "starting", "running", "awaiting_transcription"};
-const QStringList kFinal{"completed", "interrupted", "failed", "cancelled", "rolled_back"};
 
 Drawer situationDrawer(const QString &situation) {
-    if (situation == "to_review")
-        return Drawer::Now;
-    if (situation == "bookmarked")
-        return Drawer::Later;
-    return Drawer::Ended; // reviewed, or none
+    if (situation == "reserved")
+        return Drawer::Reserved;
+    if (situation == "routines")
+        return Drawer::Routines;
+    if (situation == "finished")
+        return Drawer::Finished;
+    return Drawer::Review; // where every thread is born
 }
 
-qint64 startOf(const TaskItem &task) {
-    const QDateTime when = QDateTime::fromString(task.startedAt, Qt::ISODateWithMs);
+qint64 startOf(const ThreadItem &thread) {
+    const QDateTime when = QDateTime::fromString(thread.startedAt, Qt::ISODateWithMs);
     return when.isValid() ? when.toMSecsSinceEpoch() : std::numeric_limits<qint64>::min();
 }
 
 } // namespace
 
-QString key(Drawer drawer) {
-    switch (drawer) {
-    case Drawer::Now:
-        return "now";
-    case Drawer::Later:
-        return "later";
-    case Drawer::Ended:
-        return "ended";
-    case Drawer::Execution:
-        return "execution";
-    case Drawer::None:
-        break;
-    }
-    return "none";
-}
-
-bool isOpenAgentStatus(const QString &status) {
-    return kOpen.contains(status);
-}
-
 bool isInProgressAgentStatus(const QString &status) {
     return kInProgress.contains(status);
 }
 
-bool isFinalAgentStatus(const QString &status) {
-    return kFinal.contains(status);
+Drawer drawerOf(const ThreadItem &thread) {
+    return isInProgressAgentStatus(thread.status) ? Drawer::Execution : situationDrawer(thread.situation);
 }
 
-bool isExecutionRun(const TaskItem &task) {
-    return isInProgressAgentStatus(task.status);
-}
-
-Drawer drawerOf(const TaskItem &task) {
-    if (task.status.isEmpty())
-        return Drawer::None;
-    if (isInProgressAgentStatus(task.status))
-        return Drawer::Execution;
-    if (isOpenAgentStatus(task.status))
-        return Drawer::Now;
-    return situationDrawer(task.situation);
-}
-
-QList<TaskItem> executionRunsOf(const QList<TaskItem> &tasks) {
-    QList<TaskItem> runs;
-    for (const TaskItem &task : tasks)
-        if (isExecutionRun(task))
-            runs << task;
-    std::stable_sort(runs.begin(), runs.end(), [](const TaskItem &a, const TaskItem &b) {
+QList<ThreadItem> executionRunsOf(const QList<ThreadItem> &threads) {
+    QList<ThreadItem> runs;
+    for (const ThreadItem &thread : threads)
+        if (isInProgressAgentStatus(thread.status))
+            runs << thread;
+    std::stable_sort(runs.begin(), runs.end(), [](const ThreadItem &a, const ThreadItem &b) {
         const qint64 left = startOf(a), right = startOf(b);
         return left != right ? left > right : a.id > b.id;
     });

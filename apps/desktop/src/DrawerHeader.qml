@@ -11,13 +11,14 @@ ColumnLayout {
     property string title
     property int count: 0
     property bool open: false
+    property int gap: 8 // above the divider
     signal toggled
 
     spacing: 0
 
     Divider {
         Layout.fillWidth: true
-        Layout.topMargin: 8
+        Layout.topMargin: root.gap
     }
     Item {
         id: header

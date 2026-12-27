@@ -25,6 +25,7 @@ struct ApiError {
     int status = 0;
     int retryAfterSeconds = 0;
     QString message; // the server's "error" text when it sent one
+    QString code{};  // the server's "code": which refusal it is ("sensitive_data", "machine_offline")
 
     bool ok() const { return kind == None; }
 };
@@ -56,7 +57,7 @@ using ApiCallback = std::function<void(const ApiReply<T> &)>;
 // offscreen tests and `--demo` run on FakeApiClient. Every method is
 // asynchronous: it returns at once and calls `done` later, on the GUI thread,
 // exactly once. New tickets append their methods under their own heading, in
-// the same style (`void listRequests(..., ApiCallback<QList<RequestDto>> done)`),
+// the same style (`void artifacts(..., ApiCallback<QList<Artifact>> done)`),
 // and implement them in both HttpApiClient and FakeApiClient.
 class ApiClient : public QObject {
     Q_OBJECT
@@ -97,10 +98,6 @@ public:
     // carries the conversation's id (the steps route answers with nothing
     // else); 404 on the model route means the route is off on this server.
     virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
-    // GET /api/requests?limit=N (S32a): the conversations and standalone requests of the user, newest first, each
-    // without turns (the server caps `limit` at 50). The ids are the conversations', which `getRequest`, `cancelRequest`
-    // and `moveConversationProject` take whatever store holds them.
-    virtual void listRequests(int limit, ApiCallback<QList<RequestDto>> done) = 0;
     // GET /api/requests/{id}: the conversation with all its turns.
     virtual void getRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
     // POST /api/requests/{id}/cancel (no body): stops the running turn.
@@ -109,6 +106,32 @@ public:
     virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
     // GET /api/artifacts?limit=20: what "@ Anexar" lists.
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
+    // GET /api/ai/free-usage: what is left of the free use, asked when there are no options (the 404 does not say).
+    virtual void freeUsage(ApiCallback<FreeUsage> done) = 0;
+    // GET /api/ai/machines: the computers of the person, with their models.
+    virtual void listMachines(ApiCallback<MachineList> done) = 0;
+    // POST /api/ai/machines/{id}/turns: a message to a model of a computer that is on. Answers with the conversation's id, which
+    // `getRequest` follows; 409 with a `code` (machine_offline, model_not_ready, conversation_elsewhere, turn_open, turn_id_reused).
+    virtual void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) = 0;
+    // POST /api/tasks/transcription-requests: a message that is only the link of a YouTube video.
+    virtual void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) = 0;
+    // GET /api/ai/agents, PATCH /api/ai/agents/{id} {model} and PUT or DELETE /api/ai/router-model: an invalid `model` takes the
+    // agent's (or the router's) own model away.
+    virtual void personAgents(ApiCallback<PersonAgents> done) = 0;
+    virtual void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) = 0;
+    virtual void setRouterModel(const ModelChoice &model, ApiCallback<Unit> done) = 0;
+
+    // ---- Threads and tasks of the left bar ----
+
+    // GET /api/threads: the 100 threads with the latest activity (a page of the server), newest first, and, when there
+    // are more than those, the ones awaiting review, the reserved and the routines left out of them (100 of each). Only
+    // the finished ones stop at the first page. A chat's id is the conversation's: `getRequest`, `cancelRequest` and `moveConversationProject` take it.
+    virtual void listThreads(ApiCallback<QList<ThreadItem>> done) = 0;
+    // PUT /api/threads/{id}/situation: awaiting_review | reserved | finished. 404 for a thread that is not the user's,
+    // 409 for one with a schedule that still stands.
+    virtual void setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) = 0;
+    // GET /api/tasks/tracked: every task of the person that has a status, the occurrences of a series one by one.
+    virtual void trackedTasks(ApiCallback<QList<TaskItem>> done) = 0;
 
     // ---- Agenda and artifacts (ticket 262) ----
 

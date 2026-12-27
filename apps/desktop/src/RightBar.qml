@@ -88,7 +88,7 @@ Rectangle {
                        : root.claude ? root.folderName : root.conversation ? "—" : qsTr("No conversation")
                 tip: root.claude ? qsTr("Folder: %1").arg(inspector.claude.folder)
                      : root.projectName !== "" ? qsTr("Project: %1").arg(root.projectName) : qsTr("Project")
-                icon: root.projectName !== "" ? "" : root.claude ? "claude" : "tasks"
+                icon: root.projectName !== "" ? "" : root.claude ? "claude" : "chat"
                 // The project's name (without one, a session's folder) is the row's title; without
                 // a conversation the plain muted label is shorter and fits beside the toggle.
                 bold: root.conversation || root.claude
