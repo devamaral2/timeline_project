@@ -8,7 +8,7 @@ import type { MachinesUseCase } from "./machines.usecase";
 const session = { authentication: "gateway-session", sessionOnly: true } as const;
 
 export const listMachinesOperation = { method: "GET", path: "/api/ai/machines", status: 200, ...session } as const satisfies ApiRouteOperation;
-/** O relato cabe em poucas centenas de bytes: o teto geral da API e do auth basta, e `machineReportSchema` limita cada campo. */
+/** O relato cabe em poucos KB: o teto geral da API e do auth basta, e `machineReportSchema` limita cada campo. */
 export const reportMachineOperation = { method: "PUT", path: "/api/ai/machines/:machineId", status: 200, ...session } as const satisfies ApiRouteOperation;
 export const removeMachineOperation = { method: "DELETE", path: "/api/ai/machines/:machineId", status: 204, ...session } as const satisfies ApiRouteOperation;
 

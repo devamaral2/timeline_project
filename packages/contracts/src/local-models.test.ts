@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { LOCAL_MODEL_CATALOG, localModelCatalogItems } from "./local-models";
+import { MAX_MACHINE_MODELS } from "./machines";
 
 describe("o catalogo dos modelos do computador", () => {
   it("lista os modelos na ordem das telas, com o 4B logo depois do 9B", () => {
-    expect(LOCAL_MODEL_CATALOG.map((model) => model.id)).toEqual(["bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b"]);
+    expect(LOCAL_MODEL_CATALOG.map((model) => model.id)).toEqual([
+      "bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b",
+      "gemma-3-4b", "gemma-4-e2b", "gemma-4-12b", "qwen3-5-2b", "qwen3-5-4b",
+      "qwen3-8b", "qwen2-5-coder-7b", "qwen3-coder-30b", "deepseek-r1-8b", "deepseek-r1-14b",
+      "llama-3-2-3b", "llama-3-1-8b", "mistral-7b", "mistral-nemo-12b", "mistral-small-3-2-24b",
+      "phi-4-mini", "phi-4-14b", "granite-4-micro", "glm-4-7-flash",
+    ]);
   });
 
   it("o Bonsai 2 4B e o arquivo Q2_0 lido na revisao fixada, da mesma empresa do 9B", () => {
@@ -25,6 +32,10 @@ describe("o catalogo dos modelos do computador", () => {
       expect(new Set(LOCAL_MODEL_CATALOG.map((model) => model[key])).size).toBe(LOCAL_MODEL_CATALOG.length);
     }
     for (const model of LOCAL_MODEL_CATALOG) expect(model.revision).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it("cabe no relato de um computador, que leva o catalogo inteiro", () => {
+    expect(LOCAL_MODEL_CATALOG.length).toBeLessThanOrEqual(MAX_MACHINE_MODELS);
   });
 
   it("a API entrega so o que a tela mostra: nada de repositorio, revisao nem sha256", () => {

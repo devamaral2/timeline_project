@@ -78,7 +78,8 @@ A model that runs on this computer is the fourth (ADR 0091): `llama-server` (lla
 build 11556 or newer. It is a pure chat (no tool, folder, file or image) and needs no folder or login. The new chat dialog of a
 project with no folder offers "Assistant" (the server, as always) and "Model on this computer"; with a folder the latter joins the
 programs of the "Program" row. Choosing it shows the "Model" row, with the models already downloaded (name and who made it) in the
-order of the catalog (`src/localmodels.cpp`: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b); the last model of a project is
+order of the catalog (`packages/contracts/src/local-models.json`: the two Bonsai, then Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b and the
+models of the Ollama library it took in: Gemma, Qwen, DeepSeek-R1, Llama, Mistral, Phi, Granite and GLM); the last model of a project is
 remembered and the model chip of the composer changes it for the next message. A model counts as downloaded when its file is in
 `$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified` mark beside it (the download, ticket #531, checks
 the sha256 and writes the mark; the app never hashes gigabytes when it opens). Nothing is offered while no model is downloaded.

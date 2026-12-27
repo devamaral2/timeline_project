@@ -33,7 +33,13 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    lido em 2026-12-24 na página oficial (a API do repositório com `?blobs=true` e o cartão do modelo); o que não se leu lá ficou fora (o
    Qwen não tem GGUF do 9B na conta oficial: o arquivo é a quantização da Unsloth, dito no catálogo). O contexto (`-c 16384`) é escolha
    do app, não o máximo do modelo, que esgotaria a memória.
-3. **"Já baixado"** é o arquivo do catálogo, inteiro (tamanho exato) e com a marca `<arquivo>.verified` (uma linha `sha256 tamanho` da
+   **Emenda (2026-12-27).** O catálogo (hoje `local-models.json`, ADR 0093) passou a 24 entradas, o teto de `MAX_MACHINE_MODELS`: os
+   cinco de antes, na mesma ordem, e depois os modelos de conversa em texto mais baixados da biblioteca do Ollama que um computador
+   pessoal roda (Gemma, Qwen, DeepSeek-R1, Llama, Mistral, Phi, Granite, GLM). O Ollama serve só de lista: o arquivo continua vindo
+   do Hugging Face, numa revisão fixada, e baixável sem conta; quando a empresa não publica um `.gguf` aberto, vale o de quem o
+   publicou (`publisher`). Ficaram fora os de embedding, os só de nuvem, os de visão ou áudio, os grandes demais e o que foi treinado
+   com contexto menor que o de 16 mil do app. Llama e Gemma 3 têm licença própria (`LicenseRef-*`). Nenhum deles foi rodado aqui.
+3. **"Já baixado" é o arquivo do catálogo, inteiro (tamanho exato) e com a marca `<arquivo>.verified` (uma linha `sha256 tamanho` da
    entrada do catálogo), em `$XDG_DATA_HOME/candeia/models/<id>/` (pasta do app, sem link simbólico). O app nunca calcula o hash de
    gigabytes ao abrir; quem confere o sha256 e grava a marca é o download da #531 (`ModelLibrary`, decisões 12 a 18). Entrada de catálogo nova
    invalida a marca antiga.
