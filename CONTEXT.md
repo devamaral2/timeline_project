@@ -103,7 +103,7 @@ O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino s�
 _Avoid_: chave da API, sessão
 
 **Recursos do agente** (`features`):
-O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e comandos do chat (`/email`, `/compact`), mais os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0095).
+O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e comandos do chat (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0095).
 _Avoid_: permissão, feature flag
 
 **Papel** (`role`):
@@ -111,8 +111,12 @@ O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções 
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:
-Um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
 _Avoid_: skill solta, arquivo do agente
+
+**Skill instalada** (`person_skills`):
+Uma skill que a pessoa trouxe de um repositório público do GitHub pela ficha do agente, com o texto e os arquivos de apoio guardados na versão que ela viu. É da pessoa, e cada **Agente da pessoa** diz quais usa; instalar não a liga nos outros, e ela não dá ferramenta nenhuma (ADR 0096).
+_Avoid_: plugin, extensão, skill do papel
 
 **Compactação**:
 Trocar o começo de uma transcrição por um resumo, mantendo o fim intacto, para caber na janela do modelo. Automática, quando o contexto passa de 80% da janela (padrão, ajustável por **Papel**), ou manual, por `/compact` no chat. O resumo é gravado no log da execução (ou no `meta.summary` da conversa) e a retomada parte dele (ADR 0052).
