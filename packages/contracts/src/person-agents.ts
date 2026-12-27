@@ -4,6 +4,7 @@
  */
 import type { ModelProvider, ModelSelection } from "./agent/model.dto";
 import type { AgentFeatureId } from "./agent-features";
+import type { InstalledSkillDto } from "./agent-skills";
 import type { AgentRole } from "./agent-runs/updates";
 import type { RouterModelDto } from "./providers";
 
@@ -88,6 +89,8 @@ export interface PersonAgentDto {
   features: AgentFeatureId[] | null;
   /** Os programas que o terminal dele roda; `null`: qualquer um. */
   programs: string[] | null;
+  /** Os ids das skills instaladas que ele usa. Uma instalada nunca liga sozinha. */
+  skills: string[];
   /** `null`: segue a conversa (no Verificador, o modelo do app). */
   model: ModelSelection | null;
 }
@@ -115,6 +118,8 @@ export interface PersonAgentsDto {
   removed: RemovedPersonAgentDto[];
   /** Os exemplos cujo nome ela ainda nao usa. */
   examples: PersonAgentTemplateDto[];
+  /** As skills que ela instalou, por nome. */
+  skills: InstalledSkillDto[];
 }
 
 /**
@@ -130,6 +135,7 @@ export interface CreatePersonAgentInput {
   access?: AgentRole;
   features?: AgentFeatureId[] | null;
   programs?: string[] | null;
+  skills?: string[];
   model?: ModelSelection | null;
 }
 

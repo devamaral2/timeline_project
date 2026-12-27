@@ -4,7 +4,7 @@
  * cortadas.
  */
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
-import { AGENT_FEATURES, type AgentFeatureCover, agentFeatureLabel, enabledFeatures, featuresOf, isAgentFeatureId } from "@repo/contracts";
+import { AGENT_FEATURES, type AgentFeatureCover, type AgentFeatureId, agentFeatureLabel, enabledFeatures, featuresOf, isAgentFeatureId } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 import { programRefusal, refusedPrograms } from "./terminal-programs";
@@ -12,8 +12,8 @@ import { programRefusal, refusedPrograms } from "./terminal-programs";
 export interface RunFeatures {
   /** O papel com que a execucao abre: o `coder` sem nenhum recurso do computador nao o liga, e roda como `researcher`. */
   readonly role: AgentRole;
-  /** O papel de onde saem os servidores MCP: o do agente, ainda que ele nao use o computador. */
-  readonly serversRole: AgentRole | undefined;
+  /** O papel de onde saem os servidores MCP e as skills: o do agente, ainda que ele nao use o computador. */
+  readonly offersRole: AgentRole | undefined;
   allowsTool(name: string): boolean;
   allowsServer(name: string): boolean;
   allowsSkill(name: string): boolean;
@@ -29,7 +29,7 @@ const covers = ({ tools, toolPrefix }: AgentFeatureCover, name: string): boolean
 /** Sem ajuste da pessoa (e na Conversa, que nao e um agente dela): o papel inteiro. */
 const everything = (role: AgentRole): RunFeatures => ({
   role,
-  serversRole: undefined,
+  offersRole: undefined,
   allowsTool: () => true,
   allowsServer: () => true,
   allowsSkill: () => true,
@@ -90,10 +90,11 @@ export function runFeatures(role: AgentRole, agent: Pick<RoutedAgent, "features"
   };
   const terminal = role === "coder" && on.has("computer.terminal");
   const programs = role === "coder" && (terminal || on.has("computer.desktop")) ? agent?.programs : undefined;
-  const off = featuresOf(role).filter((id) => !on.has(id));
+  // Uma skill desligada nao falta ao pedido: o agente faz o trabalho sem ela, e nao tem o que avisar.
+  const off = specs.filter((spec) => spec.group !== "skills" && featuresOf(role).includes(spec.id as never) && !on.has(spec.id as never)).map((spec) => spec.id as AgentFeatureId);
   return {
     role: withoutComputer ? "researcher" : role,
-    serversRole: withoutComputer ? role : undefined,
+    offersRole: withoutComputer ? role : undefined,
     allowsTool,
     allowsServer: (name) => enabled.some((spec) => spec.covers.mcpServer === name),
     allowsSkill: (name) => enabled.some((spec) => spec.covers.skill === name),

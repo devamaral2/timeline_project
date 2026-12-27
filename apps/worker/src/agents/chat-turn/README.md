@@ -181,6 +181,7 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
   `askedQuestion`.
 - **Recursos do agente** (`general-agent/features`, ADR 0095): dentro do papel, so chegam ao modelo as ferramentas, os MCPs e as skills
   que a pessoa deixou ligados no agente, e o `bash` so roda os programas da lista dela. O retrato na `routing.decision` os leva.
+  As skills que a pessoa instalou (`person_skills`, ADR 0096) entram junto com as do papel, pelos ids que o agente lista.
 - **Conversa com o Gmail** (`meta.gmailEnabled`, `usesGmail` em `gmail.ts`): segue o caminho de antes dos papeis, com a capability
   de dominio e o Gmail do Composio dentro do worker, sem o MCP do app e **sem web** (ADR 0049): o que foi lido volta no historico,
   entao a marca e da conversa e nao se desliga. O turno `/email` a grava antes de o agente rodar. No modo modelo, o pi monta o mesmo Gmail e

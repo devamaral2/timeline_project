@@ -1,0 +1,36 @@
+/** Os textos de uma skill, pelo caminho dentro da pasta dela. Sempre ha um `SKILL.md`. */
+export type SkillFiles = Readonly<Record<string, string>>;
+
+/** Uma skill que a pessoa instalou (ADR 0096), sem os textos. */
+export interface PersonSkill {
+  id: string;
+  name: string;
+  description: string;
+  /** `dono/repositorio`. */
+  source: string;
+  /** A pasta no repositorio; vazia quando ele inteiro e a skill. */
+  path: string;
+  /** O commit de onde os textos vieram. A skill nunca muda sozinha. */
+  commit: string;
+  /** O sha da pasta nesse commit: outro commit com o mesmo sha tem a mesma skill. */
+  tree: string;
+  onlyWhenAsked: boolean;
+  /** Tem `scripts/`: so serve a quem tem o computador. */
+  needsComputer: boolean;
+}
+
+export interface PersonSkillWithFiles extends PersonSkill {
+  files: SkillFiles;
+}
+
+/** As skills instaladas de cada pessoa no `app.db`. */
+export interface PersonSkillStore {
+  /** Na ordem do nome. */
+  list(userId: string): Promise<PersonSkill[]>;
+  /** As pedidas que ainda existem e sao desta pessoa, com os textos, na ordem do nome. */
+  read(userId: string, ids: readonly string[]): Promise<PersonSkillWithFiles[]>;
+  /** `decide` ve as da pessoa e diz a que gravar, numa transacao so: se ele lanca, nada muda. */
+  save(userId: string, decide: (current: readonly PersonSkill[]) => PersonSkillWithFiles): Promise<PersonSkill>;
+  /** `false` quando a skill nao existe para esta pessoa. */
+  remove(userId: string, id: string): Promise<boolean>;
+}

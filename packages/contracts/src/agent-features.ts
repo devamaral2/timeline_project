@@ -73,6 +73,30 @@ export const AGENT_FEATURES = [
   { id: "tools.codemode", group: "tools", from: "researcher", label: "Scripts com as ferramentas", hint: "Junta várias chamadas num passo", covers: { tools: ["codemode"] } },
 
   { id: "skill.web-research", group: "skills", from: "researcher", label: "Pesquisa na internet", hint: "Como pesquisar e conferir as fontes", covers: { skill: "web-research" } },
+  { id: "skill.grilling", group: "skills", from: "organizador", label: "Questionar um plano", hint: "Faz perguntas até o plano ficar claro", covers: { skill: "grilling" } },
+  { id: "skill.to-questionnaire", group: "skills", from: "organizador", label: "Montar um questionário", hint: "Perguntas para outra pessoa responder; só quando você pedir", covers: { skill: "to-questionnaire" } },
+  { id: "skill.agent-desktop", group: "skills", from: "coder", label: "Usar programas na tela", hint: "Da Vercel; precisa de Tela inteira", covers: { skill: "agent-desktop" } },
+  { id: "skill.diagnosing-bugs", group: "skills", from: "coder", label: "Investigar bugs", hint: "Acha a causa antes de corrigir", covers: { skill: "diagnosing-bugs" } },
+  { id: "skill.tdd", group: "skills", from: "coder", label: "Testes primeiro", hint: "Escreve o teste e depois o código", covers: { skill: "tdd" } },
+  { id: "skill.code-review", group: "skills", from: "coder", label: "Revisar código", hint: "Confere as regras do projeto e o pedido", covers: { skill: "code-review" } },
+  { id: "skill.codebase-design", group: "skills", from: "coder", label: "Desenhar módulos", hint: "Módulos simples de usar e de testar", covers: { skill: "codebase-design" } },
+  { id: "skill.domain-modeling", group: "skills", from: "coder", label: "Modelar o domínio", hint: "Termos do projeto e decisões registradas", covers: { skill: "domain-modeling" } },
+  { id: "skill.prototype", group: "skills", from: "coder", label: "Fazer um protótipo", hint: "Um teste rápido para decidir algo", covers: { skill: "prototype" } },
+  { id: "skill.research", group: "skills", from: "coder", label: "Pesquisa em arquivo", hint: "Pesquisa em fontes primárias e guarda no projeto", covers: { skill: "research" } },
+  { id: "skill.pr", group: "skills", from: "coder", label: "Descrever um PR", hint: "O texto de um pull request", covers: { skill: "pr" } },
+  { id: "skill.wizard", group: "skills", from: "coder", label: "Criar um passo a passo", hint: "Um assistente de terminal para o que só você faz", covers: { skill: "wizard" } },
+  { id: "skill.writing-for-agents", group: "skills", from: "coder", label: "Escrever para agentes", hint: "Skills, AGENTS.md e CLAUDE.md", covers: { skill: "writing-for-agents" } },
+  { id: "skill.grill-with-docs", group: "skills", from: "coder", label: "Questionar e documentar", hint: "Questiona o plano e registra as decisões; só quando você pedir", covers: { skill: "grill-with-docs" } },
+  { id: "skill.to-spec", group: "skills", from: "coder", label: "Transformar em spec", hint: "Escreve a spec da conversa; só quando você pedir", covers: { skill: "to-spec" } },
+  { id: "skill.to-tickets", group: "skills", from: "coder", label: "Dividir em tickets", hint: "Quebra uma spec em tarefas; só quando você pedir", covers: { skill: "to-tickets" } },
+  { id: "skill.implement", group: "skills", from: "coder", label: "Implementar um ticket", hint: "Faz o que o ticket pede; só quando você pedir", covers: { skill: "implement" } },
+  { id: "skill.implement-spec", group: "skills", from: "coder", label: "Implementar uma spec", hint: "Faz todos os tickets da spec; só quando você pedir", covers: { skill: "implement-spec" } },
+  { id: "skill.triage", group: "skills", from: "coder", label: "Triar issues", hint: "Organiza issues e PRs de fora; só quando você pedir", covers: { skill: "triage" } },
+  { id: "skill.wayfinder", group: "skills", from: "coder", label: "Mapear um trabalho grande", hint: "Divide em decisões e resolve uma a uma; só quando você pedir", covers: { skill: "wayfinder" } },
+  { id: "skill.improve-codebase-architecture", group: "skills", from: "coder", label: "Melhorar a arquitetura", hint: "Procura o que simplificar no projeto; só quando você pedir", covers: { skill: "improve-codebase-architecture" } },
+  { id: "skill.retro", group: "skills", from: "coder", label: "Fazer a retrospectiva", hint: "O que melhorar depois de uma sessão; só quando você pedir", covers: { skill: "retro" } },
+  { id: "skill.handoff", group: "skills", from: "coder", label: "Passar o trabalho adiante", hint: "Resume a conversa para outro agente; só quando você pedir", covers: { skill: "handoff" } },
+  { id: "skill.teach", group: "skills", from: "coder", label: "Ensinar um assunto", hint: "Aulas guardadas no projeto; só quando você pedir", covers: { skill: "teach" } },
 
   { id: "computer.read", group: "computer", from: "coder", label: "Ler arquivos", hint: "Abre e procura nos arquivos do projeto", covers: { tools: ["read", "grep", "find", "ls"] } },
   { id: "computer.write", group: "computer", from: "coder", label: "Mudar arquivos", hint: "Cria e edita arquivos do projeto", covers: { tools: ["write", "edit"] } },
@@ -129,3 +153,6 @@ export const MAX_PROGRAM_NAME = 40;
 export const PROGRAM_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
 export const isProgramName = (value: string): boolean => value.length <= MAX_PROGRAM_NAME && PROGRAM_NAME.test(value);
+
+/** Os nomes das skills que vêm com o app: uma instalada não os toma. */
+export const APP_SKILL_NAMES: readonly string[] = AGENT_FEATURES.flatMap(({ covers }: { covers: AgentFeatureCover }) => covers.skill ?? []);

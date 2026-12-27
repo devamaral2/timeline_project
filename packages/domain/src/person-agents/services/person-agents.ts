@@ -31,8 +31,8 @@ export interface PersonAgents {
   examples: PersonAgentTemplateDto[];
 }
 
-/** Sem ajuste nenhum: tudo o que o acesso oferece e qualquer programa no terminal. */
-const ALL_ALLOWED = { features: null, programs: null };
+/** Sem ajuste nenhum: tudo o que o acesso oferece, qualquer programa no terminal e nenhuma skill instalada. */
+const ALL_ALLOWED: Pick<StoredPersonAgent, "features" | "programs" | "skills"> = { features: null, programs: null, skills: [] };
 
 const nextPosition = (rows: readonly StoredPersonAgent[]) => rows.reduce((next, row) => Math.max(next, row.position + 1), 0);
 
@@ -110,7 +110,7 @@ function validated(agent: StoredPersonAgent, rows: readonly StoredPersonAgent[])
  * O que o agente fica podendo usar: a lista que veio, cortada no que o acesso oferece. Trocar so o acesso guarda o que ja estava
  * desligado, em vez de religar tudo.
  */
-function limitsAfter(agent: StoredPersonAgent, changes: UpdatePersonAgentInput): Pick<StoredPersonAgent, "access" | "features" | "programs"> {
+function limitsAfter(agent: StoredPersonAgent, changes: UpdatePersonAgentInput): Pick<StoredPersonAgent, "access" | "features" | "programs" | "skills"> {
   const access = changes.access ?? agent.access;
   if (agent.kind !== "receiver" || !access) return { access: null, ...ALL_ALLOWED };
   const programs = changes.programs === undefined ? agent.programs : changes.programs;
@@ -118,6 +118,7 @@ function limitsAfter(agent: StoredPersonAgent, changes: UpdatePersonAgentInput):
     access,
     features: changes.features === undefined ? featuresAfterAccess(agent.access ?? access, access, agent.features) : storedFeatures(access, changes.features),
     programs: programs && [...new Set(programs)],
+    skills: [...new Set(changes.skills ?? agent.skills)],
   };
 }
 

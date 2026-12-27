@@ -8,6 +8,7 @@ import {
 } from "./machines";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
+import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
@@ -1373,6 +1374,21 @@ const personAgentKindSchema = z.enum(PERSON_AGENT_KINDS);
 const personAgentOriginSchema = z.enum(PERSON_AGENT_ORIGINS);
 const personAgentAccessSchema = z.enum(["organizador", "researcher", "coder"]);
 const personAgentFeaturesSchema = z.array(z.enum(AGENT_FEATURE_IDS));
+/** As skills que a pessoa instala (`/api/ai/skills`). */
+const skillShape = { name: z.string(), description: z.string(), url: z.string(), onlyWhenAsked: z.boolean(), needsComputer: z.boolean() };
+export const installedSkillSchema = z.object({ id: z.string(), source: z.string(), ...skillShape }).strict();
+export const availableSkillsSchema = z
+  .object({
+    source: z.string(),
+    commit: z.string(),
+    skills: z.array(z.object({ path: z.string(), state: z.enum(SKILL_STATES), ...skillShape }).strict()),
+  })
+  .strict();
+export const installSkillInputSchema = z
+  .object({ source: z.string().max(MAX_SKILL_SOURCE), commit: z.string().regex(/^[0-9a-f]{40}$/), path: z.string().max(MAX_SKILL_SOURCE) })
+  .strict();
+export const skillInstallationSchema = z.object({ skill: installedSkillSchema, skippedFiles: z.number().int().nonnegative() }).strict();
+
 const personAgentTemplateShape = {
   name: z.string(),
   icon: personAgentIconSchema,
@@ -1389,6 +1405,7 @@ export const personAgentSchema = z
     ...personAgentTemplateShape,
     features: personAgentFeaturesSchema.nullable(),
     programs: z.array(z.string()).nullable(),
+    skills: z.array(z.string()),
     model: modelSelectionSchema.nullable(),
   })
   .strict();
@@ -1399,6 +1416,7 @@ export const personAgentsSchema = z
     agents: z.array(personAgentSchema),
     removed: z.array(z.object({ origin: personAgentOriginSchema, kind: personAgentKindSchema, ...personAgentTemplateShape }).strict()),
     examples: z.array(z.object(personAgentTemplateShape).strict()),
+    skills: z.array(installedSkillSchema),
   })
   .strict();
 
@@ -1412,6 +1430,7 @@ export const createPersonAgentInputSchema = z
     access: personAgentAccessSchema.optional(),
     features: personAgentFeaturesSchema.max(AGENT_FEATURE_IDS.length).nullable().optional(),
     programs: z.array(z.string().max(MAX_PROGRAM_NAME).regex(PROGRAM_NAME)).max(MAX_PROGRAMS).nullable().optional(),
+    skills: z.array(z.string().min(1).max(40)).max(MAX_INSTALLED_SKILLS).optional(),
     model: modelSelectionSchema.nullable().optional(),
   })
   .strict();

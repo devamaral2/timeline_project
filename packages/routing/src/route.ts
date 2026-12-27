@@ -94,8 +94,8 @@ function isFixedLabel(text: string): text is RouterLabel {
 }
 
 /** O retrato que a decisao guarda: o agente sem o "Quando usar", que so serve a escolha. */
-export function portraitOf({ id, name, icon, role, how, model, features, programs }: RoutingAgent): RoutedAgent {
-  return { id, name, icon, role, how, model, ...(features ? { features } : {}), ...(programs ? { programs } : {}) };
+export function portraitOf({ id, name, icon, role, how, model, features, programs, skills }: RoutingAgent): RoutedAgent {
+  return { id, name, icon, role, how, model, ...(features ? { features } : {}), ...(programs ? { programs } : {}), ...(skills ? { skills } : {}) };
 }
 
 /**

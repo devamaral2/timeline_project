@@ -1,7 +1,7 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { type AgentFeatureId, featuresOf, type UpdatePersonAgentInput } from "@repo/contracts";
-import { readPersonAgents, updatePersonAgent } from "@repo/domain";
-import { SqlitePersonAgentStore } from "@repo/domain/persistence";
+import { type AgentFeatureId, agentFeatureLabel, featuresOf, type UpdatePersonAgentInput } from "@repo/contracts";
+import { installPersonSkill, type PersonSkillWithFiles, readPersonAgents, removePersonSkill, updatePersonAgent } from "@repo/domain";
+import { SqlitePersonAgentStore, SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openTurnHost, type TurnHost } from "../../chat-turn/test-host";
 import type { RunTokenIssuer } from "../../run-token/run-token-issuer";
@@ -89,10 +89,10 @@ async function fakeApp() {
 }
 
 const BOX_TOOLS = ["read", "grep", "find", "ls", "write", "edit", "bash", "browser_click", "browser_navigate", "desktop_launch", "desktop_click"];
-async function fakeBox(instructions?: string) {
+async function fakeBox(instructions?: string, extraTools: readonly string[] = []) {
   const ran: Record<string, unknown>[] = [];
   const box = await startFakeHttpMcp(
-    BOX_TOOLS.map((name) => ({
+    [...BOX_TOOLS, ...extraTools].map((name) => ({
       name,
       inputSchema: { type: "object", properties: { command: { type: "string" }, app: { type: "string" }, path: { type: "string" } } },
       call: (args) => {
@@ -182,13 +182,15 @@ describe("a internet, as skills e os scripts", () => {
     expect(tools).toEqual(expect.arrayContaining(["codemode", "read_skill"]));
   });
 
-  it("a skill e o codemode desligados somem com as instrucoes deles", async () => {
-    await limit("Pesquisador", { features: without("Pesquisador", "skill.web-research", "tools.codemode") });
+  it("as skills e o codemode desligados somem com as instrucoes deles", async () => {
+    await limit("Pesquisador", { features: without("Pesquisador", "skill.web-research", "skill.grilling", "skill.to-questionnaire", "tools.codemode") });
 
     const { tools, text: prompt } = await ask("Pesquisador");
 
     expect(tools).toContain("web_read");
     expect(tools).not.toContain("read_skill");
+    // Uma skill desligada nao e algo que falte ao agente: o aviso so fala da ferramenta.
+    expect(prompt).toContain(`Você não tem: ${agentFeatureLabel("tools.codemode")}.`);
     expect(tools).not.toContain("codemode");
     expect(prompt).not.toContain("Tool codemode");
   });
@@ -202,6 +204,62 @@ describe("a internet, as skills e os scripts", () => {
     expect(results[0]?.text).toContain("web_read");
     expect(results[0]?.text).not.toContain("run_sub_agent");
     expect(results[0]?.text).not.toContain("list_agenda_tasks");
+  });
+});
+
+describe("as skills instaladas", () => {
+  const install = (name: string, changes: Partial<PersonSkillWithFiles> = {}, userId = USER) =>
+    installPersonSkill(new SqlitePersonSkillStore(host.app.database), userId, {
+      name, description: `Use para ${name}.`, source: "dono/repo", path: `skills/${name}`, commit: "a".repeat(40), tree: "b".repeat(40),
+      onlyWhenAsked: false, needsComputer: false, files: { "SKILL.md": `---\nname: ${name}\ndescription: x\n---\n\nPassos de ${name}.\n`, "references/mais.md": `Mais de ${name}.` }, ...changes,
+    });
+  const read = (name: string, path?: string): Call => ({ name: "read_skill", args: path ? { name, path } : { name } });
+
+  it("so a ligada no agente chega a ele, com o texto e o arquivo de apoio", async () => {
+    const receitas = await install("receitas");
+    await install("vendas");
+    await limit("Revisor", { skills: [receitas.id] });
+
+    const { text: prompt, results } = await ask("Revisor", {}, [read("receitas"), read("receitas", "references/mais.md"), read("vendas")]);
+    const other = await ask("Pesquisador");
+
+    expect(prompt).toContain("<name>receitas</name>");
+    expect(prompt).not.toContain("vendas");
+    expect(results.map((result) => result.error)).toEqual([false, false, true]);
+    expect(results[0]?.text).toContain("Passos de receitas.");
+    expect(results[1]?.text).toContain("Mais de receitas.");
+    expect(other.text).not.toContain("receitas");
+  });
+
+  it("a removida e a de outra pessoa nao chegam, ainda que o agente guarde o id", async () => {
+    const mine = await install("receitas");
+    const theirs = await install("vendas", {}, "u2");
+    await limit("Revisor", { skills: [mine.id, theirs.id] });
+    await removePersonSkill(new SqlitePersonSkillStore(host.app.database), USER, mine.id);
+
+    const { text: prompt } = await ask("Revisor");
+
+    expect(prompt).not.toContain("receitas");
+    expect(prompt).not.toContain("vendas");
+  });
+
+  it("a que traz programas so chega a quem abriu o computador", async () => {
+    const { id } = await install("graficos", { needsComputer: true });
+    await limit("Programador", { skills: [id] });
+    const { environment } = await fakeBox();
+
+    expect((await ask("Programador", environment)).text).toContain("<name>graficos</name>");
+    expect((await ask("Programador")).text).not.toContain("<name>graficos</name>");
+  });
+
+  it("a do app que depende da tela so aparece quando ha tela", async () => {
+    const { environment } = await fakeBox();
+    const withScreen = await fakeBox(undefined, ["desktop_snapshot"]);
+
+    expect((await ask("Programador", environment)).text).not.toContain("<name>agent-desktop</name>");
+    const seen = await ask("Programador", withScreen.environment);
+    expect(seen.text).toContain("<name>agent-desktop</name>");
+    expect(seen.text).toContain("<name>tdd</name>");
   });
 });
 

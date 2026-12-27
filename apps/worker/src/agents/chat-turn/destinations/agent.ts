@@ -1,10 +1,12 @@
 import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
+import { SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { type RunFeatures, runFeatures } from "../../general-agent/features/run-features";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
+import { installedSkills } from "../../general-agent/skills/installed-skills";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
@@ -110,6 +112,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     requested,
     ...(agent ? { agent } : {}),
     features,
+    ...(agent?.skills ? { installedSkills: installedSkills(await new SqlitePersonSkillStore(ctx.domain.database).read(ctx.run.userId, agent.skills)) } : {}),
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),

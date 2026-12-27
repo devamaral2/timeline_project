@@ -59,6 +59,8 @@ export const routedAgentSchema = z.object({
   features: z.array(z.string().min(1)).optional(),
   /** Os programas que o terminal dele roda; ausente, qualquer um. */
   programs: z.array(z.string().min(1)).optional(),
+  /** Os ids das skills instaladas que ele usa; ausente, nenhuma. A que foi removida depois é ignorada por quem a lê. */
+  skills: z.array(z.string().min(1)).optional(),
 }).strict();
 export type RoutedAgent = z.infer<typeof routedAgentSchema>;
 

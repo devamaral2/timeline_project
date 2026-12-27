@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { AGENT_FEATURES, type AgentFeatureCover, featuresOf } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { createRoleCatalog, loadRoleCatalog, ROLE_NAMES, type RoleDefinition } from "../roles/catalog";
 import { assertRoleSkills } from "./role-skills";
 import { createSkillCatalog, loadSkillCatalog, type Skill, SKILLS_DIR } from "./skills";
 
-const skill = (name: string, hasScripts = false): Skill => ({ name, description: `A skill ${name}.`, dir: `/skills/${name}`, hasScripts });
+const skill = (name: string, hasScripts = false): Skill => ({ name, description: `A skill ${name}.`, hasScripts, onlyWhenAsked: false, read: async () => "" });
 
 const role = (name: RoleDefinition["name"], overrides: Partial<RoleDefinition> = {}): RoleDefinition => ({
   name,
@@ -60,8 +61,24 @@ describe("as skills que o worker entrega", () => {
     expect(() => assertRoleSkills(roles, skills)).not.toThrow();
   });
 
-  it("web-research serve ao researcher e ao coder, e o organizador nao tem skills (TDD 3.1)", () => {
-    expect(ROLE_NAMES.map((name) => roles.get(name).skills)).toEqual([[], ["web-research"], ["web-research"]]);
+  it("cada papel tem as do anterior e mais as suas", () => {
+    const [organizador, researcher, coder] = ROLE_NAMES.map((name) => roles.get(name).skills);
+
+    expect(organizador).toEqual(["grilling", "to-questionnaire"]);
+    expect(researcher).toEqual(["web-research", "grilling", "to-questionnaire"]);
+    expect(coder?.slice(0, 3)).toEqual(researcher);
+    expect(coder).toEqual(expect.arrayContaining(["agent-desktop", "tdd", "diagnosing-bugs", "code-review"]));
+  });
+
+  it("as skills sao as que a pessoa pode ligar e desligar, no mesmo nivel (ADR 0096)", () => {
+    const byRole = Object.fromEntries(ROLE_NAMES.map((name) => [name, AGENT_FEATURES.filter((spec) => spec.group === "skills" && featuresOf(name).includes(spec.id)).map((spec) => (spec.covers as AgentFeatureCover).skill)]));
+    for (const name of ROLE_NAMES) expect([...(byRole[name] ?? [])].sort(), name).toEqual([...roles.get(name).skills].sort());
+  });
+
+  it("o que so vale a pedido e o que depende da tela vem do cabecalho de cada uma", () => {
+    expect(skills.get("agent-desktop")?.requiresTool).toBe("desktop_snapshot");
+    expect(skills.get("implement")?.onlyWhenAsked).toBe(true);
+    expect(skills.get("tdd")?.onlyWhenAsked).toBe(false);
   });
 
   it("toda skill da pasta serve a algum papel (nenhuma fica sem uso)", () => {

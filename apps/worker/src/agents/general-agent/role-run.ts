@@ -38,6 +38,8 @@ export interface MountRoleOptions {
   agent?: Pick<RoutedAgent, "name" | "how">;
   /** O que a pessoa deixou esse agente usar (`runFeatures`); sem valor, tudo o que o papel oferece. */
   features?: RunFeatures;
+  /** As skills que ela instalou e ligou nele (ADR 0096), alem das do papel. */
+  installedSkills?: readonly Skill[];
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
   /**
@@ -353,9 +355,9 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
 
     // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no fim, qualquer que seja ele.
     let mcp: AgentCapability | undefined;
-    // O agente que nao usa o computador guarda os servidores do papel dele. O desligado nem conecta.
-    const servers = features.serversRole ? env.roles.get(features.serversRole) : role.definition;
-    if (!servers.mcpServers.some(features.allowsServer)) without(MCP_CAPABILITY);
+    // O agente que nao usa o computador guarda os servidores e as skills do papel dele. O desligado nem conecta.
+    const offers = features.offersRole ? env.roles.get(features.offersRole) : role.definition;
+    if (!offers.mcpServers.some(features.allowsServer)) without(MCP_CAPABILITY);
     if (names.includes(MCP_CAPABILITY)) {
       const updates: McpUpdate[] = [];
       const runtime = env.mcp;
@@ -363,8 +365,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       mcp = await createMcpCapability(
         runtime
           ? {
-              servers: serversOf(runtime, role.applied, servers.mcpServers).filter((server) => features.allowsServer(server.name)),
-              allowTools: servers.mcpAllowTools,
+              servers: serversOf(runtime, role.applied, offers.mcpServers).filter((server) => features.allowsServer(server.name)),
+              allowTools: offers.mcpAllowTools,
               keys: options.keys,
               cache: runtime.cache,
               connectTimeoutMs: runtime.connectTimeoutMs,
@@ -407,12 +409,16 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       opened.push(codemode);
     }
 
-    // As skills do papel entram por ultimo: a lista vem depois das instrucoes de todas as capabilities.
-    const skillNames = role.definition.skills.filter(features.allowsSkill);
-    const skills =
-      skillNames.length > 0
-        ? createSkillsCapability({ skills: skillNames.map((name) => env.skills.get(name) as Skill) })
-        : undefined;
+    // As skills entram por ultimo: a lista vem depois das instrucoes de todas as capabilities. Primeiro as do papel, e a instalada
+    // com o nome de uma delas (que entrou no app depois) perde. A que tem scripts precisa do computador, e a que diz de
+    // que ferramenta depende, dela.
+    const mounted = [...catalog, ...(app ? [app] : []), ...extras, ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];
+    const has = (tool: string) => mounted.some((capability) => capability.tools?.some(({ name }) => name === tool));
+    const ofRole = offers.skills.filter(features.allowsSkill).map((name) => env.skills.get(name) as Skill);
+    const usable = [...ofRole, ...(options.installedSkills ?? []).filter(({ name }) => !env.skills.get(name))].filter(
+      (skill) => (!skill.hasScripts || workspace !== undefined) && (!skill.requiresTool || has(skill.requiresTool)),
+    );
+    const skills = usable.length > 0 ? createSkillsCapability({ skills: usable }) : undefined;
 
     // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
     const repository = workspace && box?.repository && features.allowsTool("read") ? await screenedRepository(box.repository, options.screenContent) : undefined;

@@ -9,6 +9,7 @@ import {
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -126,6 +127,9 @@ export const documentedSchemas = {
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
   UpdatePersonAgentInput: updatePersonAgentInputSchema,
+  AvailableSkills: availableSkillsSchema,
+  InstallSkillInput: installSkillInputSchema,
+  SkillInstallation: skillInstallationSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -742,6 +746,43 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "O criado pela pessoa é apagado. O que vem com o app fica fora da lista, sem o modelo, e só volta quando ela o recria. Só sessão.",
     success: { status: 204, description: "Removido." },
     errors: { 404: "O agente não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/skills/available": {
+    tag: "Agentes da pessoa",
+    summary: "Lista as skills de um repositório do GitHub",
+    description: "Lê as pastas com `SKILL.md` do endereço, sem instalar nada. `state` diz se a skill dá para instalar (`new`), já está (`installed`), mudou no repositório (`update`) ou vem com o app (`app`), e `url` é o texto dela na versão lida (`commit`). Só repositório público, e nada da pessoa vai no pedido ao GitHub. Só sessão.",
+    query: { source: { description: "`dono/repositório`, o endereço do repositório, de uma pasta ou de um `SKILL.md` dele no GitHub." } },
+    success: { status: 200, description: "As skills do endereço.", schema: "AvailableSkills" },
+    errors: {
+      400: "Endereço inválido (`code: skill_source_invalid`), repositório grande demais (`skill_repository_too_large`) ou nenhuma skill que dê para instalar (`skill_invalid` ou `skill_too_large`).",
+      404: "O repositório, o ramo ou a pasta não existe (`code: skill_source_not_found`), ou não há skill ali (`skill_none_found`).",
+      429: "O GitHub pediu para esperar (`code: skill_github_busy`).",
+      503: "O GitHub não respondeu (`code: skill_github_unavailable`).",
+    },
+  },
+
+  "POST /api/ai/skills": {
+    tag: "Agentes da pessoa",
+    summary: "Instala uma skill",
+    description: "Grava os textos da pasta `path` no `commit` que a lista devolveu; a skill não muda sozinha depois. Instalar de novo a mesma pasta troca a versão e guarda o id. Imagens, links e textos grandes demais ficam de fora (`skippedFiles`). Nenhum agente a usa até a pessoa ligá-la nele (`skills` do agente). Só sessão.",
+    body: "InstallSkillInput",
+    success: { status: 201, description: "A skill instalada.", schema: "SkillInstallation" },
+    errors: {
+      400: "Corpo inválido, endereço inválido (`code: skill_source_invalid`), skill sem nome ou descrição (`skill_invalid`) ou grande demais (`skill_too_large`).",
+      404: "O repositório, o commit ou a skill não existe (`code: skill_source_not_found` ou `skill_none_found`).",
+      409: "Já há uma skill com esse nome (`code: skill_name_taken`) ou a pessoa chegou ao limite (`skill_limit_reached`).",
+      429: "O GitHub pediu para esperar (`code: skill_github_busy`).",
+      503: "O GitHub não respondeu (`code: skill_github_unavailable`).",
+    },
+  },
+
+  "DELETE /api/ai/skills/{skillId}": {
+    tag: "Agentes da pessoa",
+    summary: "Remove uma skill instalada",
+    description: "Apaga a skill e os textos dela; os agentes que a usavam deixam de tê-la. Só sessão.",
+    success: { status: 204, description: "Removida." },
+    errors: { 404: "A skill não existe para esta pessoa." },
   },
 
   "PUT /api/ai/vault/{name}": {

@@ -70,6 +70,18 @@ describe("o que o agente pode usar", () => {
     expect(back).toMatchObject({ id, features: null, programs: null });
   });
 
+  it("as skills instaladas que ele usa ficam guardadas, e trocar o acesso nao mexe nelas", async () => {
+    const { id, skills } = await find("gabi", "Programador");
+    expect(skills).toEqual([]);
+    await updatePersonAgent(store(), "gabi", id, { skills: ["s1", "s2", "s1"] });
+
+    expect(await updatePersonAgent(store(), "gabi", id, { access: "organizador" })).toMatchObject({ skills: ["s1", "s2"] });
+    expect((await find("gabi", "Programador")).skills).toEqual(["s1", "s2"]);
+    await removePersonAgent(store(), "gabi", id);
+    expect((await createPersonAgent(store(), "gabi", { name: "Programador", icon: "code", origin: "programmer" })).skills).toEqual([]);
+    expect(await updatePersonAgent(store(), "gabi", (await find("gabi", "Subagente")).id, { skills: ["s1"] })).toMatchObject({ skills: [] });
+  });
+
   it("um recurso que saiu do app deixa de contar, sem derrubar a leitura", async () => {
     const { id } = await find("fabi", "Revisor");
     await ctx.database.execute(sql`UPDATE person_agents SET features = '["app.read","app.aposentado"]' WHERE id = ${id}`);
