@@ -130,6 +130,10 @@ data class ConnectionDetailRoute(
 @Serializable
 data object VaultRoute
 
+/** A tela "Repositórios" do agente, aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data object RepositoriesRoute
+
 /** A página "Provedores", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data class ProvidersRoute(

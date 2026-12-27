@@ -37,6 +37,11 @@ const chatTurnPayload = z.object({
   answerTo: answerToSchema.optional(),
   /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
   allowSensitive: z.literal(true).optional(),
+  /**
+   * So o worker grava (ADR 0095): o turno que continua a conversa depois dos pedidos de aprovacao desta execucao. O `text` dele
+   * e do produto, nao da pessoa.
+   */
+  continues: z.string().min(1).max(128).optional(),
 }).strict();
 
 /** A edicao por IA da entidade aberta na tela (`POST /api/requests/edit`). */

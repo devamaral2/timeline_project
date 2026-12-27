@@ -19,7 +19,8 @@ export interface McpServerSpec {
   prefixTools: boolean;
   /**
    * `readOnly: true` no arquivo: o servidor so le, entao toda tool dele conta como de leitura (replay e codemode), a menos que a
-   * propria tool declare `readOnlyHint: false`. Sem a marca, vale o `readOnlyHint: true` de cada tool (P8).
+   * propria tool declare `readOnlyHint: false`. Sem a marca, vale o `readOnlyHint: true` de cada tool (P8), e tambem quando o
+   * servidor usa a chave da pessoa (`vaultKey`, ADR 0095).
    */
   readOnly: boolean;
   /** O limite de cada chamada de tool; sem valor, o padrao do cliente. */

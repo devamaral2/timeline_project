@@ -83,6 +83,16 @@ function frameToolResults(messages: AgentMessage[], instructionTools: ReadonlySe
 }
 
 /**
+ * A ferramenta cuja chamada nada traz de fora antes de responder (a escrita sob a regra, ADR 0095): a execucao e marcada
+ * depois dela, e nao quando o resultado e texto do produto. Ela nao se repete na retomada, entao a queda no meio nao deixa o
+ * modelo ler o que ficou sem marca.
+ */
+export interface MarksOutsideAfter {
+  /** `false` para o resultado que nada trouxe de fora. O erro marca sempre. */
+  marksOutsideAfter?: (result: unknown) => boolean;
+}
+
+/**
  * O montador unico: um `Agent` do pi-agent-core com o prompt e as ferramentas das capabilities ativas, e so delas.
  * Nao conhece nenhuma capability em particular nem o dominio do produto.
  */
@@ -95,8 +105,19 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     (capability.tools ?? []).map((tool) => {
       if (!onOutsideRead || (!capability.external && APP_OWN_TOOLS.has(tool.name))) return tool;
       const execute: typeof tool.execute = async (...args) => {
-        await onOutsideRead();
-        return tool.execute(...args);
+        const marksAfter = (tool as MarksOutsideAfter).marksOutsideAfter;
+        if (!marksAfter) {
+          await onOutsideRead();
+          return tool.execute(...args);
+        }
+        let outside = true;
+        try {
+          const result = await tool.execute(...args);
+          outside = marksAfter(result);
+          return result;
+        } finally {
+          if (outside) await onOutsideRead();
+        }
       };
       return { ...tool, execute };
     }),

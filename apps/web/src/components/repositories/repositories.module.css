@@ -1,0 +1,21 @@
+/* Os repositórios do agente, na gramática do Vault e das Conexões (Editorial Caderno). */
+.headBlock { composes: headBlock from "../connections/connections.module.css"; }
+.intro { composes: intro from "../connections/connections.module.css"; }
+.empty { composes: empty from "../connections/connections.module.css"; }
+.notice { composes: notice from "../connections/connections.module.css"; }
+.list { composes: list from "../connections/connections.module.css"; }
+.row { composes: row from "../connections/connections.module.css"; }
+.text { composes: text from "../connections/connections.module.css"; gap: 4px; }
+.name { composes: name from "../connections/connections.module.css"; overflow-wrap: anywhere; }
+.action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
+.underlineSearch { composes: underlineSearch from "../connections/connections.module.css"; flex: 1 1 14rem; margin: 0; }
+.srOnly { composes: srOnly from "../vault/vault.module.css"; }
+
+.advice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 0; }
+.advice p { margin: 0; max-width: 60ch; color: var(--muted); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+.form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.label { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 18px; }
+.fields { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.problem { margin: 0; color: var(--destructive); font-size: 13px; line-height: 18px; }
+.fact { color: var(--muted); font-size: 13px; line-height: 19px; }
+.fact[data-alert] { color: var(--destructive); }

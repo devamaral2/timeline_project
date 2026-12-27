@@ -12,6 +12,9 @@ import app.braid.mobile.domain.chat.ClaudeCommandCatalog
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.requestWithWindow
+import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
+import app.braid.mobile.domain.externalwrite.ExternalWriteFilter
+import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.session.SessionRepository
@@ -25,6 +28,7 @@ import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.transcription.TranscriptionRepository
+import app.braid.mobile.ui.externalwrite.ExternalWritesController
 import app.braid.mobile.ui.taskedit.ScheduledActivation
 import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -64,10 +68,13 @@ class ChatViewModel
         runLog: RunLog = RunLog.None,
         personAgents: PersonAgentsStore,
         machines: MachinesRepository,
+        externalWrites: ExternalWriteRepository,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)
-        private val conversations = ChatConversations(store, follower, repository, machines, viewModelScope)
+        private val writes = ExternalWritesController(externalWrites, viewModelScope) { conversations.followContinuation(it) }
+        private val conversations: ChatConversations =
+            ChatConversations(store, follower, repository, machines, viewModelScope, polling) { writes.show(null) }
         private val sender = ChatSender(store, follower, repository, transcription, conversations, machines, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
         private val claudeCommands = ClaudeCommandCatalog(repository, clock)
@@ -87,6 +94,7 @@ class ChatViewModel
         init {
             store.onCommitted = voice::tryAutoListen
             voice.observe()
+            observeExternalWrites()
             // A escolha de modelo é do app inteiro: a troca feita na barra de um detalhe aparece aqui também.
             viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(model = model) } } }
             // Com a assinatura do Claude na conversa (ADR 0037), a barra "/" oferece também os comandos do Claude Code: o chat os
@@ -104,6 +112,7 @@ class ChatViewModel
                         // Outra conta (ou nenhuma) não herda a conversa da anterior, nem a lista de comandos dela.
                         if (store.userId != null) {
                             conversations.reset()
+                            writes.forget()
                             // As opções e a escolha são da pessoa: a conta que entra lê as dela.
                             models.forget()
                             personAgents.forget()
@@ -120,6 +129,34 @@ class ChatViewModel
             }
         }
 
+        /**
+         * Os pedidos de aprovação da conversa da tela (ADR 0095): relidos quando um turno entra ou acaba, como o web. A falha
+         * ao ler só aparece onde um turno espera a pessoa.
+         */
+        private fun observeExternalWrites() {
+            viewModelScope.launch { writes.state.collect { read -> mutableState.update { it.copy(writes = read) } } }
+            viewModelScope.launch {
+                mutableState
+                    .map { Triple(it.taskId, "${it.messages.lastOrNull()?.id}:${it.pending?.id}", it.awaitsApproval) }
+                    .distinctUntilChanged()
+                    .collect { (conversation, key, expected) ->
+                        writes.show(conversation?.let(ExternalWriteFilter::Thread), key, expected)
+                    }
+            }
+        }
+
+        /** "Aprovar", "Recusar" e "Sempre permitir" de um cartão. */
+        fun decideExternalWrite(
+            requestId: String,
+            decision: ExternalWriteDecision,
+        ) = writes.decide(requestId, decision)
+
+        /** "Cancelar" no aviso do repositório público. */
+        fun dismissExternalWriteWarning(requestId: String) = writes.dismissWarning(requestId)
+
+        /** "Tentar de novo" da falha ao ler os pedidos. */
+        fun reloadExternalWrites() = writes.reload()
+
         // region Abrir e fechar
 
         /** Abre o chat e volta a acompanhar os pedidos que ainda rodam. */
@@ -128,6 +165,8 @@ class ChatViewModel
             // Aberto pela pessoa, o chat já começa ouvindo (se dá para falar com a IA agora).
             voice.armAutoListen()
             conversations.recover()
+            // A decisão pode ter sido tomada em outra tela ou em outro aparelho.
+            writes.reload()
             loadModels()
         }
 
@@ -266,6 +305,7 @@ class ChatViewModel
         /** O app está à vista (resumido) ou não; fora de vista o chat deixa de reler o pedido e retoma ao voltar. */
         fun setVisible(value: Boolean) {
             store.visible.value = value
+            writes.setVisible(value)
         }
 
         /** Cancela o pedido aberto pela API. O que já foi gravado continua gravado; o pedido termina como cancelado. */

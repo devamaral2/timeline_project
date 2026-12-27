@@ -11,6 +11,7 @@ import {
   MessageSquare,
   MessageSquareText,
   Split,
+  Upload,
   Wrench,
 } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
@@ -41,6 +42,7 @@ const KIND_ICONS: Record<AgentTraceKind, typeof Bot> = {
   message: MessageSquareText,
   round: Layers,
   compaction: FoldVertical,
+  external_write: Upload,
   answer: CornerDownLeft,
 };
 
@@ -54,6 +56,7 @@ export const KIND_NAMES: Record<AgentTraceKind, string> = {
   message: "Comentário",
   round: "Rodada do PI",
   compaction: "Contexto resumido",
+  external_write: "Escrita externa",
   answer: "Resposta",
 };
 
@@ -80,6 +83,7 @@ const KIND_LANES: Record<AgentTraceKind, Lane> = {
   round: "model",
   compaction: "model",
   tool: "tool",
+  external_write: "tool",
 };
 
 /** "850 ms", "1,2 s" ou "1 min 05 s". */

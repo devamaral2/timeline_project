@@ -67,13 +67,16 @@ import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.runKindLabel
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.externalwrite.awaitingApprovalText
 import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadScheduleMode
 import app.braid.mobile.domain.thread.ThreadSituation
+import app.braid.mobile.domain.thread.asksReply
 import app.braid.mobile.domain.thread.awaitingQuestion
 import app.braid.mobile.domain.thread.blockNumber
+import app.braid.mobile.domain.thread.conversationLabel
 import app.braid.mobile.domain.thread.conversationTarget
 import app.braid.mobile.domain.thread.isScheduled
 import app.braid.mobile.domain.thread.opensReading
@@ -215,7 +218,7 @@ internal fun ThreadScreen(
                         state.notice?.let { NoticeLine(it) }
                         state.info?.let { InfoLine(it) }
                         Facts(state, onOpenProject)
-                        Runs(state.detail, state.now, onOpenRun, onOpenConversation)
+                        Runs(state.detail, state.approvals, state.now, onOpenRun, onOpenConversation)
                         if (state.cancellable) CancelRoutine(onClick = onAskCancel)
                     }
                 }
@@ -265,7 +268,7 @@ private fun Header(
                             if (opensReading(thread.kind)) {
                                 conversationTarget(thread.kind, thread.id, null, reply = false)
                             } else {
-                                conversationTarget(thread.kind, thread.id, last.id, reply = thread.status?.awaitsReply == true)
+                                conversationTarget(thread.kind, thread.id, last.id, reply = asksReply(last))
                             },
                         )
                     },
@@ -331,6 +334,7 @@ private fun AwaitingNotice(
     val thread = detail.thread
     val status = thread.status ?: return
     val amber = braidTokens().warning
+    val asked = question.isNotEmpty()
     Column(
         Modifier
             .fillMaxWidth()
@@ -342,17 +346,20 @@ private fun AwaitingNotice(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AgentStatusIcon(status = status.taskStatus(), size = 14.dp, decorative = true)
             Text(
-                status.longLabel,
+                if (asked) status.longLabel else "Aguardando sua aprovação",
                 color = amber,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        if (question.isNotEmpty()) {
+        if (asked) {
             Text(question, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        UnderlinedAction("Responder", onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = true)) })
+        UnderlinedAction(
+            if (asked) "Responder" else "Ver o pedido de aprovação",
+            onClick = { onOpen(conversationTarget(thread.kind, thread.id, last.id, reply = asked)) },
+        )
     }
 }
 
@@ -441,6 +448,7 @@ private fun Facts(
 @Composable
 private fun Runs(
     detail: ThreadDetail,
+    approvals: Map<String, Int>,
     now: Instant,
     onOpenRun: (String) -> Unit,
     onOpenConversation: (ConversationTarget) -> Unit,
@@ -457,10 +465,11 @@ private fun Runs(
                     RunLine(
                         run = run,
                         number = number,
+                        approvals = approvals[run.id] ?: 0,
                         now = now,
                         onOpenRun = { onOpenRun(run.id) },
                         onOpenConversation = {
-                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = run.status.awaitsReply))
+                            onOpenConversation(conversationTarget(thread.kind, thread.id, run.id, reply = asksReply(run)))
                         },
                     )
                     HorizontalDivider(color = hairlineColor())
@@ -479,6 +488,7 @@ private fun Runs(
 private fun RunLine(
     run: AgentRun,
     number: Int,
+    approvals: Int,
     now: Instant,
     onOpenRun: () -> Unit,
     onOpenConversation: () -> Unit,
@@ -537,9 +547,19 @@ private fun RunLine(
                     Text(runKindLabel(run.kind), color = scheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                 }
             }
+            if (approvals > 0) {
+                Text(
+                    awaitingApprovalText(approvals),
+                    modifier = Modifier.padding(start = 28.dp, bottom = 6.dp),
+                    color = braidTokens().warning,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
         ConversationArrow(
-            description = if (awaiting) "Responder na conversa" else "Abrir na conversa",
+            description = conversationLabel(run),
             onClick = onOpenConversation,
             tint = if (awaiting) braidTokens().warning else scheme.onSurfaceVariant,
             iconSize = 18,

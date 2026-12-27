@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, LinkList, LinkRow, MenuItem, detailIcon,
 } from "@/components/detail/detail-parts";
+import { RunExternalWrites } from "@/components/external-writes/external-writes";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
@@ -62,7 +63,7 @@ const tokens = (count: number) => (count >= 1000 ? `${(count / 1000).toFixed(1).
 export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId: string }) {
   const now = useNow();
   const router = useMotionRouter();
-  const { detail, timeline, status, connection, error, refreshDetail } = useAgentRun(runId);
+  const { detail, timeline, status, connection, error, refreshDetail, refreshUpdates } = useAgentRun(runId);
   // A escolha vai ao servidor; aceita, o detalhe é relido (a falha da releitura deixa a escolha confirmada valendo).
   const situations = useRunSituations(() => refreshDetail(true));
   const [pane, setPane] = useState("conversa");
@@ -213,6 +214,9 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
           <button type="button" className={styles.cancel} disabled={retrying} onClick={() => void retry()}>{retrying ? "Abrindo…" : "Tentar novamente"}</button>
         </div>
       ) : null}
+
+      {/* Os pedidos de aprovação desta execução (ADR 0095): decide-se aqui ou na conversa. */}
+      <RunExternalWrites runId={runId} refreshKey={status} waiting={status === "awaiting_user"} onSettled={refreshUpdates} />
 
       <RunKindBody userId={userId} run={detail} status={status} phase={phase} onChanged={refreshDetail} />
 

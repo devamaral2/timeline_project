@@ -4,6 +4,7 @@
  * `entryText`, `entityOperationLabel`, `entityKindLabel`, `agentFailureText`, `KIND_NAMES`).
  */
 import { readFileSync } from "node:fs";
+import { externalWriteTraceEntry } from "../../../packages/contracts/src/agent-runs/external-write";
 import { requestSchema } from "../../../packages/contracts/src/schemas";
 import { agentFailureText } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
 import {
@@ -130,6 +131,22 @@ function openConversation(overrides: Record<string, unknown> & { turns: ReturnTy
 }
 
 const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três treinos."), openTurn(2, "passe o de quinta para sexta", "Pronto: foi para sexta.")];
+/** Um turno com duas escritas externas no rastro (história 11 da spec #569): as entradas saem da mesma função da API. */
+const writeTurn = {
+  ...openTurn(1, "abra a issue e faça o merge", "Abri a issue; o merge espera a sua aprovação."),
+  trace: {
+    route: "steps", status: "done", fields: [],
+    entries: [
+      externalWriteTraceEntry("run-1-write-1", "2026-09-14T14:53:10.000Z", {
+        toolCallId: "c1", service: "github", tool: "issue_write", operation: "issue.create", destination: { target: "dono/repo" }, outcome: "done", authorizedBy: "rule",
+      }),
+      externalWriteTraceEntry("run-1-write-2", "2026-09-14T14:53:20.000Z", {
+        toolCallId: "c2", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 }, outcome: "held",
+      }),
+    ],
+  },
+};
+
 /** O id de uma conversa sem tarefa: nenhuma fixture de tarefa usa este id. */
 const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
@@ -227,6 +244,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
      * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
      */
     "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
+    "chat-open-writes": openConversation({ turns: [writeTurn] }),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
     "chat-open-scheduled-model": openConversation({ model: openModel, turns: scheduledModelTurns }),
     "chat-open-scheduled-steps": openConversation({ turns: scheduledStepsTurns }),

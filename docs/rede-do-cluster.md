@@ -21,7 +21,7 @@ Docker). Na VPS, `bash ops/production/network-policies.sh | kubectl apply -f -` 
 | `web` | `dns` | 53 | |
 | `api` | `auth` | 3002 | as chaves públicas do auth |
 | `api` | `box` | 3800 | a tela do computador |
-| `api` | `internet` | 443 | o mapa (Photon) e as conexões (Composio) |
+| `api` | `internet` | 443 | o mapa (Photon), as conexões (Composio) e se um repositório do GitHub é público (sem chave) |
 | `api` | `dns` | 53 | |
 | `worker` | `auth` | 3002 | o MCP do app, com o token da execução |
 | `worker` | `auth` | 3700 | o token da execução e o computador (porta interna) |

@@ -9,6 +9,7 @@ import { RunStatusIcon } from "@/components/agent-runs/RunStatusIcon";
 import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, MenuItem, MenuLink, detailIcon,
 } from "@/components/detail/detail-parts";
+import { usePendingApprovals } from "@/components/external-writes/external-writes";
 import { ProjectMark } from "@/components/projects/project-line";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { ACTIVATION_NOTICE, useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
@@ -96,7 +97,9 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
     };
   }, [thread?.projectId]);
 
-  usePullRefresh(load);
+  const approvals = usePendingApprovals(thread?.runs.map((run) => `${run.id}:${run.status}`).join() ?? "");
+  const reloadApprovals = approvals.reload;
+  usePullRefresh(useCallback(async () => { await Promise.all([load(), reloadApprovals()]); }, [load, reloadApprovals]));
   useOpenAgentRefresh(Boolean(thread && isThreadRunning(thread)), load, REFRESH_MS);
 
   async function choose(next: SetThreadSituationInput["situation"]) {
@@ -220,11 +223,12 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
               {activation.failure ? <p className={styles.activateFailure} role="alert">{activation.failure}</p> : null}
             </section>
           ) : null}
+          {/* Sem pergunta, o que ela espera é a aprovação de um pedido (ADR 0095), que se decide no cartão e não por texto. */}
           {awaitingQuestion !== null && lastRun ? (
-            <section className={styles.askNotice} aria-label="Aguardando resposta do usuário">
-              <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> Aguardando resposta do usuário</p>
+            <section className={styles.askNotice} aria-label={awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}>
+              <p className={styles.askTitle}><RunStatusIcon status="awaiting_user" size={14} decorative /> {awaitingQuestion ? "Aguardando resposta do usuário" : "Aguardando sua aprovação"}</p>
               {awaitingQuestion ? <p className={styles.askQuestion}>{awaitingQuestion}</p> : null}
-              <ThreadConversationLink {...conversation} runId={lastRun.id} reply className={styles.askReply}>Responder</ThreadConversationLink>
+              <ThreadConversationLink {...conversation} runId={lastRun.id} reply={Boolean(awaitingQuestion)} className={styles.askReply}>{awaitingQuestion ? "Responder" : "Ver o pedido de aprovação"}</ThreadConversationLink>
             </section>
           ) : null}
         </>
@@ -268,6 +272,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
                 run={run}
                 number={blockNumber({ runCount: thread.runCount, loaded: runs.length, index: runs.length - 1 - offset })}
                 now={now}
+                approvals={approvals.requests.filter((request) => request.runId === run.id).length}
               />
             ))}
           </ol>

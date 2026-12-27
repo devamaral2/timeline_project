@@ -1,4 +1,5 @@
 import { COMPACTION_TRIGGER_LABELS, compactionLine } from "@repo/contracts/agent-runs";
+import { externalWriteText } from "@repo/contracts/external-writes";
 import { formatCacheExpiry, formatCachePercent, formatCacheTokens, formatUsd } from "@/lib/agent-chat/cache-format";
 import type { Timeline, TimelineEntry } from "@/lib/agent-runs/timeline";
 import styles from "./agent-runs.module.css";
@@ -59,6 +60,19 @@ function Row({ entry }: { entry: Exclude<TimelineEntry, { kind: "message" }> }) 
           <span className={styles.stepDetail}>{[entry.command, entry.model].filter(Boolean).join(" · ")}</span>
         </span>
         <span className={styles.stepState}>{seconds(entry.latencyMs)}</span>
+      </li>
+    );
+  }
+  if (entry.kind === "write") {
+    const { title, summary } = externalWriteText(entry.write);
+    const { outcome } = entry.write;
+    return (
+      <li className={styles.step} data-state={outcome === "done" || outcome === "failed" ? outcome : "waiting"}>
+        <span className={styles.stepDot} aria-hidden />
+        <span className={styles.stepBody}>
+          <span className={styles.stepName}>{title}</span>
+          <span className={styles.stepDetail}>{summary}</span>
+        </span>
       </li>
     );
   }

@@ -25,19 +25,23 @@ internal fun sessionArrival(
     return arrival?.takeIf { it.who != routed }
 }
 
-/** O que a abertura da Activity pede à navegação: o detalhe de uma tarefa e o chat. */
+/** O que a abertura da Activity pede à navegação: o detalhe de uma tarefa, o de uma execução e o chat. */
 internal data class LaunchRequest(
     val task: String?,
     val chat: Boolean,
+    val run: String? = null,
 )
 
 /**
  * A Activity recriada relê o mesmo Intent, e a navegação volta onde estava: só a abertura de verdade pede o que ele leva. A
- * tarefa que ainda esperava o login ([pendingTask]) vem do estado guardado.
+ * tarefa e a execução que ainda esperavam o login ([pendingTask], [pendingRun]) vêm do estado guardado.
  */
 internal fun launchRequest(
     recreated: Boolean,
     intentTask: String?,
     pendingTask: String?,
     intentChat: Boolean,
-): LaunchRequest = if (recreated) LaunchRequest(pendingTask, chat = false) else LaunchRequest(intentTask, intentChat)
+    intentRun: String? = null,
+    pendingRun: String? = null,
+): LaunchRequest =
+    if (recreated) LaunchRequest(pendingTask, chat = false, run = pendingRun) else LaunchRequest(intentTask, intentChat, intentRun)

@@ -1,0 +1,24 @@
+{
+  "id": "w1",
+  "runId": "run-1",
+  "threadId": "chat-1",
+  "service": "github",
+  "status": "approved",
+  "readOutside": true,
+  "createdAt": "2026-12-20T10:00:00.000Z",
+  "action": "Fazer o merge de um pull request em ana/app (#7)",
+  "fields": [
+    {
+      "label": "Número do pull request",
+      "value": "7"
+    },
+    {
+      "label": "Mensagem",
+      "value": "linha 1 de **arquivo** com [link](https://exemplo.com)\nlinha 2 de **arquivo** com [link](https://exemplo.com)\nlinha 3 de **arquivo** com [link](https://exemplo.com)\nlinha 4 de **arquivo** com [link](https://exemplo.com)\nlinha 5 de **arquivo** com [link](https://exemplo.com)\nlinha 6 de **arquivo** com [link](https://exemplo.com)\nlinha 7 de **arquivo** com [link](https://exemplo.com)\nlinha 8 de **arquivo** com [link](https://exemplo.com)\nlinha 9 de **arquivo** com [link](https://exemplo.com)\nlinha 10 de **arquivo** com [link](https://exemplo.com)\nlinha 11 de **arquivo** com [link](https://exemplo.com)\nlinha 12 de **arquivo** com [link](https://exemplo.com)"
+    }
+  ],
+  "alwaysAllow": {
+    "action": "Fazer o merge de um pull request",
+    "target": "ana/app"
+  }
+}

@@ -11,13 +11,14 @@ import {
   RunFailedError,
   runAgent,
 } from "@repo/agents";
-import { runOriginPort } from "@repo/agents/store";
-import { type AgentWorkspace, type ArtifactModel, artifactModelOf } from "@repo/domain";
+import { type AgentRun, type AgentsStore, runOriginPort } from "@repo/agents/store";
+import { type AgentWorkspace, type ArtifactModel, artifactModelOf, type ExternalWriteRequestStore } from "@repo/domain";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
-import { SqliteProjectQuery, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteProjectQuery, SqliteVaultKeyStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
 import { sanitizeEntries } from "@repo/sanitizer";
+import { approvalSentence } from "../external-writes/approval";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createCustomArtifactCapability } from "../custom-artifact-capability/custom-artifact-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
@@ -120,6 +121,20 @@ function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel & { 
   };
 }
 
+/**
+ * Com que o turno acaba quando o agente esta esperando a pessoa: a pergunta do `ask_user` (ADR 0046) ou, sem ela, a frase dos
+ * pedidos de aprovacao da execucao (ADR 0095), que so nascem numa conversa.
+ */
+export async function waitingSpeech(
+  store: Pick<AgentsStore, "runs">,
+  run: Pick<AgentRun, "id" | "userId" | "conversationId">,
+  writes: Pick<ExternalWriteRequestStore, "list">,
+): Promise<string | undefined> {
+  const question = await askedQuestion(store, run);
+  if (question !== undefined || !run.conversationId) return question;
+  return approvalSentence(await writes.list(run.userId, { runId: run.id }));
+}
+
 /** O contexto de um turno (ver `TurnContext`): tudo o que um destino precisa, com a posse do job guardada aqui dentro. */
 export function createTurnContext(input: TurnContextInput): TurnContext {
   const { store, run, fence, signal } = input.job;
@@ -148,6 +163,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     updates,
     origins: runOriginPort(store.runs, run.id, run.userId),
   });
+  const writeRequests = new SqliteWriteRequestStore(input.appDatabase);
   const ctx: TurnContext = {
     run,
     turn: input.turn,
@@ -195,7 +211,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       if (!heartbeat.held) throw new LeaseLostError(fence.jobId);
       if (heartbeat.cancelRequested) throw new RunCancelledError();
     },
-    // A pergunta do `ask_user` e a ultima fala do agente no log (ADR 0046), qualquer que seja o destino que montou o agente.
+    // A pergunta do `ask_user`, ou a frase dos pedidos de aprovacao, e a ultima fala do agente no log (ADR 0046), qualquer que
+    // seja o destino que montou o agente.
     runAgent: (setup, options) =>
       runAgent({
         ...withRunKeys(setup, keys),
@@ -203,7 +220,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
         runId: run.id,
         fence,
         signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
-        finalAnswer: () => askedQuestion(store, run),
+        finalAnswer: () => waitingSpeech(store, run, writeRequests),
       }).catch((error: unknown) => {
         throw model.naming(error);
       }),

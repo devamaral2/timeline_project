@@ -1,5 +1,6 @@
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
+import { EXTERNAL_WRITE_STATUSES } from "./external-writes";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
   MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
@@ -838,7 +839,7 @@ export const agentTraceSchema = z.object({
   fields: z.array(agentTraceFieldSchema),
   entries: z.array(z.object({
     id: z.string(),
-    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "answer"]),
+    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "external_write", "answer"]),
     label: z.string(),
     source: z.string().optional(),
     summary: z.string().optional(),
@@ -955,6 +956,7 @@ const requestTurnSchema = z.object({
   agent: turnAgentSchema.optional(),
   options: z.array(turnOptionSchema).optional(),
   answerTo: answerToSchema.optional(),
+  continuation: z.literal(true).optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 
@@ -1411,3 +1413,46 @@ export const createPersonAgentInputSchema = z
   .strict();
 
 export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();
+
+/**
+ * O corpo de quem libera escritas num repositorio (ADR 0095), ao escolhe-lo ou no "Sempre permitir": `confirmed` diz que a
+ * pessoa leu o aviso de repositorio publico.
+ */
+export const repositoryConfirmationInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
+
+export const chosenRepositorySchema = z
+  .object({ repository: z.string(), public: z.boolean().nullable(), createdAt: z.string() })
+  .strict();
+
+export const chosenRepositoriesSchema = z.object({ repositories: z.array(chosenRepositorySchema) }).strict();
+/** O pedido de aprovacao de uma escrita num servico externo (`./external-writes`). */
+export const externalWriteRequestSchema = z
+  .object({
+    id: z.string(),
+    runId: z.string(),
+    threadId: z.string(),
+    service: z.string(),
+    status: z.enum(EXTERNAL_WRITE_STATUSES),
+    readOutside: z.boolean(),
+    createdAt: z.string(),
+    action: z.string(),
+    fields: z.array(z.object({ label: z.string(), value: z.string() }).strict()),
+    detail: z.string().optional(),
+    alwaysAllow: z.object({ action: z.string(), target: z.string() }).strict().optional(),
+  })
+  .strict();
+export const externalWriteRequestListSchema = z.object({ requests: z.array(externalWriteRequestSchema) }).strict();
+
+export const externalWritePermissionSchema = z
+  .object({
+    service: z.string(),
+    operation: z.string(),
+    target: z.string(),
+    action: z.string(),
+    public: z.boolean().nullable(),
+    createdAt: z.string(),
+    freeLine: z.boolean(),
+  })
+  .strict();
+
+export const externalWritePermissionsSchema = z.object({ permissions: z.array(externalWritePermissionSchema) }).strict();
