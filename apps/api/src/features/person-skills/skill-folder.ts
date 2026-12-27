@@ -1,8 +1,6 @@
-import { MAX_SKILL_DESCRIPTION, parseSkillFile, SkillError, type SkillFile, type SkillFiles, skillNameProblems } from "@repo/domain";
+import { MAX_SKILL_DESCRIPTION, MAX_SKILL_FILE_BYTES, parseSkillFile, SkillError, type SkillFile, type SkillFiles, skillNameProblems } from "@repo/domain";
 
 const SKILL_FILE = "SKILL.md";
-/** O maior texto que o agente le de uma vez; o de apoio que passa disso fica de fora. */
-export const MAX_FILE_BYTES = 100 * 1024;
 const MAX_FILES = 150;
 const MAX_TOTAL_BYTES = 600 * 1024;
 /** Quantas skills se listam de um endereco: cada uma e uma leitura no GitHub. */
@@ -69,12 +67,16 @@ export function filesOf(tree: RepositoryTree, folder: string): RepositoryFile[] 
   return tree.files.filter((file) => within(folder, file.path) && !nested.some((path) => within(path, file.path)));
 }
 
+/** So serve a quem tem o computador: tem `scripts/` (ainda que nenhum arquivo dali possa ser guardado) ou avisa que precisa de programas. */
+export const needsComputer = (tree: RepositoryTree, folder: string, skill: SkillFile): boolean =>
+  skill.needsPrograms || filesOf(tree, folder).some((file) => file.path.startsWith(inFolder(folder, "scripts/")));
+
 /** Le os textos da skill. O que nao e texto ou e grande demais fica de fora e e contado; o `SKILL.md` nao pode ficar. */
 export async function readSkillFiles(tree: RepositoryTree, folder: string, read: (path: string) => Promise<string | undefined>): Promise<{ files: SkillFiles; skipped: number }> {
   const all = filesOf(tree, folder);
   const main = all.find((file) => file.path === inFolder(folder, SKILL_FILE));
   if (!main) throw new SkillError("skill_none_found");
-  const small = all.filter((file) => file.size <= MAX_FILE_BYTES);
+  const small = all.filter((file) => file.size <= MAX_SKILL_FILE_BYTES);
   if (!small.includes(main) || small.length > MAX_FILES || small.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) throw new SkillError("skill_too_large");
   const texts = await mapLimited(small, async (file) => [file.path.slice(folder === "" ? 0 : folder.length + 1), await read(file.path)] as const);
   const files = Object.fromEntries(texts.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));

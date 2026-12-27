@@ -5,23 +5,25 @@ import type { ExternalWriteStatus } from "@repo/contracts";
  * contra eles (`scripts/mobile/fixtures/external-writes.ts`).
  */
 
-export const SERVICE_NAMES: Readonly<Record<string, string>> = { github: "GitHub" };
+const SERVICE_NAMES: Readonly<Record<string, string>> = { github: "GitHub" };
+const serviceName = (service: string) => SERVICE_NAMES[service] ?? service;
 
-export const STATUS_TEXTS: Record<Exclude<ExternalWriteStatus, "pending">, string> = {
+export const STATUS_TEXTS: Record<Exclude<ExternalWriteStatus, "pending" | "unknown">, string> = {
   approved: "Aprovado. Executando…",
   executing: "Aprovado. Executando…",
   done: "Concluído",
   rejected: "Recusado. Nada foi enviado.",
   failed: "Falhou",
-  unknown: "Resultado desconhecido: confira no GitHub antes de pedir de novo.",
   expired: "Venceu sem resposta. Nada foi enviado.",
 };
 
 /** `expired` com motivo é o anulado (execução cancelada, conversa apagada), que não venceu pelo prazo. */
-export const statusText = (status: Exclude<ExternalWriteStatus, "pending">, detail: string | undefined) =>
-  status === "expired" && detail ? "Não vale mais." : STATUS_TEXTS[status];
+export function statusText(status: Exclude<ExternalWriteStatus, "pending">, detail: string | undefined, service: string): string {
+  if (status === "unknown") return `Resultado desconhecido: confira no ${serviceName(service)} antes de pedir de novo.`;
+  return status === "expired" && detail ? "Não vale mais." : STATUS_TEXTS[status];
+}
 
-export const eyebrowText = (service: string) => `Pedido de aprovação · ${SERVICE_NAMES[service] ?? service}`;
+export const eyebrowText = (service: string) => `Pedido de aprovação · ${serviceName(service)}`;
 
 export const READ_OUTSIDE_WARNING = "O agente leu conteúdo de fora antes de pedir isto. Confira o destino e o texto antes de aprovar.";
 
@@ -34,7 +36,7 @@ export const REPOSITORY_WARNINGS = {
 export const alwaysAllowHint = ({ action, target }: { action: string; target: string }) =>
   `Sempre permitir libera “${action}” em ${target}, sem perguntar de novo. Dá para desfazer em Configurações › Repositórios.`;
 
-export const NOTHING_ALLOWED_TEXT = "Este pedido já tinha sido decidido: nada novo foi liberado.";
+export const NOTHING_ALLOWED_TEXT = "Este pedido de aprovação já tinha sido decidido: nada novo foi liberado.";
 export const DECISION_FAILED_TEXT = "Não foi possível registrar a sua resposta. Tente de novo.";
 export const LOAD_FAILED_TEXT = "Não foi possível carregar os pedidos de aprovação.";
 

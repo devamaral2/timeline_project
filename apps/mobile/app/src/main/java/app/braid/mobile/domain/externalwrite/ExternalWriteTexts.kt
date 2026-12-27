@@ -9,7 +9,9 @@ import app.braid.mobile.domain.externalrepositories.RepositoryWarning
 
 private val SERVICE_NAMES = mapOf("github" to "GitHub")
 
-fun eyebrowText(service: String): String = "Pedido de aprovação · ${SERVICE_NAMES[service] ?: service}"
+private fun serviceName(service: String): String = SERVICE_NAMES[service] ?: service
+
+fun eyebrowText(service: String): String = "Pedido de aprovação · ${serviceName(service)}"
 
 /** O nome da situação depois de decidida; nulo em [ExternalWriteStatus.Pending], que mostra os botões. */
 fun ExternalWrite.statusText(): String? =
@@ -19,7 +21,7 @@ fun ExternalWrite.statusText(): String? =
         ExternalWriteStatus.Done -> "Concluído"
         ExternalWriteStatus.Rejected -> "Recusado. Nada foi enviado."
         ExternalWriteStatus.Failed -> "Falhou"
-        ExternalWriteStatus.Unknown -> "Resultado desconhecido: confira no GitHub antes de pedir de novo."
+        ExternalWriteStatus.Unknown -> "Resultado desconhecido: confira no ${serviceName(service)} antes de pedir de novo."
         // Com motivo é o anulado (execução cancelada, conversa apagada), que não venceu pelo prazo.
         ExternalWriteStatus.Expired -> if (detail.isNullOrEmpty()) "Venceu sem resposta. Nada foi enviado." else "Não vale mais."
     }
@@ -38,7 +40,7 @@ fun alwaysAllowHint(allow: AlwaysAllow): String =
     "Sempre permitir libera “${allow.action}” em ${allow.target}, sem perguntar de novo. " +
         "Dá para desfazer em Configurações › Repositórios."
 
-const val NOTHING_ALLOWED_TEXT = "Este pedido já tinha sido decidido: nada novo foi liberado."
+const val NOTHING_ALLOWED_TEXT = "Este pedido de aprovação já tinha sido decidido: nada novo foi liberado."
 const val DECISION_FAILED_TEXT = "Não foi possível registrar a sua resposta. Tente de novo."
 const val WRITES_LOAD_FAILED_TEXT = "Não foi possível carregar os pedidos de aprovação."
 

@@ -365,8 +365,9 @@ context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHED
 
 The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
 research sub-agent; the GitHub MCP when the person saved a `github` key, under the rule of ADR 0095, and no other MCP;
-no tool that creates or edits scheduled tasks). A GitHub key the service refuses fails the run without a new attempt.
-It acts on the account of the task's
+no tool that creates or edits scheduled tasks). A task that one of the person's agents created (`meta.createdByAgentId`) gets
+the GitHub MCP only while that agent has it (ADR 0096). With a key GitHub refuses on connect the run goes on without those
+tools; refused in the middle of a call, it fails without a new attempt. It acts on the account of the task's
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
 run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
 per attempt, so the worst case is 3 per attempt of an execution, 12 in all.

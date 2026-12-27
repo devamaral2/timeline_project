@@ -75,6 +75,26 @@ describe("criar com teto e idempotencia", () => {
     expect((await store.schedules.createLimited(input({ createdFrom: "run:22" }))).outcome).toBe("created");
   });
 
+  it("a de um agente da pessoa guarda quem ele e, ainda que a conversa que a criou seja apagada", async () => {
+    const creatorOf = async (runId: string | undefined, author: "agent" | "person" = "agent") => {
+      const result = await store.schedules.createLimited(input({ author, nextRunAt: null, ...(runId ? { meta: { createdByRunId: runId } } : {}) }));
+      if (result.outcome !== "created") throw new Error("deveria criar");
+      return result.schedule.meta.createdByAgentId;
+    };
+    const decided = async (payload: Record<string, unknown>) => {
+      const { run } = await store.enqueueRun({ userId: "u1", kind: "chat-turn" });
+      await store.log.append(run.id, sanitizeEntries([{ type: "routing.decision", payload }]));
+      return run.id;
+    };
+
+    const byAgent = await decided({ destination: "agent", agent: { id: "ag-1", name: "Programador" } });
+    expect(await creatorOf(byAgent)).toBe("ag-1");
+    // A Conversa nao e um agente dela, e a que a pessoa cria nao herda o de ninguem.
+    expect(await creatorOf(await decided({ destination: "agent" }))).toBeUndefined();
+    expect(await creatorOf(undefined)).toBeUndefined();
+    expect(await creatorOf(byAgent, "person")).toBeUndefined();
+  });
+
   it("nao grava nada quando o turno ja foi cancelado ou o worker perdeu o job", async () => {
     const { run, job } = await store.enqueueRun({ userId: "u1", kind: "chat-turn" });
     const [claimed] = await store.jobs.claim(["chat-turn"], 1);

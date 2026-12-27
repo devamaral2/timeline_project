@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MAX_SKILL_FILE_BYTES, readInstalledFile, readSkillFile } from "./read-skill";
+import { MAX_SKILL_FILE_BYTES } from "@repo/domain";
+import { readInstalledFile, readSkillFile } from "./read-skill";
 import { type AppSkill, loadSkillCatalog } from "./skills";
 
 let root: string;

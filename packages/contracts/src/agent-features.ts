@@ -136,6 +136,10 @@ export function storedFeatures(access: AgentRole, features: readonly AgentFeatur
 export const enabledFeatures = (access: AgentRole, features: readonly AgentFeatureId[] | null): AgentFeatureId[] =>
   featuresOf(access).filter((id) => features === null || features.includes(id));
 
+/** Se o agente usa um servidor de `apps/worker/config/mcp.json`: o nível o oferece e a pessoa não o desligou. */
+export const allowsMcpServer = (access: AgentRole, features: readonly AgentFeatureId[] | null, server: string): boolean =>
+  enabledFeatures(access, features).some((id) => AGENT_FEATURES.some(({ id: own, covers }: { id: string; covers: AgentFeatureCover }) => own === id && covers.mcpServer === server));
+
 /** Trocar o nível guarda o que a pessoa já desligou; o que só o nível novo oferece chega ligado. */
 export function featuresAfterAccess(from: AgentRole, to: AgentRole, features: readonly AgentFeatureId[] | null): AgentFeatureId[] | null {
   if (features === null) return null;

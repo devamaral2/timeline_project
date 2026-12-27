@@ -196,7 +196,7 @@ export function ExternalWriteCard({ request, onDecide }: { request: ExternalWrit
         ))}
       </dl>
       {request.status !== "pending" ? (
-        <p className={styles.status} role="status">{statusText(request.status, request.detail)}</p>
+        <p className={styles.status} role="status">{statusText(request.status, request.detail, request.service)}</p>
       ) : warning ? (
         <>
           <p className={styles.warning} role="alert">{REPOSITORY_WARNINGS[warning]}</p>

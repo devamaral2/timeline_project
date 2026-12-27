@@ -72,6 +72,22 @@ describe("a lista de um endereco", () => {
     expect(json.skills[0]?.url).toBe(`https://github.com/dono/skills/blob/${json.commit}/skills/graficos/SKILL.md`);
   });
 
+  it("a lista e a instalacao dizem o mesmo sobre precisar do computador", async () => {
+    REPOSITORIES["dono/programas"] = {
+      // Nada em `scripts/` da para guardar: a skill continua precisando dele.
+      "grande/SKILL.md": skill("grande"), "grande/scripts/run.js": "x".repeat(100 * 1024 + 1),
+      "avisa/SKILL.md": skill("avisa", "allowed-tools: Bash(git:*)\n"),
+      "exige/SKILL.md": skill("exige", "compatibility: Requires Python 3.14\n"),
+      // Os programas sao os da skill que mora dentro dela.
+      "fora/SKILL.md": skill("fora"), "fora/scripts/dentro/SKILL.md": skill("dentro"), "fora/scripts/dentro/a.md": "a",
+    };
+    const expected = { avisa: true, dentro: false, exige: true, fora: false, grande: true };
+
+    const { json } = await available("dono/programas");
+    expect(Object.fromEntries(json.skills.map((entry) => [entry.name, entry.needsComputer]))).toEqual(expected);
+    for (const { name, path } of json.skills) expect((await install(path, "ana", "dono/programas")).json.skill, name).toMatchObject({ name, needsComputer: expected[name as keyof typeof expected] });
+  });
+
   it("de uma pasta, so as dela", async () => {
     const { json } = await available("https://github.com/dono/skills/tree/main/skills/graficos");
     expect(json.skills.map((entry) => entry.path)).toEqual(["skills/graficos"]);

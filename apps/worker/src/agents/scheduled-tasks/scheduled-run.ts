@@ -2,10 +2,11 @@ import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
 import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type JobContext, type JobHandler, RunFailedError, runAgent, streamAtEffort } from "@repo/agents";
 import { frameContent } from "@repo/runtime/content-frame";
-import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { type AgentSchedule, runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { allowsMcpServer } from "@repo/contracts";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
-import { type AgentWorkspace, artifactModelOf, type ExternalWriteRequestStore, TIME_ZONE } from "@repo/domain";
+import { type AgentWorkspace, artifactModelOf, type ExternalWriteRequestStore, type PersonAgentStore, readPersonAgents, TIME_ZONE } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
@@ -36,17 +37,33 @@ export interface ScheduledRunHandlerOptions extends PersonRunOptions {
   generalAgent?: Pick<GeneralAgentEnvironment, "mcp" | "externalWrites">;
   /** Onde a escrita que pergunta vira pedido; sem ele, fica retida. */
   writeRequests?: Pick<ExternalWriteRequestStore, "create" | "list">;
+  /** Os agentes da pessoa, para a tarefa que um deles criou nao escrever num servico que ele nao usa (ADR 0096). */
+  personAgents?: PersonAgentStore;
+}
+
+/**
+ * Que servicos a tarefa usa: a que um agente da pessoa criou, so os que ele usa agora. O agente removido nao libera nenhum, para
+ * remover nao valer mais que desligar. A que ela criou, ou a Conversa, usa todos.
+ */
+async function allowedServices({ personAgents }: ScheduledRunHandlerOptions, userId: string, schedule: AgentSchedule | undefined): Promise<(server: string) => boolean> {
+  const creator = schedule?.meta.createdByAgentId;
+  if (typeof creator !== "string") return () => true;
+  const agent = personAgents && (await readPersonAgents(personAgents, userId)).agents.find(({ id }) => id === creator);
+  if (!agent?.access) return () => false;
+  const { access, features } = agent;
+  return (server) => allowsMcpServer(access, features, server);
 }
 
 /**
  * Os MCPs que escrevem com a chave da pessoa (hoje o GitHub), sob a regra: o que e livre sai, o que pergunta vira pedido e a
  * execucao segue. Sem a chave a pessoa nao os ligou, e isso nao e aviso no log.
  */
-async function writingServices(options: ScheduledRunHandlerOptions, context: Parameters<JobHandler>[0], keys: RunKeys, signal: AbortSignal) {
+async function writingServices(options: ScheduledRunHandlerOptions, context: Parameters<JobHandler>[0], keys: RunKeys, signal: AbortSignal, allows: (server: string) => boolean) {
   const { store, run, fence } = context;
   const environment = options.generalAgent;
   const runtime = environment?.mcp;
   if (!runtime) return { capability: undefined, refused: [] };
+  const specs = [...runtime.specs.values()].filter((spec) => allows(spec.name));
   const append = async ({ type, ...data }: McpUpdate | ({ type: "external.write" } & Record<string, unknown>)) => {
     const payload = agentRunUpdateDataSchemas[type].parse(data);
     await store.log.append(run.id, sanitizeEntries([{ type, payload }]), fence);
@@ -54,7 +71,7 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
   const updates: McpUpdate[] = [];
   const requests = options.writeRequests;
   const capability = await createMcpCapability({
-    servers: [...runtime.specs.values()].filter((spec) => spec.vaultKey && !spec.readOnly),
+    servers: specs.filter((spec) => spec.vaultKey && !spec.readOnly),
     keys,
     cache: runtime.cache,
     connectTimeoutMs: runtime.connectTimeoutMs,
@@ -83,7 +100,7 @@ async function writingServices(options: ScheduledRunHandlerOptions, context: Par
     if (update.type !== "capability.unavailable" || update.reason !== "not_connected") await append(update);
   }
   // O aviso e texto do produto: o nome do servico sai do catalogo de chaves, nunca do que ele respondeu.
-  const refused = [...runtime.specs.values()].flatMap((spec) =>
+  const refused = specs.flatMap((spec) =>
       spec.vaultKey && updates.some((update) => update.type === "capability.unavailable" && update.name === `mcp:${spec.name}` && update.reason === "key_refused")
         ? [new VaultKeyRefusedError(spec.vaultKey).message]
         : [],
@@ -144,6 +161,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     const stored = run.agentId ? await store.schedules.get(run.agentId, run.userId) : undefined;
     // A execucao do horario que ficou na fila e a tarefa passou a aguardar ativacao: so o "Executar agora" da pessoa roda (ADR 0081).
     if (stored?.enabled === false && trigger !== "manual") return refuse(context, `The scheduled task "${agent.name}" is waiting for activation`);
+    const allows = await allowedServices(options, run.userId, stored);
     const timeZone = scheduleSchema.safeParse(stored?.schedule).data?.timeZone ?? TIME_ZONE;
 
     try {
@@ -178,7 +196,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
 
         // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
         const keyed = (options.keyedCapabilities?.(keys) ?? []).map(({ capability, source }) => tripwire.guard(maskCapability(capability, keys.mask), source));
-        const { capability: external, refused: refusedKeys } = await writingServices(options, context, keys, AbortSignal.any([keyedSignal, tripwire.signal]));
+        const { capability: external, refused: refusedKeys } = await writingServices(options, context, keys, AbortSignal.any([keyedSignal, tripwire.signal]), allows);
         // O sub-agente nao os alcanca: so o agente da execucao escreve.
         if (external) keyed.push(tripwire.guard(external, "mcp"));
         const setup = {

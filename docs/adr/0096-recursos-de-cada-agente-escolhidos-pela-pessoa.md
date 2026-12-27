@@ -47,8 +47,10 @@ administrador por cima, e "comandos" são os dois tipos, os programas do termina
 - **Agente no Claude (local)** usa as ferramentas do próprio Claude do dono da máquina e não obedece aos recursos, como já não obedecia
   ao nível. A ficha avisa.
 - **Conversa com o Gmail** roda sem agente (ADR 0049) e, portanto, sem os recursos de nenhum.
-- **Tarefa agendada** criada por um agente ajustado roda com o perfil das agendadas, não com os recursos dele. Ela só começa depois que
-  a pessoa a ativa (ADR 0081).
+- **Tarefa agendada** criada por um agente ajustado roda com o perfil das agendadas, não com os recursos dele, e só começa depois que
+  a pessoa a ativa (ADR 0081). A exceção é o que escreve com a chave da pessoa (hoje o GitHub, [ADR 0095](./0095-o-que-o-agente-escreve-com-a-chave-da-pessoa.md)):
+  a tarefa só o recebe se o agente que a criou o usa **na hora de rodar**, pelo nível e pelo interruptor. A de um agente removido não o
+  recebe. A que a pessoa criou, ou a Conversa, segue como antes. Quem criou fica em `agent_schedules.meta.createdByAgentId`.
 - **Os caminhos rápidos do app** (consulta e registro direto no banco) são do app, não de um agente.
 - Pedir confirmação a cada uso de um recurso é outro assunto (#569).
 

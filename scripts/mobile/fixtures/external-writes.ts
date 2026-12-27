@@ -44,9 +44,9 @@ const decided = (status: string, detail?: string) => write({ ...pending, status,
 const statuses = EXTERNAL_WRITE_STATUSES.flatMap((status) =>
   [undefined, "A execução que pediu isto foi cancelada. Nada foi enviado."].map((detail) => ({
     request: decided(status, detail),
-    statusText: status === "pending" ? null : statusText(status, detail),
+    statusText: status === "pending" ? null : statusText(status, detail, "github"),
   })),
-);
+).concat({ request: write({ ...pending, status: "unknown", service: "outro", alwaysAllow: undefined }), statusText: statusText("unknown", undefined, "outro") });
 
 const longValues = ["", "curto", "a".repeat(280), "a".repeat(281), "1\n2\n3\n4\n5\n6", "1\n2\n3\n4\n5\n6\n7"];
 

@@ -76,10 +76,10 @@ export class ExternalWritesUseCase {
   /** O pedido que nao existe e o de outra pessoa respondem igual. Quem so deixa a sessao chegar aqui e a rota. */
   async decide(userId: string, id: string, decision: ExternalWriteDecision): Promise<ExternalWriteRequestDto> {
     const found = await this.requests.find(userId, id);
-    if (!found) throw new NotFoundError("Pedido não encontrado.");
+    if (!found) throw new NotFoundError("Pedido de aprovação não encontrado.");
     const result = await this.transition(userId, found, decision);
     if (!result.changed && !ALREADY[decision].has(result.request.status)) {
-      throw new ConflictError(result.request.status === "expired" ? "Este pedido não vale mais." : "Este pedido já foi decidido.");
+      throw new ConflictError(result.request.status === "expired" ? "Este pedido de aprovação não vale mais." : "Este pedido de aprovação já foi decidido.");
     }
     return toDto(result.request, result.now);
   }
@@ -92,9 +92,9 @@ export class ExternalWritesUseCase {
     const input = repositoryConfirmationInputSchema.safeParse(body ?? {});
     if (!input.success) throw new BadRequestError('Envie só "confirmed": verdadeiro ou falso.');
     const request = await this.requests.find(userId, id);
-    if (!request) throw new NotFoundError("Pedido não encontrado.");
+    if (!request) throw new NotFoundError("Pedido de aprovação não encontrado.");
     const allowed = alwaysAllowOf(request);
-    if (!allowed) throw new BadRequestError("Esta ação não pode ser sempre permitida. Aprove ou recuse o pedido.");
+    if (!allowed) throw new BadRequestError("Esta ação não pode ser sempre permitida. Aprove ou recuse o pedido de aprovação.");
     if (request.status !== "pending") return this.alreadyAllowed(userId, request);
     // O pedido que nao vale mais nao consulta o GitHub nem pede confirmacao de nada: a transicao o recusa.
     await this.refuseVoided(userId, request);
@@ -113,7 +113,7 @@ export class ExternalWritesUseCase {
     await this.refuseVoided(userId, request);
     const now = this.clock();
     const result = await this.requests.decide({ userId, id: request.id, decision, now, ...(grant ? { grant } : {}) });
-    if (!result) throw new NotFoundError("Pedido não encontrado.");
+    if (!result) throw new NotFoundError("Pedido de aprovação não encontrado.");
     return { ...result, now };
   }
 
@@ -144,7 +144,7 @@ export class ExternalWritesUseCase {
       return toDto(request, this.clock());
     }
     throw new ConflictError(status === "expired" || (status === "pending" && request.expiresAt <= this.clock())
-      ? "Este pedido não vale mais."
-      : "Este pedido já tinha sido decidido, e nada novo foi liberado.");
+      ? "Este pedido de aprovação não vale mais."
+      : "Este pedido de aprovação já tinha sido decidido, e nada novo foi liberado.");
   }
 }

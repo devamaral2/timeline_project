@@ -22,7 +22,6 @@ import app.braid.mobile.domain.computer.ComputerPower
 import app.braid.mobile.domain.computer.ComputerTiming
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
-import app.braid.mobile.support.NoExternalWrites
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestGraph
@@ -97,7 +96,7 @@ class ComputerConversationTest {
                 runLog = runLog(),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
-                externalWrites = NoExternalWrites,
+                externalWrites = graph.externalWrites(),
             )
         try {
             await { chat.state.first { it.ready } }
@@ -130,7 +129,7 @@ class ComputerConversationTest {
                 runs(),
                 clock,
                 runLog(),
-                externalWrites = NoExternalWrites,
+                externalWrites = graph.externalWrites(),
             )
         try {
             val content =

@@ -210,7 +210,7 @@ test("o Sempre permitir de um pedido já decidido em outro lugar diz que nada fo
   fireEvent.click(within(shown).getByRole("button", ALWAYS));
 
   expect(await screen.findByText("Concluído")).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Este pedido já tinha sido decidido: nada novo foi liberado.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Este pedido de aprovação já tinha sido decidido: nada novo foi liberado.");
   expect(screen.queryByRole("button", ALWAYS)).toBeNull();
 });
 

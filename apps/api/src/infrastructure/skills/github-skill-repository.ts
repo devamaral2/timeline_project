@@ -1,5 +1,5 @@
-import { SkillError } from "@repo/domain";
-import { MAX_FILE_BYTES, type RepositoryTree, type SkillRepository } from "../../features/person-skills/skill-folder";
+import { MAX_SKILL_FILE_BYTES, SkillError } from "@repo/domain";
+import type { RepositoryTree, SkillRepository } from "../../features/person-skills/skill-folder";
 
 const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
@@ -57,7 +57,7 @@ export class GithubSkillRepository implements SkillRepository {
   }
 
   async text(repository: string, commit: string, path: string): Promise<string | undefined> {
-    const body = await this.read(`${RAW}/${repository}/${commit}/${encodePath(path)}`, MAX_FILE_BYTES);
+    const body = await this.read(`${RAW}/${repository}/${commit}/${encodePath(path)}`, MAX_SKILL_FILE_BYTES);
     if (!body || body.includes(0)) return undefined;
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(body);

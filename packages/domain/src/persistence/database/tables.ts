@@ -248,6 +248,7 @@ export const personSkills = defineTable("person_skills", {
   source: c.text,
   path: c.text,
   commitSha: c.text,
+  treeSha: c.text,
   onlyWhenAsked: c.boolean,
   needsComputer: c.boolean,
   files: c.json<Record<string, string>>(),

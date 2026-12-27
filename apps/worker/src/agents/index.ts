@@ -8,6 +8,7 @@ import {
   SqliteArtifactRepository,
   SqliteCustomTypeRepository,
   SqliteEntityBatchWriter,
+  SqlitePersonAgentStore,
   SqliteProjectQuery,
   SqliteRecurrenceRepository,
   SqliteTaskCardQuery,
@@ -126,7 +127,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
     [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, isAdmin: options.isAdmin, ...person }),
     [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, reserve, ...person }),
-    [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, ...person, generalAgent: options.generalAgent, writeRequests: new SqliteWriteRequestStore(options.appDatabase) }),
+    [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, ...person, generalAgent: options.generalAgent, writeRequests: new SqliteWriteRequestStore(options.appDatabase), personAgents: new SqlitePersonAgentStore(options.appDatabase) }),
     [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),
     ...options.handlers,
   };
