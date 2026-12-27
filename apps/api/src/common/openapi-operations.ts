@@ -1,7 +1,10 @@
 import { computerScreenStateSchema } from "@repo/contracts/computer-screen";
 import {
   agendaPageSchema,
-  saveVaultKeyInputSchema,
+  saveVaultKeyInputSchema, repositoryConfirmationInputSchema, chosenRepositoriesSchema, chosenRepositorySchema,
+  externalWriteRequestListSchema,
+  externalWriteRequestSchema,
+  externalWritePermissionSchema, externalWritePermissionsSchema,
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
@@ -9,6 +12,7 @@ import {
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -105,8 +109,15 @@ const agentFileSchema = z.object({
 /** Os formatos nomeados do documento (`components.schemas`). */
 export const documentedSchemas = {
   SaveVaultKeyInput: saveVaultKeyInputSchema,
+  ExternalWriteRequest: externalWriteRequestSchema,
+  ExternalWriteRequestList: externalWriteRequestListSchema,
+  ExternalWritePermission: externalWritePermissionSchema,
+  ExternalWritePermissions: externalWritePermissionsSchema,
   VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
+  RepositoryConfirmationInput: repositoryConfirmationInputSchema,
+  ChosenRepository: chosenRepositorySchema,
+  ChosenRepositories: chosenRepositoriesSchema,
   Providers: providersSchema,
   FreeUsage: freeUsageSchema,
   DefaultModel: defaultModelSchema,
@@ -126,6 +137,9 @@ export const documentedSchemas = {
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
   UpdatePersonAgentInput: updatePersonAgentInputSchema,
+  AvailableSkills: availableSkillsSchema,
+  InstallSkillInput: installSkillInputSchema,
+  SkillInstallation: skillInstallationSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -225,6 +239,8 @@ export const documentedTags = [
   { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
+  { name: "Repositórios do agente", description: "Os repositórios do GitHub em que o agente trabalha sozinho com a chave da pessoa (ADR 0095). Só sessão." },
+  { name: "Pedidos de aprovação", description: "A escrita num serviço externo com a chave da pessoa que espera o sim dela (ADR 0095). Só sessão." },
   { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
   { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
@@ -573,6 +589,33 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "As chaves da pessoa.", schema: "Vault" },
   },
 
+  "GET /api/ai/repositories": {
+    tag: "Repositórios do agente",
+    summary: "Lista os repositórios escolhidos",
+    description: "Os repositórios em que o agente cria branch `agente/…`, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar. `public` é o que se sabia ao escolher (`null`: não deu para conferir). Só sessão.",
+    success: { status: 200, description: "Os repositórios da pessoa.", schema: "ChosenRepositories" },
+  },
+
+  "PUT /api/ai/repositories/{owner}/{repo}": {
+    tag: "Repositórios do agente",
+    summary: "Escolhe um repositório",
+    description: "A API pergunta ao GitHub, sem chave nenhuma, se o repositório é público. Sendo público, ou sem dar para conferir, nada é gravado até o pedido vir com `confirmed: true`, depois de a pessoa ler o aviso. Só sessão.",
+    body: "RepositoryConfirmationInput",
+    success: { status: 200, description: "O repositório escolhido.", schema: "ChosenRepository" },
+    errors: {
+      400: invalid,
+      409: "Falta a confirmação: `code: public_repository` (é público) ou `repository_visibility_unknown` (não deu para conferir).",
+    },
+  },
+
+  "DELETE /api/ai/repositories/{owner}/{repo}": {
+    tag: "Repositórios do agente",
+    summary: "Remove um repositório escolhido",
+    description: "Vale para a próxima ação, também numa execução em andamento. Só sessão.",
+    success: { status: 204, description: "O repositório saiu, ou já não estava." },
+    errors: { 400: invalid },
+  },
+
   "GET /api/ai/providers": {
     tag: "Vault",
     summary: "Lista os provedores de modelos que a pessoa pode ligar",
@@ -742,6 +785,43 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "O criado pela pessoa é apagado. O que vem com o app fica fora da lista, sem o modelo, e só volta quando ela o recria. Só sessão.",
     success: { status: 204, description: "Removido." },
     errors: { 404: "O agente não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/skills/available": {
+    tag: "Agentes da pessoa",
+    summary: "Lista as skills de um repositório do GitHub",
+    description: "Lê as pastas com `SKILL.md` do endereço, sem instalar nada. `state` diz se a skill dá para instalar (`new`), já está (`installed`), mudou no repositório (`update`) ou vem com o app (`app`), e `url` é o texto dela na versão lida (`commit`). Só repositório público, e nada da pessoa vai no pedido ao GitHub. Só sessão.",
+    query: { source: { description: "`dono/repositório`, o endereço do repositório, de uma pasta ou de um `SKILL.md` dele no GitHub." } },
+    success: { status: 200, description: "As skills do endereço.", schema: "AvailableSkills" },
+    errors: {
+      400: "Endereço inválido (`code: skill_source_invalid`), repositório grande demais (`skill_repository_too_large`) ou nenhuma skill que dê para instalar (`skill_invalid` ou `skill_too_large`).",
+      404: "O repositório, o ramo ou a pasta não existe (`code: skill_source_not_found`), ou não há skill ali (`skill_none_found`).",
+      429: "O GitHub pediu para esperar (`code: skill_github_busy`).",
+      503: "O GitHub não respondeu (`code: skill_github_unavailable`).",
+    },
+  },
+
+  "POST /api/ai/skills": {
+    tag: "Agentes da pessoa",
+    summary: "Instala uma skill",
+    description: "Grava os textos da pasta `path` no `commit` que a lista devolveu; a skill não muda sozinha depois. Instalar de novo a mesma pasta troca a versão e guarda o id. Imagens, links e textos grandes demais ficam de fora (`skippedFiles`). Nenhum agente a usa até a pessoa ligá-la nele (`skills` do agente). Só sessão.",
+    body: "InstallSkillInput",
+    success: { status: 201, description: "A skill instalada.", schema: "SkillInstallation" },
+    errors: {
+      400: "Corpo inválido, endereço inválido (`code: skill_source_invalid`), skill sem nome ou descrição (`skill_invalid`) ou grande demais (`skill_too_large`).",
+      404: "O repositório, o commit ou a skill não existe (`code: skill_source_not_found` ou `skill_none_found`).",
+      409: "Já há uma skill com esse nome (`code: skill_name_taken`) ou a pessoa chegou ao limite (`skill_limit_reached`).",
+      429: "O GitHub pediu para esperar (`code: skill_github_busy`).",
+      503: "O GitHub não respondeu (`code: skill_github_unavailable`).",
+    },
+  },
+
+  "DELETE /api/ai/skills/{skillId}": {
+    tag: "Agentes da pessoa",
+    summary: "Remove uma skill instalada",
+    description: "Apaga a skill e os textos dela; os agentes que a usavam deixam de tê-la. Só sessão.",
+    success: { status: 204, description: "Removida." },
+    errors: { 404: "A skill não existe para esta pessoa." },
   },
 
   "PUT /api/ai/vault/{name}": {
@@ -955,6 +1035,57 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Lista os pedidos do usuário",
     query: { limit: limit(50, 20) },
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
+    errors: { 400: invalid },
+  },
+  "GET /api/external-writes": {
+    tag: "Pedidos de aprovação",
+    summary: "Lista os pedidos de aprovação de uma execução, de uma conversa ou os que esperam a pessoa",
+    description: "Só o dono enxerga. Informe `runId`, `threadId` ou `pending=true`, um só.",
+    query: {
+      runId: { type: "string", description: "A execução." },
+      threadId: { type: "string", description: "A conversa." },
+      pending: { type: "boolean", description: "`true`: só os que esperam a pessoa, de qualquer execução, sem o vencido nem o anulado." },
+    },
+    success: { status: 200, description: "Os pedidos, do mais antigo para o mais novo.", schema: "ExternalWriteRequestList" },
+    errors: { 400: invalid },
+  },
+  "POST /api/external-writes/{requestId}/approval": {
+    tag: "Pedidos de aprovação",
+    summary: "Aprova um pedido de aprovação",
+    description: "Grava o sim da pessoa. O worker executa exatamente o que foi gravado, uma vez, sem passar pelo modelo. Repetir não muda nada.",
+    success: { status: 200, description: "O pedido de aprovação como ficou.", schema: "ExternalWriteRequest" },
+    errors: { 404: "Pedido de aprovação não encontrado (não existe ou não é do usuário).", 409: "O pedido de aprovação já foi recusado ou venceu." },
+  },
+  "POST /api/external-writes/{requestId}/rejection": {
+    tag: "Pedidos de aprovação",
+    summary: "Recusa um pedido de aprovação",
+    description: "Nada é enviado ao serviço. Repetir não muda nada.",
+    success: { status: 200, description: "O pedido de aprovação como ficou.", schema: "ExternalWriteRequest" },
+    errors: { 404: "Pedido de aprovação não encontrado (não existe ou não é do usuário).", 409: "O pedido de aprovação já foi aprovado ou venceu." },
+  },
+  "POST /api/external-writes/{requestId}/permission": {
+    tag: "Pedidos de aprovação",
+    summary: "Aprova um pedido de aprovação e passa a permitir a mesma ação no repositório",
+    description: "O \"sempre permitir neste repositório\": grava, numa transação só, a aprovação e a permissão daquela operação naquele repositório, tiradas do pedido gravado. Repositório público, ou que não deu para conferir, só com `confirmed: true`. Só sessão.",
+    body: "RepositoryConfirmationInput",
+    success: { status: 200, description: "O pedido de aprovação como ficou.", schema: "ExternalWriteRequest" },
+    errors: {
+      400: "Esta ação não pode ser sempre permitida (fora do catálogo, `.github/`, parâmetro desconhecido ou destino indeterminado), ou o corpo é inválido.",
+      404: "Pedido de aprovação não encontrado (não existe ou não é do usuário).",
+      409: "O pedido de aprovação já tinha sido decidido sem liberar nada, ou falta a confirmação: `code: public_repository` ou `repository_visibility_unknown`.",
+    },
+  },
+  "GET /api/ai/permissions": {
+    tag: "Repositórios do agente",
+    summary: "Lista as permissões dadas",
+    description: "O que a pessoa marcou como \"sempre permitir\": operação, repositório e quando. Os repositórios escolhidos ficam em `/api/ai/repositories`. Só sessão.",
+    success: { status: 200, description: "As permissões da pessoa.", schema: "ExternalWritePermissions" },
+  },
+  "DELETE /api/ai/permissions/{service}/{operation}/{owner}/{repo}": {
+    tag: "Repositórios do agente",
+    summary: "Remove uma permissão dada",
+    description: "Vale para a próxima ação, também numa execução em andamento. Só sessão.",
+    success: { status: 204, description: "A permissão saiu, ou já não existia." },
     errors: { 400: invalid },
   },
   "GET /api/requests/scheduled": {

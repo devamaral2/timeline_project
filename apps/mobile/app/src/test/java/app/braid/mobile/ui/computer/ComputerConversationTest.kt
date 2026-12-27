@@ -96,6 +96,7 @@ class ComputerConversationTest {
                 runLog = runLog(),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
+                externalWrites = graph.externalWrites(),
             )
         try {
             await { chat.state.first { it.ready } }
@@ -122,7 +123,14 @@ class ComputerConversationTest {
     fun `the run page reads from the log that the computer did not start`() {
         backend.route("GET", "/api/agent-runs/run-deploy", fixture("agent-run-deploy"))
         backend.route("GET", "/api/agent-runs/run-deploy/updates", fixture("computer-run-updates-failed"))
-        val page = AgentRunDetailViewModel(SavedStateHandle(mapOf("runId" to "run-deploy")), runs(), clock, runLog())
+        val page =
+            AgentRunDetailViewModel(
+                SavedStateHandle(mapOf("runId" to "run-deploy")),
+                runs(),
+                clock,
+                runLog(),
+                externalWrites = graph.externalWrites(),
+            )
         try {
             val content =
                 await {

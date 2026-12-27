@@ -1,5 +1,6 @@
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
+import { EXTERNAL_WRITE_STATUSES } from "./external-writes";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
   MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
@@ -7,6 +8,8 @@ import {
   MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
+import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
+import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
@@ -838,7 +841,7 @@ export const agentTraceSchema = z.object({
   fields: z.array(agentTraceFieldSchema),
   entries: z.array(z.object({
     id: z.string(),
-    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "answer"]),
+    kind: z.enum(["request", "routing", "thought", "agent", "tool", "message", "round", "compaction", "external_write", "answer"]),
     label: z.string(),
     source: z.string().optional(),
     summary: z.string().optional(),
@@ -955,6 +958,7 @@ const requestTurnSchema = z.object({
   agent: turnAgentSchema.optional(),
   options: z.array(turnOptionSchema).optional(),
   answerTo: answerToSchema.optional(),
+  continuation: z.literal(true).optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 
@@ -1371,6 +1375,22 @@ const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);
 const personAgentKindSchema = z.enum(PERSON_AGENT_KINDS);
 const personAgentOriginSchema = z.enum(PERSON_AGENT_ORIGINS);
 const personAgentAccessSchema = z.enum(["organizador", "researcher", "coder"]);
+const personAgentFeaturesSchema = z.array(z.enum(AGENT_FEATURE_IDS));
+/** As skills que a pessoa instala (`/api/ai/skills`). */
+const skillShape = { name: z.string(), description: z.string(), url: z.string(), onlyWhenAsked: z.boolean(), needsComputer: z.boolean() };
+export const installedSkillSchema = z.object({ id: z.string(), source: z.string(), ...skillShape }).strict();
+export const availableSkillsSchema = z
+  .object({
+    source: z.string(),
+    commit: z.string(),
+    skills: z.array(z.object({ path: z.string(), state: z.enum(SKILL_STATES), ...skillShape }).strict()),
+  })
+  .strict();
+export const installSkillInputSchema = z
+  .object({ source: z.string().max(MAX_SKILL_SOURCE), commit: z.string().regex(/^[0-9a-f]{40}$/), path: z.string().max(MAX_SKILL_SOURCE) })
+  .strict();
+export const skillInstallationSchema = z.object({ skill: installedSkillSchema, skippedFiles: z.number().int().nonnegative() }).strict();
+
 const personAgentTemplateShape = {
   name: z.string(),
   icon: personAgentIconSchema,
@@ -1385,6 +1405,9 @@ export const personAgentSchema = z
     kind: personAgentKindSchema,
     origin: personAgentOriginSchema.nullable(),
     ...personAgentTemplateShape,
+    features: personAgentFeaturesSchema.nullable(),
+    programs: z.array(z.string()).nullable(),
+    skills: z.array(z.string()),
     model: modelSelectionSchema.nullable(),
   })
   .strict();
@@ -1395,6 +1418,7 @@ export const personAgentsSchema = z
     agents: z.array(personAgentSchema),
     removed: z.array(z.object({ origin: personAgentOriginSchema, kind: personAgentKindSchema, ...personAgentTemplateShape }).strict()),
     examples: z.array(z.object(personAgentTemplateShape).strict()),
+    skills: z.array(installedSkillSchema),
   })
   .strict();
 
@@ -1406,8 +1430,54 @@ export const createPersonAgentInputSchema = z
     when: z.string().optional(),
     how: z.string().optional(),
     access: personAgentAccessSchema.optional(),
+    features: personAgentFeaturesSchema.max(AGENT_FEATURE_IDS.length).nullable().optional(),
+    programs: z.array(z.string().max(MAX_PROGRAM_NAME).regex(PROGRAM_NAME)).max(MAX_PROGRAMS).nullable().optional(),
+    skills: z.array(z.string().min(1).max(40)).max(MAX_INSTALLED_SKILLS).optional(),
     model: modelSelectionSchema.nullable().optional(),
   })
   .strict();
 
 export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();
+
+/**
+ * O corpo de quem libera escritas num repositorio (ADR 0095), ao escolhe-lo ou no "Sempre permitir": `confirmed` diz que a
+ * pessoa leu o aviso de repositorio publico.
+ */
+export const repositoryConfirmationInputSchema = z.object({ confirmed: z.boolean().optional() }).strict();
+
+export const chosenRepositorySchema = z
+  .object({ repository: z.string(), public: z.boolean().nullable(), createdAt: z.string() })
+  .strict();
+
+export const chosenRepositoriesSchema = z.object({ repositories: z.array(chosenRepositorySchema) }).strict();
+/** O pedido de aprovacao de uma escrita num servico externo (`./external-writes`). */
+export const externalWriteRequestSchema = z
+  .object({
+    id: z.string(),
+    runId: z.string(),
+    threadId: z.string(),
+    service: z.string(),
+    status: z.enum(EXTERNAL_WRITE_STATUSES),
+    readOutside: z.boolean(),
+    createdAt: z.string(),
+    action: z.string(),
+    fields: z.array(z.object({ label: z.string(), value: z.string() }).strict()),
+    detail: z.string().optional(),
+    alwaysAllow: z.object({ action: z.string(), target: z.string() }).strict().optional(),
+  })
+  .strict();
+export const externalWriteRequestListSchema = z.object({ requests: z.array(externalWriteRequestSchema) }).strict();
+
+export const externalWritePermissionSchema = z
+  .object({
+    service: z.string(),
+    operation: z.string(),
+    target: z.string(),
+    action: z.string(),
+    public: z.boolean().nullable(),
+    createdAt: z.string(),
+    freeLine: z.boolean(),
+  })
+  .strict();
+
+export const externalWritePermissionsSchema = z.object({ permissions: z.array(externalWritePermissionSchema) }).strict();

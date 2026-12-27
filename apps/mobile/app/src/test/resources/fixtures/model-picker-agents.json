@@ -17,6 +17,9 @@
       "when": "Para código",
       "how": "",
       "access": "coder",
+      "features": null,
+      "programs": null,
+      "skills": [],
       "model": {
         "provider": "claude_code",
         "model": "opus",
@@ -32,6 +35,9 @@
       "when": "Para refeições",
       "how": "",
       "access": "coder",
+      "features": null,
+      "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -43,6 +49,9 @@
       "when": "Confere o que vem de fora",
       "how": "",
       "access": null,
+      "features": null,
+      "programs": null,
+      "skills": [],
       "model": null
     },
     {
@@ -54,9 +63,13 @@
       "when": "Ajuda os agentes",
       "how": "",
       "access": null,
+      "features": null,
+      "programs": null,
+      "skills": [],
       "model": null
     }
   ],
   "removed": [],
-  "examples": []
+  "examples": [],
+  "skills": []
 }

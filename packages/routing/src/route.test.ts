@@ -1,3 +1,4 @@
+import { AGENT_FEATURES, type AgentFeatureId, featuresOf } from "@repo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason, SchemaCompletion, SchemaRequest } from "./choice";
@@ -42,7 +43,7 @@ describe("decideRoute", () => {
     expect(request.user).toBe(
       [
         "<agentes>",
-        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código","pode_usar":"o app, a internet, código, arquivos e o navegador"}',
+        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código","pode_usar":"o app, a internet, o GitHub, a memória, código, arquivos e o navegador"}',
         '{"rotulo":"agente_2","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado","pode_usar":"só o app"}',
         "</agentes>",
         "<pedido>",
@@ -59,8 +60,39 @@ describe("decideRoute", () => {
     const pesquisador: RoutingAgent = { ...NUTRICAO, role: "researcher" };
     const request = await sent({ message: "preencha o formulário do site", agents: [PROGRAMADOR, pesquisador] });
     const lines = request.user.split("\n").slice(1, 3).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
-    expect(lines).toEqual(["o app, a internet, código, arquivos e o navegador", "o app e a internet"]);
+    expect(lines).toEqual(["o app, a internet, o GitHub, a memória, código, arquivos e o navegador", "o app e a internet"]);
     expect(request.system).toContain("abrir um site, preencher um formulário");
+  });
+
+  it("com recursos desligados diz so o que sobrou, em palavras fixas, e a decisao guarda o ajuste do agente", async () => {
+    const semNavegador: RoutingAgent = { ...PROGRAMADOR, features: ["app.read", "web.read", "computer.terminal", "command.email"], programs: ["git"] };
+    const soEscreve: RoutingAgent = { ...PROGRAMADOR, id: "01C", features: ["computer.write"] };
+    const soFala: RoutingAgent = { ...NUTRICAO, id: "01D", features: ["app.ask", "command.compact"] };
+    const agents = [semNavegador, soEscreve, soFala];
+    const request = await sent({ message: "a", agents });
+    const lines = request.user.split("\n").slice(1, 4).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
+
+    expect(lines).toEqual(["o app, a internet e código", "só arquivos", "só a conversa"]);
+
+    const chosen = await decideRoute({ message: "a", agents }, { complete: router("agente_1").port, clock });
+    expect(chosen.agent).toMatchObject({ features: semNavegador.features, programs: ["git"] });
+    const plain = await decideRoute({ message: "a", agents: AGENTS }, { complete: router("agente_1").port, clock });
+    expect(plain.agent).not.toHaveProperty("features");
+  });
+
+  it("com tudo ligado um a um diz o mesmo que sem ajuste, e o que o agente faz fora da conversa nunca vira so a conversa", async () => {
+    const usesOf = async (features: AgentFeatureId[]) => {
+      const { user } = await sent({ message: "a", agents: [{ ...PROGRAMADOR, features }] });
+      return (JSON.parse(user.split("\n")[1] as string) as { pode_usar: string }).pode_usar;
+    };
+    expect(await usesOf(featuresOf("coder"))).toBe("o app, a internet, o GitHub, a memória, código, arquivos e o navegador");
+    expect(await usesOf(["mcp.github"])).toBe("só o GitHub");
+
+    // So servem junto de outro recurso, ou nao dizem a quem vai um pedido. Um recurso novo entra em `usesOf` ou aqui.
+    const quiet: AgentFeatureId[] = ["app.places", "app.conversation", "app.ask", "web.helper", "tools.codemode"];
+    const silent = [];
+    for (const { id, group } of AGENT_FEATURES) if (group !== "skills" && group !== "commands" && (await usesOf([id])) === "só a conversa") silent.push(id);
+    expect(silent).toEqual(quiet);
   });
 
   it("uma descricao nao fecha o bloco, nao cria linha nova, e nao muda as regras nem tira o rotulo de dado sensivel", async () => {

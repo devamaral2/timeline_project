@@ -7,12 +7,14 @@ import {
   PersonAgentError,
   PersonAgentNotFoundError,
   type PersonAgentStore,
+  type PersonSkillStore,
   readPersonAgents,
   removePersonAgent,
   updatePersonAgent,
 } from "@repo/domain";
 import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
+import { installedSkillDto } from "../person-skills/person-skills.usecase";
 import type { RouterModelUseCase } from "../router-model/router-model.usecase";
 
 /** Por que a pessoa nao pode usar esta escolha do Claude (local), que nao esta no catalogo de provedores; `undefined` quando pode. */
@@ -35,36 +37,39 @@ export class PersonAgentsUseCase {
     private readonly routerModel: Pick<RouterModelUseCase, "get">,
     private readonly sources: Pick<ModelStateSources, "catalog" | "keys">,
     private readonly claudeLocalProblem: ClaudeLocalProblem,
+    private readonly skills: Pick<PersonSkillStore, "list">,
   ) {}
 
   async list(userId: string): Promise<PersonAgentsDto> {
-    const [router, person] = await Promise.all([this.routerModel.get(userId), readPersonAgents(this.store, userId)]);
-    return { router, ...person };
+    const [router, person, skills] = await Promise.all([this.routerModel.get(userId), readPersonAgents(this.store, userId), this.skills.list(userId)]);
+    return { router, ...person, agents: person.agents.map((agent) => withInstalled(agent, skills)), skills: skills.map(installedSkillDto) };
   }
 
   async create(userId: string, body: unknown): Promise<PersonAgentDto> {
     const input = createPersonAgentInputSchema.safeParse(body);
     // Mensagem fixa: a do validador cita nomes de campo que vieram no corpo.
     if (!input.success) throw new BadRequestError('Envie "name" e "icon".');
-    const { name, when = "", how = "", model, origin } = input.data;
-    refuseSensitiveData(name, when, how);
+    const { name, when = "", how = "", model, origin, programs } = input.data;
+    refuseSensitiveData(name, when, how, ...(programs ?? []));
     const kind = DEFAULT_PERSON_AGENTS.find((template) => template.origin === origin)?.kind ?? "receiver";
     if (model) await this.refuseUnusableModel(userId, kind, model);
-    return answer(() => createPersonAgent(this.store, userId, input.data));
+    const installed = await this.skills.list(userId);
+    return answer(() => createPersonAgent(this.store, userId, withInstalled(input.data, installed)));
   }
 
   async update(userId: string, id: string, body: unknown): Promise<PersonAgentDto> {
     const input = updatePersonAgentInputSchema.safeParse(body);
     if (!input.success) throw new BadRequestError("Pedido de agente inválido.");
-    const { name = "", when = "", how = "", model } = input.data;
-    refuseSensitiveData(name, when, how);
+    const { name = "", when = "", how = "", model, programs } = input.data;
+    refuseSensitiveData(name, when, how, ...(programs ?? []));
     if (model) {
       const current = (await readPersonAgents(this.store, userId)).agents.find((agent) => agent.id === id);
       if (!current) throw new NotFoundError(new PersonAgentNotFoundError().message);
       // A ficha manda o modelo que ja estava: a chave que sumiu depois nao impede de mudar o resto.
       if (!sameChoice(model, current.model)) await this.refuseUnusableModel(userId, current.kind, model);
     }
-    return answer(() => updatePersonAgent(this.store, userId, id, input.data));
+    const installed = await this.skills.list(userId);
+    return withInstalled(await answer(() => updatePersonAgent(this.store, userId, id, withInstalled(input.data, installed))), installed);
   }
 
   async remove(userId: string, id: string): Promise<void> {
@@ -94,6 +99,12 @@ export class PersonAgentsUseCase {
     const problem = privacy ?? defaultModelProblem(choice, keys);
     if (problem) throw new HttpError(400, problem.message, { code: problem.code });
   }
+}
+
+/** So as skills que ainda estao instaladas: remover uma nao mexe nos agentes, e o id dela nunca volta. */
+function withInstalled<Agent extends { skills?: string[] }>(agent: Agent, installed: readonly { id: string }[]): Agent {
+  if (!agent.skills?.length) return agent;
+  return { ...agent, skills: agent.skills.filter((id) => installed.some((skill) => skill.id === id)) };
 }
 
 /** Os erros do dominio como a resposta os diz: o `code` e o que a tela traduz. */

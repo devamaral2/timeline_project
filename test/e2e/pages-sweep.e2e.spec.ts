@@ -228,6 +228,17 @@ const CASES: PageCase[] = [
     expectedConflict: ["/api/ai/connections/toolkits/gmail"],
   },
   {
+    route: "/[userId]/repositorios",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/repositorios`,
+    // Os dois vazios só aparecem depois que a lista de escolhidos e a de permissões chegaram.
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Repositórios", level: 1 })).toBeVisible();
+      await expect(page.getByText("Nenhum repositório escolhido.")).toBeVisible();
+      await expect(page.getByText(/^Nada sempre permitido\./)).toBeVisible();
+    },
+  },
+  {
     route: "/[userId]/computador",
     as: "owner",
     open: ({ userId }) => `/${userId}/computador`,

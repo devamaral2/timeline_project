@@ -21,11 +21,11 @@ interface ModelListProps extends RowActions {
   listRef: RefObject<HTMLDivElement | null>;
   /** A aba à mostra; sem ela, a do computador. */
   block: ModelBlock | undefined;
-  /** Com texto na busca, os resultados tomam o lugar da aba. */
+  /** Com texto na busca, o que a aba tem com esse nome toma o lugar dela; os do computador vêm em `starredComputer`. */
   results: readonly ModelEntry[] | null;
   /** Os modelos que os computadores da pessoa têm ou podem instalar, com a aba "Computador" à mostra. */
   computer?: ComputerPickerGroup | null | undefined;
-  /** Os modelos do computador guardados nos favoritos, na aba deles: vêm depois dos demais. */
+  /** Os modelos do computador que vêm depois dos demais: os guardados nos favoritos, na aba deles, e os achados pela busca. */
   starredComputer?: readonly ComputerPickerRow[] | undefined;
   computerChosen?: { machineId: string; modelId: string } | null | undefined;
   onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
@@ -43,7 +43,7 @@ export function ModelList({ listRef, block, results, follow, computer, starredCo
   const keyOf = (entry: ModelEntry) => `${results ? "results" : block?.id}|${entry.model.id}`;
   const computerKeyOf = (entry: ComputerPickerRow) => `${block?.id ?? COMPUTER_BLOCK}|${entry.key}`;
   const isComputerChosen = (entry: ComputerPickerRow) => computerChosen?.machineId === entry.machineId && computerChosen.modelId === entry.modelId;
-  const computerRows = results ? [] : (computer?.rows ?? starredComputer);
+  const computerRows = computer?.rows ?? starredComputer;
   const keys = [...shown.map(keyOf), ...computerRows.map(computerKeyOf)];
   const chosen = shown.find((entry) => isChosen(entry.model, actions.asked));
   const chosenComputer = computerRows.find(isComputerChosen);
@@ -66,7 +66,7 @@ export function ModelList({ listRef, block, results, follow, computer, starredCo
     return <Row key={key} rowKey={key} entry={entry} first={first} tabbable={key === tabbable} onFocus={() => setActive(key)} {...actions} />;
   };
 
-  const computerRow = (entry: ComputerPickerRow, explanation?: string) => {
+  const computerRow = (entry: ComputerPickerRow, explanation?: string, first = false) => {
     const key = computerKeyOf(entry);
     return (
       <ComputerRow
@@ -74,6 +74,7 @@ export function ModelList({ listRef, block, results, follow, computer, starredCo
         rowKey={key}
         entry={entry}
         explanation={explanation}
+        first={first}
         selected={isComputerChosen(entry)}
         favorite={entry.favoriteId !== null && actions.favorites.includes(entry.favoriteId)}
         tabbable={key === tabbable}
@@ -88,12 +89,13 @@ export function ModelList({ listRef, block, results, follow, computer, starredCo
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions: só repassa as setas às linhas.
       <div ref={listRef} className={styles.list} data-results onKeyDown={onKeyDown}>
-        {results.length === 0 ? (
+        {results.length + computerRows.length === 0 ? (
           <p className={styles.empty}>{TEXTS.noResults}</p>
         ) : (
           // biome-ignore lint/a11y/useSemanticElements: cada linha é um grupo de botões, não um item de lista.
           <div role="group" aria-label={TEXTS.results} className={styles.results}>
             {results.map((entry, index) => row(entry, index === 0))}
+            {computerRows.map((entry, index) => computerRow(entry, undefined, results.length + index === 0))}
           </div>
         )}
       </div>
@@ -220,10 +222,11 @@ function ComputerBlock({ group, row }: { group: ComputerPickerGroup; row: (entry
 }
 
 /** Um modelo do computador, na aba dele ou nos favoritos. */
-function ComputerRow({ rowKey, entry, explanation, selected, favorite, tabbable, onFocus, onPick, onStar }: {
+function ComputerRow({ rowKey, entry, explanation, first, selected, favorite, tabbable, onFocus, onPick, onStar }: {
   rowKey: string;
   entry: ComputerPickerRow;
   explanation: string | undefined;
+  first: boolean;
   selected: boolean;
   favorite: boolean;
   tabbable: boolean;
@@ -235,7 +238,7 @@ function ComputerRow({ rowKey, entry, explanation, selected, favorite, tabbable,
   const choosable = entry.selectable && onPick !== undefined;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: só anota qual linha recebeu o foco.
-    <div className={styles.row} data-row={rowKey} onFocus={onFocus}>
+    <div className={styles.row} data-row={rowKey} data-first={first || undefined} onFocus={onFocus}>
       <div className={styles.line}>
         <button
           type="button"

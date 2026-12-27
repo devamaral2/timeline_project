@@ -1,4 +1,4 @@
-import { MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { EXTERNAL_WRITE_STATUSES, type ExternalWriteCardDto, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
@@ -12,6 +12,7 @@ import {
   TASK_STATUSES,
   TASK_TASK_RELATIONS,
 } from "../../sets";
+import type { ExternalWriteTarget } from "../../external-writes/ports/write-request-store";
 
 /**
  * As tabelas da API como o codigo as le e grava. O DDL mora nas migrations (`packages/domain/migrations`); aqui fica so a
@@ -229,8 +230,28 @@ export const personAgents = defineTable("person_agents", {
   modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
+  features: c.json<string[]>().nullable(),
+  programs: c.json<string[]>().nullable(),
+  skills: c.json<string[]>(),
   position: c.integer,
   removedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+/** As skills que a pessoa instalou do GitHub (ADR 0097), com os textos em `files`. */
+export const personSkills = defineTable("person_skills", {
+  id: c.text,
+  userId: c.text,
+  name: c.text,
+  description: c.text,
+  source: c.text,
+  path: c.text,
+  commitSha: c.text,
+  treeSha: c.text,
+  onlyWhenAsked: c.boolean,
+  needsComputer: c.boolean,
+  files: c.json<Record<string, string>>(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
@@ -270,6 +291,45 @@ export const modelPreferences = defineTable("model_preferences", {
   defaultFast: c.boolean,
   defaultUltracode: c.boolean,
   updatedAt: c.timestamp,
+});
+
+/** As permissoes de escrita num servico externo com a chave da pessoa (spec #569, ADR 0095). */
+export const externalWritePermissions = defineTable("external_write_permissions", {
+  userId: c.text,
+  service: c.text,
+  operation: c.text,
+  target: c.text,
+  createdBy: c.text,
+  createdAt: c.timestamp,
+  publicDestination: c.boolean.nullable(),
+});
+
+/** Os pedidos de aprovacao dessas escritas. */
+export const externalWriteRequests = defineTable("external_write_requests", {
+  id: c.text,
+  userId: c.text,
+  runId: c.text,
+  threadId: c.text,
+  toolCallId: c.text,
+  service: c.text,
+  tool: c.text,
+  operation: c.text,
+  destination: c.json<ExternalWriteTarget>().nullable(),
+  allowable: c.boolean,
+  args: c.text,
+  digest: c.text,
+  card: c.json<ExternalWriteCardDto>(),
+  origin: c.oneOf(["model", "tool"]),
+  status: c.oneOf(EXTERNAL_WRITE_STATUSES),
+  detail: c.text.nullable(),
+  claim: c.text.nullable(),
+  leaseUntil: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  expiresAt: c.timestamp,
+  decidedAt: c.timestamp.nullable(),
+  finishedAt: c.timestamp.nullable(),
+  continuedAt: c.timestamp.nullable(),
+  pinned: c.text.nullable(),
 });
 
 export type ProjectRow = RowOf<typeof projects.columns>;

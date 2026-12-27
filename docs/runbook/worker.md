@@ -47,8 +47,8 @@ result, the error, the tool calls and results, and every `Logger` line. The key 
 
 Three uses: the Gmail tools of a chat turn and the Connections requests use the person's Composio key (without one they say
 Composio is not set up for that person; no other key is used), and the external MCPs of the general agent use the person's `exa`,
-`firecrawl`, `github` and `ai-memory` keys (see "The general agent, with roles"). Scheduled runs have the door but mount no tool that
-uses it.
+`firecrawl`, `github` and `ai-memory` keys (see "The general agent, with roles"). A scheduled run mounts only the MCPs that
+write with a Vault key (today `github`, see "Scheduled tasks").
 
 A key sealed with a version of the pair the worker does not have fails the run with its own error, naming the version, and the
 key is not marked: it is not treated as a missing key.
@@ -164,6 +164,15 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   agent's name and "Como trabalhar" go after the role instructions. A role fixes the capabilities, the external MCP servers, the skills,
   the instructions (`apps/worker/roles/<role>/AGENTS.md`), the turn limit and the compaction. `organizador` and `researcher` never
   depend on the box.
+- **Features of each agent** (ADR 0096, `general-agent/features`): inside the role, the person turns each tool group, MCP server, skill,
+  computer tool and chat command on or off, and may list the programs the terminal runs. The list is `packages/contracts/src/agent-features.ts`;
+  `null` means all of the role. The worker cuts when it builds the run: what is off never reaches the model, the codemode or the
+  sub-agent, and an MCP server that is off is not connected. A `coder` with no computer feature does not wake the box. A new tool, server
+  or skill of a role needs a feature (`test/general-agent/roles.test.ts`). The program list is a usage limit, not a security barrier.
+- **Skills** (ADR 0097): the ones in `apps/worker/skills/` come with the app and are features like the others. The ones the person installs
+  from GitHub live in `person_skills` (`app.db`) and each agent lists the ids it uses (`person_agents.skills`); the worker reads them when
+  it builds the run. A skill gives no tool: one that brings programs only mounts with the computer, and `agent-desktop` only with the
+  whole screen. A removed skill just stops mounting.
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
   (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders
   next to `dist/`.
@@ -176,6 +185,18 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   (roles `researcher` and `coder`), until the person saves another or deletes it. The hosted Firecrawl does not answer 401 to a
   bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
   Requests with a key never follow a redirect.
+- **Writes with the person's key** ([ADR 0095](../adr/0095-o-que-o-agente-escreve-com-a-chave-da-pessoa.md)): every tool of
+  these servers that writes goes through the rule before the call leaves the worker (`apps/worker/src/agents/external-writes/`).
+  The permissions of the person (`external_write_permissions` in `app.db`, read on every call) free, for a chosen repository
+  (Settings), the `free` operations of the catalog in it and, for an "always allow" given on an approval card, that exact
+  operation in that repository (the log says `rule` or `permission`). Everything else does not go out and the run log gets `external.write`
+  with outcome `held`: it becomes an approval request (`external_write_requests` in `app.db`) that the
+  person decides in the web or in the Android app and the worker executes. A conversation turn ends at the request; a run without a conversation
+  (the scheduled task) keeps going and nothing runs again after the decision. A cancelled or deleted run, or one the content
+  check blocked, voids its requests; any other failure only voids them in a conversation: without one the run is not
+  retried, so the approved request runs after it ends. To decide the branch of a GitHub write the worker reads the default branch and the pull
+  request head from `api.github.com` with the same key. When the GitHub MCP gains or changes a write tool, update the recorded
+  list (`external-writes/testing/github-tools.json`) and the catalog together; a test compares them.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
   repository is public). The Vault checks the person's key against the same address. No environment variable gives or overrides it.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
@@ -332,7 +353,8 @@ A scheduled task is an agent (`agents.config.instruction` holds what to do) plus
 is an `agent_run` of kind `scheduled-run` with `agent_id` set to the task. The `scheduled-tasks` feature of the `agents`
 context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHEDULED_SWEEP_MS`, and once at startup:
 
-1. It settles the runs that failed: a run that ended `failed` without touching anything (no `entity.touched` in its log),
+1. It settles the runs that failed: a run that ended `failed` without touching anything (no `entity.touched` and no
+   `external.write` sent in its log), that opened no approval request (the handler marks it `meta.noRetry`),
    with attempts left (4 in total, `SCHEDULED_RUN_MAX_ATTEMPTS`), that the handler did not mark `meta.noRetry` and that the
    schedule was not edited after (`agent_schedules.meta.noRetryRunId`), arms a new attempt 5 minutes after it ended
    (`retry_at`, `attempt`). A cancelled run never retries. Each run is settled once (`meta.settledRunId`).
@@ -342,7 +364,10 @@ context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHED
    waits and runs once after it ends.
 
 The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
-research sub-agent; no MCP, no tool that creates or edits scheduled tasks). It acts on the account of the task's
+research sub-agent; the GitHub MCP when the person saved a `github` key, under the rule of ADR 0095, and no other MCP;
+no tool that creates or edits scheduled tasks). A task that one of the person's agents created (`meta.createdByAgentId`) gets
+the GitHub MCP only while that agent has it (ADR 0096). With a key GitHub refuses on connect the run goes on without those
+tools; refused in the middle of a call, it fails without a new attempt. It acts on the account of the task's
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
 run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
 per attempt, so the worst case is 3 per attempt of an execution, 12 in all.

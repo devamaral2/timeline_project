@@ -1,9 +1,16 @@
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, sep } from "node:path";
-import { type Skill, SKILL_FILE, splitFrontmatter } from "./skills";
+import { MAX_SKILL_FILE_BYTES, parseSkillFile, type SkillFiles } from "@repo/domain";
 
-/** O maior arquivo que `read_skill` entrega: o conteudo vai inteiro ao contexto do modelo. */
-export const MAX_SKILL_FILE_BYTES = 100 * 1024;
+/** O arquivo que define a skill. */
+export const SKILL_FILE = "SKILL.md";
+
+/** A skill numa pasta do worker. */
+export interface SkillFolder {
+  name: string;
+  /** O que `read_skill` nunca deixa o modelo ultrapassar. */
+  dir: string;
+}
 
 class SkillPathError extends Error {
   constructor(message: string) {
@@ -23,6 +30,26 @@ function segmentsOf(path: string): string[] {
   return segments;
 }
 
+/** O arquivo pedido, dentro da skill; sem caminho, o `SKILL.md`, de que so sai o corpo. */
+function requested(path: string | undefined): { segments: string[]; textOf(text: string): string } {
+  const wanted = path?.trim() ?? "";
+  if (wanted === "") return { segments: [SKILL_FILE], textOf: (text) => parseSkillFile(text)?.body ?? text };
+  const segments = segmentsOf(wanted);
+  if (segments.length === 0) throw new SkillPathError(`The path "${path}" is not a file of the skill`);
+  // Pedido pelo nome, o `SKILL.md` inteiro, como esta no arquivo.
+  return { segments, textOf: (text) => text };
+}
+
+const notFound = (skill: string, path: string) => new SkillPathError(`The file "${path}" was not found in the skill "${skill}"`);
+
+/** O mesmo que `readSkillFile`, para a skill instalada: os textos vem do `app.db`, e nenhum caminho chega ao disco. */
+export function readInstalledFile(skill: { name: string; files: SkillFiles }, path?: string): string {
+  const { segments, textOf } = requested(path);
+  const shown = segments.join("/");
+  if (!Object.hasOwn(skill.files, shown)) throw notFound(skill.name, shown);
+  return textOf(skill.files[shown] as string);
+}
+
 /**
  * `read_skill(name, path?)` depois de achada a skill: o corpo do `SKILL.md` (sem o frontmatter) ou um arquivo de apoio.
  *
@@ -30,18 +57,15 @@ function segmentsOf(path: string): string[] {
  * (arquivo ou pasta) pode ser um link, nem um que aponte para dentro da propria pasta (`lstat`). Depois disso, o `realpath` do
  * arquivo ainda precisa cair dentro do `realpath` da pasta da skill: a pasta em si pode estar atras de um link (um volume montado).
  */
-export async function readSkillFile(skill: Skill, path?: string): Promise<string> {
-  const whole = path === undefined || path.trim() === "";
-  const segments = whole ? [SKILL_FILE] : segmentsOf(path.trim());
-  if (segments.length === 0) throw new SkillPathError(`The path "${path}" is not a file of the skill`);
+export async function readSkillFile(skill: SkillFolder, path?: string): Promise<string> {
+  const { segments, textOf } = requested(path);
   const shown = segments.join("/");
-  const notFound = () => new SkillPathError(`The file "${shown}" was not found in the skill "${skill.name}"`);
 
   let current = skill.dir;
   for (const segment of segments) {
     current = join(current, segment);
     const info = await lstat(current).catch((error: NodeJS.ErrnoException) => {
-      throw error.code === "ENOENT" || error.code === "ENOTDIR" ? notFound() : error;
+      throw error.code === "ENOENT" || error.code === "ENOTDIR" ? notFound(skill.name, shown) : error;
     });
     if (info.isSymbolicLink()) throw new SkillPathError(`The path "${shown}" goes through a symlink; links are never followed`);
   }
@@ -53,7 +77,5 @@ export async function readSkillFile(skill: Skill, path?: string): Promise<string
   const real = await realpath(current);
   if (real !== base && !real.startsWith(base + sep)) throw outside(shown);
 
-  const text = await readFile(real, "utf8");
-  // Sem caminho, o corpo da skill; pedido pelo nome, o `SKILL.md` inteiro, como esta no arquivo.
-  return whole ? (splitFrontmatter(text)?.body ?? text) : text;
+  return textOf(await readFile(real, "utf8"));
 }

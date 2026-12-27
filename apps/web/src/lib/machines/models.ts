@@ -1,4 +1,5 @@
 import type { MachineCatalogModelDto, MachineDto, MachineModelDto } from "@repo/contracts";
+import { matchesTerms, searchTerms } from "@/lib/model-picker/rules";
 import { seenText } from "./machines";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 
@@ -233,6 +234,12 @@ export function computerFavoriteId({ machineId, modelId }: { machineId: string; 
 /** Os modelos do computador que a pessoa guardou nos favoritos, na ordem em que os guardou. O que saiu do computador some. */
 export function favoriteComputerRows(group: ComputerPickerGroup | null | undefined, favorites: readonly string[]): ComputerPickerRow[] {
   return favorites.flatMap((id) => group?.rows.find((row) => row.favoriteId === id) ?? []);
+}
+
+/** A busca do seletor nas linhas do computador: cada termo é um trecho de "empresa nome", na ordem da lista. */
+export function searchComputerRows(rows: readonly ComputerPickerRow[], query: string): ComputerPickerRow[] {
+  const terms = searchTerms(query);
+  return rows.filter((row) => matchesTerms(`${row.companyId} ${row.name}`, terms));
 }
 
 const PICKER_STATES: readonly MachineModelDto["state"][] = ["ready", "downloading", "available"];

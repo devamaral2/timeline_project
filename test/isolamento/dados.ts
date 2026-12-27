@@ -21,6 +21,8 @@ export interface Ids {
   chaveDeAcesso: string;
   conexao: string;
   agente: string;
+  /** A skill que a dona instalou (ADR 0097). */
+  skill: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
   /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
@@ -28,6 +30,8 @@ export interface Ids {
   ordem: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
+  /** O pedido de aprovacao de uma escrita da dona, de `execucao` e `thread` (ADR 0095). */
+  pedidoDeEscrita: string;
   /** A propria dona, para o pedido que se diz dela. */
   pessoa: string;
 }
@@ -69,10 +73,12 @@ export const INEXISTENTES: Ids = {
   chaveDeAcesso: AUSENTE("Q"),
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
+  skill: AUSENTE("V"),
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
   pergunta: AUSENTE("T"),
+  pedidoDeEscrita: AUSENTE("X"),
   pessoa: AUSENTE("V"),
 };
 
@@ -133,6 +139,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   await criar(mundo, "POST", "/api/tasks/transcription-requests", s, { url: VIDEO });
   const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
+  const { skill } = await criar<{ skill: { id: string } }>(mundo, "POST", "/api/ai/skills", s, { source: "ana/skills", commit: "a".repeat(40), path: "skill-da-ana" });
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
@@ -149,6 +156,11 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const ordens = await (await fetch(`${mundo.auth.url}/api/ai/machines/${maquina}/orders`, { headers: s, signal: AbortSignal.timeout(20_000) })).text();
   const ordem = /^id: (\d+)$/m.exec(ordens)?.[1];
   if (!ordem) throw new Error(`a ordem da Ana nao foi entregue: ${JSON.stringify(ordens)}`);
+  // Um repositorio em que o agente dela trabalha sozinho (ADR 0095). O GitHub do teste nao responde: vale a confirmacao.
+  await criar(mundo, "PUT", `/api/ai/repositories/ana/${MARCA}`, s, { confirmed: true });
+  // Um "sempre permitir" dela: `issue.create` em `ana/app`, num pedido de outra execucao que nao e o que os casos decidem.
+  const { id: daPermissao } = await criar<{ id: string }>(mundo, "POST", "/api/agent-runs", { ...s, "idempotency-key": "dados-permissao" }, { prompt: MARCA, projectId: projeto });
+  await criar(mundo, "POST", `/api/external-writes/${await mundo.reter(ana, daPermissao, thread)}/permission`, s, { confirmed: true });
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,
@@ -157,9 +169,11 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     // Sem o Composio no teste nao ha conexao a criar.
     conexao: "conexao-da-ana",
     agente,
+    skill: skill.id,
     maquina,
     conversaDoComputador,
     ordem,
+    pedidoDeEscrita: await mundo.reter(ana, execucao, thread),
     pessoa: ana.userId,
   };
 }

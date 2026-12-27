@@ -405,6 +405,24 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!alive(pid), 8000);
     }
 
+    void destroyingTheRunnerUnderARunningProgramReportsNothingAndKillsIt() {
+        QTemporaryDir temp;
+        qint64 pid = 0;
+        int ends = 0;
+        {
+            ProcessRunner runner;
+            RunningProcess *process = runner.start("bash", {"-lc", "sleep 30 & echo $! > child.pid; wait"}, temp.path());
+            connect(process, &RunningProcess::finished, this, [&ends] { ++ends; });
+            QTRY_VERIFY(QFileInfo(temp.filePath("child.pid")).size() > 0);
+            QFile pidFile(temp.filePath("child.pid"));
+            QVERIFY(pidFile.open(QIODevice::ReadOnly));
+            pid = pidFile.readAll().trimmed().toLongLong();
+            QVERIFY(alive(pid));
+        }
+        QCOMPARE(ends, 0);
+        QTRY_VERIFY_WITH_TIMEOUT(!alive(pid), 8000);
+    }
+
     // ---- the terminal, on the fake runner ----
 
     void aCommandStartsBashInTheWorktreeFolderAndStreamsItsLines() {

@@ -58,6 +58,8 @@ export interface TurnView {
   options?: TurnOptionDto[];
   /** A pergunta que o turno responde, quando ele nasceu de uma opcao tocada. */
   answerTo?: AnswerToInput;
+  /** O turno que o produto abriu depois da decisao dos pedidos de aprovacao: o texto dele nao e da pessoa. */
+  continuation?: true;
   cache?: TurnCacheSummaryDto;
   model?: ModelSelection;
   /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
@@ -224,6 +226,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
   const model = modelOf(run);
+  const continuation = Boolean((run.payload as { continues?: unknown } | null)?.continues);
   const context = (run.payload as { context?: { screen?: string; entityId?: string } } | null)?.context;
   const answerTo = answerToSchema.safeParse((run.payload as { answerTo?: unknown } | null)?.answerTo).data;
   const trace = input.withTrace
@@ -249,6 +252,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(agent ? { agent } : {}),
     ...(options ? { options } : {}),
     ...(answerTo ? { answerTo } : {}),
+    ...(continuation ? { continuation } : {}),
     ...(cache ? { cache } : {}),
     ...(model ? { model } : {}),
     ...(folded.title ? { title: folded.title } : {}),

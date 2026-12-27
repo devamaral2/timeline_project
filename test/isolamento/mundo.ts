@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
 import { sql } from "@repo/sqlite";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { createSqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { fakeSkillRepository } from "../../apps/api/src/testing/fake-skill-repository";
 import { PostgresDeviceKeyRepository } from "../../apps/auth/src/auth-core/persistence/postgres-device-key.repository";
 import { PostgresUserRepository } from "../../apps/auth/src/auth-core/persistence/postgres-user.repository";
 import { ANONYMOUS_CONTEXT } from "../../apps/auth/src/common/request-context";
@@ -25,6 +27,8 @@ import { startFakeHttpServer, type FakeHttpServer } from "../../apps/auth/src/te
 
 /** O texto que so os dados da Ana carregam: nada dele pode aparecer numa resposta a outra pessoa. */
 export const MARCA = "marca-da-ana-7f3a";
+/** O GitHub de mentira de onde a Ana instala a skill dela. */
+const SKILLS_DE_TESTE = fakeSkillRepository({ "ana/skills": { "skill-da-ana/SKILL.md": `---\nname: skill-da-ana\ndescription: ${MARCA}\n---\n\n${MARCA}\n` } });
 
 /** A credencial de conta de servico do worker, no lugar do token do Kubernetes. */
 export const CREDENCIAL_DO_WORKER = "credencial-do-worker";
@@ -61,6 +65,8 @@ export interface Mundo {
   pedir(metodo: string, caminho: string, cabecalhos: Record<string, string>, corpo?: unknown, base?: string): Promise<Resposta>;
   /** Para o turno de uma conversa numa pergunta com uma opcao (`1`), como o worker faria, e devolve a execucao dele. */
   perguntar(pessoa: Credenciais, conversa: string): Promise<string>;
+  /** Grava um pedido de aprovacao de escrita da pessoa, como o worker faria, e devolve o id dele. */
+  reter(pessoa: Credenciais, runId: string, threadId: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -124,7 +130,7 @@ export async function montarMundo(): Promise<Mundo> {
   const trust = trustAuth();
   const api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, AGENT_FILES_DIR: join(dir, "arquivos") },
-    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 }, machineOrders: { waitMs: 300, recheckMs: 50 } },
+    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 }, machineOrders: { waitMs: 300, recheckMs: 50 }, skillRepository: SKILLS_DE_TESTE },
   );
   const mcp = await startFakeHttpServer(() => ({ status: 200, body: "mcp" }));
   const auth = await createTestApp(
@@ -177,6 +183,16 @@ export async function montarMundo(): Promise<Mundo> {
       await agentsDatabase.execute(sql`UPDATE agent_jobs SET status = 'succeeded' WHERE run_id = ${run.id}`);
       await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
       return run.id;
+    },
+    async reter(pessoa, runId, threadId) {
+      const agora = new Date();
+      const { id } = await new SqliteWriteRequestStore(ctx.db).create({
+        userId: pessoa.userId, runId, threadId, toolCallId: "call-0", service: "github", tool: "create_issue", operation: "issue.create",
+        destination: { target: "ana/app" }, allowable: true, // A execucao entra nos parametros: a acao identica na mesma thread nao viraria um segundo pedido.
+        args: JSON.stringify({ title: MARCA, body: runId }), digest: "0".repeat(64),
+        card: { action: MARCA, fields: [{ label: "Título", value: MARCA }] }, origin: "model", createdAt: agora, expiresAt: new Date(agora.getTime() + 3_600_000),
+      });
+      return id;
     },
     async close() {
       await interno.close();

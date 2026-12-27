@@ -95,7 +95,7 @@ const KEYWORDS = ["inline", "eval", "wasm-eval", "data", "blob", "trusted-types-
 /** Os trechos de endereço que são telas do app. Todo o resto (pessoa, nota, tarefa, projeto, execução) vira `:id`. */
 const SCREENS = new Set([
   ...["compartilhado", "convites", "aceitar", "assistente", "chaves-de-acesso", "computador", "conexoes", "execucoes"],
-  ...["agendadas", "threads", "conversa", "nova", "editar", "notas", "projetos", "provedores", "tarefas", "vault"],
+  ...["agendadas", "threads", "conversa", "nova", "editar", "notas", "projetos", "provedores", "repositorios", "tarefas", "vault"],
 ]);
 
 function parseUrl(value: unknown): URL | null {

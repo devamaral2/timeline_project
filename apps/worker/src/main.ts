@@ -1,6 +1,6 @@
 import { checkProviderKey, freeUsageSettings, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
+import { openUpToDateAppDatabase, SqliteProjectQuery, SqliteWritePermissionStore } from "@repo/domain/persistence";
 import { loadRootEnv, Logger, maskLogPatterns } from "@repo/runtime";
 import { maskSecrets } from "@repo/sanitizer";
 import { getWorkerEnv } from "./config/env";
@@ -55,6 +55,7 @@ async function bootstrap(): Promise<void> {
       authInternalUrl: env.authInternalUrl,
       authServiceUrl: env.authServiceUrl,
       authCredentialFile: env.authCredentialFile,
+      writePermissions: new SqliteWritePermissionStore(appDatabase),
     });
   } catch (error) {
     agentsDatabase.close();

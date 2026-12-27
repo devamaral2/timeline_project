@@ -2,12 +2,13 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MAX_SKILL_FILE_BYTES, readSkillFile } from "./read-skill";
-import { loadSkillCatalog, type Skill } from "./skills";
+import { MAX_SKILL_FILE_BYTES } from "@repo/domain";
+import { readInstalledFile, readSkillFile } from "./read-skill";
+import { type AppSkill, loadSkillCatalog } from "./skills";
 
 let root: string;
 let outside: string;
-let cafe: Skill;
+let cafe: AppSkill;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "skills-"));
@@ -17,7 +18,7 @@ beforeEach(async () => {
   await writeFile(join(root, "cafe", "references", "graos.md"), "Graos arabica.");
   await writeFile(join(root, "segredo.md"), "SEGREDO DE OUTRA SKILL");
   await writeFile(join(outside, "passwd"), "SEGREDO FORA DA PASTA");
-  cafe = loadSkillCatalog(root).get("cafe") as Skill;
+  cafe = loadSkillCatalog(root).get("cafe") as AppSkill;
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
@@ -94,5 +95,19 @@ describe("read_skill: o confinamento a pasta da skill", () => {
     const mounted = { ...cafe, dir: join(link, "cafe") };
 
     expect(await readSkillFile(mounted, "references/graos.md")).toBe("Graos arabica.");
+  });
+});
+
+describe("read_skill: a skill instalada", () => {
+  const skill = { name: "cafe", files: { "SKILL.md": "---\nname: cafe\ndescription: x\n---\n\nMoa e coa.\n", "references/graos.md": "Graos arabica." } };
+
+  it("devolve o corpo, o SKILL.md inteiro pelo nome e o arquivo de apoio", () => {
+    expect(readInstalledFile(skill)).toBe("Moa e coa.\n");
+    expect(readInstalledFile(skill, "SKILL.md")).toBe(skill.files["SKILL.md"]);
+    expect(readInstalledFile(skill, "./references/graos.md")).toBe("Graos arabica.");
+  });
+
+  it.each([["../segredo.md"], ["/etc/passwd"], ["references/../../x"], ["__proto__"], ["constructor"], ["references"]])("recusa %s", (path) => {
+    expect(() => readInstalledFile(skill, path)).toThrow(/outside the skill folder|not found/);
   });
 });

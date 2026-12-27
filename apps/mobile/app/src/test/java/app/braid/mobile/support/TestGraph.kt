@@ -5,6 +5,8 @@ import app.braid.mobile.core.network.createAuthApi
 import app.braid.mobile.data.agents.DefaultPersonAgentsRepository
 import app.braid.mobile.data.agents.PersonAgentsApi
 import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
+import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.data.machines.DefaultMachinesRepository
 import app.braid.mobile.data.machines.MachinesApi
 import app.braid.mobile.data.providers.ProvidersApi
@@ -47,6 +49,8 @@ class TestGraph(
         PersonAgentsStore(
             DefaultPersonAgentsRepository(apis.create(PersonAgentsApi::class.java), apis.create(ProvidersApi::class.java)),
         )
+
+    fun externalWrites() = DefaultExternalWriteRepository(apis.create(ExternalWritesApi::class.java))
 
     fun machines() = DefaultMachinesRepository(apis.create(MachinesApi::class.java))
 

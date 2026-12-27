@@ -1,5 +1,5 @@
 import type { AgentRunUpdateDto, CacheTtlKind, TurnCacheSummaryDto } from "@repo/contracts";
-import { type CompactionTrigger, compactionTriggerSchema } from "@repo/contracts/agent-runs";
+import { type AgentRunUpdateData, type CompactionTrigger, compactionTriggerSchema, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { usesComputerScreen } from "@repo/contracts/computer-screen";
 
 /** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
@@ -91,7 +91,14 @@ export interface CompactionEntry {
   trigger: CompactionTrigger;
 }
 
-export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry | CompactionEntry;
+/** Uma escrita num servico externo (`external.write`): uma linha por chamada, com o desfecho mais recente. */
+export interface WriteEntry {
+  kind: "write";
+  seq: number;
+  write: AgentRunUpdateData<"external.write">;
+}
+
+export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry | RoundEntry | CompactionEntry | WriteEntry;
 
 /** Uma tarefa ou artefato que a execucao criou, alterou ou apagou (`entity.touched`). */
 export interface TouchedEntity {
@@ -194,6 +201,15 @@ const NOTICES: Record<string, NoticeKind> = {
   "run.resumed": "resumed",
 };
 
+function writeEntry(entries: readonly TimelineEntry[], seq: number, data: unknown): TimelineEntry[] {
+  const parsed = parseAgentRunUpdateData("external.write", data);
+  if (!parsed?.success) return [...entries];
+  const write = parsed.data as AgentRunUpdateData<"external.write">;
+  const same = (entry: TimelineEntry): entry is WriteEntry => entry.kind === "write" && entry.write.toolCallId === write.toolCallId;
+  if (!entries.some(same)) return [...entries, { kind: "write", seq, write }];
+  return entries.map((entry) => (same(entry) ? { ...entry, write: { ...entry.write, ...write } } : entry));
+}
+
 function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
   if (update.seq <= state.cursor) return state;
   const base = { ...state, cursor: update.seq };
@@ -240,6 +256,8 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, entries: stepEntry(state, update, data, false) };
     case "step.finished":
       return { ...base, entries: stepEntry(state, update, data, true) };
+    case "external.write":
+      return { ...base, entries: writeEntry(state.entries, update.seq, update.data) };
     case "entity.touched":
       return { ...base, touched: touch(state.touched, data) };
     case "routing.decision": {

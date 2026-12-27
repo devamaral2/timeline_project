@@ -52,6 +52,15 @@ export const routedAgentSchema = z.object({
   how: z.string(),
   /** O modelo proprio dele; `null` segue a conversa. */
   model: modelSelectionSchema.nullable(),
+  /**
+   * O que ele pode usar dentro do papel (`AgentFeatureId`); ausente, tudo o que o papel oferece. Texto livre aqui: o retrato antigo
+   * continua legivel quando um recurso sai do app, e quem o le ignora o que nao conhece.
+   */
+  features: z.array(z.string().min(1)).optional(),
+  /** Os programas que o terminal dele roda; ausente, qualquer um. */
+  programs: z.array(z.string().min(1)).optional(),
+  /** Os ids das skills instaladas que ele usa; ausente, nenhuma. A que foi removida depois é ignorada por quem a lê. */
+  skills: z.array(z.string().min(1)).optional(),
 }).strict();
 export type RoutedAgent = z.infer<typeof routedAgentSchema>;
 
@@ -125,6 +134,21 @@ export const agentRunUpdateDataSchemas = {
    * conversa mostra a espera com o atalho para a tela; o fim da execucao tambem a encerra.
    */
   "screen.wait": z.object({ state: z.enum(["waiting", "resumed"]) }).strict(),
+  /**
+   * Uma escrita num servico externo com a chave da pessoa (ADR 0095): a operacao, o destino e o que aconteceu. `held`: retida,
+   * nada saiu; `sent`: liberada e a caminho; `done` e `failed`: o desfecho (um `sent`
+   * sem desfecho e uma chamada interrompida, que pode ou nao ter valido). `authorizedBy` diz o que a liberou: `rule`, o repositorio
+   * escolhido; `permission`, o "sempre permitir" daquela operacao nele; `approval`, o sim da pessoa a este pedido. Nunca os parametros, o conteudo nem a chave.
+   */
+  "external.write": z.object({
+    toolCallId: z.string().min(1),
+    service: z.string().min(1),
+    tool: z.string().min(1),
+    operation: z.string().min(1),
+    destination: z.object({ target: z.string().min(1), branch: z.string().min(1).optional(), number: z.number().int().min(1).optional() }).strict().optional(),
+    outcome: z.enum(["held", "sent", "done", "failed"]),
+    authorizedBy: z.enum(["rule", "permission", "approval"]).optional(),
+  }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),

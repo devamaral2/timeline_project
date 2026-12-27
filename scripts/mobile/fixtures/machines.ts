@@ -7,7 +7,7 @@ import "../css-stub";
 import { claudeOnHost, localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
 import {
-  computerBadges, computerConnected, computerFavoriteId, computerGroups, computerNote, computerPickerGroup, favoriteComputerRows, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
+  computerBadges, computerConnected, computerFavoriteId, computerGroups, computerNote, computerPickerGroup, favoriteComputerRows, formatGb, searchComputerRows, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
 } from "../../../apps/web/src/lib/machines/models";
 import { MACHINE_TEXTS } from "../../../apps/web/src/lib/machines/texts";
 import type { MachineDto, MachineModelDto } from "../../../packages/contracts/src/machines";
@@ -263,6 +263,9 @@ export function machinesFixtures(): Record<string, unknown> {
       cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines, []), choosable: computerPickerGroup(machines, [], true) })),
       // Sem computador com modelos, a aba mostra o catálogo.
       catalog: { models: CATALOG, group: computerPickerGroup([], CATALOG, true) },
+      search: ["", "gemma", "GOOGLE", "9b", "zzz"].map((query) => ({
+        query, result: searchComputerRows(computerPickerGroup([], CATALOG, true)?.rows ?? [], query).map((row) => row.key),
+      })),
       // Guardados nos favoritos: na ordem em que foram guardados, só o que está instalado.
       favorites: MODEL_CASES.map(([, machines]) => {
         const group = computerPickerGroup(machines, [], true);

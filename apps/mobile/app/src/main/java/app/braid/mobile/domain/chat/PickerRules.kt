@@ -482,37 +482,43 @@ private fun isAlias(model: CompanyModel): Boolean = NEWEST.containsMatchIn(model
 
 const val SEARCH_LIMIT = 60
 
+/** Os termos de uma busca, sem acento e sem caixa. */
+fun searchTerms(query: String): List<String> = normalize(query).split(SPACES).filter { it.isNotEmpty() }
+
+/** Se todos os termos são um trecho do texto. */
+fun matchesTerms(
+    text: String,
+    terms: List<String>,
+): Boolean = terms.isNotEmpty() && normalize(text).let { plain -> terms.all { it in plain } }
+
 /**
- * A busca: cada termo é um trecho de "empresa nome", sem acento. Primeiro (menor soma): os favoritos; depois quem tem os
+ * A busca, só entre as linhas da aba à mostra: cada termo é um trecho de "empresa nome", sem acento. Primeiro (menor soma): os favoritos; depois quem tem os
  * termos no início das palavras, quem tem um termo no início do nome curto e quem não é um apelido; no empate, o catálogo.
  */
 fun searchModels(
-    companies: List<ModelCompany>,
+    rows: List<ModelEntry>,
     favorites: List<String>,
     query: String,
 ): List<ModelEntry> {
-    val terms = normalize(query).split(SPACES).filter { it.isNotEmpty() }
-    if (terms.isEmpty()) return emptyList()
-    val starred = shownFavorites(companies, favorites)
+    val terms = searchTerms(query)
     val found = mutableListOf<Pair<ModelEntry, Int>>()
-    for (company in companies) {
-        for (model in company.models) {
-            // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
-            val free =
-                model.connections
-                    .firstOrNull { it.provider == FREE_PROVIDER }
-                    ?.name
-                    .orEmpty()
-            val text = normalize("${company.name} ${model.name} $free")
-            if (!terms.all { it in text }) continue
-            val words = text.split(WORD_BREAKS)
-            val short = normalize(model.name).replace(FAMILY, "")
-            var score = if (model.id in starred) 0 else 200
-            if (!terms.all { term -> words.any { it.startsWith(term) } }) score += 120
-            if (terms.none { short.startsWith(it) }) score += 20
-            if (isAlias(model)) score += 90
-            found += ModelEntry(company, model) to score
-        }
+    for (entry in rows) {
+        val (company, model) = entry
+        // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
+        val free =
+            model.connections
+                .firstOrNull { it.provider == FREE_PROVIDER }
+                ?.name
+                .orEmpty()
+        val text = normalize("${company.name} ${model.name} $free")
+        if (!matchesTerms(text, terms)) continue
+        val words = text.split(WORD_BREAKS)
+        val short = normalize(model.name).replace(FAMILY, "")
+        var score = if (isPinned(model) || model.id in favorites) 0 else 200
+        if (!terms.all { term -> words.any { it.startsWith(term) } }) score += 120
+        if (terms.none { short.startsWith(it) }) score += 20
+        if (isAlias(model)) score += 90
+        found += entry to score
     }
     // A ordenação é estável: no empate vale a posição no catálogo.
     return found.sortedBy { it.second }.take(SEARCH_LIMIT).map { it.first }

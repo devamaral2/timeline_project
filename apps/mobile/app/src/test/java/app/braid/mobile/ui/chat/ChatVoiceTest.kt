@@ -104,6 +104,7 @@ class ChatVoiceTest {
             microphone,
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            externalWrites = graph.externalWrites(),
         ).also { created += it }
     }
 

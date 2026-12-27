@@ -4,6 +4,7 @@
  */
 import {
   type CreatePersonAgentInput,
+  featuresAfterAccess,
   MAX_PERSON_AGENT_HOW,
   MAX_PERSON_AGENT_NAME,
   MAX_PERSON_AGENT_WHEN,
@@ -12,6 +13,7 @@ import {
   personAgentNameKey,
   type PersonAgentTemplateDto,
   RESERVED_PERSON_AGENT_NAMES,
+  storedFeatures,
   type UpdatePersonAgentInput,
 } from "@repo/contracts";
 import { ulid } from "ulid";
@@ -29,6 +31,9 @@ export interface PersonAgents {
   examples: PersonAgentTemplateDto[];
 }
 
+/** Sem ajuste nenhum: tudo o que o acesso oferece, qualquer programa no terminal e nenhuma skill instalada. */
+const ALL_ALLOWED: Pick<StoredPersonAgent, "features" | "programs" | "skills"> = { features: null, programs: null, skills: [] };
+
 const nextPosition = (rows: readonly StoredPersonAgent[]) => rows.reduce((next, row) => Math.max(next, row.position + 1), 0);
 
 /** Os prontos que a pessoa ainda nao tem linha nenhuma (a removida conta como linha). */
@@ -37,6 +42,7 @@ function missingDefaults(rows: readonly StoredPersonAgent[]): StoredPersonAgent[
   return DEFAULT_PERSON_AGENTS.filter((template) => !rows.some((row) => row.origin === template.origin)).map((template, index) => ({
     ...template,
     id: ulid(),
+    ...ALL_ALLOWED,
     model: null,
     position: first + index,
     removed: false,
@@ -100,6 +106,22 @@ function validated(agent: StoredPersonAgent, rows: readonly StoredPersonAgent[])
   return { ...agent, name, when, how };
 }
 
+/**
+ * O que o agente fica podendo usar: a lista que veio, cortada no que o acesso oferece. Trocar so o acesso guarda o que ja estava
+ * desligado, em vez de religar tudo.
+ */
+function limitsAfter(agent: StoredPersonAgent, changes: UpdatePersonAgentInput): Pick<StoredPersonAgent, "access" | "features" | "programs" | "skills"> {
+  const access = changes.access ?? agent.access;
+  if (agent.kind !== "receiver" || !access) return { access: null, ...ALL_ALLOWED };
+  const programs = changes.programs === undefined ? agent.programs : changes.programs;
+  return {
+    access,
+    features: changes.features === undefined ? featuresAfterAccess(agent.access ?? access, access, agent.features) : storedFeatures(access, changes.features),
+    programs: programs && [...new Set(programs)],
+    skills: [...new Set(changes.skills ?? agent.skills)],
+  };
+}
+
 /** O que a pessoa pode mudar depende do tipo: o "Quando usar" de quem trabalha por tras e as instrucoes da conferencia sao do app. */
 function withChanges(agent: StoredPersonAgent, changes: UpdatePersonAgentInput): StoredPersonAgent {
   const receiver = agent.kind === "receiver";
@@ -109,7 +131,7 @@ function withChanges(agent: StoredPersonAgent, changes: UpdatePersonAgentInput):
     icon: changes.icon ?? agent.icon,
     when: receiver ? (changes.when ?? agent.when) : agent.when,
     how: agent.kind === "checker" ? agent.how : (changes.how ?? agent.how),
-    access: receiver ? (changes.access ?? agent.access) : null,
+    ...limitsAfter(agent, changes),
     model: changes.model === undefined ? agent.model : changes.model,
   };
 }
@@ -124,6 +146,7 @@ export async function createPersonAgent(store: PersonAgentStore, userId: string,
     const blank: StoredPersonAgent = {
       ...(template ?? { kind: "receiver" as const, origin: null, name: "", icon: input.icon, when: "", how: "", access: "organizador" as const }),
       id: previous?.id ?? ulid(),
+      ...ALL_ALLOWED,
       model: null,
       position: nextPosition(rows),
       removed: false,
@@ -143,11 +166,11 @@ export async function updatePersonAgent(store: PersonAgentStore, userId: string,
   });
 }
 
-/** O pronto fica marcado, sem o modelo (que nao volta se ele voltar); o da pessoa e apagado de vez. */
+/** O pronto fica marcado, sem o modelo nem os ajustes do que pode usar (que nao voltam se ele voltar); o da pessoa e apagado de vez. */
 export async function removePersonAgent(store: PersonAgentStore, userId: string, id: string): Promise<void> {
   await change(store, userId, (rows) => {
     const agent = activeAgent(rows, id);
     if (agent.origin === null) return { delete: agent.id, result: undefined };
-    return { save: [{ ...agent, model: null, removed: true }], result: undefined };
+    return { save: [{ ...agent, ...ALL_ALLOWED, model: null, removed: true }], result: undefined };
   });
 }

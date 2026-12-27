@@ -23,6 +23,10 @@ import { loadSkillCatalog, type Skill } from "../../apps/worker/src/agents/gener
 import { createWorkspaceTools } from "../../apps/agent-box/src/workspace/workspace-tools";
 
 const WORKSPACE_CAPABILITY = "workspace";
+import { AGENT_FEATURES, type AgentFeatureCover, featuresOf } from "@repo/contracts";
+import { DESKTOP_TOOLS } from "../../apps/agent-box/src/desktop/desktop-tools";
+import { createCustomArtifactCapability } from "../../apps/worker/src/agents/custom-artifact-capability/custom-artifact-capability";
+import { createConversationActionsCapability } from "../../apps/worker/src/agents/chat-turn/conversation-actions/conversation-actions";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { startMcpBadgeProxy, testAuthKeys } from "../../apps/mcp/src/testing/badges";
@@ -114,5 +118,49 @@ describe("o invariante de nomes de tool de cada papel", () => {
 
   it("o detector pega o nome repetido (o teste nao passa por nao olhar)", () => {
     expect(duplicates(["web_read", "create_task", "web_read"])).toEqual(["web_read"]);
+  });
+});
+
+/**
+ * Os recursos que a pessoa liga e desliga por agente (ADR 0096): quem ajustou um agente so tem o que um recurso cobre. Uma ferramenta,
+ * um servidor ou uma skill nova sem recurso sumiria desses agentes sem ninguem poder ligar; um recurso sem nada atras seria uma chave
+ * que nao faz nada.
+ */
+describe("todo o que um agente alcanca tem um recurso na ficha", () => {
+  const catalog = loadRoleCatalog();
+  const covers: AgentFeatureCover[] = AGENT_FEATURES.map((feature) => feature.covers);
+  const named = new Set(covers.flatMap((cover) => cover.tools ?? []));
+  const covered = (tool: string) => named.has(tool) || covers.some((cover) => cover.toolPrefix && tool.startsWith(cover.toolPrefix));
+
+  /** Todas as ferramentas que o modelo pode receber, menos as dos MCPs externos e a `read_skill`, que somem com o que as traz. */
+  const reachable = async () => {
+    const faux = await createFauxModel();
+    const role = createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn }, (capability) => capability, createHelper({ models: fixedModels({}), userId: "u1", keys: {} as RunKeys }));
+    const conversation = createConversationActionsCapability({ store: {} as never, projects: {} as never, run: { id: "r", userId: "u1", conversationId: "c" } });
+    const root = await mkdtemp(join(tmpdir(), "features-workspace-"));
+    const workspace = (await createWorkspaceTools({ root })).tools.map((tool) => tool.name);
+    await rm(root, { recursive: true, force: true });
+    const ownTypes = createCustomArtifactCapability({ userId: "u1", runId: "r", workspace: { custom: {} } } as never);
+    return [...role, ...(conversation ? [conversation] : []), ...(ownTypes ? [ownTypes] : [])]
+      .flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name))
+      .concat(appToolNames, workspace, [...DESKTOP_TOOLS], ASK_USER_TOOL, "codemode", "browser_navigate");
+  };
+
+  it("cada ferramenta do app, do turno, da internet e do computador", async () => {
+    expect((await reachable()).filter((tool) => !covered(tool))).toEqual([]);
+  });
+
+  it("e cada nome citado por um recurso existe", async () => {
+    const real = new Set(await reachable());
+    // So existe com uma busca configurada no `web-access`, que o worker nao tem.
+    expect([...named].filter((tool) => !real.has(tool))).toEqual(["web_search"]);
+  });
+
+  it("os servidores MCP e as skills de cada papel sao os que o acesso oferece na ficha", () => {
+    for (const name of ROLE_NAMES) {
+      const offered = AGENT_FEATURES.filter((feature) => featuresOf(name).includes(feature.id)).map((feature): AgentFeatureCover => feature.covers);
+      expect(offered.flatMap((cover) => cover.mcpServer ?? []).sort(), name).toEqual([...catalog.get(name).mcpServers].sort());
+      expect(offered.flatMap((cover) => cover.skill ?? []).sort(), name).toEqual([...catalog.get(name).skills].sort());
+    }
   });
 });

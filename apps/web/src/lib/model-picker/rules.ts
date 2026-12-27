@@ -359,29 +359,37 @@ function isAlias({ name, connections }: CompanyModelDto): boolean {
 
 export const SEARCH_LIMIT = 60;
 
+/** Os termos de uma busca, sem acento e sem caixa. */
+export function searchTerms(query: string): string[] {
+  return normalize(query).split(/\s+/).filter(Boolean);
+}
+
+/** Se todos os termos são um trecho do texto. */
+export function matchesTerms(text: string, terms: readonly string[]): boolean {
+  const plain = normalize(text);
+  return terms.length > 0 && terms.every((term) => plain.includes(term));
+}
+
 /**
- * A busca: cada termo é um trecho de "empresa nome", sem acento. Primeiro (menor soma): os favoritos; depois quem tem os
+ * A busca, só entre as linhas da aba à mostra: cada termo é um trecho de "empresa nome", sem acento. Primeiro (menor soma): os favoritos; depois quem tem os
  * termos no início das palavras, quem tem um termo no início do nome curto e quem não é um apelido; no empate, o catálogo.
  */
-export function searchModels(companies: readonly ModelCompanyDto[], favorites: readonly string[], query: string): ModelEntry[] {
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return [];
-  const starred = shownFavorites(companies, favorites);
+export function searchModels(rows: readonly ModelEntry[], favorites: readonly string[], query: string): ModelEntry[] {
+  const terms = searchTerms(query);
   const found: { entry: ModelEntry; score: number }[] = [];
-  for (const company of companies) {
-    for (const model of company.models) {
-      // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
-      const free = model.connections.find((connection) => connection.provider === FREE_PROVIDER_ID)?.name ?? "";
-      const text = normalize(`${company.name} ${model.name} ${free}`);
-      if (!terms.every((term) => text.includes(term))) continue;
-      const words = text.split(/[\s-]+/);
-      const short = normalize(model.name).replace(FAMILY, "");
-      const score = (starred.includes(model.id) ? 0 : 200)
-        + (terms.every((term) => words.some((word) => word.startsWith(term))) ? 0 : 120)
-        + (terms.some((term) => short.startsWith(term)) ? 0 : 20)
-        + (isAlias(model) ? 90 : 0);
-      found.push({ entry: { company, model }, score });
-    }
+  for (const entry of rows) {
+    const { company, model } = entry;
+    // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
+    const free = model.connections.find((connection) => connection.provider === FREE_PROVIDER_ID)?.name ?? "";
+    const text = normalize(`${company.name} ${model.name} ${free}`);
+    if (!matchesTerms(text, terms)) continue;
+    const words = text.split(/[\s-]+/);
+    const short = normalize(model.name).replace(FAMILY, "");
+    const score = (isPinned(model) || favorites.includes(model.id) ? 0 : 200)
+      + (terms.every((term) => words.some((word) => word.startsWith(term))) ? 0 : 120)
+      + (terms.some((term) => short.startsWith(term)) ? 0 : 20)
+      + (isAlias(model) ? 90 : 0);
+    found.push({ entry, score });
   }
   // A ordenação é estável: no empate vale a posição no catálogo.
   return found.sort((left, right) => left.score - right.score).slice(0, SEARCH_LIMIT).map((item) => item.entry);

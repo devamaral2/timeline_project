@@ -92,6 +92,7 @@ class ChatOpenConversationTest {
                 DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
+                externalWrites = graph.externalWrites(),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat

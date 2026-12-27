@@ -22,9 +22,11 @@ let api: FakeApi;
 const requests = () => api.store.table<RequestDto>("requests");
 const requestPosts = () => api.calls.filter((call) => call.method === "POST" && call.pathname === "/api/requests");
 
+const close = vi.fn();
+
 function Harness() {
   const agenda = useAgendaChat({ live: true, pollMs: 5 });
-  return <AgentChatPanel {...agenda} />;
+  return <AgentChatPanel {...agenda} onClose={close} />;
 }
 
 function ask(text: string) {
@@ -146,7 +148,17 @@ test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da 
   expect(sheet.querySelectorAll("[data-model-free]")).toHaveLength(0);
 });
 
-test("o + no fim da faixa leva a Provedores e tira a folha da frente", async () => {
+test("o atalho do aviso do campo fecha o chat, que cobriria a página Provedores", async () => {
+  close.mockClear();
+  serve({ model: "off" });
+  render(<Harness />);
+  const link = await screen.findByRole("link", { name: "Abrir Configurações" });
+  link.addEventListener("click", (event) => event.preventDefault());
+  fireEvent.click(link);
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+test("o + no fim da faixa leva a Provedores e tira a folha e o chat da frente", async () => {
   serve({ model: "on", modelOptions: freeOptionsFixture({ used: 3 }) });
   render(<Harness />);
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" }).closest("form")).toHaveAttribute("data-model", "true"));
@@ -156,6 +168,8 @@ test("o + no fim da faixa leva a Provedores e tira a folha da frente", async () 
   const add = within(within(sheet).getByRole("group", { name: "Provedores" })).getByRole("link", { name: "Novo provedor" });
   expect(add).toHaveAttribute("href", "/user-1/provedores");
   add.addEventListener("click", (event) => event.preventDefault());
+  close.mockClear();
   fireEvent.click(add);
+  expect(close).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Escolha do modelo" })).toBeNull());
 });

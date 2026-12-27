@@ -6,13 +6,19 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agentrun.AgentRunDetail
 import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
 import app.braid.mobile.domain.agentrun.AgentRunRepository
+import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.RunConversation
 import app.braid.mobile.domain.agentrun.RunLog
 import app.braid.mobile.domain.agentrun.runSituationOf
+import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
+import app.braid.mobile.domain.externalwrite.ExternalWriteFilter
+import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.ui.externalwrite.ExternalWritesController
+import app.braid.mobile.ui.externalwrite.ExternalWritesState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,13 +71,35 @@ class AgentRunDetailViewModel
         private val runs: AgentRunRepository,
         private val clock: AppClock,
         private val runLog: RunLog = RunLog.None,
+        externalWrites: ExternalWriteRepository,
     ) : ViewModel() {
         private val runId: String = checkNotNull(savedState["runId"]) { "A execução abre com o id dela" }
         private val mutableState = MutableStateFlow<AgentRunDetailUiState>(AgentRunDetailUiState.Loading)
         val state: StateFlow<AgentRunDetailUiState> = mutableState.asStateFlow()
 
         private var visible = false
+        private var left = false
         private val polling = PollingLoop(viewModelScope)
+
+        private val controller = ExternalWritesController(externalWrites, viewModelScope, visible = false)
+
+        /** Os pedidos de aprovação desta execução (ADR 0095): decide-se aqui ou na conversa. */
+        val writes: StateFlow<ExternalWritesState> = controller.state
+
+        fun decideExternalWrite(
+            requestId: String,
+            decision: ExternalWriteDecision,
+        ) = controller.decide(requestId, decision)
+
+        fun dismissExternalWriteWarning(requestId: String) = controller.dismissWarning(requestId)
+
+        fun reloadExternalWrites() = controller.reload()
+
+        /** Relidos quando o status da execução muda; a falha ao ler só aparece na que espera a pessoa. */
+        private fun showWrites() {
+            val status = (mutableState.value as? AgentRunDetailUiState.Content)?.detail?.run?.status ?: return
+            controller.show(ExternalWriteFilter.Run(runId), status.name, expect = status == AgentRunStatus.AwaitingUser)
+        }
 
         init {
             load()
@@ -92,6 +120,7 @@ class AgentRunDetailViewModel
                     } catch (_: Exception) {
                         AgentRunDetailUiState.Failed
                     }
+                showWrites()
                 syncPolling()
                 readLog()
             }
@@ -116,6 +145,7 @@ class AgentRunDetailViewModel
             val content = mutableState.value as? AgentRunDetailUiState.Content ?: return
             if (content.refreshing || content.savingSituation) return
             updateContent { it.copy(refreshing = true) }
+            controller.reload()
             viewModelScope.launch {
                 try {
                     val read = attempt()
@@ -131,6 +161,7 @@ class AgentRunDetailViewModel
                             pullNotice = if (loaded != null) null else RUN_PULL_FAILED_TEXT,
                         )
                     }
+                    showWrites()
                     syncPolling()
                     readLog()
                 } finally {
@@ -176,6 +207,13 @@ class AgentRunDetailViewModel
         /** A tela está à vista ou não: a releitura só anda com ela à vista. */
         fun setVisible(value: Boolean) {
             visible = value
+            controller.setVisible(value)
+            // A decisão pode ter sido tomada na conversa ou em outro aparelho: voltar à tela relê os pedidos.
+            if (!value) left = true
+            if (value && left) {
+                left = false
+                controller.reload()
+            }
             syncPolling()
         }
 
@@ -191,6 +229,7 @@ class AgentRunDetailViewModel
                 },
             ) {
                 attempt().getOrNull()?.let { detail -> updateContent { it.copy(detail = detail, now = clock.now()) } }
+                showWrites()
                 readLog()
             }
         }

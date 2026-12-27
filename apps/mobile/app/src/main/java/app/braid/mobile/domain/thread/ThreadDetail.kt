@@ -26,6 +26,17 @@ fun runExcerpt(run: AgentRun): String =
         else -> ""
     }
 
+/** Sem pergunta do agente, a execução que aguarda a pessoa espera a aprovação de um pedido: não há o que responder escrevendo. */
+fun asksReply(run: AgentRun): Boolean = run.status.awaitsReply && !run.meta.askUser.isNullOrBlank()
+
+/** O nome do link que leva do detalhe da thread ao momento da execução na conversa. */
+fun conversationLabel(run: AgentRun): String =
+    when {
+        asksReply(run) -> "Responder na conversa"
+        run.status.awaitsReply -> "Ver o pedido de aprovação na conversa"
+        else -> "Abrir na conversa"
+    }
+
 /** A pergunta do aviso "Aguardando resposta do usuário": só a thread nesse status a tem, e vem da última execução (vazia se faltar). */
 fun awaitingQuestion(detail: ThreadDetail): String? {
     if (!awaitsReply(detail.thread)) return null

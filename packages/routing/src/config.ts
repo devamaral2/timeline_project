@@ -5,7 +5,7 @@
  * geral, e neste caso quem a atende: um agente da pessoa ou a Conversa. Na duvida entre agentes, o rotulo manda perguntar, e
  * uma segunda chamada ao mesmo modelo escreve a pergunta e as opcoes.
  */
-import { MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
+import { type AgentFeatureId, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 
 /** O rotulo que a aplicacao reconhece como dado sensivel no pedido: a execucao falha com `sensitive_data`. */
@@ -44,8 +44,28 @@ export const agentLabel = (index: number): string => `agente_${index + 1}`;
 const ROLE_USES: Record<AgentRole, string> = {
   organizador: "só o app",
   researcher: "o app e a internet",
-  coder: "o app, a internet, código, arquivos e o navegador",
+  coder: "o app, a internet, o GitHub, a memória, código, arquivos e o navegador",
 };
+
+/**
+ * O mesmo, para o agente em que a pessoa desligou recursos (ADR 0096): so os assuntos que sobraram, em palavras fixas, para o
+ * pedido que precisa do navegador nao ir a quem nao o tem.
+ */
+function usesOf({ role, features }: Pick<RoutingAgent, "role" | "features">): string {
+  if (!features) return ROLE_USES[role];
+  const has = (...ids: AgentFeatureId[]) => ids.some((id) => features.includes(id));
+  const uses = [
+    ...(has("app.read", "app.tasks", "app.artifacts", "app.recurrences", "app.projects", "app.types", "app.schedule") ? ["o app"] : []),
+    ...(has("web.read", "mcp.exa", "mcp.context7", "mcp.firecrawl") ? ["a internet"] : []),
+    ...(has("mcp.github") ? ["o GitHub"] : []),
+    ...(has("mcp.ai-memory") ? ["a memória"] : []),
+    ...(has("computer.terminal") ? ["código"] : []),
+    ...(has("computer.read", "computer.write") ? ["arquivos"] : []),
+    ...(has("computer.browser", "computer.desktop") ? ["o navegador"] : []),
+  ];
+  if (uses.length < 2) return uses[0] ? `só ${uses[0]}` : "só a conversa";
+  return `${uses.slice(0, -1).join(", ")} e ${uses.at(-1)}`;
+}
 
 /** O maior trecho do pedido anterior que vai como contexto, em pontos de codigo. */
 export const PREVIOUS_REQUEST_MAX = 500;
@@ -119,7 +139,7 @@ const agentLines = (agents: readonly RoutingAgent[]): string[] =>
       rotulo: agentLabel(index),
       nome: clipped(agent.name, MAX_PERSON_AGENT_NAME),
       quando_usar: clipped(agent.when, MAX_PERSON_AGENT_WHEN),
-      pode_usar: ROLE_USES[agent.role],
+      pode_usar: usesOf(agent),
     }),
   );
 

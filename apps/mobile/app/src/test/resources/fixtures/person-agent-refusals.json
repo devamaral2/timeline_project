@@ -1,4 +1,8 @@
 {
+  "skillSource": {
+    "error": "Não achei esse repositório. Confira o nome e se ele é público.",
+    "code": "skill_source_not_found"
+  },
   "taken": {
     "error": "Já existe um agente com esse nome.",
     "code": "agent_name_taken"

@@ -314,7 +314,9 @@ class ModelPickerFixturesTest {
             )
         }
         for (case in cases("search")) {
-            val found = searchModels(companies, case.getValue("favorites").strings(), case.text("query"))
+            val favorites = case.getValue("favorites").strings()
+            val tab = modelBlocks(companies, favorites).single { it.id == case.text("tab") }
+            val found = searchModels(tab.rows, favorites, case.text("query"))
             assertEquals(case.toString(), case.getValue("result").strings(), found.map { it.model.id })
         }
         val limit = fixture.getValue("searchLimit").jsonObject
@@ -322,7 +324,8 @@ class ModelPickerFixturesTest {
             limit.getValue("companies").jsonArray.map {
                 BraidJson.decodeFromJsonElement(ModelCompanyDto.serializer(), it).toDomain()
             }
-        assertEquals(limit.getValue("result").strings(), searchModels(many, emptyList(), limit.text("query")).map { it.model.id })
+        val rows = modelBlocks(many, emptyList())[1].rows
+        assertEquals(limit.getValue("result").strings(), searchModels(rows, emptyList(), limit.text("query")).map { it.model.id })
     }
 
     @Test

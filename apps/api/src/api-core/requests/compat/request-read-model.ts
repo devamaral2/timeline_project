@@ -61,6 +61,7 @@ function turnDto(view: TurnView): RequestTurnDto {
     ...(view.agent ? { agent: view.agent } : {}),
     ...(view.options ? { options: view.options } : {}),
     ...(view.answerTo ? { answerTo: view.answerTo } : {}),
+    ...(view.continuation ? { continuation: view.continuation } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }

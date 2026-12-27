@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentRunFixture, agentRunsArea, FAKE_CANCEL_LATENCY_MS, runUpdate } from "@/test/fake-api/agent-runs";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { EXTERNAL_WRITES, externalWriteFixture, externalWritesArea } from "@/test/fake-api/external-writes";
 import { projectsArea } from "@/test/fake-api/projects";
 import { threadFixture } from "@/test/fake-api/threads";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
@@ -24,7 +25,7 @@ let api: FakeApi;
 const home = projectFixture("p-casa", "Casa");
 
 function install(seed: Parameters<typeof createFakeApi>[0]["seed"]) {
-  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea], seed: { projects: [home], ...seed } });
+  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea, externalWritesArea()], seed: { projects: [home], ...seed } });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
@@ -112,6 +113,17 @@ test("a execucao aguardando resposta mostra o nome longo nas fatos, nao se cance
   // O web avisa que conhece o status novo, e a execucao chega com ele; o log foi lido ate o fim e nao ha stream a abrir.
   expect(api.calls.find((call) => call.pathname === "/api/agent-runs/run-1")?.query).toEqual({ acceptStatus: "awaiting_user" });
   expect(FakeStream.last).toBeUndefined();
+});
+
+test("a execucao agendada que ja terminou mostra o cartao do pedido que ficou esperando", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-1", kind: "scheduled-run", status: "succeeded", finishedAt: "2026-12-11T12:00:09.000Z" })],
+    [EXTERNAL_WRITES]: [externalWriteFixture({ id: "w1", runId: "run-1" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+
+  expect(await screen.findByRole("button", { name: "Aprovar" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Recusar" })).toBeInTheDocument();
 });
 
 test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a espera maxima, nao 'cancelada'", async () => {
@@ -226,6 +238,55 @@ test("o processo mostra \"Contexto resumido\" quando a execucao compactou, e a r
   expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
   expect(within(process).getByText("Rodada 2")).toBeInTheDocument();
   expect(within(process).queryByText("Rodada 3")).not.toBeInTheDocument();
+});
+
+test("o processo mostra cada escrita externa uma vez, com a acao, o destino, o desfecho e o que a liberou", async () => {
+  const merge = { toolCallId: "c2", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 } };
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "succeeded", prompt: "faça o merge", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-6", 1, "external.write", { ...merge, outcome: "held" }),
+      runUpdate("run-6", 2, "run.finished", { status: "succeeded", error: null }),
+      // A escrita aprovada sai depois que a execução que a pediu acabou.
+      runUpdate("run-6", 3, "external.write", { ...merge, outcome: "sent", authorizedBy: "approval" }),
+      runUpdate("run-6", 4, "external.write", { ...merge, outcome: "done", authorizedBy: "approval" }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+
+  fireEvent.click(await screen.findByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(process).getByText("Fazer o merge de um pull request em dono/repo (#3)")).toBeInTheDocument();
+  expect(within(process).getByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
+});
+
+test("aprovado na tela, o processo mostra o desfecho sem recarregar", async () => {
+  const merge = { toolCallId: "c2", service: "github", tool: "merge_pull_request", operation: "pull_request.merge", destination: { target: "dono/repo", number: 3 } };
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "succeeded", prompt: "faça o merge" })],
+    "agent-run-updates": [
+      runUpdate("run-6", 1, "external.write", { ...merge, outcome: "held" }),
+      runUpdate("run-6", 2, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  const pending = externalWriteFixture({ id: "w1", runId: "run-6", action: "Fazer o merge em dono/repo" });
+  api.store.table(EXTERNAL_WRITES).set("w1", pending);
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Aprovar" }));
+  await screen.findByText("Aprovado. Executando…");
+  // O worker executa e registra o desfecho no log da execução.
+  const updates = api.store.table("agent-run-updates");
+  for (const [seq, outcome] of [[3, "sent"], [4, "done"]] as const) {
+    updates.set(`run-6:${seq}`, runUpdate("run-6", seq, "external.write", { ...merge, outcome, authorizedBy: "approval" }));
+  }
+  api.store.table(EXTERNAL_WRITES).set("w1", { ...pending, status: "done" });
+  await waitFor(() => expect(screen.queryByText("Aprovado. Executando…")).toBeNull(), { timeout: 4000 });
+
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(await within(process).findByText("Feita · Saiu com a sua aprovação")).toBeInTheDocument();
 });
 
 const finishedLog = (runId: string) => [runUpdate(runId, 1, "run.finished", { status: "succeeded", error: null })];

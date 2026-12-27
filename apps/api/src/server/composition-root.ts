@@ -33,6 +33,10 @@ import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-sche
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
 import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
+import { allowExternalWriteRoute, approveExternalWriteRoute, listExternalWritesRoute, rejectExternalWriteRoute } from "../features/external-writes/external-writes.route";
+import { listExternalPermissionsRoute, removeExternalPermissionRoute } from "../features/external-permissions/external-permissions.route";
+import { ExternalPermissionsUseCase } from "../features/external-permissions/external-permissions.usecase";
+import { ExternalWritesUseCase } from "../features/external-writes/external-writes.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
 import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
@@ -143,12 +147,18 @@ import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase"
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
+import { installSkillRoute, listAvailableSkillsRoute, removeSkillRoute } from "../features/person-skills/person-skills.route";
+import { PersonSkillsUseCase } from "../features/person-skills/person-skills.usecase";
+import type { SkillRepository } from "../features/person-skills/skill-folder";
 import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
 import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
 import { ProvidersUseCase } from "../features/providers/providers.usecase";
 import { deleteVaultKeyRoute, listVaultKeysRoute, saveVaultKeyRoute } from "../features/vault-keys/vault-keys.route";
 import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
+import { chooseRepositoryRoute, listChosenRepositoriesRoute, removeRepositoryRoute } from "../features/external-repositories/external-repositories.route";
+import { ExternalRepositoriesUseCase } from "../features/external-repositories/external-repositories.usecase";
+import { createGithubRepositoryVisibility } from "../infrastructure/github/github-repository-visibility";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
@@ -210,8 +220,9 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
+import { GithubSkillRepository } from "../infrastructure/skills/github-skill-repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
@@ -263,6 +274,8 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /** A API do GitHub a que se pergunta se um repositorio e publico, sem chave; os testes apontam para um de mentira. */
+  githubApiUrl?: string;
   /** Onde fica a tela dos computadores (ADR 0065). Sem valor, vem do ambiente; os testes apontam para os boxes deles. */
   screen?: ScreenBoxOptions;
   /**
@@ -272,6 +285,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
+  /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
+  skillRepository?: SkillRepository;
 }
 
 /** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
@@ -376,6 +391,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const writePermissions = new SqliteWritePermissionStore(database);
+    // Sem chave: se o repositorio e publico, perguntado ao GitHub antes de liberar (ADR 0095).
+    const repositoryVisibility = createGithubRepositoryVisibility({ apiUrl: options.githubApiUrl });
+    const externalPermissions = new ExternalPermissionsUseCase(writePermissions);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -390,13 +409,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
       async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
     );
+    // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
+    const externalRepositories = new ExternalRepositoriesUseCase(writePermissions, repositoryVisibility);
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
     const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
-    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv));
+    const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
+    const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
+    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -463,6 +486,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
+    const externalWrites = new ExternalWritesUseCase(
+      new SqliteWriteRequestStore(database), writePermissions, repositoryVisibility, agents ? agentRuntime : undefined, options.clock,
+    );
     const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery, reserveUsage);
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
@@ -536,6 +562,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listVaultKeysRoute(vault),
       saveVaultKeyRoute(vault),
       deleteVaultKeyRoute(vault),
+      listChosenRepositoriesRoute(externalRepositories),
+      chooseRepositoryRoute(externalRepositories),
+      removeRepositoryRoute(externalRepositories),
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
       getDefaultModelRoute(defaultModel),
       setDefaultModelRoute(defaultModel),
@@ -553,6 +582,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       createPersonAgentRoute(personAgents),
       updatePersonAgentRoute(personAgents),
       removePersonAgentRoute(personAgents),
+      listAvailableSkillsRoute(personSkills),
+      installSkillRoute(personSkills),
+      removeSkillRoute(personSkills),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),
@@ -580,6 +612,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
       activateScheduledTaskRoute(activateScheduledTask),
+      // Os pedidos de aprovacao de escrita num servico externo (ADR 0095).
+      listExternalWritesRoute(externalWrites),
+      approveExternalWriteRoute(externalWrites),
+      rejectExternalWriteRoute(externalWrites),
+      allowExternalWriteRoute(externalWrites),
+      listExternalPermissionsRoute(externalPermissions),
+      removeExternalPermissionRoute(externalPermissions),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),

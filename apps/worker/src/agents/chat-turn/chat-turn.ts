@@ -3,7 +3,7 @@ import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
-import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteVaultKeyStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
@@ -12,9 +12,9 @@ import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import { createPersonModels, hasUsableProviderKey, modelStateSources, type PersonModels } from "../model-choice/person-models";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { createRunKeys, type OpenRunKeys, usingRunKeys } from "../run-keys/run-keys";
-import { askedQuestion } from "./ask-user/ask-user";
+import { refusedCommand } from "./agent-commands";
 import { parseCompactCommand } from "./commands";
-import { createTurnContext } from "./context";
+import { createTurnContext, waitingSpeech } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
 import { touchesGmail } from "./gmail";
 import { compactConversation } from "./history";
@@ -112,6 +112,9 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       // `/compact [instrucao]` e do servidor (como o `/email`): resume a conversa e responde com uma linha, sem passar pela roteadora. O
       // `claude_code` tem o `/compact` dele e a conversa dele fica la.
       const work = async (): Promise<{ outcome: unknown; question?: string }> => {
+        // Antes de qualquer leitura do `/email`, que marca a conversa para sempre.
+        const refused = await refusedCommand(ctx);
+        if (refused) return { outcome: { text: refused } };
         const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
         if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
         // Quem nao tem saldo nem chave nao gasta o modelo do app: a roteadora e o caminho rapido sao dele e ficam atras do mesmo
@@ -127,7 +130,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
           throw new RunFailedError(`The destination "${destination.name}" returned no text`, false);
         }
-        return { outcome, question: await askedQuestion(job.store, job.run) };
+        return { outcome, question: await waitingSpeech(job.store, job.run, new SqliteWriteRequestStore(options.appDatabase)) };
       };
       // O teto do pedido gratis falha a execucao com o motivo dele, ainda que um destino tenha engolido o erro da chamada.
       try {
@@ -139,7 +142,8 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         throw error;
       }
     });
-    // O agente parou numa pergunta (`ask_user`, ADR 0046): o turno acaba com ela como resposta e a execucao fica Aguardando resposta.
+    // O agente parou numa pergunta (`ask_user`, ADR 0046) ou num pedido de aprovacao (ADR 0095): o turno acaba com ela como
+    // resposta e a execucao fica Aguardando resposta.
     return question === undefined ? outcome : awaitingUser({ ...(outcome as object), text: question });
   };
 }

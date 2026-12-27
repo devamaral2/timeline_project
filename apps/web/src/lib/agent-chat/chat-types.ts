@@ -24,7 +24,7 @@ export type AgentChatMessage =
    * `model` e quem atendeu a resposta (o rodape dela), `project` o projeto da conversa (ao lado do nome) e `local`, no chat local,
    * o programa do computador. Os avisos do proprio app nao tem nenhum dos tres.
    */
-  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto; project?: ProjectDto; local?: LocalResponderDto }
+  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto; project?: ProjectDto; local?: LocalResponderDto; runId?: string }
   /**
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
    * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo. Com `failureCode` `sensitive_data`, reenviar

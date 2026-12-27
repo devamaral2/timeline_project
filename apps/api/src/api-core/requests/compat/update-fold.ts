@@ -90,6 +90,13 @@ export interface FoldedCompaction {
   trigger: CompactionTrigger;
 }
 
+/** Uma escrita externa (`external.write`): as atualizacoes da mesma chamada fundidas, com o desfecho mais recente. */
+export interface FoldedExternalWrite {
+  seq: number;
+  at: Date;
+  data: AgentRunUpdateData<"external.write">;
+}
+
 /** O gasto das chamadas que fizeram o resumo das compactacoes: soma nos totais do turno, mas nao e rodada nem cache. */
 export interface FoldedCompactionUsage {
   inputTokens: number;
@@ -124,6 +131,7 @@ export interface FoldedUpdates {
   usage: FoldedUsage;
   compactions: FoldedCompaction[];
   compactionUsage: FoldedCompactionUsage;
+  writes: FoldedExternalWrite[];
   answeredBy?: { provider: ModelProvider; model: string; effort: ModelEffort };
   /** A ultima frase de andamento que o handler publicou. */
   progress?: string;
@@ -152,7 +160,7 @@ function mergeTouch(into: FoldedTouch, next: FoldedTouch): void {
 
 export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
   const folded: FoldedUpdates = {
-    steps: [], tools: [], comments: [], thoughts: [], touched: [], compactions: [],
+    steps: [], tools: [], comments: [], thoughts: [], touched: [], compactions: [], writes: [],
     compactionUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
     usage: {
       inputTokens: 0,
@@ -291,6 +299,14 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
       case "compaction": {
         const data = typed(update, "compaction");
         if (data) folded.compactions.push({ seq: update.seq, at: update.at, ...data });
+        break;
+      }
+      case "external.write": {
+        const data = typed(update, "external.write");
+        if (!data) break;
+        const known = folded.writes.find((write) => write.data.toolCallId === data.toolCallId);
+        if (known) known.data = { ...known.data, ...data };
+        else folded.writes.push({ seq: update.seq, at: update.at, data });
         break;
       }
       case "answered.by": {

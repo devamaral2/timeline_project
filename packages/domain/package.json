@@ -32,7 +32,8 @@
     "@repo/contracts": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
-    "ulid": "^3.0.1"
+    "ulid": "^3.0.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@repo/normalization": "workspace:*",

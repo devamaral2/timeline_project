@@ -242,6 +242,29 @@ class ComputerModelsContractTest {
     }
 
     @Test
+    fun `the search of the computer tab finds the same rows as the web`() {
+        val fixture = Fixtures.json("model-picker-local").jsonObject
+        val models =
+            fixture
+                .getValue("catalog")
+                .jsonObject
+                .getValue("models")
+                .jsonArray
+                .map { it.jsonObject }
+        val catalog =
+            models.map { CatalogModel(it.text("id"), it.text("name"), it.text("company"), it.text("companyId"), it.text("bytes").toLong()) }
+        val rows = checkNotNull(computerPickerGroup(emptyList(), catalog, choosable = true)).rows
+        for (case in fixture.objects("search")) {
+            val query = case.getValue("query").jsonPrimitive.content
+            assertEquals(
+                query,
+                case.getValue("result").jsonArray.map { it.jsonPrimitive.content },
+                searchComputerRows(rows, query).map { it.key },
+            )
+        }
+    }
+
+    @Test
     fun `the computer models saved to the favorites come in the saved order, only the installed ones`() {
         for (case in Fixtures.json("model-picker-local").jsonObject.objects("favorites")) {
             val group = computerPickerGroup(machines(case.getValue("machines")), emptyList(), choosable = true)
