@@ -13,12 +13,14 @@ import {
   modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "@/lib/person-agents/form";
 import { withAccess } from "@/lib/person-agents/features";
+import { withInstalled } from "@/lib/person-agents/skills";
 import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
 import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
 import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentFeatures } from "./agent-features";
+import { SkillInstaller } from "./skill-installer";
 import styles from "./agent-form.module.css";
 
 export interface AgentFormProps {
@@ -45,6 +47,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const [drawn, setDrawn] = useState(0);
   const [picking, setPicking] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [busy, setBusy] = useState<"saving" | "removing" | null>(null);
   const [removeFailed, setRemoveFailed] = useState(false);
   const controls = useModelSelection();
@@ -54,6 +57,8 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
+  const installerRef = useRef<HTMLDivElement>(null);
+  const installRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -173,11 +178,15 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const closeTopLayer = useCallback(() => {
     if (busyRef.current) return;
     if (confirming) setConfirming(false);
-    else if (icons) {
+    else if (installing) {
+      setInstalling(false);
+      // Só depois de a ficha deixar de ser inerte o botão aceita o foco.
+      requestAnimationFrame(() => installRef.current?.focus());
+    } else if (icons) {
       setIcons(false);
       iconRef.current?.focus();
     } else onClose();
-  }, [confirming, icons, onClose]);
+  }, [confirming, installing, icons, onClose]);
 
   // Com o foco perdido no corpo, o Escape ainda chega. Com o seletor por cima, quem responde é ele.
   useEffect(() => {
@@ -200,8 +209,8 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
       return;
     }
     if (event.key !== "Tab") return;
-    const layer = confirming ? confirmRef.current : sheetRef.current;
-    const stops = [...(layer?.querySelectorAll<HTMLElement>("button, input, textarea") ?? [])]
+    const layer = confirming ? confirmRef.current : installing ? installerRef.current : sheetRef.current;
+    const stops = [...(layer?.querySelectorAll<HTMLElement>("button, input, textarea, a[href]") ?? [])]
       .filter((element) => !(element instanceof HTMLInputElement && element.type === "radio" && !element.checked));
     const first = stops[0];
     const last = stops.at(-1);
@@ -224,7 +233,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     // biome-ignore lint/a11y/noStaticElementInteractions: o teclado do diálogo sobe até aqui.
     <div ref={overlayRef} className={styles.overlay} onKeyDown={onKeyDown}>
       <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-title`} tabIndex={-1} className={styles.sheet}>
-        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || undefined}>
+        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || installing || undefined}>
           <span className={styles.handle} aria-hidden />
           <header className={styles.header}>
             <h2 id={`${ids}-title`} className={styles.title}>{agent ? TEXTS.editTitle : TEXTS.newTitle}</h2>
@@ -376,6 +385,9 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                 <AgentFeatures
                   limits={draft}
                   onChange={(limits) => change(limits)}
+                  skills={data.skills}
+                  onInstallSkill={() => setInstalling(true)}
+                  installRef={installRef}
                   error={errors.program}
                   onError={(program) => setErrors(({ program: _gone, ...rest }) => (program ? { ...rest, program } : rest))}
                   programRef={programRef}
@@ -431,6 +443,16 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
             </button>
           </div>
         </form>
+
+        {installing ? (
+          <SkillInstaller
+            ref={installerRef}
+            access={draft.access}
+            installed={data.skills}
+            onInstalled={(installation, before) => setDraft((current) => withInstalled(current, installation, before))}
+            onClose={closeTopLayer}
+          />
+        ) : null}
 
         {confirming && agent ? (
           <>

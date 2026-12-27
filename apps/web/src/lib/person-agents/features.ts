@@ -1,6 +1,6 @@
 import {
   AGENT_FEATURE_GROUPS, AGENT_FEATURES, type AgentFeatureGroup, type AgentFeatureId, type AgentRole, enabledFeatures, featuresAfterAccess, featuresOf,
-  isProgramName, MAX_PROGRAMS, storedFeatures, SUGGESTED_PROGRAMS,
+  type InstalledSkillDto, isProgramName, MAX_PROGRAMS, skillsFor, storedFeatures, SUGGESTED_PROGRAMS,
 } from "@repo/contracts";
 import { AGENT_TEXTS, GROUP_LABELS } from "./texts";
 
@@ -14,16 +14,20 @@ export interface AgentLimits {
   access: AgentRole;
   /** `null`: tudo o que o acesso oferece. */
   features: AgentFeatureId[] | null;
+  /** Os ids das skills instaladas que ele usa (ADR 0096). */
+  skills: string[];
   /** `null`: qualquer programa. */
   programs: string[] | null;
   /** O nome de programa que está sendo escrito; salvar com ele o acrescenta. */
   typedProgram: string;
 }
 
-export const ALL_ALLOWED: Omit<AgentLimits, "access"> = { features: null, programs: null, typedProgram: "" };
+export const ALL_ALLOWED: Omit<AgentLimits, "access"> = { features: null, skills: [], programs: null, typedProgram: "" };
 
-export interface FeatureItem {
-  id: AgentFeatureId;
+/** Um interruptor da ficha: um recurso do app ou uma skill que a pessoa instalou. */
+export type FeatureItem = FeatureItemTexts & ({ id: AgentFeatureId; installed: false } | { id: string; installed: true });
+
+interface FeatureItemTexts {
   label: string;
   hint: string;
   on: boolean;
@@ -43,22 +47,32 @@ function countText(on: number, total: number): string {
   return on === 0 ? AGENT_TEXTS.allOff : AGENT_TEXTS.someOn(String(on), String(total));
 }
 
-/** Só os grupos que o acesso oferece, na ordem da ficha. */
-export function featureGroups({ access, features }: Pick<AgentLimits, "access" | "features">): FeatureGroup[] {
+/** Só os grupos que o acesso oferece, na ordem da ficha. As skills instaladas vêm depois das do app. */
+export function featureGroups({ access, features, skills }: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureGroup[] {
   const offered = featuresOf(access);
   const on = enabledFeatures(access, features);
   return AGENT_FEATURE_GROUPS.flatMap((group) => {
-    const items = AGENT_FEATURES.filter((feature) => feature.group === group && offered.includes(feature.id)).map(({ id, label, hint }) => ({ id, label, hint, on: on.includes(id) }));
+    const items: FeatureItem[] = AGENT_FEATURES.filter((feature) => feature.group === group && offered.includes(feature.id)).map(({ id, label, hint }) => ({ id, label, hint, on: on.includes(id), installed: false }));
+    if (group === "skills") {
+      items.push(...skillsFor(access, installed).map(({ id, name, description }) => ({ id, label: name, hint: description, on: skills.includes(id), installed: true as const })));
+    }
     if (items.length === 0) return [];
     const lit = items.filter((item) => item.on).length;
     return [{ group, label: GROUP_LABELS[group], items, count: countText(lit, items.length), allOn: lit === items.length }];
   });
 }
 
-/** Liga ou desliga um recurso, ou um grupo inteiro. */
-export function withFeatures<Draft extends AgentLimits>(draft: Draft, ids: readonly AgentFeatureId[], on: boolean): Draft {
+/** Liga ou desliga um interruptor, ou um grupo inteiro. */
+export function withItems<Draft extends AgentLimits>(draft: Draft, items: readonly FeatureItem[], on: boolean): Draft {
+  const ids = items.flatMap((item) => (item.installed ? [] : [item.id]));
+  const skills = items.flatMap((item) => (item.installed ? [item.id] : []));
   const rest = enabledFeatures(draft.access, draft.features).filter((id) => !ids.includes(id));
-  return { ...draft, features: storedFeatures(draft.access, on ? [...rest, ...ids] : rest) };
+  const others = draft.skills.filter((id) => !skills.includes(id));
+  return {
+    ...draft,
+    features: ids.length > 0 ? storedFeatures(draft.access, on ? [...rest, ...ids] : rest) : draft.features,
+    skills: on ? [...others, ...skills] : others,
+  };
 }
 
 /** Trocar o acesso guarda o que a pessoa já desligou. */

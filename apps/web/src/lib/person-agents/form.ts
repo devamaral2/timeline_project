@@ -31,8 +31,8 @@ export const NEW_DRAFT: AgentDraft = {
   kind: "receiver", origin: null, name: "", icon: "lightbulb", when: "", how: "", access: "organizador", ...ALL_ALLOWED, model: null, modelChanged: false,
 };
 
-export function agentDraft({ kind, origin, name, icon, when, how, access, features, programs, model }: PersonAgentDto): AgentDraft {
-  return { kind, origin, name, icon, when, how, access: access ?? "organizador", features, programs, typedProgram: "", model, modelChanged: false };
+export function agentDraft({ kind, origin, name, icon, when, how, access, features, skills, programs, model }: PersonAgentDto): AgentDraft {
+  return { kind, origin, name, icon, when, how, access: access ?? "organizador", features, skills, programs, typedProgram: "", model, modelChanged: false };
 }
 
 /** O seletor de cada tipo: o Verificador tem a regra de privacidade e o Subagente, a dele (`helperRunsOn`). */
@@ -89,11 +89,11 @@ export function draftErrors(draft: AgentDraft, agentId: string | null, agents: r
 
 /** Só os campos que o tipo tem. O programa que ficou escrito no campo entra na lista. */
 function fields(draft: AgentDraft) {
-  const { kind, name, icon, when, how, access, features, programs } = withTypedProgram(draft);
+  const { kind, name, icon, when, how, access, features, skills, programs } = withTypedProgram(draft);
   return {
     name: name.trim(),
     icon,
-    ...(kind === "receiver" ? { when: when.trim(), access, features, programs } : {}),
+    ...(kind === "receiver" ? { when: when.trim(), access, features, skills, programs } : {}),
     ...(kind === "checker" ? {} : { how: how.trim() }),
   };
 }

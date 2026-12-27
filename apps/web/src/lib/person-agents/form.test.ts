@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { agentDraft, createInput, draftErrors, limitName, NEW_DRAFT, refusal, updateInput, withTemplate } from "./form";
 
 const agent = (patch: Partial<PersonAgentDto>): PersonAgentDto => ({
-  id: "a1", kind: "receiver", origin: null, name: "Nutrição", icon: "apple", when: "Receitas", how: "", access: "organizador", features: null, programs: null, model: null, ...patch,
+  id: "a1", kind: "receiver", origin: null, name: "Nutrição", icon: "apple", when: "Receitas", how: "", access: "organizador", features: null, skills: [], programs: null, model: null, ...patch,
 });
 
 test("o nome repetido ignora caixa, acento e espaços, conta os do app e não conta o próprio", () => {
@@ -30,7 +30,7 @@ test("vai no pedido só o que o tipo do agente tem, e o modelo só quando foi es
   expect(updateInput(checker)).toEqual({ name: "Verificador", icon: "shield" });
   expect(updateInput({ ...checker, model: null, modelChanged: true })).toEqual({ name: "Verificador", icon: "shield", model: null });
   expect(createInput({ ...NEW_DRAFT, name: " Viagens ", when: " Roteiros " })).toEqual({
-    name: "Viagens", icon: "lightbulb", when: "Roteiros", how: "", access: "organizador", features: null, programs: null,
+    name: "Viagens", icon: "lightbulb", when: "Roteiros", how: "", access: "organizador", features: null, skills: [], programs: null,
   });
 });
 

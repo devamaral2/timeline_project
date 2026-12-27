@@ -1,0 +1,39 @@
+/* "Instalar skill", por cima da ficha do agente: ocupa a mesma folha e volta para ela. */
+.panel { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; border-radius: inherit; background: var(--card); outline: none; animation: slide var(--duration-screen) var(--ease-out) both; }
+.header { display: flex; flex: none; align-items: center; gap: 4px; padding: 16px 20px 8px; }
+.back { display: grid; flex: none; width: 44px; height: 44px; margin-left: -12px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--foreground); cursor: pointer; }
+.back svg { width: 22px; height: 22px; }
+.notice { flex: none; margin: 0 20px 8px; padding: 10px 14px; border-radius: 14px; background: var(--muted); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.notice:empty { margin: 0; padding: 0; }
+
+.label { display: block; margin-top: 16px; font-size: 14px; font-weight: 600; line-height: 20px; }
+.search { display: flex; gap: 8px; margin-top: 8px; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.action { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--input); border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.action[data-destructive] { border-color: var(--destructive); color: var(--destructive); }
+.action[aria-disabled="true"] { opacity: .6; cursor: default; }
+
+.list { margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; list-style: none; }
+.item { padding: 12px 14px; }
+.item + .item { border-top: 1px solid var(--hairline); }
+.row { display: flex; align-items: flex-start; gap: 12px; }
+.texts { flex: 1; min-width: 0; }
+.name { margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 500; line-height: 21px; }
+.description { display: -webkit-box; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.warning { margin: 4px 0 0; font-size: 14px; line-height: 20px; }
+.read { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; color: var(--foreground); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.read svg { width: 16px; height: 16px; }
+.state { flex: none; max-width: 96px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-align: right; }
+.trash { display: grid; flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.trash svg { width: 20px; height: 20px; }
+.confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.confirm p { flex: 1 1 100%; }
+
+.back:active, .action:active, .trash:active { transform: scale(.97); }
+.back:focus-visible, .action:focus-visible, .read:focus-visible, .trash:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@keyframes slide { from { opacity: 0; transform: translateX(24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}

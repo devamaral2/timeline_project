@@ -3,7 +3,7 @@ import type { FreeUsageDto, ModelOptionsDto, PersonAgentsDto } from "@repo/contr
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
+import { availableSkillFixture, personAgentsArea, personAgentsFixture, type SkillSourcesSeed, storedPersonAgents } from "@/test/fake-api/person-agents";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed } from "@/test/fake-api/providers";
 import { requestsArea } from "@/test/fake-api/requests";
 import { AgentsScreen } from "./agents-screen";
@@ -28,14 +28,16 @@ interface Open {
   /** O modelo padrão, no topo; sem ele nem uso grátis, o cartão convida a escolher. */
   providers?: ProvidersSeed;
   freeUsage?: FreeUsageDto;
+  /** O que há em cada repositório do GitHub. */
+  sources?: SkillSourcesSeed;
 }
 
-async function open({ agents, modelOptions, model = "on", providers, freeUsage }: Open = {}) {
+async function open({ agents, modelOptions, model = "on", providers, freeUsage, sources }: Open = {}) {
   api = createFakeApi({
     areas: [
       requestsArea({ model, ...(modelOptions ? { modelOptions } : {}), ...(freeUsage ? { freeUsage } : {}) }),
       providersArea(providers),
-      personAgentsArea(personAgentsFixture({ examples, ...agents })),
+      personAgentsArea(personAgentsFixture({ examples, ...agents }), sources),
     ],
   });
   net.authedFetch.mockImplementation(api.authedFetch);
@@ -117,7 +119,7 @@ test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["POST", "/api/ai/agents", {
     name: "Finanças", icon: "wallet", when: "Contas, gastos e orçamento do mês",
-    how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador", features: null, programs: null,
+    how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador", features: null, skills: [], programs: null,
   }]]);
   await waitFor(() => expect(agentRow("Finanças")).toHaveFocus());
   expect(receivers()).toHaveLength(4);
@@ -191,7 +193,7 @@ test("editar grava só o que a ficha tem, sem mexer no modelo, e a linha muda na
 
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["PATCH", "/api/ai/agents/ag-reviewer", {
-    name: "Crítico", icon: "scale", when: "Conferir um trabalho pronto", how: "", access: "researcher", features: null, programs: null,
+    name: "Crítico", icon: "scale", when: "Conferir um trabalho pronto", how: "", access: "researcher", features: null, skills: [], programs: null,
   }]]);
   expect(agentRow("Crítico")).toHaveFocus();
   expect(notice()).toBe("Crítico salvo.");
@@ -293,6 +295,65 @@ test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no ped
   tap(agentRow("Pesquisador"));
   press(/^Ferramentas e MCP/);
   expect(toggle("Exa")).not.toBeChecked();
+});
+
+test("instalar uma skill do GitHub a liga no agente aberto, e ela só vale nos outros quando a pessoa a ligar", async () => {
+  await open({ sources: { "dono/skills": [availableSkillFixture("pdf"), availableSkillFixture("tdd", { state: "app" }), availableSkillFixture("planilhas", { needsComputer: true })] } });
+  tap(agentRow("Revisor"));
+  press(/^Skills/);
+  expect(toggle("Questionar um plano")).toBeChecked();
+  press("Instalar skill");
+  const installer = () => screen.getByRole("dialog", { name: "Instalar skill" });
+  const source = () => within(installer()).getByRole("textbox", { name: "Repositório no GitHub" });
+  expect(source()).toHaveFocus();
+
+  write(source(), "dono/nada");
+  fireEvent.submit(source());
+  expect(await within(installer()).findByRole("alert")).toHaveTextContent("Não achei esse repositório.");
+  write(source(), "dono/skills");
+  fireEvent.submit(source());
+  const pdf = await within(installer()).findByRole("button", { name: "Instalar pdf" });
+  expect(within(installer()).queryByRole("alert")).not.toBeInTheDocument();
+  expect(within(installer()).getByRole("link", { name: "Ler pdf no GitHub" })).toHaveAttribute("href", expect.stringContaining("https://github.com/dono/skills/blob/"));
+  expect(within(installer()).queryByRole("button", { name: "Instalar tdd" })).not.toBeInTheDocument();
+  fireEvent.click(pdf);
+  expect(await within(installer()).findByText("pdf instalada e ligada neste agente. Salve o agente para valer.")).toBeInTheDocument();
+  expect(within(installer()).queryByRole("button", { name: "Instalar pdf" })).not.toBeInTheDocument();
+  fireEvent.click(within(installer()).getByRole("button", { name: "Instalar planilhas" }));
+  expect(await within(installer()).findByText(/planilhas instalada\. Ela traz programas/)).toBeInTheDocument();
+
+  // O Escape volta para a ficha, que continua aberta.
+  key("Escape");
+  expect(screen.queryByRole("dialog", { name: "Instalar skill" })).not.toBeInTheDocument();
+  expect(toggle("pdf")).toBeChecked();
+  expect(within(form()).queryByRole("switch", { name: "planilhas" })).not.toBeInTheDocument();
+  press("Salvar");
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  const pdfId = stored().skills.find((skill) => skill.name === "pdf")?.id;
+  expect(stored().agents.find((agent) => agent.id === "ag-reviewer")).toMatchObject({ features: null, skills: [pdfId] });
+
+  tap(agentRow("Pesquisador"));
+  press(/^Skills/);
+  expect(toggle("pdf")).not.toBeChecked();
+});
+
+test("remover uma skill pergunta antes e a tira de todos os agentes", async () => {
+  const { path: _path, state: _state, ...texts } = availableSkillFixture("pdf");
+  const agents = personAgentsFixture().agents.map((agent) => (agent.id === "ag-reviewer" ? { ...agent, skills: ["sk-1"] } : agent));
+  await open({ agents: { agents, skills: [{ id: "sk-1", source: "dono/skills", ...texts }] } });
+  tap(agentRow("Revisor"));
+  press(/^Skills/);
+  expect(toggle("pdf")).toBeChecked();
+  press("Instalar skill");
+  const installer = screen.getByRole("dialog", { name: "Instalar skill" });
+  fireEvent.click(within(installer).getByRole("button", { name: "Remover pdf" }));
+  expect(writes()).toEqual([]);
+  fireEvent.click(within(within(installer).getByRole("group", { name: "Remover pdf de todos os agentes?" })).getByRole("button", { name: "Remover" }));
+
+  expect(await within(installer).findByText("pdf removida.")).toBeInTheDocument();
+  fireEvent.click(within(installer).getByRole("button", { name: "Voltar para o agente" }));
+  expect(within(form()).queryByRole("switch", { name: "pdf" })).not.toBeInTheDocument();
+  expect(stored().agents.flatMap((agent) => agent.skills)).toEqual([]);
 });
 
 test("o terminal aceita qualquer programa ou só os escolhidos, e o Enter acrescenta sem salvar", async () => {

@@ -1,7 +1,7 @@
-import type { CreatePersonAgentInput, PersonAgentDto, PersonAgentsDto, RouterModelDto } from "@repo/contracts";
+import type { AvailableSkillsDto, CreatePersonAgentInput, InstallSkillInput, PersonAgentDto, PersonAgentsDto, RouterModelDto } from "@repo/contracts";
 import {
-  createPersonAgentInputSchema, personAgentSchema, personAgentsSchema, routerModelSchema, routerModelSelectionSchema,
-  updatePersonAgentInputSchema,
+  availableSkillsSchema, createPersonAgentInputSchema, installSkillInputSchema, personAgentSchema, personAgentsSchema, routerModelSchema, routerModelSelectionSchema,
+  skillInstallationSchema, updatePersonAgentInputSchema,
 } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
 
@@ -14,7 +14,7 @@ export function personAgentsFixture(overrides: Partial<PersonAgentsDto> = {}): P
   const agent = (
     id: string, kind: PersonAgentDto["kind"], origin: PersonAgentDto["origin"], name: string, icon: PersonAgentDto["icon"],
     when: string, access: PersonAgentDto["access"],
-  ): PersonAgentDto => ({ id, kind, origin, name, icon, when, how: "", access, features: null, programs: null, model: null });
+  ): PersonAgentDto => ({ id, kind, origin, name, icon, when, how: "", access, features: null, skills: [], programs: null, model: null });
   return {
     router: { model: null, status: "app", providers: ["openrouter"] },
     agents: [
@@ -26,9 +26,22 @@ export function personAgentsFixture(overrides: Partial<PersonAgentsDto> = {}): P
     ],
     removed: [],
     examples: [],
+    skills: [],
     ...overrides,
   };
 }
+
+/** O que o GitHub de mentira tem: as skills de cada repositório. */
+export type SkillSourcesSeed = Record<string, AvailableSkillsDto["skills"]>;
+
+export function availableSkillFixture(name: string, overrides: Partial<AvailableSkillsDto["skills"][number]> = {}): AvailableSkillsDto["skills"][number] {
+  return {
+    path: `skills/${name}`, state: "new", name, description: `Use para ${name}.`, url: `https://github.com/dono/skills/blob/${COMMIT}/skills/${name}/SKILL.md`,
+    onlyWhenAsked: false, needsComputer: false, ...overrides,
+  };
+}
+
+const COMMIT = "c".repeat(40);
 
 /** O que o servidor guarda agora, para o teste conferir. */
 export function storedPersonAgents(store: FakeStore, seed: PersonAgentsDto): PersonAgentsDto {
@@ -51,6 +64,7 @@ function create(store: FakeStore, state: PersonAgentsDto, input: CreatePersonAge
     how: kind === "checker" ? "" : (input.how?.trim() ?? ""),
     access: kind === "receiver" ? (input.access ?? "organizador") : null,
     features: input.features ?? null,
+    skills: input.skills ?? [],
     programs: input.programs ?? null,
     model: input.model ?? null,
   };
@@ -60,7 +74,7 @@ function create(store: FakeStore, state: PersonAgentsDto, input: CreatePersonAge
   return agent;
 }
 
-export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture()): FakeArea {
+export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture(), sources: SkillSourcesSeed = {}): FakeArea {
   const read = (store: FakeStore) => storedPersonAgents(store, seed);
   const router = (store: FakeStore, model: RouterModelDto["model"]) => {
     const state = read(store);
@@ -73,9 +87,9 @@ export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture()):
       {
         method: "GET", path: "/api/ai/agents", output: personAgentsSchema,
         handle: (_request, store) => {
-          const { router: model, agents, removed, examples } = read(store);
+          const { router: model, agents, removed, examples, skills } = read(store);
           const taken = new Set(agents.map((agent) => agent.name));
-          return { status: 200, body: { router: model, agents, removed, examples: examples.filter((entry) => !taken.has(entry.name)) } };
+          return { status: 200, body: { router: model, skills, agents, removed, examples: examples.filter((entry) => !taken.has(entry.name)) } };
         },
       },
       {
@@ -100,6 +114,36 @@ export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture()):
           state.agents = state.agents.filter((entry) => entry !== agent);
           const { origin, kind, name, icon, when, how, access } = agent;
           if (origin) state.removed = [...state.removed, { origin, kind, name, icon, when, how, access }];
+          return { status: 204 };
+        },
+      },
+      {
+        method: "GET", path: "/api/ai/skills/available", output: availableSkillsSchema,
+        handle: (request) => {
+          const source = request.query.get("source") ?? "";
+          const skills = sources[source];
+          return skills ? { status: 200, body: { source, commit: COMMIT, skills } } : { status: 404, code: "skill_source_not_found" };
+        },
+      },
+      {
+        method: "POST", path: "/api/ai/skills", input: installSkillInputSchema, output: skillInstallationSchema,
+        handle: (request, store) => {
+          const { source, path } = request.body as InstallSkillInput;
+          const found = sources[source]?.find((entry) => entry.path === path);
+          if (!found) return { status: 404, code: "skill_none_found" };
+          const state = read(store);
+          const { path: _path, state: _state, ...texts } = found;
+          const skill = { id: state.skills.find((entry) => entry.name === found.name)?.id ?? store.nextId("sk"), source, ...texts };
+          state.skills = [...state.skills.filter((entry) => entry.id !== skill.id), skill];
+          return { status: 201, body: { skill, skippedFiles: 0 } };
+        },
+      },
+      {
+        method: "DELETE", path: "/api/ai/skills/:skillId",
+        handle: (request, store) => {
+          const state = read(store);
+          state.skills = state.skills.filter((entry) => entry.id !== request.params.skillId);
+          for (const agent of state.agents) agent.skills = agent.skills.filter((id) => id !== request.params.skillId);
           return { status: 204 };
         },
       },
