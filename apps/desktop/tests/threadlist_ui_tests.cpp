@@ -200,6 +200,86 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
+    void theDrawersStayAtTheFootOfTheListWithAFewThreadsOrWithMany() {
+        Open o(sample());
+        QTRY_VERIFY(laidOut(o.h, "drawerFinishedHeader"));
+        const auto top = [&o](const QString &name) { return o.h.find(name)->mapToScene(QPointF(0, 0)).y(); };
+        const auto bottom = [&o, &top](const QString &name) { return top(name) + o.h.find(name)->height(); };
+        // Two short cards at the top, and the last header against the execution drawer.
+        QTRY_COMPARE(bottom("drawerFinishedHeader"), bottom("threadsView"));
+        QVERIFY(top("drawerReservedHeader") > bottom("threadRow-H") + 50);
+
+        QList<ThreadItem> threads = sample();
+        for (int i = 10; i < 40; ++i)
+            threads << card(QString::number(i), QString("Thread %1").arg(i), "completed");
+        o.h.api.setThreads(threads);
+        o.h.workspace.notifyTasksChanged();
+        QTRY_VERIFY(laidOut(o.h, "threadRow-39"));
+        QTRY_COMPARE(bottom("drawerFinishedHeader"), bottom("threadsView"));
+        QTRY_COMPARE(bottom("threadsFlick"), top("drawerReservedHeader") - 1); // the divider between them
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void aLongDrawerOpensUpwardsAndScrollsWithEveryHeaderInSight() {
+        QList<ThreadItem> threads = sample();
+        for (int i = 10; i < 40; ++i) {
+            threads << card(QString::number(i), QString("Thread %1").arg(i), "completed");
+            threads << card("f" + QString::number(i), QString("Ended %1").arg(i), "completed", "finished");
+            threads << card("r" + QString::number(i), QString("Kept %1").arg(i), "completed", "reserved");
+        }
+        Open o(threads);
+        QTRY_VERIFY(laidOut(o.h, "drawerFinishedHeader"));
+        const auto top = [&o](const QString &name) { return o.h.find(name)->mapToScene(QPointF(0, 0)).y(); };
+        const auto bottom = [&o, &top](const QString &name) { return top(name) + o.h.find(name)->height(); };
+        const qreal closed = top("drawerFinishedHeader");
+        o.h.click(o.h.find("drawerFinishedHeader"));
+        QTRY_VERIFY(laidOut(o.h, "threadRow-f10"));
+        QTRY_VERIFY(top("drawerFinishedHeader") < closed - 100);
+        QTRY_COMPARE(bottom("drawerFinishedRows"), bottom("threadsView"));
+        const qreal alone = o.h.find("drawerFinishedRows")->height();
+
+        // Two open share the room, and the threads above keep theirs.
+        const qreal above = o.h.find("threadsFlick")->height();
+        QVERIFY(above > 100);
+        o.h.click(o.h.find("drawerReservedHeader"));
+        QTRY_VERIFY(laidOut(o.h, "threadRow-r10"));
+        QTRY_VERIFY(qAbs(o.h.find("drawerFinishedRows")->height() - alone / 2) < 1);
+        QTRY_VERIFY(qAbs(o.h.find("threadsFlick")->height() - above) < 1);
+        QTRY_VERIFY(qAbs(bottom("drawerFinishedRows") - bottom("threadsView")) < 1);
+        for (const char *header : {"drawerReservedHeader", "drawerRoutinesHeader", "drawerFinishedHeader"})
+            QVERIFY2(top(header) >= top("threadsView") && bottom(header) <= bottom("threadsView"), header);
+
+        // A refresh leaves the drawer where it was scrolled to, and scrolling closes the menu.
+        QQuickItem *rows = o.h.find("drawerFinishedRows");
+        rows->setProperty("contentY", 300.0);
+        threads[0].title = "Another name";
+        o.h.api.setThreads(threads);
+        o.h.workspace.notifyTasksChanged();
+        QTRY_COMPARE(textIn(o.h, "threadRow-A", "threadTitle"), QString("Another name"));
+        QTest::qWait(50);
+        QCOMPARE(rows->property("contentY").toReal(), 300.0);
+        rows->setProperty("contentY", 0.0);
+        QTest::qWait(50);
+        o.openMenu("C"); // the first one
+        rows->setProperty("contentY", 200.0);
+        QTRY_VERIFY(!o.h.shown("situationMenu"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void aShortDrawerLeavesItsRoomToALongOne() {
+        QList<ThreadItem> threads = sample(); // one reserved
+        for (int i = 10; i < 40; ++i)
+            threads << card("f" + QString::number(i), QString("Ended %1").arg(i), "completed", "finished");
+        Open o(threads);
+        QTRY_VERIFY(laidOut(o.h, "drawerFinishedHeader"));
+        o.h.workspace.toggleDrawer("threads.reserved");
+        o.h.workspace.toggleDrawer("threads.finished");
+        QTRY_VERIFY(laidOut(o.h, "threadRow-M"));
+        QTRY_COMPARE(o.h.find("drawerReservedRows")->height(), o.h.find("threadRow-M")->height());
+        QTRY_VERIFY(o.h.find("drawerFinishedRows")->height() > o.h.find("drawerReservedRows")->height() * 2);
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
     void clickingACardOpensItsConversationAndOneWithoutAConversationDoesNothing() {
         Open o({card("A", "Plan the database move", "completed"),
                 card("T", "Transcription", "completed", "awaiting_review", "P-notes", "run")});
