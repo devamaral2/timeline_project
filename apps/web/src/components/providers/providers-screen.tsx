@@ -25,9 +25,11 @@ import { type KeyWay, pageTools, pendingCheck, searchServices, type Service, ser
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { saveFailure } from "@/lib/vault/save-failure";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { CustomApiForm } from "./custom-api-form";
+import type { UnsavedKey } from "./key-form";
 import { type MachinesState, MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
 import { ServiceRow } from "./service-row";
@@ -92,8 +94,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   /** O formulário aberto de uma API personalizada: `new` ao adicionar, o id ao editar. */
   const [apiForm, setApiForm] = useState<string | null>(null);
   const [apiRemoval, setApiRemoval] = useState<ApiRemoval | null>(null);
-  /** A API foi cadastrada, mas a chave enviada junto não foi salva: a linha dela diz por quê. */
-  const [keyNotice, setKeyNotice] = useState<{ id: string; text: string } | null>(null);
+  /** A API foi cadastrada, mas a chave enviada junto não foi salva: fica aqui só até o campo da linha dela a receber de volta. */
+  const [unsavedKey, setUnsavedKey] = useState<(UnsavedKey & { id: string }) | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
   const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
@@ -211,13 +213,14 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const loaded = state === "ready" && data !== null && optionsRead;
 
   useKeyboardViewport(dockRef, loaded);
+  useForgetOnLeave(() => setUnsavedKey(null));
 
   function show(next: OpenRow | null) {
     setOpen(next);
     setSent(null);
     setRemoval(null);
     setApiForm(null);
-    setKeyNotice(null);
+    setUnsavedKey(null);
   }
 
   function search(next: string) {
@@ -248,7 +251,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       // O que acabou de ser gravado vale mais que uma releitura começada antes.
       roundRef.current += 1;
       setSent(provider.id);
-      setKeyNotice(null);
       update(provider.id, { current: entry.current, candidate: entry.candidate, connected: entry.current?.status === "valid" });
       return undefined;
     } catch (error) {
@@ -273,7 +275,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       const failed = key ? await save(provider, key) : undefined;
       setApiForm(null);
       setOpen({ id: provider.id, connected: false });
-      setKeyNotice(failed ? { id: provider.id, text: failed } : null);
+      setUnsavedKey(failed ? { id: provider.id, value: key, problem: failed, onTaken: () => setUnsavedKey(null) } : null);
       setAnnouncement(CUSTOM_API_TEXTS.added(provider.name));
       requestAnimationFrame(() => focusService(provider.id));
       if (!key) void load();
@@ -468,7 +470,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
         setRemoval({ provider, of: way === "plan" ? TEXTS.planActionOf : service.of, busy: false, failed: false })}
       api={service.custom && service.api ? {
         editing: apiForm === service.id,
-        keyNotice: keyNotice?.id === service.id ? keyNotice.text : undefined,
+        unsavedKey: unsavedKey?.id === service.id ? unsavedKey : undefined,
         onEdit: (editing) => {
           setApiForm(editing ? service.id : null);
           if (!editing) focusSelector(`[data-edit-api="${CSS.escape(service.id)}"]`);

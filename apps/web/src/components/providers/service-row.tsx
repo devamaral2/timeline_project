@@ -11,7 +11,7 @@ import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
 import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { CustomApiForm } from "./custom-api-form";
-import { KeyForm } from "./key-form";
+import { KeyForm, type UnsavedKey } from "./key-form";
 import styles from "./providers-screen.module.css";
 
 const BADGE_ICONS: Record<BadgeIcon, typeof Check> = { alert: TriangleAlert, key: KeyRound, account: UserRound, computer: Monitor };
@@ -38,8 +38,7 @@ export interface ServiceRowProps {
 
 export interface CustomApiActions {
   editing: boolean;
-  /** Por que a chave enviada junto com o cadastro não foi salva. */
-  keyNotice?: string | undefined;
+  unsavedKey?: UnsavedKey | undefined;
   onEdit: (editing: boolean) => void;
   onSave: (draft: CustomApiDraft) => Promise<string | undefined>;
   onRemove: () => void;
@@ -199,7 +198,7 @@ function KeyWayItem({ service, way, provider, sent, canSave, onSave, onRemove, a
         provider={provider}
         sent={sent === provider.id}
         canSave={canSave}
-        notice={api?.keyNotice}
+        unsaved={api?.unsavedKey}
         onSave={(value) => onSave(provider, value)}
       />
     </li>

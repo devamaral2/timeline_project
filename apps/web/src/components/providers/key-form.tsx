@@ -3,10 +3,10 @@
 import { VAULT_KEY_MIN_LENGTH } from "@repo/contracts/vault";
 import type { ProviderDto } from "@repo/contracts/providers";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { KeyWay, Service } from "@/lib/providers/services";
 import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import styles from "./providers-screen.module.css";
 
 function help(service: Service, way: KeyWay): string {
@@ -15,35 +15,41 @@ function help(service: Service, way: KeyWay): string {
   return (service.tool ? TEXTS.toolHelp : TEXTS.keyHelp)(service.who);
 }
 
+/** A chave enviada junto com o cadastro de uma API que não foi salva, e por quê. */
+export interface UnsavedKey {
+  value: string;
+  problem: string;
+  /** O formulário já a tem no campo: quem a guardava a esquece. */
+  onTaken: () => void;
+}
+
 /**
  * Onde a chave é colada, à vista na linha aberta. O valor vive só no campo: sai quando o servidor o recebe, quando a linha fecha
  * e quando a pessoa sai da página. `sent` é quando a chave deste formulário está sendo conferida.
  */
-export function KeyForm({ service, way, provider, sent, canSave, notice, onSave }: {
+export function KeyForm({ service, way, provider, sent, canSave, unsaved, onSave }: {
   service: Service;
   way: KeyWay;
   provider: ProviderDto;
   sent: boolean;
   /** Sem o vault não há como salvar. */
   canSave: boolean;
-  /** Por que a chave enviada junto com o cadastro de uma API não foi salva; some quando se digita outra. */
-  notice?: string | undefined;
+  /** Já vem no campo, com o motivo ao lado, para tentar de novo. */
+  unsaved?: UnsavedKey | undefined;
   /** Devolve o que dizer quando não deu para salvar. */
   onSave: (value: string) => Promise<string | undefined>;
 }) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(unsaved?.value ?? "");
   const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | undefined>(notice);
+  const [problem, setProblem] = useState<string | undefined>(unsaved?.problem);
 
-  // Sair da página, inclusive para o cache de voltar do navegador, apaga o que foi digitado.
-  useEffect(() => {
-    const forget = () => flushSync(() => setDraft(""));
-    window.addEventListener("pagehide", forget);
-    return () => window.removeEventListener("pagehide", forget);
-  }, []);
+  useForgetOnLeave(() => setDraft(""));
+
+  const taken = unsaved?.onTaken;
+  useEffect(() => taken?.(), [taken]);
 
   const waiting = sent && !draft ? provider.candidate : null;
   const checking = waiting?.status === "checking" && !waiting.checkFailed;

@@ -156,6 +156,29 @@ test("a refused key stays in the dialog to be fixed, and closing the dialog forg
   expect(within(await screen.findByRole("dialog")).getByLabelText("Chave de API")).toHaveValue("");
 });
 
+test("Tab stays inside the key dialog", async () => {
+  api.startConnection.mockResolvedValue({ kind: "key", form: exaForm });
+  api.searchConnectionToolkits.mockResolvedValue([exa]);
+  render(<ConnectionsScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: /Conectar/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Conectar Exa" });
+  const field = within(dialog).getByLabelText("Chave de API");
+  const cancel = within(dialog).getByRole("button", { name: "Cancelar" });
+
+  // "Salvar no Composio" ainda está desativado: a última parada é "Cancelar".
+  expect(fireEvent.keyDown(field, { key: "Tab", shiftKey: true })).toBe(false);
+  expect(cancel).toHaveFocus();
+  expect(fireEvent.keyDown(cancel, { key: "Tab" })).toBe(false);
+  expect(field).toHaveFocus();
+  // No meio, quem anda é o navegador.
+  expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(true);
+
+  field.blur();
+  fireEvent.keyDown(document.body, { key: "Tab" });
+  expect(field).toHaveFocus();
+});
+
 test("without the person's Composio key the dialog gives way to the screen that asks for it", async () => {
   api.startConnection.mockResolvedValue({ kind: "key", form: exaForm });
   api.connectWithKey.mockRejectedValue(new ApiRequestError("conflict", 409, "POST", "/api/ai/connections"));

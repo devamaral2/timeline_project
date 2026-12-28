@@ -40,6 +40,8 @@ afterEach(() => vi.useRealTimers());
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const field = (name: string | RegExp) => screen.getByLabelText<HTMLInputElement>(name, { selector: "input" });
+/** O campo da chave na linha da API de `fill`. */
+const keyField = () => field(/chave de Modelos de Teste$/i);
 const type = (name: string | RegExp, value: string) => fireEvent.change(field(name), { target: { value } });
 const writes = () => api.calls.filter((call) => call.method !== "GET").map(({ method, pathname, body }) => ({ method, pathname, body }));
 const listOf = (name: string) => screen.getByRole("list", { name });
@@ -98,8 +100,9 @@ test("a chave aceita leva a API para Ligados; a API sem resposta diz o que confe
   expect(screen.queryByRole("list", { name: "APIs personalizadas" })).not.toBeInTheDocument();
 });
 
-test("a API fica cadastrada mesmo quando a chave não é salva, e a linha diz por quê", async () => {
-  await open({}, (method) => (method === "PUT" ? { status: 500 } : undefined));
+test("a API fica cadastrada mesmo quando a chave não é salva, e a linha diz por quê, com a chave no campo para tentar de novo", async () => {
+  let down = true;
+  await open({}, (method) => (method === "PUT" && down ? { status: 500 } : undefined));
   fill();
   type("Chave de API", KEY);
   press("Adicionar");
@@ -107,6 +110,29 @@ test("a API fica cadastrada mesmo quando a chave não é salva, e a linha diz po
   const line = await screen.findByRole("button", { name: /^Modelos de Teste/ });
   expect(line).toHaveAttribute("aria-expanded", "true");
   expect(await within(line.closest("li")!).findByRole("alert")).toHaveTextContent(/chave/);
+  expect(keyField()).toHaveValue(KEY);
+
+  down = false;
+  press("Salvar a chave de Modelos de Teste");
+  await waitFor(() => expect(keyField()).toHaveValue(""));
+  expect(writes().at(-1)).toMatchObject({ method: "PUT", body: { value: KEY } });
+});
+
+test("a chave que não foi salva some ao fechar a linha e ao sair da página", async () => {
+  await open({}, (method) => (method === "PUT" ? { status: 500 } : undefined));
+  fill();
+  type("Chave de API", KEY);
+  press("Adicionar");
+  const line = await screen.findByRole("button", { name: /^Modelos de Teste/ });
+  expect(keyField()).toHaveValue(KEY);
+
+  act(() => void window.dispatchEvent(new Event("pagehide")));
+  expect(keyField()).toHaveValue("");
+
+  fireEvent.click(line);
+  fireEvent.click(line);
+  expect(keyField()).toHaveValue("");
+  expect(within(line.closest("li")!).queryByRole("alert")).toBeNull();
 });
 
 test("o que falta aparece no campo, com o foco nele, e nada vai para a API", async () => {

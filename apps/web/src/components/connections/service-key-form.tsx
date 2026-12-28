@@ -2,13 +2,14 @@
 
 import type { ComposioKeyFieldDto, ComposioKeyFormDto, ComposioToolkitDto } from "@repo/contracts";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { createPortal } from "react-dom";
 import formStyles from "@/components/providers/providers-screen.module.css";
 import { dialogOverlayClass, dialogPanelClass, dialogTitleClass } from "@/components/ui/dialog-styles";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { connectWithKey } from "@/lib/api/connections";
 import { SEARCH_SERVICES, SERVICE_KEY_TEXTS as TEXTS } from "@/lib/connections/service-key-texts";
 import { cn } from "@/lib/utils";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import { isKeyMissing, safeHttpUrl } from "./connection-shared";
 import styles from "./connections.module.css";
 
@@ -57,12 +58,7 @@ export function ServiceKeyForm({ service, form, hasAccount, onSaved, onKeyMissin
     if (autoFocus) firstField.current?.focus();
   }, [autoFocus]);
 
-  // Sair da página, inclusive para o cache de voltar do navegador, apaga o que foi digitado.
-  useEffect(() => {
-    const forget = () => flushSync(() => setValues(initialValues(form)));
-    window.addEventListener("pagehide", forget);
-    return () => window.removeEventListener("pagehide", forget);
-  }, [form]);
+  useForgetOnLeave(() => setValues(initialValues(form)));
 
   const ready = form.fields.every((field) => isFilled(field, values));
   const helpUrl = safeHttpUrl(form.helpUrl);
@@ -147,6 +143,7 @@ export function ServiceKeyForm({ service, form, hasAccount, onSaved, onKeyMissin
 /** O modal de "Conectar" num serviço sem login: a chave é colada aqui, sem sair do app. */
 export function ServiceKeyDialog({ onClose, ...formProps }: Omit<ServiceKeyFormProps, "onSavingChange" | "secondary" | "autoFocus"> & { onClose: () => void }) {
   const titleId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -159,6 +156,13 @@ export function ServiceKeyDialog({ onClose, ...formProps }: Omit<ServiceKeyFormP
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !saving) onClose();
+      if (event.key !== "Tab") return;
+      // O Tab dá a volta dentro do modal, também quando o foco saiu dele (o botão que o tinha foi desativado).
+      const stops = [...(dialog.current?.querySelectorAll<HTMLElement>("input, a[href], button") ?? [])].filter((stop) => !stop.hasAttribute("disabled"));
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      if (at !== -1 && stops[event.shiftKey ? at - 1 : at + 1]) return;
+      event.preventDefault();
+      stops.at(event.shiftKey ? -1 : 0)?.focus();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -167,6 +171,7 @@ export function ServiceKeyDialog({ onClose, ...formProps }: Omit<ServiceKeyFormP
   return createPortal(
     // biome-ignore lint/a11y/useKeyWithClickEvents: o clique fora fecha; pelo teclado, o Esc fecha (o efeito acima).
     <div
+      ref={dialog}
       className={dialogOverlayClass}
       role="dialog"
       aria-modal="true"

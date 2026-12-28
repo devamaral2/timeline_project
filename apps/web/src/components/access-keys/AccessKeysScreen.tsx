@@ -10,7 +10,6 @@ import {
 import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { CreationLimitError, createAccessKey, listAccessKeys, revokeAccessKey } from "@/lib/access-keys/access-keys-client";
 import { createdLabel, expiryFrom, expiryLabel, isExpired, lastUsedLabel, waitLabel } from "@/lib/access-keys/labels";
@@ -18,6 +17,7 @@ import { ACCESS_KEY_TEXTS as TEXTS } from "@/lib/access-keys/texts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import styles from "./access-keys.module.css";
 
 type LoadState = "loading" | "ready" | "error" | "expired";
@@ -79,15 +79,7 @@ export function AccessKeysScreen({ userId }: { userId: string }) {
 
   usePullRefresh(load, !readOnly);
 
-  // Sair da pagina (inclusive para o cache de voltar do navegador) apaga a chave inteira antes de a tela ser guardada.
-  useEffect(() => {
-    const forget = () => flushSync(() => setCreated(null));
-    window.addEventListener("pagehide", forget);
-    return () => {
-      window.removeEventListener("pagehide", forget);
-      setCreated(null);
-    };
-  }, []);
+  useForgetOnLeave(() => setCreated(null));
 
   // A chave nova leva o foco ao botao que a copia, que o leitor de tela anuncia junto com o aviso.
   useEffect(() => {

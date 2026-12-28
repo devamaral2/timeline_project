@@ -10,6 +10,7 @@ import {
 } from "@/lib/providers/custom";
 import { CUSTOM_API_TEXTS as TEXTS } from "@/lib/providers/custom-texts";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import styles from "./providers-screen.module.css";
 
 type FieldName = CustomApiProblem["field"];
@@ -39,12 +40,7 @@ export function CustomApiForm({ provider, canSaveKey, onSubmit, onCancel }: {
   const focus = (key: string) => form.current?.querySelector<HTMLElement>(`[data-field="${key}"]`)?.focus();
   useEffect(() => form.current?.querySelector<HTMLElement>("input")?.focus(), []);
 
-  // Sair da página, inclusive para o cache de voltar do navegador, apaga a chave digitada.
-  useEffect(() => {
-    const forget = () => flushSync(() => setDraft((current) => ({ ...current, key: "" })));
-    window.addEventListener("pagehide", forget);
-    return () => window.removeEventListener("pagehide", forget);
-  }, []);
+  useForgetOnLeave(() => setDraft((current) => ({ ...current, key: "" })));
 
   function change(patch: Partial<CustomApiDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
