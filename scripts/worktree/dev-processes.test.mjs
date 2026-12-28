@@ -35,3 +35,21 @@ describe("o worker de desenvolvimento", () => {
     assert.deepEqual(selected.map((entry) => entry.pid).sort(), [10, 20, 30]);
   });
 });
+
+describe("o stop com um teste rodando na mesma worktree", () => {
+  const esbuild = `${DIR}/node_modules/.pnpm/@esbuild/linux-x64/bin/esbuild --service=0.21.5 --ping`;
+  const next = "node ../../scripts/onepassword/service.mjs web next dev -p 40001";
+  const pids = (processes) => selectAppProcesses(processes, DIR).map((entry) => entry.pid).sort();
+
+  test("poupa o esbuild do vitest e o next dev do e2e, pela fila ou chamados direto", () => {
+    const queued = [proc(10, 1, DIR, "bash scripts/gate/slot.sh cross-env X=1 vitest run"), proc(11, 10, DIR, "node (vitest 1)"), proc(12, 11, DIR, esbuild)];
+    const direct = [proc(20, 1, DIR, `node ${DIR}/node_modules/@playwright/test/cli.js test --config test/e2e/playwright.config.ts`), proc(21, 20, `${DIR}/apps/web`, next)];
+    const vitest = [proc(30, 1, DIR, `node ${DIR}/node_modules/vitest/vitest.mjs run`), proc(31, 30, DIR, esbuild)];
+    assert.deepEqual(pids([...queued, ...direct, ...vitest]), []);
+  });
+
+  test("a aplicacao e o esbuild orfao continuam sendo encerrados", () => {
+    const agent = proc(40, 1, DIR, "zsh -c pnpm exec vitest run && pnpm dev");
+    assert.deepEqual(pids([agent, proc(41, 40, `${DIR}/apps/web`, next), proc(42, 1, DIR, esbuild)]), [41, 42]);
+  });
+});

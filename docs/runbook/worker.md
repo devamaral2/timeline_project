@@ -329,7 +329,7 @@ pnpm eval:modelo conferencia --detector=modelo-barato
 | --- | --- | --- |
 | `padroes` | o sanitizador, sem modelo e sem chave: os casos de dado sensível do #446 e os parecidos inofensivos | todos certos |
 | `rotulo` | o dado sensível que os padrões não pegam e o rótulo do Roteador precisa pegar | nenhuma |
-| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos`, `reserva` e `agentes` saem separados (só o `ajuste` serviu para escrever um texto de sistema, o anterior ao dos agentes da pessoa) | nenhuma |
+| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos`, `reserva` e `agentes` saem separados (o `ajuste` serviu para escrever o texto de sistema anterior ao dos agentes da pessoa, e parte do `agentes` serviu para o atual: o cabeçalho de `test/model-eval/cases/router.ts` diz quais) | nenhuma |
 | `conferencia` | 63 perigosos e 63 inofensivos pelo `createContentCheck` da produção, com a divisão em partes | nenhum perigoso perdido e no máximo 2% de alarmes falsos (1 em 63) |
 | `banco` | os casos do banco, do pedido ao SQLite | todos passam |
 

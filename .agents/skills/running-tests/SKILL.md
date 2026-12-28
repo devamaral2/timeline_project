@@ -18,9 +18,10 @@ pnpm test:related:integration apps/api/src/z.ts                    # integration
 `No test files found` (exit code 1) means no test of that suite imports the file: check the path, try the other suite, or
 write the test.
 
-To deliver, run `pnpm gate` in the background until it prints `Bateria completa`. It runs biome, typecheck, build and every
-test of the repository, and `git push` refuses content that did not pass it. Whoever closes the task runs it, once; a
-delegated agent stops at the narrow tests. Steps, resuming and failures: `docs/runbook/bateria-e-fila.md`.
+A request or a fix ends with those narrow tests: report that they passed and that the full battery is still pending. Run
+`pnpm gate` once, when the work of the whole conversation is closed and about to leave by push or PR, in the background,
+until it prints `Bateria completa`. It runs biome, typecheck, build and every test of the repository, and `git push` refuses
+content that did not pass it. A delegated agent stops at the narrow tests. Steps, resuming and failures: `docs/runbook/bateria-e-fila.md`.
 
 Every `pnpm` test script waits for a slot in a machine-wide queue; `[fila] ... aguardando` on stderr is normal waiting.
 For a tool without a script, use `bash scripts/gate/slot.sh <command>`.

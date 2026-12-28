@@ -9,7 +9,7 @@ import { join, relative } from "node:path";
 export const E2E_OUTPUT_ENV = "BRAID_E2E_OUTPUT_DIR";
 
 // Pasta do rastro de uma execucao: ao lado dos .log do commit.
-export const e2eOutputDir = (logDir) => join(logDir, "e2e-results");
+export const e2eOutputDir = (logDir, step = "e2e") => join(logDir, `${step}-results`);
 
 /** Todos os `trace.zip` embaixo de `dir`, em ordem; vazio se a pasta nao existe. */
 export function findTraces(dir) {
@@ -50,11 +50,11 @@ export function traceHint(dir) {
 }
 
 /**
- * A etapa e2e do gate com o que o pipeline acrescenta: o diretorio do rastro (env) e a mensagem de falha.
+ * A etapa do Playwright (`e2e` e, na bateria, `e2e-dev`) com o que o pipeline acrescenta: o diretorio do rastro (env) e a mensagem de falha.
  * As demais etapas passam como estao.
  */
 export function withE2eTrace(step, logDir) {
-  if (step.name !== "e2e") return step;
-  const dir = e2eOutputDir(logDir);
-  return { ...step, env: { [E2E_OUTPUT_ENV]: dir }, afterFailure: () => traceHint(dir) };
+  if (!/^e2e(-|$)/.test(step.name)) return step;
+  const dir = e2eOutputDir(logDir, step.name);
+  return { ...step, env: { ...step.env, [E2E_OUTPUT_ENV]: dir }, afterFailure: () => traceHint(dir) };
 }

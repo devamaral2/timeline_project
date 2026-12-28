@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import openCodePlugin, { skipsBattery } from "../../.opencode/plugins/bateria/index.js";
+import { withE2eTrace } from "../pipeline/e2e-trace.mjs";
 import { batteryGroups, canTestDesktop, touchesDesktop } from "./battery.mjs";
 import { runBattery } from "./gate.mjs";
 import { installHook } from "./install-hook.mjs";
@@ -252,7 +253,7 @@ test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inte
   mkdirSync(bin);
   writeFileSync(join(bin, "systemctl"), `#!/bin/sh\necho "$@" >> ${base}/systemctl.log\n`);
   chmodSync(join(bin, "systemctl"), 0o755);
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_CONFIG_HOME: join(base, "config"), BRAID_AGENTS_MEMORY: "24G" };
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_CONFIG_HOME: join(base, "config"), BRAID_AGENTS_MEMORY: "24G", BRAID_DEV_SLICE_MEMORY: "9G" };
   const limit = (command) => spawnSync("bash", [join(HERE, "agents-limit.sh"), command], { env, encoding: "utf8" });
   const units = join(base, "config/systemd/user");
 
@@ -260,19 +261,39 @@ test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inte
   assert.equal(limit("install").status, 0);
   assert.match(readFileSync(join(units, "t3code-.scope.d/braid-limite.conf"), "utf8"), /^OOMPolicy=continue$/m);
   assert.match(readFileSync(join(units, "app-t3code.slice.d/braid-limite.conf"), "utf8"), /^MemoryMax=24G$/m);
+  assert.match(readFileSync(join(units, "braid-dev.slice.d/braid-limite.conf"), "utf8"), /^MemoryMax=9G$/m);
   assert.equal(limit("uninstall").status, 0);
   assert.deepEqual(readdirSync(units), []);
   assert.equal(readFileSync(join(base, "systemctl.log"), "utf8"), "--user daemon-reload\n--user daemon-reload\n");
 });
 
 // A regra do dono do repo: nenhum trabalho sai sem todos os testes, o typecheck e o biome.
-test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio", () => {
+test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e o build roda sozinho", () => {
   const all = batteryGroups({ workers: 4, desktop: true }).flat();
   const names = all.map((step) => step.name).sort();
-  assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "integration", "mobile", "scripts", "typecheck", "unit"]);
+  assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "e2e-dev", "fixtures", "integration", "mobile", "scripts", "typecheck", "unit"]);
+
+  // O e2e e o typecheck leem ou gravam os `dist/` que o build grava.
+  const groups = batteryGroups({ workers: 4, desktop: true }).map((group) => group.map((step) => step.name));
+  assert.deepEqual(groups.find((group) => group.includes("build")), ["build"]);
+  const position = (name) => groups.findIndex((group) => group.includes(name));
+  assert.ok(position("build") < position("fixtures") && position("fixtures") < position("e2e"));
+  // Quem compila dentro de uma suite apagaria os `dist/` que a outra esta lendo: na bateria todas recebem o aviso.
+  for (const name of ["e2e", "e2e-dev", "integration"]) {
+    const step = withE2eTrace(all.find((each) => each.name === name), "logs");
+    assert.equal(step.env.BRAID_DIST_READY, "1", name);
+  }
+  // O Playwright esvazia a pasta do rastro ao comecar: as duas rodadas nao podem dividir a mesma.
+  const traces = all.map((step) => withE2eTrace(step, "logs").env?.BRAID_E2E_OUTPUT_DIR).filter(Boolean);
+  assert.deepEqual(traces.sort(), ["logs/e2e-dev-results", "logs/e2e-results"]);
+  const builders = execFileSync("git", ["-C", REPO, "grep", "-lE", 'turbo", "run", "build"', "--", "apps", "packages", "test"], { encoding: "utf8" }).trim().split("\n");
+  for (const file of builders) assert.match(readFileSync(join(REPO, file), "utf8"), /process\.env\.BRAID_DIST_READY/, file);
 
   const { scripts } = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
   const commands = all.flatMap((step) => step.args).map((arg) => scripts[arg] ?? "").join("\n");
+  // A vaga do e2e e pedida na bateria e no script: os dois precisam pedir o mesmo.
+  const e2eNeeds = all.find((step) => step.name === "e2e").args.slice(1, 5).join(" ");
+  assert.ok(scripts["test:e2e"].includes(`slot.sh ${e2eNeeds} playwright`), e2eNeeds);
   // Os testes de avaliacao chamam modelos pagos: so rodam a pedido.
   const onRequest = new Set(["vitest.eval.workspace.ts"]);
   for (const file of readdirSync(REPO).filter((name) => /^vitest.*workspace\.ts$/.test(name) && !onRequest.has(name))) {

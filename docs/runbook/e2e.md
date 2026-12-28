@@ -96,7 +96,14 @@ pnpm run test:e2e:ai -g "near UTC midnight"                            # um cen�
 pnpm run test:e2e:ai --project=desktop test/e2e/agenda.e2e.spec.ts -g "months"   # perfil + arquivo + título
 ```
 
-Cada execução faz `turbo build` e sobe `next dev`: uma por vez na máquina, nunca vitest/playwright em paralelo.
+Cada execução faz `turbo build` (do cache, quando nada mudou; o web leva uns 16 s para compilar) e sobe o web compilado, como em
+produção. Rode uma suíte por vez na worktree: a integração também compila os `dist/`, e só a bateria sabe rodar as duas juntas. O endereço é `localhost` porque a sessão usa cookie
+`secure`, que o Playwright só manda por HTTP a esse nome.
+
+`BRAID_E2E_WEB=dev pnpm run test:e2e:ai ...` sobe o `next dev`. É mais lento, mas mostra no console os avisos do React que a
+versão compilada não emite (`key` repetida ou ausente, elemento aninhado errado) e as mensagens de erro inteiras. Use com o
+`pages-sweep`, que falha com qualquer `console.error`, ao criar uma tela ou mexer na estrutura de uma. A bateria o roda assim
+na etapa `e2e-dev`.
 
 ## Ordem aleatória
 
@@ -105,7 +112,7 @@ O Playwright não embaralha nada sozinho. `BRAID_E2E_SHUFFLE` liga o modo aleat�
 ```bash
 BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai            # sorteia uma semente e a imprime: "[e2e] ordem aleatoria, semente N"
 BRAID_E2E_SHUFFLE=1807450918 pnpm run test:e2e:ai   # repete a ordem daquela semente
-BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai --workers=4   # mais workers: cenários do mesmo arquivo caem em workers diferentes
+BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai --workers=4   # cenários do mesmo arquivo caem em workers diferentes
 ```
 
 O que muda no modo aleatório: cada (perfil x arquivo) vira um projeto (`desktop:agenda.e2e.spec.ts`,
@@ -114,9 +121,9 @@ cenário é um grupo próprio e, com mais de um worker, cenários do mesmo arqui
 `beforeAll` dele (usuários novos). Como os projetos mudam de nome, para filtrar um perfil use curinga:
 `--project='mobile*'`.
 
-Limites, ditos com franqueza: não há permutação **dentro** do arquivo (o Playwright não oferece); com 1 worker (o pipeline local),
+Limites, ditos com franqueza: não há permutação **dentro** do arquivo (o Playwright não oferece); com `--workers=1`,
 os cenários de um arquivo seguem na ordem escrita. Dependência entre cenários do mesmo arquivo aparece quando há
-mais de um worker (outro worker, outros usuários), por isso rode também com `--workers=4`.
+mais de um worker (outro worker, outros usuários).
 
 Prova de que a suíte inteira passa em ordem aleatória (70 cenários, todas verdes): sementes 1807450918 (2 workers),
 517438572 (2 workers), 1073458539 (`--workers=4`) e 1437038371 (2 workers). O modo aleatório achou um defeito de
@@ -129,16 +136,17 @@ numa ordem? Rode com a mesma semente e abra o rastro (abaixo).
 
 ## Orçamento de tempo
 
-Medido em 2026-12-04 (70 cenários, desktop + mobile, build do turbo já em cache):
+A suíte roda com um worker a cada 4 núcleos, até 4, também na bateria e no pipeline. `BRAID_E2E_WORKERS=1` ou `--workers=1`
+muda. Com 4, ela usa uns 8 núcleos e 5,6 GB; por isso ocupa 2 vagas da fila (`docs/runbook/bateria-e-fila.md`).
 
-| Onde | Workers | Tempo |
+| Medida | Workers | Tempo |
 | --- | --- | --- |
-| máquina local | 2 | ~1,8 min de testes (~1m50 com subida e build) |
-| máquina local, ordem aleatória | 2 e 4 | 1,8 a 2,0 min de testes (3 execuções, ver abaixo) |
-| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~4,5 min no total com o worker de agentes (77 cenários; a subida do worker e os cenários ao vivo de `agent-runs`, que esperam o modelo simulado, somam ~1,5 min) |
+| 2026-12-28, 121 cenários, web compilado, sozinho | 4 | 2,1 min |
+| 2026-12-28, 121 cenários, web compilado, na bateria | 4 | 1,9 min |
+| 2026-12-27, 121 cenários, `next dev`, sozinho | 4 | 3,4 min |
+| 2026-12-27, 121 cenários, `next dev`, na bateria | 1 | 8,1 min |
 
-O pipeline local roda com 1 worker (`CI=true`): ~4,5 minutos (medido com o worker de agentes no e2e). **Faixa esperada do passo `e2e` no pipeline: 2 a 5
-minutos.** Antes de o e2e sair do GitHub Actions o passo levava 4 a 4,5 min no runner (2 vCPU, sem cache do turbo).
+**Faixa esperada do passo `e2e` no pipeline: 2 a 4 minutos.**
 
 Se estourar (passo acima da faixa de forma repetida), nesta ordem:
 

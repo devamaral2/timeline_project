@@ -51,20 +51,23 @@ Run development commands from the root, not from an individual app directory.
 
 ## Testes e entrega
 
-Vários agentes dividem esta máquina. Teste pouco enquanto trabalha e tudo antes de entregar
-(`docs/runbook/bateria-e-fila.md`, ADR 0088):
+Vários agentes dividem esta máquina. Teste só o que a alteração envolve enquanto trabalha, e tudo uma vez,
+no final (`docs/runbook/bateria-e-fila.md`, ADR 0088 e 0099):
 
-1. **A cada mudança**, só o que ela alcança: `pnpm test:related <arquivos>`, mais
-   `pnpm test:related:integration <arquivos>` em rota, banco ou worker, e `pnpm typecheck`.
-2. **Para entregar, `pnpm gate`** em segundo plano, com tudo commitado, até sair `Bateria completa`.
-   A tarefa só está pronta depois disso, seja ela uma linha ou um texto; o `git push` recusa o
-   conteúdo que não passou, e pular essa conferência (`--no-verify`) cabe só ao dono do repo.
-   Etapa que falha se corrige, também quando a falha já existia antes.
-   Sem como passar, diga ao usuário qual etapa falta e por quê, em vez de dar a tarefa por pronta.
+1. **A cada pedido ou correção**, só os arquivos envolvidos: `pnpm test:related <arquivos>`, mais
+   `pnpm test:related:integration <arquivos>` em rota, banco ou worker, a classe do Android
+   (`--tests`), o arquivo do e2e do fluxo que mudou, e `pnpm typecheck`. O pedido termina aí: diga
+   que esses testes passaram e que a bateria falta.
+2. **No final, `pnpm gate`**, uma vez, quando o trabalho da conversa está fechado e vai sair por push
+   ou PR: em segundo plano, com tudo commitado, até sair `Bateria completa`. O `git push` recusa o
+   conteúdo que não passou, seja ele uma linha ou um texto, e pular essa conferência
+   (`--no-verify`) cabe só ao dono do repo. Etapa que falha se corrige, também quando a falha já
+   existia antes. Sem como passar, diga ao usuário qual etapa falta e por quê.
 
-Quem fecha a tarefa roda a bateria, uma vez, no fim. Subagente ou tarefa delegada fica no passo 1.
+Subagente ou tarefa delegada fica no passo 1.
 Use os scripts do `pnpm`: eles entram na fila da máquina, e `[fila] aguardando` é espera normal.
-Rode uma suíte por vez. Se a tarefa não usa o app, pare os servidores com `pnpm worktree:stop-dev`.
+Rode uma suíte por vez. Se a tarefa não usa o app, pare os servidores com `pnpm worktree:stop-dev`: cada app aberto ocupa
+até 2 GB. Sem uso por 30 minutos ele para sozinho, e `pnpm app:open` o sobe de novo.
 
 ## Abrir o app logado
 
