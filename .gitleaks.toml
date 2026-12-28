@@ -101,6 +101,19 @@ regexTarget = "secret"
 paths = ['''^scripts/mobile/fixtures/custom-providers\.ts$''']
 regexes = ['''^sk-0123456789$''']
 
+[[allowlists]]
+description = "chaves inventadas dos servicos ligados por chave em Conexoes"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^apps/web/src/components/connections/Connection(sScreen|DetailScreen)\.test\.tsx$''',
+  '''^apps/api/src/features/composio-connections/composio-connections\.route\.test\.ts$''',
+  '''^test/vault/connections\.test\.ts$''',
+  '''^scripts/mobile/fixtures/connections\.ts$''',
+]
+regexes = ['''^exa[-_]de[-_]mentira[-_0-9]*$''', '''^exa-0123456789$''']
+
 # O sanitizador existe para reconhecer segredo: estes arquivos sao feitos de exemplos com formato de segredo.
 [[allowlists]]
 description = "exemplos do sanitizador"
