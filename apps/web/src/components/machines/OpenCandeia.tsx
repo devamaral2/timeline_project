@@ -45,7 +45,7 @@ export function OpenCandeia({ check, className, noteClassName }: {
   return (
     <>
       <a href={OPEN_CANDEIA_HREF} className={className} onClick={wait}>{TEXTS.open}</a>
-      <p className={noteClassName} role="status">{state === "idle" ? "" : TEXTS[state]}</p>
+      {state === "idle" ? null : <p className={noteClassName} role="status">{TEXTS[state]}</p>}
     </>
   );
 }

@@ -22,12 +22,13 @@ test("o link só abre o app, sem levar nada, e a lista é relida até o computad
   const link = screen.getByRole("link", { name: "Abrir o Candeia" });
   expect(link).toHaveAttribute("href", "candeia://open");
   expect(check).not.toHaveBeenCalled();
+  expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(link);
   expect(screen.getByRole("status")).toHaveTextContent("Esperando o Candeia abrir…");
   await pass(3);
 
   expect(check).toHaveBeenCalledTimes(3);
-  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  expect(screen.queryByRole("status")).toBeNull();
   await pass(5);
   expect(check).toHaveBeenCalledTimes(3);
 });
