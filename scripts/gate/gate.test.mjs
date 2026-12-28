@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import openCodePlugin, { skipsBattery } from "../../.opencode/plugins/bateria/index.js";
+import { withE2eTrace } from "../pipeline/e2e-trace.mjs";
 import { batteryGroups, canTestDesktop, touchesDesktop } from "./battery.mjs";
 import { runBattery } from "./gate.mjs";
 import { installHook } from "./install-hook.mjs";
@@ -270,12 +271,22 @@ test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inte
 test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e o build roda sozinho", () => {
   const all = batteryGroups({ workers: 4, desktop: true }).flat();
   const names = all.map((step) => step.name).sort();
-  assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "integration", "mobile", "scripts", "typecheck", "unit"]);
+  assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "e2e-dev", "fixtures", "integration", "mobile", "scripts", "typecheck", "unit"]);
 
   // O e2e e o typecheck leem ou gravam os `dist/` que o build grava.
   const groups = batteryGroups({ workers: 4, desktop: true }).map((group) => group.map((step) => step.name));
   assert.deepEqual(groups.find((group) => group.includes("build")), ["build"]);
   assert.ok(groups.findIndex((group) => group.includes("e2e")) > groups.findIndex((group) => group.includes("build")));
+  // Quem compila dentro de uma suite apagaria os `dist/` que a outra esta lendo: na bateria todas recebem o aviso.
+  for (const name of ["e2e", "e2e-dev", "integration"]) {
+    const step = withE2eTrace(all.find((each) => each.name === name), "logs");
+    assert.equal(step.env.BRAID_DIST_READY, "1", name);
+  }
+  // O Playwright esvazia a pasta do rastro ao comecar: as duas rodadas nao podem dividir a mesma.
+  const traces = all.map((step) => withE2eTrace(step, "logs").env?.BRAID_E2E_OUTPUT_DIR).filter(Boolean);
+  assert.deepEqual(traces.sort(), ["logs/e2e-dev-results", "logs/e2e-results"]);
+  const builders = execFileSync("git", ["-C", REPO, "grep", "-lE", 'turbo", "run", "build"', "--", "apps", "packages", "test"], { encoding: "utf8" }).trim().split("\n");
+  for (const file of builders) assert.match(readFileSync(join(REPO, file), "utf8"), /process\.env\.BRAID_DIST_READY/, file);
 
   const { scripts } = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
   const commands = all.flatMap((step) => step.args).map((arg) => scripts[arg] ?? "").join("\n");

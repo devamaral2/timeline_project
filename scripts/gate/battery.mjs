@@ -5,7 +5,8 @@
 // O pipeline roda sozinho e em serie; aqui os grupos sao tres. O `build` fica sozinho porque grava os `dist/`: o typecheck,
 // antes dele, grava os mesmos, e o e2e, depois, sobe a aplicacao a partir deles. Os dois costumam sair do cache em segundos,
 // entao as suites vao todas para o ultimo grupo, sem uma esperar o fim da outra: quem limita quantas rodam ao mesmo tempo e a
-// fila (slot.sh). Dentro do grupo, a ordem e da mais longa para a mais curta, que e a ordem de chegada a fila.
+// fila (slot.sh). Dentro do grupo a ordem e a de chegada a fila: primeiro os unitarios, os mais longos, e o e2e, que pede duas
+// vagas. Neste grupo ninguem regrava os `dist/`: sem o `BRAID_DIST_READY`, a integracao recompilaria a API com o e2e a subi-la.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -17,6 +18,18 @@ const PIPELINE_DIR = join(HERE, "../pipeline");
 const SLOT = join(HERE, "slot.sh");
 const DESKTOP = join(HERE, "desktop.sh");
 
+/** A suite que le os `dist/` usa os que a etapa `build` acabou de gravar, em vez de compilar de novo. */
+const onReadyDist = (step) => ({ ...step, env: { ...step.env, BRAID_DIST_READY: "1" } });
+
+// O e2e roda sobre o web compilado, que nao emite os avisos do React (`key` repetida, elemento aninhado errado). A varredura de
+// paginas falha com qualquer `console.error`: aqui ela abre cada tela tambem no `next dev`, onde eles aparecem.
+const PAGES_IN_DEV = {
+  name: "e2e-dev",
+  command: "pnpm",
+  args: ["exec", "bash", SLOT, "playwright", "test", "--config", "test/e2e/playwright.config.ts", "--project=desktop", "pages-sweep.e2e"],
+  env: { BRAID_E2E_WEB: "dev", BRAID_E2E_WORKERS: "1" },
+};
+
 /** @param {{ workers: number, desktop: boolean }} options `desktop`: ha como compilar `apps/desktop` aqui (`canTestDesktop`). */
 export function batteryGroups({ workers, desktop }) {
   const step = Object.fromEntries(
@@ -25,12 +38,19 @@ export function batteryGroups({ workers, desktop }) {
       .map((each) => [each.name, each]),
   );
   return [
-    [step.biome, step.typecheck, { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] }],
+    [
+      step.biome,
+      step.typecheck,
+      { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] },
+      // O `mobile` tambem as gera; aqui, fixture desatualizada aparece em segundos, e nao depois de todas as suites.
+      { name: "fixtures", command: "pnpm", args: ["--filter", "@repo/mobile", "run", "fixtures"] },
+    ],
     [step.build],
     [
-      step.integration,
-      step.e2e,
       step.unit,
+      onReadyDist(step.e2e),
+      onReadyDist(step.integration),
+      onReadyDist(PAGES_IN_DEV),
       ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "--memory", "6144", "bash", DESKTOP] }] : []),
       // Uma vaga so para o lint e os testes: cada um pediria a sua, e o segundo voltaria para o fim da fila.
       { ...step.mobile, args: [SLOT, step.mobile.command, ...step.mobile.args] },

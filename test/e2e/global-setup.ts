@@ -175,8 +175,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     };
 
     const webFilter = devWeb ? [] : ["--filter=@repo/web"];
+    // Na bateria a etapa `build` acabou de compilar tudo, e a integracao esta lendo os mesmos `dist/`.
     // Com o ambiente de fora: as portas sorteadas entram na chave do cache do turbo, e nada seria reaproveitado.
-    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme", ...webFilter], process.env);
+    if (!process.env.BRAID_DIST_READY) await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme", ...webFilter], process.env);
     // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
       command(["run", "db:migrate"], env),

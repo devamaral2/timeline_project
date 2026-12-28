@@ -29,7 +29,8 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
 2. **O e2e roda com 4 workers e ocupa 2 das 3 vagas.** Ele usa uns 8 núcleos assim; dois ao mesmo tempo estourariam os 16 e
    dariam falha por tempo.
 3. **A bateria tem três grupos em vez de quatro:** o que é rápido (biome, typecheck, agentes), o `build` sozinho (grava os
-   `dist/` que o typecheck também grava e o e2e lê), e todas as suítes juntas, limitadas pela fila. O pipeline local continua
+   `dist/` que o typecheck também grava e o e2e lê), e todas as suítes juntas, limitadas pela fila, menos a dos scripts, que é
+   leve. No último ninguém compila: a integração regravaria os `dist/` com o e2e a lê-los. O pipeline local continua
    com os quatro dele.
 4. **O servidor de dev para depois de 30 minutos sem conexão** nas portas do web e do auth. Aba aberta conta como uso.
 5. **Os servidores têm slice próprio, com teto** de 4 GB por app e 25% da memória somados. O teto dos agentes desce de 66%
@@ -43,8 +44,8 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
 
 8. **O e2e roda sobre o web compilado**, e não mais no `next dev`, que compilava cada tela no primeiro acesso, no meio do
    teste. Sozinho, foi de 3,4 para 2,1 minutos. O cookie `secure` não pede exceção: o Playwright o manda por HTTP a
-   `localhost`. O que se perde são os avisos do React só de desenvolvimento, que o `pages-sweep` pegava no console;
-   `BRAID_E2E_WEB=dev` volta ao modo antigo. O que se ganha é testar a CSP e os cookies de produção.
+   `localhost`. A versão compilada não emite os avisos do React que o `pages-sweep` pega no console;
+   por isso a bateria o repete no `next dev` (`e2e-dev`, `BRAID_E2E_WEB=dev`). O que se ganha é testar a CSP e os cookies de produção.
 
 ## Alternativas rejeitadas
 

@@ -31,17 +31,19 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `biome`, `typecheck` e `agentes` (`agents:validate`) |
+| 1 | `biome`, `typecheck`, `agentes` (`agents:validate`) e `fixtures` (as do mobile) |
 | 2 | `build` |
-| 3 | `integration`, `e2e`, `unit`, `desktop` (C++ e Qt), `mobile` (ktlint, lint e testes) e `scripts` (todo `*.test.mjs` e `*.test.sh`) |
+| 3 | `unit`, `e2e`, `integration`, `e2e-dev` (a varredura de páginas no `next dev`), `desktop` (C++ e Qt), `mobile` (ktlint, lint e testes) e `scripts` (todo `*.test.mjs` e `*.test.sh`) |
 
-As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. Os testes que chamam modelos pagos
+As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. As suítes esperam vaga na fila, menos `scripts`, que é
+leve. No grupo 3 a integração e o e2e usam os `dist/` do grupo 2 (`BRAID_DIST_READY=1`) em vez de compilar de novo: um apagaria o
+que o outro está lendo. Os testes que chamam modelos pagos
 (`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.
 
 - **`desktop`:** usa o CMake e o Qt 6 da máquina ou, sem eles, um container Ubuntu 24.04 com os pacotes do
   `apps/desktop/bin/setup-mint`. A primeira vez monta a imagem (uns 3 minutos, 1,9 GB) e compila tudo (outros 3); depois,
   com o cache de compilação comum às worktrees (`~/.cache/braid/desktop-ccache`), leva menos de 1 minuto. Só ela:
-  `bash scripts/gate/slot.sh bash scripts/gate/desktop.sh -R nome_do_teste`. Sem Docker e sem Qt, a bateria recusa a branch
+  `bash scripts/gate/slot.sh --memory 6144 bash scripts/gate/desktop.sh -R nome_do_teste`. Sem Docker e sem Qt, a bateria recusa a branch
   que mexe em `apps/desktop` e avisa nas demais.
 - **O que o comprovante cobre:** o conteúdo exato da pasta, inclusive arquivo novo ainda fora do git. Commitar, refazer o
   commit ou mudar a mensagem não o invalida. Editar, trazer a `main` ou deixar um arquivo de fora do commit, sim.
@@ -96,6 +98,8 @@ conta como uso. O fim do `.agents/runtime/dev.log` diz quando foi isso. `pnpm ap
 
 - **Parar já:** `pnpm worktree:stop-dev`. Os testes que estiverem rodando na mesma worktree continuam.
 - **Outro prazo:** `BRAID_DEV_IDLE_MIN=120 pnpm app:open`; com `0`, nunca para.
+- **Com o serviço do transcritor ligado** (`apps/transcriber`), o app não para sozinho: ele consulta o auth de cada worktree a
+  cada 30 segundos, e isso conta como uso. Use o `stop-dev`.
 - **Teto:** 4 GB por app (`BRAID_DEV_MEMORY`). Passando dele, o app cai, e o `dev.log` termina sem aviso.
 
 ## Os tetos de memória

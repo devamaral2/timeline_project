@@ -97,12 +97,13 @@ pnpm run test:e2e:ai --project=desktop test/e2e/agenda.e2e.spec.ts -g "months"  
 ```
 
 Cada execução faz `turbo build` (do cache, quando nada mudou; o web leva uns 16 s para compilar) e sobe o web compilado, como em
-produção: uma por vez na máquina, nunca vitest/playwright em paralelo. O endereço é `localhost` porque a sessão usa cookie
+produção. Rode uma suíte por vez na worktree: a integração também compila os `dist/`, e só a bateria sabe rodar as duas juntas. O endereço é `localhost` porque a sessão usa cookie
 `secure`, que o Playwright só manda por HTTP a esse nome.
 
 `BRAID_E2E_WEB=dev pnpm run test:e2e:ai ...` sobe o `next dev`. É mais lento, mas mostra no console os avisos do React que a
 versão compilada não emite (`key` repetida ou ausente, elemento aninhado errado) e as mensagens de erro inteiras. Use com o
-`pages-sweep`, que falha com qualquer `console.error`, ao criar uma tela ou mexer na estrutura de uma.
+`pages-sweep`, que falha com qualquer `console.error`, ao criar uma tela ou mexer na estrutura de uma. A bateria o roda assim
+na etapa `e2e-dev`.
 
 ## Ordem aleatória
 
@@ -140,10 +141,12 @@ muda. Com 4, ela usa uns 8 núcleos e 5,6 GB; por isso ocupa 2 vagas da fila (`d
 
 | Medida | Workers | Tempo |
 | --- | --- | --- |
-| 2026-12-27, 121 cenários, máquina livre | 4 | 3,4 min |
-| 2026-12-27, 121 cenários, bateria | 1 | 8,1 min |
+| 2026-12-28, 121 cenários, web compilado, sozinho | 4 | 2,1 min |
+| 2026-12-28, 121 cenários, web compilado, na bateria | 4 | 1,9 min |
+| 2026-12-27, 121 cenários, `next dev`, sozinho | 4 | 3,4 min |
+| 2026-12-27, 121 cenários, `next dev`, na bateria | 1 | 8,1 min |
 
-**Faixa esperada do passo `e2e` no pipeline: 3 a 5 minutos.**
+**Faixa esperada do passo `e2e` no pipeline: 2 a 4 minutos.**
 
 Se estourar (passo acima da faixa de forma repetida), nesta ordem:
 

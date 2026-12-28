@@ -52,6 +52,8 @@ let aliveFile: string;
 const running: Launched[] = [];
 
 beforeAll(() => {
+  // Na bateria a etapa `build` acabou de gravar os `dist/`, e compilar aqui apagaria os que o e2e esta usando.
+  if (process.env.BRAID_DIST_READY) return;
   // O build vem do cache do turbo: quase instantaneo quando nada mudou.
   execFileSync("pnpm", ["exec", "turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker"], { cwd: root, stdio: "pipe", timeout: 230_000 });
 }, 240_000);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Roda o `pnpm dev` desta worktree e o para depois de um tempo sem ninguem usar o app: um servidor esquecido segura de 1,5
-# a 4 GB. Quem chama e o start-dev.sh; `pnpm app:open` sobe tudo de novo.
+# Roda o `pnpm dev` desta worktree e o para depois de um tempo sem ninguem usar o app: um servidor esquecido segura de 1,4
+# a 2 GB. Quem chama e o start-dev.sh; `pnpm app:open` sobe tudo de novo.
 #
 # Uso: bash scripts/worktree/run-dev.sh <porta...>   (as portas por onde se usa o app: a do web e a do auth)
 # Variaveis: BRAID_DEV_IDLE_MIN (minutos sem conexao ate parar; padrao 30, 0 desliga). BRAID_DEV_IDLE_S e BRAID_DEV_POLL_S

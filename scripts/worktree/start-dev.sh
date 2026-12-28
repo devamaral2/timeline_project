@@ -45,11 +45,15 @@ setsid nohup "${OWN_SCOPE[@]}" bash "$SCRIPT_DIR/run-dev.sh" "$WEB_PORT" "$AUTH_
 pid=$!
 echo "$pid" > .agents/runtime/dev.pid
 
+fail() {
+  echo "$1 Veja $LOG." >&2
+  tail -n 30 "$LOG" >&2 || true
+  exit 1
+}
+
 for _ in $(seq 1 480); do
   if ! kill -0 "$pid" 2>/dev/null; then
-    echo "O 'pnpm dev' terminou antes de os servidores subirem. Veja $LOG." >&2
-    tail -n 30 "$LOG" >&2 || true
-    exit 1
+    fail "O 'pnpm dev' terminou antes de os servidores subirem."
   fi
   if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT" && worker_up \
      && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:${WEB_PORT}/" || true)" != "000" ]; then
@@ -58,6 +62,4 @@ for _ in $(seq 1 480); do
   fi
   sleep 0.5
 done
-echo "Os servidores nao subiram a tempo. Veja $LOG." >&2
-tail -n 30 "$LOG" >&2 || true
-exit 1
+fail "Os servidores nao subiram a tempo."
