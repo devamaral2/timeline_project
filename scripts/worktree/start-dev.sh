@@ -2,6 +2,8 @@
 # Sobe web+api+auth+worker (pnpm dev) desta worktree em segundo plano e espera
 # responderem. O worker nao escuta porta: conta quando o processo dele esta de pe e o log
 # diz que ficou pronto. Idempotente: se tudo ja esta no ar, nao sobe de novo.
+# Os servidores ficam numa unidade propria do systemd e seguem no ar quando a sessao que os
+# subiu termina: quem os para e o stop-dev.sh.
 #
 # Uso: bash scripts/worktree/start-dev.sh   (de dentro da worktree)
 set -euo pipefail
@@ -35,7 +37,8 @@ fi
 
 mkdir -p .agents/runtime
 echo "Subindo 'pnpm dev' (log: $LOG)..."
-setsid nohup pnpm dev > "$LOG" 2>&1 < /dev/null &
+own_scope "braid-dev-$(worktree_slug)"
+setsid nohup "${OWN_SCOPE[@]}" pnpm dev > "$LOG" 2>&1 < /dev/null &
 echo $! > .agents/runtime/dev.pid
 
 for _ in $(seq 1 120); do
