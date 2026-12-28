@@ -14,6 +14,7 @@ import app.braid.mobile.domain.agents.InstalledSkill
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgents
+import app.braid.mobile.domain.agents.ReadableFile
 import app.braid.mobile.domain.agents.SkillInstallation
 import app.braid.mobile.domain.agents.SkillState
 import app.braid.mobile.domain.request.ModelEffort
@@ -37,7 +38,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * `/api/ai/agents` e `/api/ai/skills`, as mesmas rotas que o web usa. O corpo é um `JsonObject` para o `"model": null` (tirar o modelo próprio)
+ * `/api/ai/agents`, `/api/ai/skills` e `/api/ai/roles`, as mesmas rotas que o web usa. O corpo é um `JsonObject` para o `"model": null` (tirar o modelo próprio)
  * e o `"how": ""` não sumirem.
  */
 interface PersonAgentsApi {
@@ -75,6 +76,16 @@ interface PersonAgentsApi {
     suspend fun removeSkill(
         @Path("skillId") skillId: String,
     ): Response<Unit>
+
+    @GET("api/ai/skills/{skillId}/files")
+    suspend fun skillFiles(
+        @Path("skillId") skillId: String,
+    ): ReadableFilesDto
+
+    @GET("api/ai/roles/{role}/files")
+    suspend fun roleFiles(
+        @Path("role") role: String,
+    ): ReadableFilesDto
 }
 
 /** `personAgentsSchema` do `packages/contracts`. */
@@ -165,6 +176,18 @@ data class SkillInstallationDto(
     val skippedFiles: Int,
 )
 
+/** `readableFilesSchema` do `packages/contracts`: a pasta inteira, com o arquivo principal primeiro. */
+@Serializable
+data class ReadableFilesDto(
+    val files: List<ReadableFileDto>,
+)
+
+@Serializable
+data class ReadableFileDto(
+    val path: String,
+    val content: String,
+)
+
 private fun kindOf(code: String) = PersonAgentKind.entries.firstOrNull { it.code == code }
 
 private fun accessOf(code: String?) = AgentAccess.entries.firstOrNull { it.code == code }
@@ -193,6 +216,8 @@ internal fun PersonAgentsDto.toDomain() =
     )
 
 internal fun InstalledSkillDto.toDomain() = InstalledSkill(id, name, description, source, url, onlyWhenAsked, needsComputer)
+
+internal fun ReadableFilesDto.toDomain() = files.map { ReadableFile(it.path, it.content) }
 
 internal fun SkillInstallationDto.toDomain() = SkillInstallation(skill.toDomain(), skippedFiles)
 

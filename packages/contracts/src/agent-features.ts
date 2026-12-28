@@ -7,7 +7,8 @@
  */
 import type { AgentRole } from "./agent-runs/updates";
 
-export const AGENT_FEATURE_GROUPS = ["app", "internet", "tools", "skills", "computer", "commands"] as const;
+/** Na ordem da ficha. `app`, `internet`, `computer` e `tools` são ferramentas do app; `mcp` são os servidores de fora (ADR 0098). */
+export const AGENT_FEATURE_GROUPS = ["app", "internet", "computer", "tools", "mcp", "skills", "commands"] as const;
 export type AgentFeatureGroup = (typeof AGENT_FEATURE_GROUPS)[number];
 
 /** O que um recurso libera no worker. Uma ferramenta em mais de um recurso só existe com todos eles ligados. */
@@ -65,12 +66,19 @@ export const AGENT_FEATURES = [
   { id: "web.read", group: "internet", from: "researcher", label: "Ler páginas", hint: "Abre um endereço e lê o texto", covers: { tools: ["web_read", "web_search"] } },
   { id: "web.helper", group: "internet", from: "researcher", label: "Chamar o Subagente", hint: "Divide uma pesquisa grande; precisa de Ler páginas", covers: { tools: ["run_sub_agent"] } },
 
-  { id: "mcp.exa", group: "tools", from: "researcher", label: "Exa", hint: "Busca na internet", covers: { mcpServer: "exa" } },
-  { id: "mcp.context7", group: "tools", from: "researcher", label: "Context7", hint: "Documentação de bibliotecas", covers: { mcpServer: "context7" } },
-  { id: "mcp.firecrawl", group: "tools", from: "researcher", label: "Firecrawl", hint: "Lê e percorre sites inteiros", covers: { mcpServer: "firecrawl" } },
-  { id: "mcp.github", group: "tools", from: "coder", label: "GitHub", hint: "Repositórios, issues e pull requests", covers: { mcpServer: "github" } },
-  { id: "mcp.ai-memory", group: "tools", from: "coder", label: "ai-memory", hint: "Consulta a memória, sem gravar", covers: { mcpServer: "ai-memory" } },
-  { id: "tools.codemode", group: "tools", from: "researcher", label: "Scripts com as ferramentas", hint: "Junta várias chamadas num passo", covers: { tools: ["codemode"] } },
+  { id: "computer.read", group: "computer", from: "coder", label: "Ler arquivos", hint: "Abre e procura nos arquivos do projeto", covers: { tools: ["read", "grep", "find", "ls"] } },
+  { id: "computer.write", group: "computer", from: "coder", label: "Mudar arquivos", hint: "Cria e edita arquivos do projeto", covers: { tools: ["write", "edit"] } },
+  { id: "computer.terminal", group: "computer", from: "coder", label: "Terminal", hint: "Roda programas no computador", covers: { tools: ["bash"] } },
+  { id: "computer.browser", group: "computer", from: "coder", label: "Navegador", hint: "Abre e usa sites", covers: { toolPrefix: "browser_" } },
+  { id: "computer.desktop", group: "computer", from: "coder", label: "Tela inteira", hint: "Usa janelas e programas com mouse e teclado", covers: { toolPrefix: "desktop_" } },
+
+  { id: "tools.codemode", group: "tools", from: "researcher", label: "Scripts com as ferramentas", hint: "Junta várias chamadas num passo, também as dos MCPs", covers: { tools: ["codemode"] } },
+
+  { id: "mcp.exa", group: "mcp", from: "researcher", label: "Exa", hint: "Busca na internet", covers: { mcpServer: "exa" } },
+  { id: "mcp.context7", group: "mcp", from: "researcher", label: "Context7", hint: "Documentação de bibliotecas", covers: { mcpServer: "context7" } },
+  { id: "mcp.firecrawl", group: "mcp", from: "researcher", label: "Firecrawl", hint: "Lê e percorre sites inteiros", covers: { mcpServer: "firecrawl" } },
+  { id: "mcp.github", group: "mcp", from: "coder", label: "GitHub", hint: "Repositórios, issues e pull requests", covers: { mcpServer: "github" } },
+  { id: "mcp.ai-memory", group: "mcp", from: "coder", label: "ai-memory", hint: "Consulta a memória, sem gravar", covers: { mcpServer: "ai-memory" } },
 
   { id: "skill.web-research", group: "skills", from: "researcher", label: "Pesquisa na internet", hint: "Como pesquisar e conferir as fontes", covers: { skill: "web-research" } },
   { id: "skill.grilling", group: "skills", from: "organizador", label: "Questionar um plano", hint: "Faz perguntas até o plano ficar claro", covers: { skill: "grilling" } },
@@ -97,12 +105,6 @@ export const AGENT_FEATURES = [
   { id: "skill.retro", group: "skills", from: "coder", label: "Fazer a retrospectiva", hint: "O que melhorar depois de uma sessão; só quando você pedir", covers: { skill: "retro" } },
   { id: "skill.handoff", group: "skills", from: "coder", label: "Passar o trabalho adiante", hint: "Resume a conversa para outro agente; só quando você pedir", covers: { skill: "handoff" } },
   { id: "skill.teach", group: "skills", from: "coder", label: "Ensinar um assunto", hint: "Aulas guardadas no projeto; só quando você pedir", covers: { skill: "teach" } },
-
-  { id: "computer.read", group: "computer", from: "coder", label: "Ler arquivos", hint: "Abre e procura nos arquivos do projeto", covers: { tools: ["read", "grep", "find", "ls"] } },
-  { id: "computer.write", group: "computer", from: "coder", label: "Mudar arquivos", hint: "Cria e edita arquivos do projeto", covers: { tools: ["write", "edit"] } },
-  { id: "computer.terminal", group: "computer", from: "coder", label: "Terminal", hint: "Roda programas no computador", covers: { tools: ["bash"] } },
-  { id: "computer.browser", group: "computer", from: "coder", label: "Navegador", hint: "Abre e usa sites", covers: { toolPrefix: "browser_" } },
-  { id: "computer.desktop", group: "computer", from: "coder", label: "Tela inteira", hint: "Usa janelas e programas com mouse e teclado", covers: { toolPrefix: "desktop_" } },
 
   { id: "command.email", group: "commands", from: "organizador", label: "/email", hint: "Liga o Gmail na conversa", covers: { command: "email" } },
   { id: "command.compact", group: "commands", from: "organizador", label: "/compact", hint: "Resume a conversa até aqui", covers: { command: "compact" } },
@@ -157,6 +159,10 @@ export const MAX_PROGRAM_NAME = 40;
 export const PROGRAM_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
 export const isProgramName = (value: string): boolean => value.length <= MAX_PROGRAM_NAME && PROGRAM_NAME.test(value);
+
+/** A pasta em `apps/worker/skills` da skill que um recurso liga; `undefined` quando o id não é o de uma skill do app. */
+export const appSkillOf = (featureId: string): string | undefined =>
+  AGENT_FEATURES.map(({ id, covers }: { id: string; covers: AgentFeatureCover }) => ({ id, skill: covers.skill })).find(({ id }) => id === featureId)?.skill;
 
 /** Os nomes das skills que vêm com o app: uma instalada não os toma. */
 export const APP_SKILL_NAMES: readonly string[] = AGENT_FEATURES.flatMap(({ covers }: { covers: AgentFeatureCover }) => covers.skill ?? []);

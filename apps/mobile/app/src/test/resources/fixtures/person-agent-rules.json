@@ -92,6 +92,21 @@
         "result": "São no máximo 60 programas."
       }
     ],
+    "instructions": "Instruções",
+    "instructionsHint": "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
+    "openAgentFile": "Abrir o AGENTS.md",
+    "readSkillFiles": [
+      {
+        "args": [
+          "pdf"
+        ],
+        "result": "Ver os arquivos de pdf"
+      }
+    ],
+    "filesLoading": "Abrindo...",
+    "filesFailed": "Não deu para abrir os arquivos.",
+    "agentFileNote": "É só para ler. Para mudar o fim do texto, edite Como trabalhar na ficha.",
+    "skillFileNote": "É só para ler. O agente começa pelo SKILL.md e abre os outros quando ele pede.",
     "installSkill": "Instalar skill",
     "installTitle": "Instalar skill",
     "installClose": "Voltar para o agente",
@@ -449,46 +464,81 @@
       "hint": "Divide uma pesquisa grande; precisa de Ler páginas"
     },
     {
-      "id": "mcp.exa",
-      "group": "tools",
-      "from": "researcher",
-      "label": "Exa",
-      "hint": "Busca na internet"
-    },
-    {
-      "id": "mcp.context7",
-      "group": "tools",
-      "from": "researcher",
-      "label": "Context7",
-      "hint": "Documentação de bibliotecas"
-    },
-    {
-      "id": "mcp.firecrawl",
-      "group": "tools",
-      "from": "researcher",
-      "label": "Firecrawl",
-      "hint": "Lê e percorre sites inteiros"
-    },
-    {
-      "id": "mcp.github",
-      "group": "tools",
+      "id": "computer.read",
+      "group": "computer",
       "from": "coder",
-      "label": "GitHub",
-      "hint": "Repositórios, issues e pull requests"
+      "label": "Ler arquivos",
+      "hint": "Abre e procura nos arquivos do projeto"
     },
     {
-      "id": "mcp.ai-memory",
-      "group": "tools",
+      "id": "computer.write",
+      "group": "computer",
       "from": "coder",
-      "label": "ai-memory",
-      "hint": "Consulta a memória, sem gravar"
+      "label": "Mudar arquivos",
+      "hint": "Cria e edita arquivos do projeto"
+    },
+    {
+      "id": "computer.terminal",
+      "group": "computer",
+      "from": "coder",
+      "label": "Terminal",
+      "hint": "Roda programas no computador"
+    },
+    {
+      "id": "computer.browser",
+      "group": "computer",
+      "from": "coder",
+      "label": "Navegador",
+      "hint": "Abre e usa sites"
+    },
+    {
+      "id": "computer.desktop",
+      "group": "computer",
+      "from": "coder",
+      "label": "Tela inteira",
+      "hint": "Usa janelas e programas com mouse e teclado"
     },
     {
       "id": "tools.codemode",
       "group": "tools",
       "from": "researcher",
       "label": "Scripts com as ferramentas",
-      "hint": "Junta várias chamadas num passo"
+      "hint": "Junta várias chamadas num passo, também as dos MCPs"
+    },
+    {
+      "id": "mcp.exa",
+      "group": "mcp",
+      "from": "researcher",
+      "label": "Exa",
+      "hint": "Busca na internet"
+    },
+    {
+      "id": "mcp.context7",
+      "group": "mcp",
+      "from": "researcher",
+      "label": "Context7",
+      "hint": "Documentação de bibliotecas"
+    },
+    {
+      "id": "mcp.firecrawl",
+      "group": "mcp",
+      "from": "researcher",
+      "label": "Firecrawl",
+      "hint": "Lê e percorre sites inteiros"
+    },
+    {
+      "id": "mcp.github",
+      "group": "mcp",
+      "from": "coder",
+      "label": "GitHub",
+      "hint": "Repositórios, issues e pull requests"
+    },
+    {
+      "id": "mcp.ai-memory",
+      "group": "mcp",
+      "from": "coder",
+      "label": "ai-memory",
+      "hint": "Consulta a memória, sem gravar"
     },
     {
       "id": "skill.web-research",
@@ -666,41 +716,6 @@
       "hint": "Aulas guardadas no projeto; só quando você pedir"
     },
     {
-      "id": "computer.read",
-      "group": "computer",
-      "from": "coder",
-      "label": "Ler arquivos",
-      "hint": "Abre e procura nos arquivos do projeto"
-    },
-    {
-      "id": "computer.write",
-      "group": "computer",
-      "from": "coder",
-      "label": "Mudar arquivos",
-      "hint": "Cria e edita arquivos do projeto"
-    },
-    {
-      "id": "computer.terminal",
-      "group": "computer",
-      "from": "coder",
-      "label": "Terminal",
-      "hint": "Roda programas no computador"
-    },
-    {
-      "id": "computer.browser",
-      "group": "computer",
-      "from": "coder",
-      "label": "Navegador",
-      "hint": "Abre e usa sites"
-    },
-    {
-      "id": "computer.desktop",
-      "group": "computer",
-      "from": "coder",
-      "label": "Tela inteira",
-      "hint": "Usa janelas e programas com mouse e teclado"
-    },
-    {
       "id": "command.email",
       "group": "commands",
       "from": "organizador",
@@ -718,33 +733,64 @@
   "featureGroupTexts": [
     {
       "group": "app",
-      "label": "App",
-      "note": null
+      "label": "App"
     },
     {
       "group": "internet",
-      "label": "Internet",
-      "note": null
-    },
-    {
-      "group": "tools",
-      "label": "Ferramentas e MCP",
-      "note": "Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores."
-    },
-    {
-      "group": "skills",
-      "label": "Skills",
-      "note": null
+      "label": "Internet"
     },
     {
       "group": "computer",
-      "label": "Computador",
-      "note": null
+      "label": "Computador"
+    },
+    {
+      "group": "tools",
+      "label": "Scripts"
+    },
+    {
+      "group": "mcp",
+      "label": "Servidores MCP"
+    },
+    {
+      "group": "skills",
+      "label": "Skills do app e instaladas"
     },
     {
       "group": "commands",
-      "label": "Comandos do chat",
-      "note": "Vale o agente que respondeu por último na conversa."
+      "label": "Comandos do chat"
+    }
+  ],
+  "featureSections": [
+    {
+      "title": "Ferramentas",
+      "hint": "O que o agente faz com o próprio app: cada uma é uma ação pronta.",
+      "groups": [
+        "app",
+        "internet",
+        "computer",
+        "tools"
+      ]
+    },
+    {
+      "title": "MCP",
+      "hint": "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.",
+      "groups": [
+        "mcp"
+      ]
+    },
+    {
+      "title": "Skills",
+      "hint": "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.",
+      "groups": [
+        "skills"
+      ]
+    },
+    {
+      "title": "Comandos",
+      "hint": "O que você digita no chat. Vale o agente que respondeu por último na conversa.",
+      "groups": [
+        "commands"
+      ]
     }
   ],
   "suggestedPrograms": [
@@ -1056,6 +1102,26 @@
               "on": true,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -1524,6 +1590,19 @@
           "count": "Nada ligado",
           "items": [
             {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
+          "count": "Nada ligado",
+          "items": [
+            {
               "id": "mcp.exa",
               "label": "Exa",
               "hint": "Busca na internet",
@@ -1541,13 +1620,6 @@
               "id": "mcp.firecrawl",
               "label": "Firecrawl",
               "hint": "Lê e percorre sites inteiros",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": false,
               "installed": false
             }
@@ -1605,6 +1677,34 @@
               "on": false,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -1986,6 +2086,11 @@
           "features": [
             "app.read",
             "web.read",
+            "computer.read",
+            "computer.write",
+            "computer.terminal",
+            "computer.browser",
+            "computer.desktop",
             "mcp.github",
             "mcp.ai-memory",
             "skill.agent-desktop",
@@ -2009,12 +2114,7 @@
             "skill.improve-codebase-architecture",
             "skill.retro",
             "skill.handoff",
-            "skill.teach",
-            "computer.read",
-            "computer.write",
-            "computer.terminal",
-            "computer.browser",
-            "computer.desktop"
+            "skill.teach"
           ],
           "skills": [
             "sk-receitas",
@@ -2144,7 +2244,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Tudo ligado",
           "items": [
             {
@@ -2179,13 +2333,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": true,
               "installed": false
             }
@@ -2387,47 +2534,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "Tudo ligado",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": true,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Tudo ligado",
           "items": [
@@ -2445,6 +2551,35 @@
               "on": true,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -2574,12 +2709,17 @@
           "app.ask",
           "web.read",
           "web.helper",
+          "computer.read",
+          "computer.write",
+          "computer.terminal",
+          "computer.browser",
+          "computer.desktop",
+          "tools.codemode",
           "mcp.exa",
           "mcp.context7",
           "mcp.firecrawl",
           "mcp.github",
           "mcp.ai-memory",
-          "tools.codemode",
           "skill.web-research",
           "skill.grilling",
           "skill.to-questionnaire",
@@ -2605,11 +2745,6 @@
           "skill.retro",
           "skill.handoff",
           "skill.teach",
-          "computer.read",
-          "computer.write",
-          "computer.terminal",
-          "computer.browser",
-          "computer.desktop",
           "command.email",
           "command.compact"
         ],
@@ -2679,17 +2814,17 @@
           "app.ask",
           "web.read",
           "web.helper",
-          "mcp.exa",
-          "mcp.context7",
-          "mcp.firecrawl",
-          "mcp.github",
-          "mcp.ai-memory",
-          "tools.codemode",
           "computer.read",
           "computer.write",
           "computer.terminal",
           "computer.browser",
           "computer.desktop",
+          "tools.codemode",
+          "mcp.exa",
+          "mcp.context7",
+          "mcp.firecrawl",
+          "mcp.github",
+          "mcp.ai-memory",
           "command.email",
           "command.compact"
         ],
@@ -2990,7 +3125,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "1 de 5",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Nada ligado",
           "items": [
             {
@@ -3025,13 +3214,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": false,
               "installed": false
             }
@@ -3233,47 +3415,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "1 de 5",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": true,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Nada ligado",
           "items": [
@@ -3291,6 +3432,35 @@
               "on": false,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -3459,6 +3629,7 @@
         "access": "coder",
         "features": [
           "app.projects",
+          "computer.desktop",
           "skill.web-research",
           "skill.grilling",
           "skill.to-questionnaire",
@@ -3483,8 +3654,7 @@
           "skill.improve-codebase-architecture",
           "skill.retro",
           "skill.handoff",
-          "skill.teach",
-          "computer.desktop"
+          "skill.teach"
         ],
         "skills": [
           "sk-planilhas",
@@ -3800,7 +3970,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Tudo ligado",
           "items": [
             {
@@ -3835,13 +4059,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": true,
               "installed": false
             }
@@ -4043,47 +4260,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "Tudo ligado",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": true,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Tudo ligado",
           "items": [
@@ -4101,6 +4277,35 @@
               "on": true,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -4227,12 +4432,17 @@
           "app.ask",
           "web.read",
           "web.helper",
+          "computer.read",
+          "computer.write",
+          "computer.terminal",
+          "computer.browser",
+          "computer.desktop",
+          "tools.codemode",
           "mcp.exa",
           "mcp.context7",
           "mcp.firecrawl",
           "mcp.github",
           "mcp.ai-memory",
-          "tools.codemode",
           "skill.web-research",
           "skill.grilling",
           "skill.to-questionnaire",
@@ -4258,11 +4468,6 @@
           "skill.retro",
           "skill.handoff",
           "skill.teach",
-          "computer.read",
-          "computer.write",
-          "computer.terminal",
-          "computer.browser",
-          "computer.desktop",
           "command.email",
           "command.compact"
         ],
@@ -4326,17 +4531,17 @@
           "app.ask",
           "web.read",
           "web.helper",
-          "mcp.exa",
-          "mcp.context7",
-          "mcp.firecrawl",
-          "mcp.github",
-          "mcp.ai-memory",
-          "tools.codemode",
           "computer.read",
           "computer.write",
           "computer.terminal",
           "computer.browser",
           "computer.desktop",
+          "tools.codemode",
+          "mcp.exa",
+          "mcp.context7",
+          "mcp.firecrawl",
+          "mcp.github",
+          "mcp.ai-memory",
           "command.email",
           "command.compact"
         ],
@@ -4589,7 +4794,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Tudo ligado",
           "items": [
             {
@@ -4624,13 +4883,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": true,
               "installed": false
             }
@@ -4832,47 +5084,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "Tudo ligado",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": true,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Tudo ligado",
           "items": [
@@ -4890,6 +5101,35 @@
               "on": true,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -5018,12 +5258,17 @@
           "app.ask",
           "web.read",
           "web.helper",
+          "computer.read",
+          "computer.write",
+          "computer.terminal",
+          "computer.browser",
+          "computer.desktop",
+          "tools.codemode",
           "mcp.exa",
           "mcp.context7",
           "mcp.firecrawl",
           "mcp.github",
           "mcp.ai-memory",
-          "tools.codemode",
           "skill.web-research",
           "skill.grilling",
           "skill.to-questionnaire",
@@ -5049,11 +5294,6 @@
           "skill.retro",
           "skill.handoff",
           "skill.teach",
-          "computer.read",
-          "computer.write",
-          "computer.terminal",
-          "computer.browser",
-          "computer.desktop",
           "command.email",
           "command.compact"
         ],
@@ -5123,17 +5363,17 @@
           "app.ask",
           "web.read",
           "web.helper",
-          "mcp.exa",
-          "mcp.context7",
-          "mcp.firecrawl",
-          "mcp.github",
-          "mcp.ai-memory",
-          "tools.codemode",
           "computer.read",
           "computer.write",
           "computer.terminal",
           "computer.browser",
           "computer.desktop",
+          "tools.codemode",
+          "mcp.exa",
+          "mcp.context7",
+          "mcp.firecrawl",
+          "mcp.github",
+          "mcp.ai-memory",
           "command.email",
           "command.compact"
         ],
@@ -5398,7 +5638,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Nada ligado",
           "items": [
             {
@@ -5433,13 +5727,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": false,
               "installed": false
             }
@@ -5641,47 +5928,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "Nada ligado",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": false,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": false,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Nada ligado",
           "items": [
@@ -5699,6 +5945,35 @@
               "on": false,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -6218,7 +6493,61 @@
           ]
         },
         {
+          "group": "computer",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
           "group": "tools",
+          "count": "Tudo ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": true,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
           "count": "Tudo ligado",
           "items": [
             {
@@ -6253,13 +6582,6 @@
               "id": "mcp.ai-memory",
               "label": "ai-memory",
               "hint": "Consulta a memória, sem gravar",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "tools.codemode",
-              "label": "Scripts com as ferramentas",
-              "hint": "Junta várias chamadas num passo",
               "on": true,
               "installed": false
             }
@@ -6461,47 +6783,6 @@
           ]
         },
         {
-          "group": "computer",
-          "count": "Tudo ligado",
-          "items": [
-            {
-              "id": "computer.read",
-              "label": "Ler arquivos",
-              "hint": "Abre e procura nos arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.write",
-              "label": "Mudar arquivos",
-              "hint": "Cria e edita arquivos do projeto",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.terminal",
-              "label": "Terminal",
-              "hint": "Roda programas no computador",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.browser",
-              "label": "Navegador",
-              "hint": "Abre e usa sites",
-              "on": true,
-              "installed": false
-            },
-            {
-              "id": "computer.desktop",
-              "label": "Tela inteira",
-              "hint": "Usa janelas e programas com mouse e teclado",
-              "on": true,
-              "installed": false
-            }
-          ]
-        },
-        {
           "group": "commands",
           "count": "Tudo ligado",
           "items": [
@@ -6519,6 +6800,35 @@
               "on": true,
               "installed": false
             }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
           ]
         }
       ],
@@ -6946,12 +7256,17 @@
           "app.ask",
           "web.read",
           "web.helper",
+          "computer.read",
+          "computer.write",
+          "computer.terminal",
+          "computer.browser",
+          "computer.desktop",
+          "tools.codemode",
           "mcp.exa",
           "mcp.context7",
           "mcp.firecrawl",
           "mcp.github",
           "mcp.ai-memory",
-          "tools.codemode",
           "skill.web-research",
           "skill.grilling",
           "skill.to-questionnaire",
@@ -6977,11 +7292,6 @@
           "skill.retro",
           "skill.handoff",
           "skill.teach",
-          "computer.read",
-          "computer.write",
-          "computer.terminal",
-          "computer.browser",
-          "computer.desktop",
           "command.email",
           "command.compact"
         ],
@@ -7228,17 +7538,17 @@
           "app.ask",
           "web.read",
           "web.helper",
-          "mcp.exa",
-          "mcp.context7",
-          "mcp.firecrawl",
-          "mcp.github",
-          "mcp.ai-memory",
-          "tools.codemode",
           "computer.read",
           "computer.write",
           "computer.terminal",
           "computer.browser",
           "computer.desktop",
+          "tools.codemode",
+          "mcp.exa",
+          "mcp.context7",
+          "mcp.firecrawl",
+          "mcp.github",
+          "mcp.ai-memory",
           "command.email",
           "command.compact"
         ],
@@ -9189,6 +9499,38 @@
     {
       "code": "",
       "text": "Não deu certo. Tente de novo."
+    }
+  ],
+  "agentFiles": [
+    {
+      "base": "\n# Papel\n\nRegras.\n",
+      "name": "",
+      "how": "x",
+      "result": "# Papel\n\nRegras."
+    },
+    {
+      "base": "\n# Papel\n\nRegras.\n",
+      "name": " ​",
+      "how": "",
+      "result": "# Papel\n\nRegras.\n\n## Agente: ​\n\nNeste pedido você é o agente \"​\", que a pessoa criou na lista de agentes dela."
+    },
+    {
+      "base": "\n# Papel\n\nRegras.\n",
+      "name": "  Meu  agente ",
+      "how": "",
+      "result": "# Papel\n\nRegras.\n\n## Agente: Meu agente\n\nNeste pedido você é o agente \"Meu agente\", que a pessoa criou na lista de agentes dela."
+    },
+    {
+      "base": "\n# Papel\n\nRegras.\n",
+      "name": "Nutrição",
+      "how": " Regue pouco.\n\nE mais. \n",
+      "result": "# Papel\n\nRegras.\n\n## Agente: Nutrição\n\nNeste pedido você é o agente \"Nutrição\", que a pessoa criou na lista de agentes dela.\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\nRegue pouco.\n\nE mais."
+    },
+    {
+      "base": "\n# Papel\n\nRegras.\n",
+      "name": "$1 \"aspas\"",
+      "how": "$&",
+      "result": "# Papel\n\nRegras.\n\n## Agente: $1 \"aspas\"\n\nNeste pedido você é o agente \"$1 \"aspas\"\", que a pessoa criou na lista de agentes dela.\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n$&"
     }
   ],
   "behindLimits": {

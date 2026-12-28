@@ -190,7 +190,7 @@ private fun FormDialog(
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
         val topGap = maxOf(48.dp, with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() })
         val focus = LocalFocusManager.current
-        val covered = form.confirming || form.installer != null
+        val covered = form.confirming || form.installer != null || form.reader != null
         LaunchedEffect(covered) { if (covered) focus.clearFocus() }
 
         Box(Modifier.fillMaxSize()) {
@@ -224,7 +224,7 @@ private fun FormDialog(
                         .pointerInput(Unit) { detectTapGestures { } }
                         .semantics { paneTitle = if (form.agentId == null) AgentTexts.NEW_TITLE else AgentTexts.EDIT_TITLE },
                 ) {
-                    // Com a confirmação ou "Instalar skill" por cima, o leitor de tela não anda pela ficha atrás.
+                    // Com a confirmação, "Instalar skill" ou os arquivos por cima, o leitor de tela não anda pela ficha atrás.
                     Column(
                         Modifier
                             .fillMaxSize()
@@ -234,6 +234,7 @@ private fun FormDialog(
                         FormContent(state, form, viewModel, wide, reduced)
                     }
                     form.installer?.let { SkillInstallerPanel(it, state.data?.skills.orEmpty(), viewModel, wide, reduced) }
+                    form.reader?.let { FileReaderPanel(it, viewModel, wide, reduced) }
                     if (form.confirming) Confirmation(state, form, viewModel)
                 }
             }

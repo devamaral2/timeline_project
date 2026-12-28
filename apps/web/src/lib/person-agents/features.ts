@@ -2,7 +2,7 @@ import {
   AGENT_FEATURE_GROUPS, AGENT_FEATURES, type AgentFeatureGroup, type AgentFeatureId, type AgentRole, enabledFeatures, featuresAfterAccess, featuresOf,
   type InstalledSkillDto, isProgramName, MAX_PROGRAMS, skillsFor, storedFeatures, SUGGESTED_PROGRAMS,
 } from "@repo/contracts";
-import { AGENT_TEXTS, GROUP_LABELS } from "./texts";
+import { AGENT_TEXTS, FEATURE_SECTIONS, GROUP_LABELS } from "./texts";
 
 /**
  * O que um agente pode usar, na ficha (ADR 0096): os grupos de recursos do acesso dele e os programas do terminal. Funções puras,
@@ -60,6 +60,18 @@ export function featureGroups({ access, features, skills }: Pick<AgentLimits, "a
     const lit = items.filter((item) => item.on).length;
     return [{ group, label: GROUP_LABELS[group], items, count: countText(lit, items.length), allOn: lit === items.length }];
   });
+}
+
+export interface FeatureSection {
+  title: string;
+  hint: string;
+  groups: FeatureGroup[];
+}
+
+/** Os grupos em seções: ferramentas, MCP, skills e comandos (ADR 0098). A seção sem nenhum grupo no acesso some. */
+export function featureSections(limits: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureSection[] {
+  const offered = featureGroups(limits, installed);
+  return FEATURE_SECTIONS.map(({ title, hint, groups }) => ({ title, hint, groups: offered.filter(({ group }) => groups.includes(group)) })).filter(({ groups }) => groups.length > 0);
 }
 
 /** Liga ou desliga um interruptor, ou um grupo inteiro. */

@@ -58,6 +58,14 @@ export const AGENT_TEXTS = {
   add: "Acrescentar",
   programInvalid: "Escreva só o nome do programa, sem espaços nem pastas.",
   programLimit: (limit: string) => `São no máximo ${limit} programas.`,
+  instructions: "Instruções",
+  instructionsHint: "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
+  openAgentFile: "Abrir o AGENTS.md",
+  readSkillFiles: (name: string) => `Ver os arquivos de ${name}`,
+  filesLoading: "Abrindo...",
+  filesFailed: "Não deu para abrir os arquivos.",
+  agentFileNote: "É só para ler. Para mudar o fim do texto, edite Como trabalhar na ficha.",
+  skillFileNote: "É só para ler. O agente começa pelo SKILL.md e abre os outros quando ele pede.",
   installSkill: "Instalar skill",
   installTitle: "Instalar skill",
   installClose: "Voltar para o agente",
@@ -112,21 +120,24 @@ export const ACCESS_OPTIONS: readonly { access: AgentRole; label: string; hint: 
   { access: "coder", label: "App, internet e código", hint: "Também mexe em arquivos e roda comandos" },
 ];
 
-/** Os grupos de recursos, na ficha. */
+/** Os grupos de recursos, na ficha. O nome diz o que há dentro, também para quem só ouve o botão. */
 export const GROUP_LABELS: Record<AgentFeatureGroup, string> = {
   app: "App",
   internet: "Internet",
-  tools: "Ferramentas e MCP",
-  skills: "Skills",
   computer: "Computador",
+  tools: "Scripts",
+  mcp: "Servidores MCP",
+  skills: "Skills do app e instaladas",
   commands: "Comandos do chat",
 };
 
-/** O que a pessoa precisa saber de um grupo antes de ligar ou desligar algo nele. */
-export const GROUP_NOTES: Partial<Record<AgentFeatureGroup, string>> = {
-  tools: "Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.",
-  commands: "Vale o agente que respondeu por último na conversa.",
-};
+/** As seções da ficha, uma para cada tipo de coisa que o agente usa (ADR 0098): o que é, e os grupos dela. */
+export const FEATURE_SECTIONS: readonly { title: string; hint: string; groups: readonly AgentFeatureGroup[] }[] = [
+  { title: "Ferramentas", hint: "O que o agente faz com o próprio app: cada uma é uma ação pronta.", groups: ["app", "internet", "computer", "tools"] },
+  { title: "MCP", hint: "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.", groups: ["mcp"] },
+  { title: "Skills", hint: "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.", groups: ["skills"] },
+  { title: "Comandos", hint: "O que você digita no chat. Vale o agente que respondeu por último na conversa.", groups: ["commands"] },
+];
 
 /** De onde começar, para quem ainda não tem um repositório em mente. */
 export const SKILL_SOURCES: readonly string[] = ["anthropics/skills", "vercel-labs/agent-skills"];

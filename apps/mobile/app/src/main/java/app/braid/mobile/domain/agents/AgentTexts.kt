@@ -52,6 +52,14 @@ object AgentTexts {
     const val PROGRAM_PLACEHOLDER = "Ex.: docker"
     const val ADD = "Acrescentar"
     const val PROGRAM_INVALID = "Escreva só o nome do programa, sem espaços nem pastas."
+    const val INSTRUCTIONS = "Instruções"
+    const val INSTRUCTIONS_HINT =
+        "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim."
+    const val OPEN_AGENT_FILE = "Abrir o AGENTS.md"
+    const val FILES_LOADING = "Abrindo..."
+    const val FILES_FAILED = "Não deu para abrir os arquivos."
+    const val AGENT_FILE_NOTE = "É só para ler. Para mudar o fim do texto, edite Como trabalhar na ficha."
+    const val SKILL_FILE_NOTE = "É só para ler. O agente começa pelo SKILL.md e abre os outros quando ele pede."
     const val INSTALL_SKILL = "Instalar skill"
     const val INSTALL_TITLE = "Instalar skill"
     const val INSTALL_CLOSE = "Voltar para o agente"
@@ -100,6 +108,8 @@ object AgentTexts {
     ) = "$on de $total"
 
     fun programLimit(limit: String) = "São no máximo $limit programas."
+
+    fun readSkillFiles(name: String) = "Ver os arquivos de $name"
 
     fun availableSkills(source: String) = "Skills de $source"
 

@@ -13,7 +13,7 @@ import {
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
-  availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
+  availableSkillsSchema, installSkillInputSchema, readableFilesSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -145,6 +145,7 @@ export const documentedSchemas = {
   AvailableSkills: availableSkillsSchema,
   InstallSkillInput: installSkillInputSchema,
   SkillInstallation: skillInstallationSchema,
+  ReadableFiles: readableFilesSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -862,6 +863,22 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Apaga a skill e os textos dela; os agentes que a usavam deixam de tê-la. Só sessão.",
     success: { status: 204, description: "Removida." },
     errors: { 404: "A skill não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/skills/{skillId}/files": {
+    tag: "Agentes da pessoa",
+    summary: "Lê os arquivos de uma skill",
+    description: "O `SKILL.md` e todos os arquivos de apoio, com o texto de cada um. `skillId` é o id de uma skill instalada ou o do recurso de uma que vem com o app (`skill.tdd`). Só sessão.",
+    success: { status: 200, description: "Os arquivos, com o `SKILL.md` primeiro.", schema: "ReadableFiles" },
+    errors: { 404: "A skill não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/roles/{role}/files": {
+    tag: "Agentes da pessoa",
+    summary: "Lê as instruções de um acesso",
+    description: "O `AGENTS.md` que o app dá a todo agente com o acesso `role` (`organizador`, `researcher` ou `coder`). O nome e o \"Como trabalhar\" do agente entram depois dele. Só sessão.",
+    success: { status: 200, description: "Os arquivos, com o `AGENTS.md` primeiro.", schema: "ReadableFiles" },
+    errors: { 404: "O acesso não existe." },
   },
 
   "PUT /api/ai/vault/{name}": {

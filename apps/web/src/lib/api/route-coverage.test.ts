@@ -7,7 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
-import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
+import { installPersonSkill, listAvailableSkills, personSkillsRoutes, readRoleFiles, readSkillFiles, removePersonSkill } from "./person-skills";
 import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
@@ -295,6 +295,8 @@ const cases: Case[] = [
     listAvailableSkills: () => listAvailableSkills("dono/repo"),
     installPersonSkill: () => installPersonSkill(anyBody()),
     removePersonSkill: () => removePersonSkill("ID"),
+    readSkillFiles: () => readSkillFiles("ID"),
+    readRoleFiles: () => readRoleFiles("ID" as never),
   }),
   ...casesOf("permissões de escrita", externalPermissionsRoutes, {
     listExternalPermissions: () => listExternalPermissions(),

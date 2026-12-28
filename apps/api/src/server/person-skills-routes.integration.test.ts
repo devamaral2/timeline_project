@@ -1,5 +1,5 @@
-import { SKILL_ERROR_MESSAGES, type AvailableSkillsDto, type PersonAgentsDto, type SkillInstallationDto } from "@repo/contracts";
-import { availableSkillsSchema, personAgentsSchema, skillInstallationSchema } from "@repo/contracts/schemas";
+import { AGENT_FEATURES, appSkillOf, SKILL_ERROR_MESSAGES, type AvailableSkillsDto, type PersonAgentsDto, type ReadableFilesDto, type SkillInstallationDto } from "@repo/contracts";
+import { availableSkillsSchema, personAgentsSchema, readableFilesSchema, skillInstallationSchema } from "@repo/contracts/schemas";
 import { SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -162,5 +162,45 @@ describe("usar e remover", () => {
     expect(listed.skills).toEqual([]);
     expect(listed.agents.flatMap((entry) => entry.skills)).toEqual([]);
     expect((await install("skills/pdf")).json.skill.id).not.toBe(pdf.id);
+  });
+});
+
+describe("ler os arquivos", () => {
+  const files = async (path: string, userId = "ana") => (await call("GET", path, undefined, userId)) as { status: number; json: ReadableFilesDto };
+  const skillFiles = (id: string, userId?: string) => files(`/api/ai/skills/${encodeURIComponent(id)}/files`, userId);
+
+  it("da instalada vem tudo, com o SKILL.md primeiro, e so para a dona", async () => {
+    const { id } = (await install("skills/graficos")).json.skill;
+
+    const { status, json } = await skillFiles(id);
+    expect(status).toBe(200);
+    expect(readableFilesSchema.parse(json)).toEqual(json);
+    expect(json.files).toEqual([{ path: "SKILL.md", content: skill("graficos") }, { path: "scripts/run.py", content: "print(1)" }]);
+    expect((await skillFiles(id, "bia")).status).toBe(404);
+  });
+
+  it("de toda skill do app vem o SKILL.md e os arquivos de apoio", async () => {
+    const ids = AGENT_FEATURES.map((feature) => feature.id).filter((id) => appSkillOf(id));
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const { status, json } = await skillFiles(id);
+      expect(status, id).toBe(200);
+      expect(json.files[0]?.path, id).toBe("SKILL.md");
+      expect(json.files[0]?.content, id).toContain(`name: ${appSkillOf(id)}`);
+    }
+    expect((await skillFiles("skill.diagnosing-bugs")).json.files.map((file) => file.path)).toEqual(["SKILL.md", "scripts/hitl-loop.template.sh"]);
+  });
+
+  it("de cada acesso vem o AGENTS.md", async () => {
+    for (const role of ["organizador", "researcher", "coder"]) {
+      const { status, json } = await files(`/api/ai/roles/${role}/files`);
+      expect(status).toBe(200);
+      expect(json.files).toEqual([{ path: "AGENTS.md", content: expect.stringContaining(`# Papel: ${role}`) }]);
+    }
+  });
+
+  it("nada fora da lista chega ao disco", async () => {
+    for (const id of ["tdd", "skill.inexistente", "app.read", "../roles/coder", "skill.../../config", "licenses", "toString"]) expect((await skillFiles(id)).status, id).toBe(404);
+    for (const role of ["admin", "../skills/tdd", "..", "toString"]) expect((await files(`/api/ai/roles/${encodeURIComponent(role)}/files`)).status, role).toBe(404);
   });
 });

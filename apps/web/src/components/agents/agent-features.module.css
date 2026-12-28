@@ -1,5 +1,8 @@
-/* Os recursos de um agente, abaixo do acesso: um cartão com um grupo por linha, que abre nos interruptores dele. */
-.groups { margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; }
+/* Os recursos de um agente, abaixo do acesso: uma seção por tipo, com um cartão de um grupo por linha, que abre nos interruptores dele. */
+.section { margin-top: 24px; }
+.sectionTitle { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.sectionHint { margin: 0; padding-top: 2px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.groups { margin-top: 8px; border: 1px solid var(--border); border-radius: 14px; }
 .group + .group { border-top: 1px solid var(--border); }
 
 .head { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 10px; padding: 0 14px; border: 0; border-radius: 14px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
@@ -10,7 +13,13 @@
 
 .items { padding: 0 14px 8px; animation: open var(--duration-slow) var(--ease-out) both; }
 .note { margin: 0; padding: 4px 0 8px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
-.item { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px; padding: 7px 0; border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.fileIcon, .go { flex: none; width: 18px; height: 18px; color: var(--muted-foreground); }
+.row { display: flex; align-items: center; gap: 4px; }
+.row + .row { border-top: 1px solid var(--hairline); }
+.files { display: grid; flex: none; width: 44px; height: 44px; margin-right: -10px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.files svg { width: 20px; height: 20px; }
+.files:hover { color: var(--foreground); }
+.item { display: flex; flex: 1; min-width: 0; min-height: 56px; align-items: center; gap: 12px; padding: 7px 0; border: 0; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .texts { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .itemName { padding: 0; font-size: 15px; font-weight: 500; line-height: 21px; }
 .itemHint { color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
@@ -36,8 +45,8 @@
 .add { display: flex; gap: 8px; margin: 8px 0 4px; }
 .addButton { flex: none; height: 48px; padding: 0 14px; border: 1px solid var(--input); border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
-.item:active, .chip:active, .all:active, .install:active, .addButton:active { transform: scale(.97); }
-.head:focus-visible, .item:focus-visible, .all:focus-visible, .install:focus-visible, .chip:focus-visible, .addButton:focus-visible, .choice input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.item:active, .files:active, .chip:active, .all:active, .install:active, .addButton:active { transform: scale(.97); }
+.head:focus-visible, .item:focus-visible, .files:focus-visible, .all:focus-visible, .install:focus-visible, .chip:focus-visible, .addButton:focus-visible, .choice input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
 

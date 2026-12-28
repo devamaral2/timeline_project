@@ -5,18 +5,46 @@ package app.braid.mobile.domain.agents
  * de `lib/person-agents/features.ts` e a lista de `@repo/contracts` (agent-features), conferidas pelas fixtures `person-agent-rules`.
  */
 
-/** Os grupos, na ordem da ficha; a nota diz o que a pessoa precisa saber antes de mexer. */
+/** Os grupos, na ordem da ficha. O nome diz o que há dentro, também para quem só ouve o botão. */
 enum class FeatureGroup(
     val code: String,
     val label: String,
-    val warning: String? = null,
 ) {
     App("app", "App"),
     Internet("internet", "Internet"),
-    Tools("tools", "Ferramentas e MCP", "Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores."),
-    Skills("skills", "Skills"),
     Computer("computer", "Computador"),
-    Commands("commands", "Comandos do chat", "Vale o agente que respondeu por último na conversa."),
+    Tools("tools", "Scripts"),
+    Mcp("mcp", "Servidores MCP"),
+    Skills("skills", "Skills do app e instaladas"),
+    Commands("commands", "Comandos do chat"),
+}
+
+/** As seções da ficha, uma para cada tipo de coisa que o agente usa (ADR 0098): o que é, e os grupos dela. */
+enum class FeatureSection(
+    val title: String,
+    val hint: String,
+    val groups: List<FeatureGroup>,
+) {
+    Tools(
+        "Ferramentas",
+        "O que o agente faz com o próprio app: cada uma é uma ação pronta.",
+        listOf(FeatureGroup.App, FeatureGroup.Internet, FeatureGroup.Computer, FeatureGroup.Tools),
+    ),
+    Mcp(
+        "MCP",
+        "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.",
+        listOf(FeatureGroup.Mcp),
+    ),
+    Skills(
+        "Skills",
+        "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.",
+        listOf(FeatureGroup.Skills),
+    ),
+    Commands(
+        "Comandos",
+        "O que você digita no chat. Vale o agente que respondeu por último na conversa.",
+        listOf(FeatureGroup.Commands),
+    ),
 }
 
 data class AgentFeature(
@@ -60,18 +88,41 @@ val AGENT_FEATURES: List<AgentFeature> =
             "Chamar o Subagente",
             "Divide uma pesquisa grande; precisa de Ler páginas",
         ),
-        AgentFeature("mcp.exa", FeatureGroup.Tools, AgentAccess.AppAndWeb, "Exa", "Busca na internet"),
-        AgentFeature("mcp.context7", FeatureGroup.Tools, AgentAccess.AppAndWeb, "Context7", "Documentação de bibliotecas"),
-        AgentFeature("mcp.firecrawl", FeatureGroup.Tools, AgentAccess.AppAndWeb, "Firecrawl", "Lê e percorre sites inteiros"),
-        AgentFeature("mcp.github", FeatureGroup.Tools, AgentAccess.AppWebAndCode, "GitHub", "Repositórios, issues e pull requests"),
-        AgentFeature("mcp.ai-memory", FeatureGroup.Tools, AgentAccess.AppWebAndCode, "ai-memory", "Consulta a memória, sem gravar"),
+        AgentFeature(
+            "computer.read",
+            FeatureGroup.Computer,
+            AgentAccess.AppWebAndCode,
+            "Ler arquivos",
+            "Abre e procura nos arquivos do projeto",
+        ),
+        AgentFeature(
+            "computer.write",
+            FeatureGroup.Computer,
+            AgentAccess.AppWebAndCode,
+            "Mudar arquivos",
+            "Cria e edita arquivos do projeto",
+        ),
+        AgentFeature("computer.terminal", FeatureGroup.Computer, AgentAccess.AppWebAndCode, "Terminal", "Roda programas no computador"),
+        AgentFeature("computer.browser", FeatureGroup.Computer, AgentAccess.AppWebAndCode, "Navegador", "Abre e usa sites"),
+        AgentFeature(
+            "computer.desktop",
+            FeatureGroup.Computer,
+            AgentAccess.AppWebAndCode,
+            "Tela inteira",
+            "Usa janelas e programas com mouse e teclado",
+        ),
         AgentFeature(
             "tools.codemode",
             FeatureGroup.Tools,
             AgentAccess.AppAndWeb,
             "Scripts com as ferramentas",
-            "Junta várias chamadas num passo",
+            "Junta várias chamadas num passo, também as dos MCPs",
         ),
+        AgentFeature("mcp.exa", FeatureGroup.Mcp, AgentAccess.AppAndWeb, "Exa", "Busca na internet"),
+        AgentFeature("mcp.context7", FeatureGroup.Mcp, AgentAccess.AppAndWeb, "Context7", "Documentação de bibliotecas"),
+        AgentFeature("mcp.firecrawl", FeatureGroup.Mcp, AgentAccess.AppAndWeb, "Firecrawl", "Lê e percorre sites inteiros"),
+        AgentFeature("mcp.github", FeatureGroup.Mcp, AgentAccess.AppWebAndCode, "GitHub", "Repositórios, issues e pull requests"),
+        AgentFeature("mcp.ai-memory", FeatureGroup.Mcp, AgentAccess.AppWebAndCode, "ai-memory", "Consulta a memória, sem gravar"),
         AgentFeature(
             "skill.web-research",
             FeatureGroup.Skills,
@@ -235,29 +286,6 @@ val AGENT_FEATURES: List<AgentFeature> =
             "Ensinar um assunto",
             "Aulas guardadas no projeto; só quando você pedir",
         ),
-        AgentFeature(
-            "computer.read",
-            FeatureGroup.Computer,
-            AgentAccess.AppWebAndCode,
-            "Ler arquivos",
-            "Abre e procura nos arquivos do projeto",
-        ),
-        AgentFeature(
-            "computer.write",
-            FeatureGroup.Computer,
-            AgentAccess.AppWebAndCode,
-            "Mudar arquivos",
-            "Cria e edita arquivos do projeto",
-        ),
-        AgentFeature("computer.terminal", FeatureGroup.Computer, AgentAccess.AppWebAndCode, "Terminal", "Roda programas no computador"),
-        AgentFeature("computer.browser", FeatureGroup.Computer, AgentAccess.AppWebAndCode, "Navegador", "Abre e usa sites"),
-        AgentFeature(
-            "computer.desktop",
-            FeatureGroup.Computer,
-            AgentAccess.AppWebAndCode,
-            "Tela inteira",
-            "Usa janelas e programas com mouse e teclado",
-        ),
         AgentFeature("command.email", FeatureGroup.Commands, AgentAccess.AppOnly, "/email", "Liga o Gmail na conversa"),
         AgentFeature("command.compact", FeatureGroup.Commands, AgentAccess.AppOnly, "/compact", "Resume a conversa até aqui"),
     )
@@ -354,6 +382,17 @@ fun featureGroups(
                 .map { FeatureItem(it.id, it.name, it.description, it.id in draft.skills, installed = true) }
         (own + skills).takeIf { it.isNotEmpty() }?.let { FeatureGroupState(group, it) }
     }
+}
+
+/** Os grupos em seções; a seção sem nenhum grupo no acesso some. */
+fun featureSections(
+    draft: AgentDraft,
+    installed: List<InstalledSkill>,
+): List<Pair<FeatureSection, List<FeatureGroupState>>> {
+    val offered = featureGroups(draft, installed)
+    return FeatureSection.entries
+        .map { section -> section to offered.filter { it.group in section.groups } }
+        .filter { (_, groups) -> groups.isNotEmpty() }
 }
 
 /** Liga ou desliga um interruptor, ou um grupo inteiro. */

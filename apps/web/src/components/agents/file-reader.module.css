@@ -1,0 +1,13 @@
+/* Os arquivos de uma skill ou do agente. O nome do arquivo aberto fica no alto enquanto o texto dele rola. */
+.files { margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; list-style: none; }
+.file + .file { border-top: 1px solid var(--border); }
+.head { position: sticky; z-index: 1; top: -4px; display: flex; width: 100%; min-height: 52px; align-items: center; gap: 10px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.path { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.chevron { flex: none; width: 18px; height: 18px; color: var(--muted-foreground); transition: transform var(--motion-sheet-toggle) var(--ease-out); }
+.head[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.head:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.text { margin: 0; padding: 4px 14px 16px; color: var(--foreground); font-family: var(--font-mono); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

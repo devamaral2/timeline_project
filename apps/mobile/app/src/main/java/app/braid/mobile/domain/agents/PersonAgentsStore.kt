@@ -139,6 +139,16 @@ class PersonAgentsStore
 
         suspend fun availableSkills(source: String): AvailableSkills = repository.availableSkills(source)
 
+        /** Os arquivos do que a ficha abriu para ler (ADR 0098). */
+        suspend fun files(target: ReadingTarget): List<ReadableFile> =
+            shownFiles(
+                target,
+                when (target) {
+                    is ReadingTarget.Skill -> repository.skillFiles(target.id)
+                    is ReadingTarget.Agent -> repository.accessFiles(target.access)
+                },
+            )
+
         /** Instala, ou troca pela versão nova a que já estava (o id é o mesmo). */
         suspend fun installSkill(
             source: String,

@@ -1,0 +1,12 @@
+{
+  "files": [
+    {
+      "path": "SKILL.md",
+      "content": "---\nname: receitas\n---\n\n# Receitas\n"
+    },
+    {
+      "path": "references/medidas.md",
+      "content": "Uma xícara tem 240 ml.\n"
+    }
+  ]
+}

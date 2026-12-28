@@ -1483,6 +1483,8 @@ export const availableSkillsSchema = z
 export const installSkillInputSchema = z
   .object({ source: z.string().max(MAX_SKILL_SOURCE), commit: z.string().regex(/^[0-9a-f]{40}$/), path: z.string().max(MAX_SKILL_SOURCE) })
   .strict();
+/** Os arquivos que a ficha abre para ler (ADR 0098). */
+export const readableFilesSchema = z.object({ files: z.array(z.object({ path: z.string(), content: z.string() }).strict()) }).strict();
 export const skillInstallationSchema = z.object({ skill: installedSkillSchema, skippedFiles: z.number().int().nonnegative() }).strict();
 
 const personAgentTemplateShape = {

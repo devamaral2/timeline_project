@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -57,13 +59,16 @@ import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.FeatureGroupState
 import app.braid.mobile.domain.agents.FeatureItem
 import app.braid.mobile.domain.agents.InstalledSkill
-import app.braid.mobile.domain.agents.featureGroups
+import app.braid.mobile.domain.agents.featureSections
 import app.braid.mobile.domain.agents.programItems
 import app.braid.mobile.domain.agents.showsPrograms
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
-/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0096). */
+/**
+ * O que o acesso oferece, numa seção por tipo (ADR 0098): as instruções, as ferramentas, os MCPs, as skills e os comandos. Dentro
+ * delas, grupos que abrem, com um interruptor para cada recurso (ADR 0096).
+ */
 @Composable
 internal fun AgentFeatures(
     form: AgentForm,
@@ -72,21 +77,62 @@ internal fun AgentFeatures(
     reduced: Boolean,
     programFocus: FocusRequester,
 ) {
+    Section(AgentTexts.INSTRUCTIONS, AgentTexts.INSTRUCTIONS_HINT) { AgentFileRow(viewModel::openAgentFile) }
+    for ((section, groups) in featureSections(form.draft, skills)) {
+        Section(section.title, section.hint) {
+            groups.forEachIndexed { index, state ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+                val open = state.group in form.openGroups
+                GroupHead(state, open) { viewModel.toggleGroup(state.group) }
+                if (open) GroupItems(state, form, viewModel, reduced, programFocus)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(
+    title: String,
+    hint: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
-    Column(
+    Column(Modifier.padding(top = 24.dp).fillMaxWidth()) {
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            color = scheme.onBackground,
+            style = SmallText,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(hint, Modifier.padding(top = 2.dp, bottom = 8.dp), color = scheme.onSurfaceVariant, style = SmallText)
+        Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, scheme.outline, shape), content = content)
+    }
+}
+
+@Composable
+private fun AgentFileRow(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
         Modifier
-            .padding(top = 12.dp)
             .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, scheme.outline, shape),
+            .heightIn(min = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        featureGroups(form.draft, skills).forEachIndexed { index, state ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-            val open = state.group in form.openGroups
-            GroupHead(state, open) { viewModel.toggleGroup(state.group) }
-            if (open) GroupItems(state, form, viewModel, reduced, programFocus)
-        }
+        SvgIcon(BraidIcons.fileText, size = 18.dp, color = scheme.onSurfaceVariant)
+        Text(
+            AgentTexts.OPEN_AGENT_FILE,
+            Modifier.weight(1f),
+            color = scheme.onBackground,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        SvgIcon(BraidIcons.chevronRight, size = 18.dp, color = scheme.onSurfaceVariant)
     }
 }
 
@@ -130,10 +176,16 @@ private fun GroupItems(
 ) {
     val hairline = braidTokens().hairline
     Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) {
-        state.group.warning?.let { SmallNotice(it) }
         for (item in state.items) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-            FeatureSwitch(item, reduced) { on -> viewModel.setItems(listOf(item), on) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                FeatureSwitch(item, reduced, Modifier.weight(1f)) { on -> viewModel.setItems(listOf(item), on) }
+                if (state.group == FeatureGroup.Skills) {
+                    RoundButton(AgentTexts.readSkillFiles(item.label), { viewModel.openSkillFiles(item) }, Modifier.offset(x = 10.dp)) {
+                        SvgIcon(BraidIcons.folderOpen, size = 20.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
         if (state.items.size > 1) {
             TextButton(if (state.allOn) AgentTexts.TURN_ALL_OFF else AgentTexts.TURN_ALL_ON) {
@@ -198,6 +250,7 @@ private fun InstallSkill(onClick: () -> Unit) {
 private fun FeatureSwitch(
     item: FeatureItem,
     reduced: Boolean,
+    modifier: Modifier,
     onChange: (Boolean) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -212,8 +265,7 @@ private fun FeatureSwitch(
         label = "feature-knob",
     )
     Row(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .heightIn(min = 56.dp)
             .toggleable(value = item.on, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 7.dp),

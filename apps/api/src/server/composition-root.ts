@@ -148,7 +148,7 @@ import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase"
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
-import { installSkillRoute, listAvailableSkillsRoute, removeSkillRoute } from "../features/person-skills/person-skills.route";
+import { installSkillRoute, listAvailableSkillsRoute, readRoleFilesRoute, readSkillFilesRoute, removeSkillRoute } from "../features/person-skills/person-skills.route";
 import { PersonSkillsUseCase } from "../features/person-skills/person-skills.usecase";
 import type { SkillRepository } from "../features/person-skills/skill-folder";
 import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
@@ -226,6 +226,7 @@ import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { SqliteCustomProviderStore, SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { GithubSkillRepository } from "../infrastructure/skills/github-skill-repository";
+import { WorkerAgentFiles } from "../infrastructure/skills/worker-agent-files";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
@@ -429,7 +430,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const customProviders = new CustomProvidersUseCase(customProviderStore);
     const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
-    const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
+    const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository(), new WorkerAgentFiles());
     const personAgentStore = new SqlitePersonAgentStore(database);
     const personAgents = new PersonAgentsUseCase(personAgentStore, routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
 
@@ -600,6 +601,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listAvailableSkillsRoute(personSkills),
       installSkillRoute(personSkills),
       removeSkillRoute(personSkills),
+      readSkillFilesRoute(personSkills),
+      readRoleFilesRoute(personSkills),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),

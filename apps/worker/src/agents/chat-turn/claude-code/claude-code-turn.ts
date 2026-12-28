@@ -10,9 +10,9 @@ import {
   claudeCodeEnvFrom,
   claudeCodeOwner,
 } from "@repo/claude-code";
+import { personAgentInstructions } from "@repo/contracts";
 import type { MachineOwner } from "@repo/runtime/machine-owner";
 import type { ModelProvider, ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
-import { personAgentInstructions } from "../../general-agent/role-run";
 import { namingAgent } from "../../model-choice/agent-model";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../../run-token/run-credential";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../../run-token/run-token-issuer";

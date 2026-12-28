@@ -3,21 +3,21 @@
  * web (nome, rascunho, exemplo, corpo do pedido, recusa e modelo na tela), com entradas e saídas que o Kotlin reproduz.
  */
 import {
-  MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
+  agentFileText, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
   PERSON_AGENT_ICONS, personAgentName, personAgentNameKey, RESERVED_PERSON_AGENT_NAMES,
 } from "../../../packages/contracts/src/person-agents";
 import { AGENT_FEATURE_GROUPS, AGENT_FEATURES, isProgramName, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "../../../packages/contracts/src/agent-features";
-import { MAX_SKILL_SOURCE, SKILL_ERROR_CODES, SKILL_ERROR_MESSAGES, SKILL_STATES } from "../../../packages/contracts/src/agent-skills";
-import { availableSkillsSchema, modelOptionsSchema, personAgentSchema, personAgentsSchema, skillInstallationSchema } from "../../../packages/contracts/src/schemas";
+import { AGENT_MAIN_FILE, MAX_SKILL_SOURCE, SKILL_ERROR_CODES, SKILL_ERROR_MESSAGES, SKILL_MAIN_FILE, SKILL_STATES } from "../../../packages/contracts/src/agent-skills";
+import { availableSkillsSchema, modelOptionsSchema, personAgentSchema, personAgentsSchema, readableFilesSchema, skillInstallationSchema } from "../../../packages/contracts/src/schemas";
 import { DEFAULT_PERSON_AGENTS, PERSON_AGENT_EXAMPLES } from "../../../packages/domain/src/person-agents/types/default-person-agents";
 import {
   agentDraft, type AgentDraft, createInput, draftErrors, limitName, modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "../../../apps/web/src/lib/person-agents/form";
 import {
-  featureGroups, programError, programItems, showsPrograms, withAccess, withAnyProgram, withItems, withProgram, withTypedProgram,
+  featureGroups, featureSections, programError, programItems, showsPrograms, withAccess, withAnyProgram, withItems, withProgram, withTypedProgram,
 } from "../../../apps/web/src/lib/person-agents/features";
 import {
-  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, GROUP_LABELS, GROUP_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES, SKILL_SOURCES,
+  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, FEATURE_SECTIONS, GROUP_LABELS, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES, SKILL_SOURCES,
 } from "../../../apps/web/src/lib/person-agents/texts";
 import { installNotice, skillAction, skillErrorText, skillWarnings, withInstalled } from "../../../apps/web/src/lib/person-agents/skills";
 import type { PickerTargetKind } from "../../../apps/web/src/lib/model-picker/rules";
@@ -84,6 +84,15 @@ const AVAILABLE = availableSkillsSchema.parse({
 const INSTALLATION = skillInstallationSchema.parse({
   skill: { id: "sk-pdf", source: "dono/skills", ...skillTexts("pdf", "Lê e preenche PDFs") }, skippedFiles: 2,
 });
+
+/** Uma skill com um arquivo de apoio, e a base de um acesso como o servidor a manda. */
+const SKILL_FILES = readableFilesSchema.parse({
+  files: [
+    { path: SKILL_MAIN_FILE, content: "---\nname: receitas\n---\n\n# Receitas\n" },
+    { path: "references/medidas.md", content: "Uma xícara tem 240 ml.\n" },
+  ],
+});
+const ROLE_FILES = readableFilesSchema.parse({ files: [{ path: AGENT_MAIN_FILE, content: "# Papel: organizador\n\nVocê cuida das tarefas.\n" }] });
 
 const router = { model: null, status: "app", providers: PRIVATE };
 
@@ -185,6 +194,7 @@ function texts(): Record<string, unknown> {
       ["readSkillLabel", "installLabel", "updateSkillLabel", "installedOn", "installedOff", "updated", "removeSkillLabel", "removeSkillTitle", "skillRemoved"]
         .map((key) => [key, [["pdf"]]]),
     ),
+    readSkillFiles: [["pdf"]],
     availableSkills: [["dono/skills"]],
     skippedFiles: [["2"]],
     created: [["Finanças"]],
@@ -211,6 +221,8 @@ export function personAgentFixtures(): Record<string, unknown> {
     "person-agent-edited": EDITED,
     "skills-available": AVAILABLE,
     "skill-installed": INSTALLATION,
+    "skill-files": SKILL_FILES,
+    "role-files": ROLE_FILES,
     "person-agent-refusals": {
       skillSource: { error: SKILL_ERROR_MESSAGES.skill_source_not_found, code: "skill_source_not_found" },
       taken: { error: PERSON_AGENT_ERROR_MESSAGES.agent_name_taken, code: "agent_name_taken" },
@@ -221,13 +233,15 @@ export function personAgentFixtures(): Record<string, unknown> {
       accessOptions: ACCESS_OPTIONS,
       icons: PERSON_AGENT_ICONS.map((icon) => ({ icon, label: ICON_LABELS[icon] })),
       features: AGENT_FEATURES.map(({ id, group, from, label, hint }) => ({ id, group, from, label, hint })),
-      featureGroupTexts: AGENT_FEATURE_GROUPS.map((group) => ({ group, label: GROUP_LABELS[group], note: GROUP_NOTES[group] ?? null })),
+      featureGroupTexts: AGENT_FEATURE_GROUPS.map((group) => ({ group, label: GROUP_LABELS[group] })),
+      featureSections: FEATURE_SECTIONS,
       suggestedPrograms: SUGGESTED_PROGRAMS,
       maxPrograms: MAX_PROGRAMS,
       programNames: PROGRAM_NAMES.map((name) => ({ name, valid: isProgramName(name) })),
       limitCases: LIMITS.map((item) => ({
         draft: item,
         groups: featureGroups(item, SKILLS).map(({ group, count, items }) => ({ group, count, items })),
+        sections: featureSections(item, SKILLS).map(({ title, groups }) => ({ title, groups: groups.map(({ group }) => group) })),
         showsPrograms: showsPrograms(item),
         programError: programError(item) ?? null,
         programItems: programItems(item.programs ?? []),
@@ -255,6 +269,9 @@ export function personAgentFixtures(): Record<string, unknown> {
           }))),
       skillErrorMessages: SKILL_ERROR_MESSAGES,
       skillErrors: [...SKILL_ERROR_CODES, "desconhecido", "toString", ""].map((code) => ({ code, text: skillErrorText(code) })),
+      agentFiles: [
+        { name: "", how: "x" }, { name: " \u200b", how: "" }, { name: "  Meu  agente ", how: "" }, { name: "Nutrição", how: " Regue pouco.\n\nE mais. \n" }, { name: "$1 \"aspas\"", how: "$&" },
+      ].map((item) => ({ base: "\n# Papel\n\nRegras.\n", ...item, result: agentFileText("\n# Papel\n\nRegras.\n", item) })),
       behindLimits: BEHIND_LIMITS,
       behindNotes: BEHIND_NOTES,
       removeNotes: REMOVE_NOTES,

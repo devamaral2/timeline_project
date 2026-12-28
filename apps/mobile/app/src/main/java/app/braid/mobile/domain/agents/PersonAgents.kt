@@ -115,6 +115,12 @@ interface PersonAgentsRepository {
 
     suspend fun removeSkill(id: String)
 
+    /** Os arquivos de uma skill, o `SKILL.md` primeiro; [id] é o da instalada ou o do recurso do app. */
+    suspend fun skillFiles(id: String): List<ReadableFile>
+
+    /** Os arquivos com que todo agente deste acesso começa. */
+    suspend fun accessFiles(access: AgentAccess): List<ReadableFile>
+
     /** O modelo do Roteador; `null` volta ao do app. */
     suspend fun setRouterModel(model: ModelSelection?)
 }

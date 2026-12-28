@@ -21,6 +21,8 @@ import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgents
 import app.braid.mobile.domain.agents.PersonAgentsException
 import app.braid.mobile.domain.agents.PersonAgentsStore
+import app.braid.mobile.domain.agents.ReadableFile
+import app.braid.mobile.domain.agents.ReadingTarget
 import app.braid.mobile.domain.agents.SkillState
 import app.braid.mobile.domain.agents.agentDraft
 import app.braid.mobile.domain.agents.createInput
@@ -84,6 +86,16 @@ data class SkillInstaller(
 /** A chave da busca em [SkillInstaller.busy]; uma pasta não tem esse nome. */
 internal const val SKILL_SEARCH = "?search"
 
+/** Os arquivos de uma skill ou do agente (ADR 0098), por cima da ficha. Só para ler. */
+data class FileReader(
+    val target: ReadingTarget,
+    /** `null` enquanto não chegam. */
+    val files: List<ReadableFile>? = null,
+    val failed: Boolean = false,
+    /** Os caminhos com o texto à vista. */
+    val open: Set<String> = emptySet(),
+)
+
 /** A ficha aberta: um rascunho, que só chega ao agente quando é salvo. */
 data class AgentForm(
     /** O agente em edição; `null` cria um. */
@@ -108,6 +120,8 @@ data class AgentForm(
     val picking: EmbeddedPick? = null,
     /** "Instalar skill" aberto por cima da ficha. */
     val installer: SkillInstaller? = null,
+    /** Os arquivos abertos para ler por cima da ficha. */
+    val reader: FileReader? = null,
 )
 
 sealed interface AgentFormResult {
@@ -205,6 +219,7 @@ class AgentFormViewModel
         private var owner: String? = null
         private var pickerJob: Job? = null
         private var installerJob: Job? = null
+        private var readerJob: Job? = null
 
         init {
             restore()
@@ -237,16 +252,18 @@ class AgentFormViewModel
         fun close() {
             pickerJob?.cancel()
             installerJob?.cancel()
+            readerJob?.cancel()
             savedState.remove<String>(SAVED_KEY)
             mutableState.update { it.copy(form = null) }
         }
 
-        /** O voltar do sistema fecha só a camada de cima: a confirmação, "Instalar skill", a grade de ícones, a ficha. */
+        /** O voltar do sistema fecha só a camada de cima: a confirmação, os arquivos, "Instalar skill", a grade de ícones, a ficha. */
         fun back() {
             val form = current() ?: return
             when {
                 form.busy != null -> Unit
                 form.confirming -> set(form.copy(confirming = false))
+                form.reader != null -> closeReader()
                 form.installer != null -> closeInstaller()
                 form.iconsOpen -> set(form.copy(iconsOpen = false))
                 else -> close()
@@ -270,6 +287,44 @@ class AgentFormViewModel
             items: List<FeatureItem>,
             on: Boolean,
         ) = edit { withItems(it, items, on) }
+
+        /** Os arquivos da skill de um interruptor. */
+        fun openSkillFiles(item: FeatureItem) = read(ReadingTarget.Skill(item.id, item.label))
+
+        /** O `AGENTS.md` do agente, com o que está no rascunho agora. */
+        fun openAgentFile() {
+            val draft = current()?.draft ?: return
+            read(ReadingTarget.Agent(draft.access, draft.name, draft.how))
+        }
+
+        fun retryFiles() {
+            read(current()?.reader?.target ?: return)
+        }
+
+        fun toggleFile(path: String) = reader { it.copy(open = if (path in it.open) it.open - path else it.open + path) }
+
+        fun closeReader() {
+            readerJob?.cancel()
+            change { it.copy(reader = null) }
+        }
+
+        private fun reader(transform: (FileReader) -> FileReader) = change { form -> form.copy(reader = form.reader?.let(transform)) }
+
+        /** Abre já, e o arquivo principal vem aberto quando a leitura chega. */
+        private fun read(target: ReadingTarget) {
+            if (current()?.busy != null) return
+            readerJob?.cancel()
+            change { it.copy(reader = FileReader(target)) }
+            readerJob =
+                viewModelScope.launch {
+                    try {
+                        val files = store.files(target)
+                        reader { it.copy(files = files, open = files.take(1).map(ReadableFile::path).toSet()) }
+                    } catch (_: PersonAgentsException) {
+                        reader { it.copy(failed = true) }
+                    }
+                }
+        }
 
         fun openInstaller() = change { if (it.busy != null) it else it.copy(installer = SkillInstaller()) }
 
@@ -494,6 +549,7 @@ class AgentFormViewModel
         ) {
             pickerJob?.cancel()
             installerJob?.cancel()
+            readerJob?.cancel()
             memory = remembered
             owner = (session.state.value as? SessionState.SignedIn)?.user?.userId
             set(form)

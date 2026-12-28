@@ -1,6 +1,6 @@
 import type { AvailableSkillsDto, CreatePersonAgentInput, InstallSkillInput, PersonAgentDto, PersonAgentsDto, RouterModelDto } from "@repo/contracts";
 import {
-  availableSkillsSchema, createPersonAgentInputSchema, installSkillInputSchema, personAgentSchema, personAgentsSchema, routerModelSchema, routerModelSelectionSchema,
+  availableSkillsSchema, createPersonAgentInputSchema, installSkillInputSchema, personAgentSchema, personAgentsSchema, readableFilesSchema, routerModelSchema, routerModelSelectionSchema,
   skillInstallationSchema, updatePersonAgentInputSchema,
 } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
@@ -147,6 +147,13 @@ export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture(), 
           return { status: 204 };
         },
       },
+      {
+        method: "GET", path: "/api/ai/skills/:skillId/files", output: readableFilesSchema,
+        handle: ({ params }) => (params.skillId === "skill.tdd"
+          ? { status: 200, body: { files: [{ path: "SKILL.md", content: "# TDD" }, { path: "scripts/run.sh", content: "echo oi" }] } }
+          : { status: 404 }),
+      },
+      { method: "GET", path: "/api/ai/roles/:role/files", output: readableFilesSchema, handle: ({ params }) => ({ status: 200, body: { files: [{ path: "AGENTS.md", content: `# Papel: ${params.role}\n` }] } }) },
       { method: "PUT", path: "/api/ai/router-model", input: routerModelSelectionSchema, output: routerModelSchema, handle: (request, store) => router(store, request.body as RouterModelDto["model"]) },
       { method: "DELETE", path: "/api/ai/router-model", output: routerModelSchema, handle: (_request, store) => router(store, null) },
     ],

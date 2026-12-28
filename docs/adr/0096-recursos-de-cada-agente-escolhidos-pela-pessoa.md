@@ -9,7 +9,9 @@ Pedido do dono do repo em 26/12/2026. Emenda a [ADR 0075](./0075-o-roteador-esco
 continua sendo o papel").
 
 > Emendada pela [ADR 0097](./0097-skills-que-vem-com-o-app-e-skills-que-a-pessoa-instala.md): além das skills do app, a pessoa instala as
-> dela, e cada agente guarda quais usa.
+> dela, e cada agente guarda quais usa. Emendada também pela
+> [ADR 0098](./0098-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md): os grupos
+> da ficha ficam em seções (ferramentas, MCP, skills e comandos), e os MCPs têm grupo próprio.
 
 ## Contexto
 

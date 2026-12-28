@@ -292,6 +292,9 @@ export const API: Matriz = {
   // As skills que a pessoa instala (ADR 0097): so a sessao dela. O endereco recusado responde antes de qualquer pedido ao GitHub.
   "GET /api/ai/skills/available": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills/available?source=invalido"))),
   "POST /api/ai/skills": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills", { source: "invalido", commit: "a".repeat(40), path: "" }))),
+  // Antes do DELETE, que apaga a skill da Ana quando ela mesma pede. O do acesso e texto do app, igual para todos.
+  "GET /api/ai/skills/:skillId/files": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}/files` }))),
+  "GET /api/ai/roles/:role/files": { semDono: "as instrucoes de um acesso sao do app e iguais para todos", casos: [um("401 200 403 403 403 401 401 401", em("/api/ai/roles/coder/files"))] },
   "DELETE /api/ai/skills/:skillId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}` }))),
   // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),

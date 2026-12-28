@@ -103,19 +103,23 @@ O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino s�
 _Avoid_: chave da API, sessão
 
 **Recursos do agente** (`features`):
-O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e os comandos do servidor (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096).
+O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e os comandos do servidor (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096). Na ficha ficam em seções por tipo (ADR 0098): **ferramenta** é uma ação pronta do app; **MCP**, um servidor de fora que empresta as dele; **skill**, um texto que ensina um jeito de trabalhar e não dá ferramenta nenhuma; **comando**, o que a pessoa digita no chat.
 _Avoid_: permissão, feature flag
 
 **Comando do chat**:
 O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
 _Avoid_: atalho (que são os da tela inicial), ferramenta, slash command
 
+**Instruções do agente**:
+O texto que o **Agente da pessoa** sempre segue, que a ficha mostra como `AGENTS.md`, só para ler: a base do **Papel** (`apps/worker/roles/<papel>/AGENTS.md`, que muda por PR) e, no fim, o nome e o "Como trabalhar" que a pessoa escreveu (ADR 0098). Não é o prompt inteiro: o resto é montado a cada execução.
+_Avoid_: Arquivo do agente (markdown do ADR 0005), prompt, `AGENTS.md` do repositório (que é conteúdo de fora)
+
 **Papel** (`role`):
 O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). Na conversa ele é o que o **Agente da pessoa** escolhido pode usar; na dúvida, `researcher`, o da **Conversa** (ADR 0075). Vai no token da execução e no box.
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:
-Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa, e a pessoa lê os arquivos dela na ficha do agente (ADR 0098). Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
 _Avoid_: skill solta, arquivo do agente
 
 **Skill instalada** (`person_skills`):

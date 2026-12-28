@@ -12,12 +12,12 @@ const withFeatures = <Draft extends AgentLimits>(draft: Draft, ids: AgentFeature
 
 test("mostra só os grupos do acesso e conta o que está ligado", () => {
   expect(counts({ access: "organizador" })).toEqual({ app: "Tudo ligado", skills: "Tudo ligado", commands: "Tudo ligado" });
-  expect(Object.keys(counts({ access: "researcher" }))).toEqual(["app", "internet", "tools", "skills", "commands"]);
+  expect(Object.keys(counts({ access: "researcher" }))).toEqual(["app", "internet", "tools", "mcp", "skills", "commands"]);
   expect(counts({ access: "coder", features: ["app.read", "computer.read", "computer.write"] })).toEqual({
-    app: "1 de 10", internet: "Nada ligado", tools: "Nada ligado", skills: "Nada ligado", computer: "2 de 5", commands: "Nada ligado",
+    app: "1 de 10", internet: "Nada ligado", tools: "Nada ligado", mcp: "Nada ligado", skills: "Nada ligado", computer: "2 de 5", commands: "Nada ligado",
   });
   // O GitHub só entra na lista de quem mexe em código.
-  expect(featureGroups(limits({ access: "researcher" }), []).find(({ group }) => group === "tools")?.items.map((item) => item.label)).not.toContain("GitHub");
+  expect(featureGroups(limits({ access: "researcher" }), []).find(({ group }) => group === "mcp")?.items.map((item) => item.label)).not.toContain("GitHub");
 });
 
 test("desligar um recurso guarda os outros, e religar o último volta a ser tudo", () => {

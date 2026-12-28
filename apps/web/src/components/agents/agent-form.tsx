@@ -13,6 +13,7 @@ import {
   modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "@/lib/person-agents/form";
 import { withAccess } from "@/lib/person-agents/features";
+import type { ReadingTarget } from "@/lib/person-agents/files";
 import { withInstalled } from "@/lib/person-agents/skills";
 import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
 import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
@@ -20,6 +21,7 @@ import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentFeatures } from "./agent-features";
+import { FileReader } from "./file-reader";
 import { SkillInstaller } from "./skill-installer";
 import styles from "./agent-form.module.css";
 
@@ -48,6 +50,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const [picking, setPicking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [reading, setReading] = useState<ReadingTarget | null>(null);
   const [busy, setBusy] = useState<"saving" | "removing" | null>(null);
   const [removeFailed, setRemoveFailed] = useState(false);
   const controls = useModelSelection();
@@ -58,6 +61,9 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const sheetRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   const installerRef = useRef<HTMLDivElement>(null);
+  const readerRef = useRef<HTMLDivElement>(null);
+  /** Quem abriu os arquivos recebe o foco de volta. */
+  const readerOpener = useRef<HTMLElement | null>(null);
   const installRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
@@ -174,11 +180,19 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     if (!open) iconRef.current?.focus();
   }
 
-  /** O Escape fecha só a camada de cima: a confirmação, a grade de ícones, a ficha. */
+  function read(target: ReadingTarget) {
+    readerOpener.current = document.activeElement as HTMLElement | null;
+    setReading(target);
+  }
+
+  /** O Escape fecha só a camada de cima: a confirmação, os arquivos, a instalação, a grade de ícones, a ficha. */
   const closeTopLayer = useCallback(() => {
     if (busyRef.current) return;
     if (confirming) setConfirming(false);
-    else if (installing) {
+    else if (reading) {
+      setReading(null);
+      requestAnimationFrame(() => readerOpener.current?.focus());
+    } else if (installing) {
       setInstalling(false);
       // Só depois de a ficha deixar de ser inerte o botão aceita o foco.
       requestAnimationFrame(() => installRef.current?.focus());
@@ -186,7 +200,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
       setIcons(false);
       iconRef.current?.focus();
     } else onClose();
-  }, [confirming, installing, icons, onClose]);
+  }, [confirming, reading, installing, icons, onClose]);
 
   // Com o foco perdido no corpo, o Escape ainda chega. Com o seletor por cima, quem responde é ele.
   useEffect(() => {
@@ -209,7 +223,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
       return;
     }
     if (event.key !== "Tab") return;
-    const layer = confirming ? confirmRef.current : installing ? installerRef.current : sheetRef.current;
+    const layer = confirming ? confirmRef.current : reading ? readerRef.current : installing ? installerRef.current : sheetRef.current;
     const stops = [...(layer?.querySelectorAll<HTMLElement>("button, input, textarea, a[href]") ?? [])]
       .filter((element) => !(element instanceof HTMLInputElement && element.type === "radio" && !element.checked));
     const first = stops[0];
@@ -233,7 +247,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     // biome-ignore lint/a11y/noStaticElementInteractions: o teclado do diálogo sobe até aqui.
     <div ref={overlayRef} className={styles.overlay} onKeyDown={onKeyDown}>
       <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-title`} tabIndex={-1} className={styles.sheet}>
-        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || installing || undefined}>
+        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || installing || reading !== null || undefined}>
           <span className={styles.handle} aria-hidden />
           <header className={styles.header}>
             <h2 id={`${ids}-title`} className={styles.title}>{agent ? TEXTS.editTitle : TEXTS.newTitle}</h2>
@@ -387,6 +401,8 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                   onChange={(limits) => change(limits)}
                   skills={data.skills}
                   onInstallSkill={() => setInstalling(true)}
+                  onReadSkill={(id, name) => read({ kind: "skill", id, name })}
+                  onReadAgent={() => read({ kind: "agent", access: draft.access, name: draft.name, how: draft.how })}
                   installRef={installRef}
                   error={errors.program}
                   onError={(program) => setErrors(({ program: _gone, ...rest }) => (program ? { ...rest, program } : rest))}
@@ -453,6 +469,8 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
             onClose={closeTopLayer}
           />
         ) : null}
+
+        {reading ? <FileReader ref={readerRef} target={reading} onClose={closeTopLayer} /> : null}
 
         {confirming && agent ? (
           <>

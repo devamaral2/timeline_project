@@ -56,6 +56,21 @@ export interface SkillInstallationDto {
   skippedFiles: number;
 }
 
+/** Um arquivo que a ficha do agente abre para ler (ADR 0098): o caminho dentro da pasta e o texto. */
+export interface ReadableFileDto {
+  path: string;
+  content: string;
+}
+
+/** `GET /api/ai/skills/{skillId}/files` e `GET /api/ai/roles/{role}/files`: a pasta inteira, com o arquivo principal primeiro. */
+export interface ReadableFilesDto {
+  files: ReadableFileDto[];
+}
+
+/** O arquivo principal de uma skill e o de um agente. */
+export const SKILL_MAIN_FILE = "SKILL.md";
+export const AGENT_MAIN_FILE = "AGENTS.md";
+
 export const SKILL_ERROR_CODES = [
   "skill_source_invalid",
   "skill_source_not_found",

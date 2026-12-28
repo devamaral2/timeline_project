@@ -1,10 +1,10 @@
 import {
-  type AgentLimits, type FeatureGroup, featureGroups, programError, programItems, showsPrograms, withAnyProgram, withItems, withProgram, withTypedProgram,
+  type AgentLimits, type FeatureGroup, featureSections, programError, programItems, showsPrograms, withAnyProgram, withItems, withProgram, withTypedProgram,
 } from "@/lib/person-agents/features";
-import { AGENT_TEXTS as TEXTS, GROUP_NOTES } from "@/lib/person-agents/texts";
+import { AGENT_TEXTS as TEXTS } from "@/lib/person-agents/texts";
 import type { AgentFeatureGroup, InstalledSkillDto } from "@repo/contracts";
-import { ChevronDown, Plus } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useId, useState } from "react";
+import { ChevronDown, ChevronRight, FileText, FolderOpen, Plus } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useState } from "react";
 import styles from "./agent-features.module.css";
 import form from "./agent-form.module.css";
 
@@ -14,6 +14,9 @@ export interface AgentFeaturesProps {
   /** As skills que a pessoa instalou: cada uma é um interruptor a mais no grupo delas. */
   skills: readonly InstalledSkillDto[];
   onInstallSkill: () => void;
+  /** Abre os arquivos de uma skill, pelo id do interruptor dela. */
+  onReadSkill: (id: string, name: string) => void;
+  onReadAgent: () => void;
   installRef: RefObject<HTMLButtonElement | null>;
   /** O erro do programa escrito: abre o grupo do computador, onde o campo está. */
   error: string | undefined;
@@ -21,25 +24,49 @@ export interface AgentFeaturesProps {
   programRef: RefObject<HTMLInputElement | null>;
 }
 
-/** Os recursos que o acesso oferece, em grupos que abrem, com um interruptor para cada um (ADR 0096). */
+/**
+ * O que o acesso oferece, numa seção por tipo (ADR 0098): as instruções, as ferramentas, os MCPs, as skills e os comandos. Dentro delas, grupos
+ * que abrem, com um interruptor para cada recurso (ADR 0096).
+ */
 export function AgentFeatures(props: AgentFeaturesProps) {
   const { limits, skills, error } = props;
   const [open, setOpen] = useState<readonly AgentFeatureGroup[]>([]);
   const toggle = (group: AgentFeatureGroup) => setOpen((current) => (current.includes(group) ? current.filter((entry) => entry !== group) : [...current, group]));
   return (
-    <div className={styles.groups}>
-      {featureGroups(limits, skills).map((entry) => (
-        <Group key={entry.group} {...props} entry={entry} open={open.includes(entry.group) || (entry.group === "computer" && error !== undefined)} onToggle={() => toggle(entry.group)} />
+    <>
+      <Section title={TEXTS.instructions} hint={TEXTS.instructionsHint}>
+        <button type="button" className={styles.head} onClick={props.onReadAgent}>
+          <FileText className={styles.fileIcon} aria-hidden />
+          <span className={styles.name}>{TEXTS.openAgentFile}</span>
+          <ChevronRight className={styles.go} aria-hidden />
+        </button>
+      </Section>
+      {featureSections(limits, skills).map(({ title, hint, groups }) => (
+        <Section key={title} title={title} hint={hint}>
+          {groups.map((entry) => (
+            <Group key={entry.group} {...props} entry={entry} open={open.includes(entry.group) || (entry.group === "computer" && error !== undefined)} onToggle={() => toggle(entry.group)} />
+          ))}
+        </Section>
       ))}
-    </div>
+    </>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={styles.section}>
+      <h3 id={id} className={styles.sectionTitle}>{title}</h3>
+      <p className={styles.sectionHint}>{hint}</p>
+      <div className={styles.groups}>{children}</div>
+    </section>
   );
 }
 
 function Group({ entry, open, onToggle, ...props }: AgentFeaturesProps & { entry: FeatureGroup; open: boolean; onToggle: () => void }) {
-  const { limits, onChange, onInstallSkill, installRef } = props;
+  const { limits, onChange, onInstallSkill, onReadSkill, installRef } = props;
   const { group, label, items, count, allOn } = entry;
   const ids = useId();
-  const note = GROUP_NOTES[group];
   return (
     <div className={styles.group}>
       <button type="button" className={styles.head} aria-expanded={open} aria-controls={open ? `${ids}-items` : undefined} onClick={onToggle}>
@@ -50,24 +77,29 @@ function Group({ entry, open, onToggle, ...props }: AgentFeaturesProps & { entry
       {open ? (
         // biome-ignore lint/a11y/useSemanticElements: interruptores, não um grupo de campos.
         <div id={`${ids}-items`} role="group" aria-label={label} className={styles.items}>
-          {note ? <p className={styles.note}>{note}</p> : null}
           {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="switch"
-              aria-checked={item.on}
-              aria-labelledby={`${ids}-${item.id}`}
-              aria-describedby={`${ids}-${item.id}-hint`}
-              className={styles.item}
-              onClick={() => onChange(withItems(limits, [item], !item.on))}
-            >
-              <span className={styles.texts}>
-                <span id={`${ids}-${item.id}`} className={styles.itemName}>{item.label}</span>
-                <span id={`${ids}-${item.id}-hint`} className={styles.itemHint} data-long={item.installed || undefined}>{item.hint}</span>
-              </span>
-              <span className={styles.track} aria-hidden><span className={styles.knob} /></span>
-            </button>
+            <div key={item.id} className={styles.row}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={item.on}
+                aria-labelledby={`${ids}-${item.id}`}
+                aria-describedby={`${ids}-${item.id}-hint`}
+                className={styles.item}
+                onClick={() => onChange(withItems(limits, [item], !item.on))}
+              >
+                <span className={styles.texts}>
+                  <span id={`${ids}-${item.id}`} className={styles.itemName}>{item.label}</span>
+                  <span id={`${ids}-${item.id}-hint`} className={styles.itemHint} data-long={item.installed || undefined}>{item.hint}</span>
+                </span>
+                <span className={styles.track} aria-hidden><span className={styles.knob} /></span>
+              </button>
+              {group === "skills" ? (
+                <button type="button" className={styles.files} aria-label={TEXTS.readSkillFiles(item.label)} title={TEXTS.readSkillFiles(item.label)} onClick={() => onReadSkill(item.id, item.label)}>
+                  <FolderOpen aria-hidden />
+                </button>
+              ) : null}
+            </div>
           ))}
           {items.length > 1 ? (
             <button type="button" className={styles.all} onClick={() => onChange(withItems(limits, items, !allOn))}>

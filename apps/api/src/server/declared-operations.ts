@@ -80,7 +80,7 @@ import {
   streamMachineOrdersOperation,
 } from "../features/machines/machines.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
-import { installSkillOperation, listAvailableSkillsOperation, removeSkillOperation } from "../features/person-skills/person-skills.route";
+import { installSkillOperation, listAvailableSkillsOperation, readRoleFilesOperation, readSkillFilesOperation, removeSkillOperation } from "../features/person-skills/person-skills.route";
 import { clearRouterModelOperation, getRouterModelOperation, setRouterModelOperation } from "../features/router-model/router-model.route";
 import { listProvidersOperation } from "../features/providers/providers.route";
 import { createCustomProviderOperation, removeCustomProviderOperation, updateCustomProviderOperation } from "../features/custom-providers/custom-providers.route";
@@ -173,6 +173,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listAvailableSkillsOperation,
   installSkillOperation,
   removeSkillOperation,
+  readSkillFilesOperation,
+  readRoleFilesOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,

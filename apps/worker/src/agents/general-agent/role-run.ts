@@ -1,5 +1,5 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
-import type { ContentOrigin } from "@repo/contracts";
+import { type ContentOrigin, personAgentInstructions } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
@@ -112,13 +112,6 @@ const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
  * por isso se parece com ordens. Qualquer outra tool do box, inclusive uma nova, passa pela conferencia.
  */
 const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
-
-/** Quem o agente da pessoa e neste pedido. Vem depois das regras do papel: soma a elas, nunca as substitui. */
-export function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
-  const identity = `## Agente: ${name}\n\nNeste pedido você é o agente "${name}", que a pessoa criou na lista de agentes dela.`;
-  if (!how) return identity;
-  return `${identity}\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n${how}`;
-}
 
 /** O nome do `AGENTS.md` no registro da conferencia. */
 const REPOSITORY_ADDRESS = "AGENTS.md";

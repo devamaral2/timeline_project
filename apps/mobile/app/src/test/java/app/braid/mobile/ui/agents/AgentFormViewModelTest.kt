@@ -88,6 +88,8 @@ class AgentFormViewModelTest {
 
     private val AgentFormViewModel.installer get() = requireNotNull(form.installer)
 
+    private val AgentFormViewModel.reader get() = requireNotNull(form.reader)
+
     private suspend fun AgentFormViewModel.idle() = until { it.form?.installer?.busy == null }
 
     private fun rename(name: String) =
@@ -372,6 +374,54 @@ class AgentFormViewModelTest {
         }
 
     private val sonnet = ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-6", ModelEffort.Medium)
+
+    @Test
+    fun `the files of a skill open over the form, with the main one open, and back returns to it`() =
+        runTest {
+            val viewModel = loaded().editing()
+            val skill =
+                featureGroups(viewModel.form.draft, emptyList())
+                    .first { it.group == FeatureGroup.Skills }
+                    .items
+                    .first { it.id == "skill.grilling" }
+
+            viewModel.openSkillFiles(skill)
+            assertEquals("Questionar um plano", viewModel.reader.target.title)
+            assertNull(viewModel.reader.files)
+            viewModel.until { it.form?.reader?.files != null }
+            assertEquals(listOf("SKILL.md", "references/medidas.md"), viewModel.reader.files?.map { it.path })
+            assertEquals(setOf("SKILL.md"), viewModel.reader.open)
+
+            viewModel.toggleFile("references/medidas.md")
+            viewModel.toggleFile("SKILL.md")
+            assertEquals(setOf("references/medidas.md"), viewModel.reader.open)
+
+            viewModel.back()
+            assertNull(viewModel.form.reader)
+            assertEquals("Revisor", viewModel.form.draft.name)
+            assertEquals(emptyList<String>(), server.writes())
+        }
+
+    @Test
+    fun `the agent file shows the draft, and a reading that fails can be tried again`() =
+        runTest {
+            val viewModel = loaded()
+            viewModel.openNew(withModel = false)
+            viewModel.setName("Jardim")
+            viewModel.setHow("Regue pouco.")
+            server.backend.route("GET", ROLE_FILES_PATH, status(500))
+
+            viewModel.openAgentFile()
+            viewModel.until { it.form?.reader?.failed == true }
+            assertNull(viewModel.reader.files)
+
+            server.backend.route("GET", ROLE_FILES_PATH, fixture("role-files"))
+            viewModel.retryFiles()
+            viewModel.until { it.form?.reader?.files != null }
+            val text = requireNotNull(viewModel.reader.files).single().content
+            assertTrue(text, text.startsWith("# Papel: organizador"))
+            assertTrue(text, text.contains("## Agente: Jardim") && text.endsWith("Regue pouco."))
+        }
 
     @Test
     fun `the model picked over the form only counts when the form is saved`() =

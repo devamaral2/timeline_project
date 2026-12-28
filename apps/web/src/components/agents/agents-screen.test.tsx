@@ -270,14 +270,17 @@ test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no ped
 
   expect(within(form()).queryByRole("button", { name: /^Computador/ })).not.toBeInTheDocument();
   expect(groupButton("App ?Tudo")).toHaveAttribute("aria-expanded", "false");
-  press(/^Ferramentas e MCP/);
-  expect(within(form()).getByText("Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.")).toBeInTheDocument();
+  // Uma seção por tipo: a ferramenta do app não se mistura com o servidor MCP nem com a skill.
+  expect(within(form()).getAllByRole("region").map((section) => section.getAttribute("aria-labelledby") && within(section).getByRole("heading", { level: 3 }).textContent))
+    .toEqual(["Instruções", "Ferramentas", "MCP", "Skills", "Comandos"]);
+  expect(within(within(form()).getByRole("region", { name: "Ferramentas" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["AppTudo ligado", "InternetTudo ligado", "ScriptsTudo ligado"]);
+  press(/^Servidores MCP/);
   expect(toggle("Exa")).toBeChecked();
   expect(toggle("Exa")).toHaveAccessibleDescription("Busca na internet");
   expect(within(form()).queryByRole("switch", { name: "GitHub" })).not.toBeInTheDocument();
   fireEvent.click(toggle("Exa"));
   expect(toggle("Exa")).not.toBeChecked();
-  expect(groupButton("Ferramentas e MCP")).toHaveTextContent("3 de 4");
+  expect(groupButton("Servidores MCP")).toHaveTextContent("2 de 3");
   press(/^Comandos do chat/);
   const commands = within(form()).getByRole("group", { name: "Comandos do chat" });
   fireEvent.click(within(commands).getByRole("button", { name: "Desligar tudo" }));
@@ -293,8 +296,41 @@ test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no ped
   expect(saved?.features).toEqual(expect.arrayContaining(["app.read", "mcp.context7", "command.compact"]));
 
   tap(agentRow("Pesquisador"));
-  press(/^Ferramentas e MCP/);
+  press(/^Servidores MCP/);
   expect(toggle("Exa")).not.toBeChecked();
+});
+
+test("abre o AGENTS.md do agente, com o que está escrito na ficha, e todos os arquivos de uma skill", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  write(howField(), "Responda curto.");
+  const opener = within(form()).getByRole("button", { name: "Abrir o AGENTS.md" });
+  tap(opener);
+
+  const agentFile = screen.getByRole("dialog", { name: "AGENTS.md" });
+  const base = await within(agentFile).findByText(/# Papel: coder/);
+  expect(base).toHaveTextContent('Neste pedido você é o agente "Programador"');
+  expect(base).toHaveTextContent("Responda curto.");
+  // O Escape volta para a ficha, com o foco em quem abriu e o rascunho intacto.
+  key("Escape");
+  expect(screen.queryByRole("dialog", { name: "AGENTS.md" })).not.toBeInTheDocument();
+  await waitFor(() => expect(opener).toHaveFocus());
+  expect(howField()).toHaveValue("Responda curto.");
+
+  press(/^Skills do app/);
+  press("Ver os arquivos de Testes primeiro");
+  expect(toggle("Testes primeiro")).toBeChecked();
+  const files = screen.getByRole("dialog", { name: "Testes primeiro" });
+  expect(await within(files).findByText("# TDD")).toBeInTheDocument();
+  expect(within(files).queryByText("echo oi")).not.toBeInTheDocument();
+  fireEvent.click(within(files).getByRole("button", { name: "scripts/run.sh" }));
+  expect(within(files).getByText("echo oi")).toBeInTheDocument();
+  fireEvent.click(within(files).getByRole("button", { name: "Voltar para o agente" }));
+
+  // A que falha diz isso e deixa tentar de novo.
+  press("Ver os arquivos de Investigar bugs");
+  expect(await screen.findByText("Não deu para abrir os arquivos.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
 });
 
 test("instalar uma skill do GitHub a liga no agente aberto, e ela só vale nos outros quando a pessoa a ligar", async () => {

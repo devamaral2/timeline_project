@@ -144,6 +144,13 @@ class AgentFormFixturesTest {
                 "programPlaceholder" to AgentTexts.PROGRAM_PLACEHOLDER,
                 "add" to AgentTexts.ADD,
                 "programInvalid" to AgentTexts.PROGRAM_INVALID,
+                "instructions" to AgentTexts.INSTRUCTIONS,
+                "instructionsHint" to AgentTexts.INSTRUCTIONS_HINT,
+                "openAgentFile" to AgentTexts.OPEN_AGENT_FILE,
+                "filesLoading" to AgentTexts.FILES_LOADING,
+                "filesFailed" to AgentTexts.FILES_FAILED,
+                "agentFileNote" to AgentTexts.AGENT_FILE_NOTE,
+                "skillFileNote" to AgentTexts.SKILL_FILE_NOTE,
                 "installSkill" to AgentTexts.INSTALL_SKILL,
                 "installTitle" to AgentTexts.INSTALL_TITLE,
                 "installClose" to AgentTexts.INSTALL_CLOSE,
@@ -180,6 +187,7 @@ class AgentFormFixturesTest {
                 "changeModel" to { args -> AgentTexts.changeModel(args[0]) },
                 "someOn" to { args -> AgentTexts.someOn(args[0], args[1]) },
                 "programLimit" to { args -> AgentTexts.programLimit(args[0]) },
+                "readSkillFiles" to { args -> AgentTexts.readSkillFiles(args[0]) },
                 "availableSkills" to { args -> AgentTexts.availableSkills(args[0]) },
                 "readSkillLabel" to { args -> AgentTexts.readSkillLabel(args[0]) },
                 "installLabel" to { args -> AgentTexts.installLabel(args[0]) },
@@ -240,8 +248,12 @@ class AgentFormFixturesTest {
             AGENT_FEATURES.map { listOf(it.id, it.group.code, it.from.code, it.label, it.hint) },
         )
         assertEquals(
-            cases("featureGroupTexts").map { Triple(it.text("group"), it.text("label"), it.nullable("note")) },
-            FeatureGroup.entries.map { Triple(it.code, it.label, it.warning) },
+            cases("featureGroupTexts").map { it.text("group") to it.text("label") },
+            FeatureGroup.entries.map { it.code to it.label },
+        )
+        assertEquals(
+            cases("featureSections").map { Triple(it.text("title"), it.text("hint"), it.list("groups")) },
+            FeatureSection.entries.map { section -> Triple(section.title, section.hint, section.groups.map { it.code }) },
         )
         assertEquals(fixture.list("suggestedPrograms"), SUGGESTED_PROGRAMS)
         assertEquals(fixture.getValue("maxPrograms").jsonPrimitive.int, MAX_PROGRAMS)
@@ -303,6 +315,14 @@ class AgentFormFixturesTest {
                 },
                 featureGroups(from, person.skills).map { Triple(it.group.code, it.count, it.items) },
             )
+            assertEquals(
+                case
+                    .getValue("sections")
+                    .jsonArray
+                    .map { it.jsonObject }
+                    .map { it.text("title") to it.list("groups") },
+                featureSections(from, person.skills).map { (section, groups) -> section.title to groups.map { it.group.code } },
+            )
             assertEquals(case.getValue("showsPrograms").jsonPrimitive.boolean, showsPrograms(from))
             assertEquals(case.nullable("programError"), programError(from))
             assertEquals(draft(case.getValue("withTypedProgram")), withTypedProgram(from))
@@ -328,6 +348,22 @@ class AgentFormFixturesTest {
                 programItems(from.programs.orEmpty()),
             )
         }
+    }
+
+    @Test
+    fun `the agent file ends with what the form says, as on the web`() {
+        for (case in cases("agentFiles")) {
+            assertEquals(case.text("result"), agentFileText(case.text("base"), case.text("name"), case.text("how")))
+        }
+    }
+
+    @Test
+    fun `a long file is cut into pieces without losing any line`() {
+        val text = (1..95).joinToString("\n") { if (it % 10 == 0) "" else "linha $it" } + "\n"
+        assertEquals(3, textPieces(text).size)
+        assertEquals(text, textPieces(text).joinToString("\n"))
+        assertEquals(listOf(""), textPieces(""))
+        assertEquals("x".repeat(5000), textPieces("x".repeat(5000)).joinToString("").replace("\n", ""))
     }
 
     @Test
