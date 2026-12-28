@@ -5,10 +5,10 @@ import type { AuthenticatedUser } from "./request-identity/authenticated-user";
 export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 /**
- * Quem a rota aceita: a sessao encaminhada pelo gateway ou a chave de dispositivo de um servico local: o de transcricao, o pipeline
- * de deploy ou o programa dos modelos (cada um com a sua permissao).
+ * Quem a rota aceita: a sessao encaminhada pelo gateway ou a chave de dispositivo, de um de dois servicos locais: o de
+ * transcricao ou o pipeline de deploy (cada um com a sua permissao).
  */
-export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key" | "local-models-device-key";
+export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key";
 
 /** Os status de sucesso que uma rota declarada pode devolver. */
 export type ApiSuccessStatus = 200 | 201 | 202 | 204;

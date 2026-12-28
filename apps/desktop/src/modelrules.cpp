@@ -484,8 +484,8 @@ ComputerGroup computerGroup(const MachineList &list, bool choosable) {
         if (list.catalog.isEmpty() || reported)
             return {};
         group.title = title;
-        group.explanation = tr("These models run on your computer. Download one in Models on this computer, at the foot of the left "
-                               "bar, and it shows up here to choose.");
+        group.explanation = tr("These models run on your computer. Install the Candeia app on it, sign in with the same account and download a "
+                               "model in Models on this computer, at the foot of the left bar.");
         for (const MachineModelInfo &model : list.catalog)
             group.rows << ComputerRow{'|' + model.id, {}, model.id, model.name, model.companyId, false, {}, {},
                                       gigabytes(model.bytes) + ", " + tr("to download")};
@@ -515,7 +515,7 @@ ComputerGroup computerGroup(const MachineList &list, bool choosable) {
                                           choosable && ready && machine.online,
                                           choosable && ready ? computerFavoriteId(machine.id, model.id) : QString(),
                                           choosable && ready && !machine.online
-                                              ? tr("Off: turn the computer on to use this model.")
+                                              ? tr("Off: open the Candeia app on it to use this model.")
                                               : QString(),
                                           detail};
             }

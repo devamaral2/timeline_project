@@ -220,11 +220,11 @@ class ProvidersViewModel
         ) {
             val key = model.key
             if (key in mutableState.value.sending) return
-            // O catálogo é de computador nenhum: o web abre a instalação do programa, que o celular não faz. Só diz onde instalar.
+            // O catálogo é de computador nenhum: não há a quem pedir, e o modelo diz que falta o app.
             if (isCatalogModel(model)) {
                 mutableState.update {
                     it.copy(
-                        modelErrors = it.modelErrors + (key to ComputerModelTexts.INSTALL_ELSEWHERE),
+                        modelErrors = it.modelErrors + (key to ComputerModelTexts.REQUEST_NEEDS_APP),
                         announcement = "",
                     )
                 }
@@ -385,11 +385,11 @@ class ProvidersViewModel
             mutableState.update { it.copy(ollama = it.ollama.copy(target = machineId)) }
         }
 
-        /** "Baixar" de uma versão achada no Ollama, no computador escolhido; sem computador nenhum só diz onde instalar o programa. */
+        /** "Baixar" de uma versão achada no Ollama, no computador escolhido; sem computador nenhum diz que falta o app. */
         fun downloadOllama(version: OllamaVersion) {
             val target = mutableState.value.ollamaTarget
             if (target == null) {
-                mutableState.update { it.copy(modelErrors = it.modelErrors + ("|${version.id}" to ComputerModelTexts.INSTALL_ELSEWHERE)) }
+                mutableState.update { it.copy(modelErrors = it.modelErrors + ("|${version.id}" to ComputerModelTexts.REQUEST_NEEDS_APP)) }
                 return
             }
             if ("${target.machineId}|${version.id}" in mutableState.value.sending) return

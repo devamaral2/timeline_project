@@ -11,8 +11,7 @@ regras de que "a conversa com esses modelos é no app do computador" e de que o 
 [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) e [ADR 0091](./0091-modelos-locais-rodam-na-maquina-pelo-llama-server-e-o-servidor-nao-os-usa.md),
 e acrescenta o relato com `machineId` e o `draft` à [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md). O resto do 0091 vale:
 o servidor **nunca** baixa, carrega nem roda o modelo; quem o roda é o app `candeia`, e instalar o `llama-server` ainda pede o ok da
-pessoa uma vez no app (0091, decisão 13). Emendada pela [ADR 0100](./0100-modelos-locais-pelo-web-com-programa-proprio-e-busca-no-ollama.md): as ordens também vão ao programa
-que o web instala, pelas rotas `/api/local-models/*` e com a chave dele.
+pessoa uma vez no app (0091, decisão 13).
 
 ## Contexto
 
@@ -56,7 +55,7 @@ atrás de NAT e só sai para o servidor); portanto a mensagem tem de esperar o c
    `LocalChatReporter`, e obedece `stop`. Falhas (modelo ausente, sem `llama-server`, conversa aberta numa aba da janela, histórico
    que falta no `resume`) viram turno `failed` com motivo legível. Sessões são abandonadas em silêncio se a conta muda.
 8. **O que o web faz.** No seletor **da conversa**, um modelo pronto de computador ligado se escolhe e o envio usa a rota nova; um
-   computador desligado aparece sem ação, com o motivo ("Desligado: ligue o computador para usar este modelo."). Nos seletores
+   computador desligado aparece sem ação, com o motivo ("Desligado: abra o app Candeia nele para usar este modelo."). Nos seletores
    do modelo padrão e dos agentes o grupo continua só de leitura, com a explicação. O balão do rascunho aparece enquanto o turno
    corre, o rótulo diz "X respondendo no seu computador", e a trava de somente leitura sai **só** das conversas `local-model` que
    podem continuar (a máquina do histórico é conhecida). Atalhos (link do YouTube, comandos) não passam pelo modelo local.

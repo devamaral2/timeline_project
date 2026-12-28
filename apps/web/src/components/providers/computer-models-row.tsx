@@ -21,22 +21,19 @@ export interface ComputerModelsRowProps {
   sending: ReadonlySet<string>;
   /** A falha do último pedido da pessoa, por modelo. */
   errors: Readonly<Record<string, string>>;
-  /** Há um computador ligado que roda modelos; sem ele a linha oferece a instalação. */
-  online: boolean;
   /** Os computadores em que dá para baixar um modelo do Ollama. */
   targets: readonly ComputerGroup[];
   onToggle: () => void;
   onRequest: (model: ComputerModel, action: MachineRequestAction) => void;
-  onInstall: () => void;
-  onDownload: (machineId: string | null, model: WantedModel) => void;
+  onDownload: (machineId: string, model: WantedModel) => void;
 }
 
 /**
  * "Modelos no computador" (spec #524, ticket #532; ADR 0100): os sugeridos e os que cada computador tem, com o que cada um pede e em
  * que ponto está, os pedidos de baixar, parar e excluir, e a busca de outros no Ollama. O modelo pronto se escolhe no seletor da
- * conversa. Sem computador, a linha lista os sugeridos e "Baixar" instala o programa que os roda.
+ * conversa. Sem computador, a linha lista os sugeridos e "Baixar" diz que falta o app.
  */
-export function ComputerModelsRow({ service, open, query, sending, errors, online, targets, onToggle, onRequest, onInstall, onDownload }: ComputerModelsRowProps) {
+export function ComputerModelsRow({ service, open, query, sending, errors, targets, onToggle, onRequest, onDownload }: ComputerModelsRowProps) {
   const id = useId();
   const [ollama, setOllama] = useState("");
   const item = useRef<HTMLLIElement>(null);
@@ -78,12 +75,6 @@ export function ComputerModelsRow({ service, open, query, sending, errors, onlin
         <ul id={id} className={styles.ways}>
           <li className={styles.way}>
             <p className={styles.computerNote}>{computerNote(computer.groups, computer.machines)}</p>
-            {online ? null : (
-              <div className={styles.installOffer}>
-                {computer.machines > 0 ? <span className={styles.computerNote}>{TEXTS.installOffer}</span> : null}
-                <button type="button" className={styles.outline} data-install onClick={onInstall}>{TEXTS.install}</button>
-              </div>
-            )}
             {query ? null : <OllamaSearch query={ollama} onQuery={setOllama} targets={targets} sending={sending} errors={errors} onDownload={onDownload} />}
           </li>
           {(query || !searchesOllama(ollama) ? groups : []).map((group) => (

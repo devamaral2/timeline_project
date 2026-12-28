@@ -6,7 +6,7 @@ date: 2026-12-24
 # Os computadores da pessoa são relatados pelo app e guardados por pessoa
 
 Ticket #526, spec #501. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md) (a conversa com os modelos do computador também se pede pelo web)
-e pela [ADR 0100](./0100-modelos-locais-pelo-web-com-programa-proprio-e-busca-no-ollama.md) (o relato também vem do programa que o web instala, com chave própria; os pedidos ganham `delete` e o modelo a baixar).
+e pela [ADR 0100](./0100-modelos-sugeridos-busca-no-ollama-e-exclusao-de-longe.md) (os pedidos ganham `delete` e o modelo a baixar).
 Usa o desenho do relato do [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e
 acompanha o [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes da máquina).
 

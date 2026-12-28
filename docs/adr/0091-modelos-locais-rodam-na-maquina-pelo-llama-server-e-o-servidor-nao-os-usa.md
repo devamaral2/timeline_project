@@ -9,7 +9,7 @@ Spec #524, tickets #530 e #531. Estende a [ADR 0032](./0032-chat-local-do-claude
 relatado pelo desktop), a [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes instalados na máquina) e
 a [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (a interface comum de cliente), na mesma
 porta do OpenCode. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o web escolhe o modelo e pede o turno por ordens, o catálogo é o JSON de contratos e o relato leva `machineId`.
-Emendada também pela [ADR 0100](./0100-modelos-locais-pelo-web-com-programa-proprio-e-busca-no-ollama.md): além do catálogo, baixam-se modelos do Ollama, e um programa sem tela faz o mesmo papel do app.
+Emendada também pela [ADR 0100](./0100-modelos-sugeridos-busca-no-ollama-e-exclusao-de-longe.md): além do catálogo, baixam-se modelos do Ollama, e o web também exclui.
 Usa o relato dos computadores da [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) sem acrescentar nada
 a ele.
 
@@ -40,7 +40,7 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    do Hugging Face, numa revisão fixada, e baixável sem conta; quando a empresa não publica um `.gguf` aberto, vale o de quem o
    publicou (`publisher`). Ficaram fora os de embedding, os só de nuvem, os de visão ou áudio, os grandes demais e o que foi treinado
    com contexto menor que o de 16 mil do app. Llama e Gemma 3 têm licença própria (`LicenseRef-*`). Nenhum deles foi rodado aqui.
-3. **"Já baixado" é o arquivo do catálogo, inteiro (tamanho exato) e com a marca `<arquivo>.verified` (uma linha `sha256 tamanho` da
+3. **"Já baixado"** é o arquivo do catálogo, inteiro (tamanho exato) e com a marca `<arquivo>.verified` (uma linha `sha256 tamanho` da
    entrada do catálogo), em `$XDG_DATA_HOME/candeia/models/<id>/` (pasta do app, sem link simbólico). O app nunca calcula o hash de
    gigabytes ao abrir; quem confere o sha256 e grava a marca é o download da #531 (`ModelLibrary`, decisões 12 a 18). Entrada de catálogo nova
    invalida a marca antiga.

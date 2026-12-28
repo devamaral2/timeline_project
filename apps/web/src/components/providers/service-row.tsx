@@ -1,8 +1,8 @@
 "use client";
 
 import type { ProviderDto } from "@repo/contracts/providers";
-import { Check, ChevronDown, KeyRound, Monitor, Plug, TriangleAlert, UserRound } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Check, ChevronDown, Copy, KeyRound, Monitor, Plug, TriangleAlert, UserRound } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { type LocalWay, wayText } from "@/lib/machines/machines";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
@@ -10,7 +10,6 @@ import { customApiAddress, type CustomApiDraft, customApiSummary } from "@/lib/p
 import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
 import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
-import { CommandBox } from "./command-box";
 import { CustomApiForm } from "./custom-api-form";
 import { KeyForm, type UnsavedKey } from "./key-form";
 import styles from "./providers-screen.module.css";
@@ -137,6 +136,27 @@ function LocalWayItem({ way, now }: { way: LocalWay; now: Date }) {
       </WayLine>
       {way.command ? <CommandBox command={way.command} /> : null}
     </li>
+  );
+}
+
+/** O comando para a pessoa rodar no terminal, com o botão de copiar. */
+function CommandBox({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={styles.command}>
+      <code className={styles.commandText}>{command}</code>
+      <button
+        type="button"
+        className={styles.copy}
+        aria-label={MACHINE_TEXTS.copyLabel(command)}
+        onClick={() => {
+          void navigator.clipboard?.writeText(command).then(() => setCopied(true), () => undefined);
+        }}
+      >
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+        <span className={styles.srOnly} role="status">{copied ? MACHINE_TEXTS.copied : ""}</span>
+      </button>
+    </div>
   );
 }
 

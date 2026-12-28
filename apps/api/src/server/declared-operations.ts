@@ -79,7 +79,6 @@ import {
   acceptMachineOrderOperation, listMachinesOperation, removeMachineOperation, reportMachineOperation, requestMachineModelOperation, sendMachineTurnOperation,
   streamMachineOrdersOperation,
 } from "../features/machines/machines.route";
-import { programAcceptOperation, programOrdersOperation, programReportOperation, programTurnOperation } from "../features/machines/local-models-program.route";
 import { listOllamaTagsOperation, searchOllamaModelsOperation } from "../features/ollama-models/ollama-models.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
 import { installSkillOperation, listAvailableSkillsOperation, removeSkillOperation } from "../features/person-skills/person-skills.route";
@@ -170,10 +169,6 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   removeMachineOperation,
   searchOllamaModelsOperation,
   listOllamaTagsOperation,
-  programReportOperation,
-  programOrdersOperation,
-  programAcceptOperation,
-  programTurnOperation,
   listPersonAgentsOperation,
   createPersonAgentOperation,
   updatePersonAgentOperation,

@@ -18,8 +18,6 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 let api: FakeApi;
-/** O código que o web pede para instalar o programa dos modelos. */
-const pairing = vi.fn(async () => ({ code: "codigo", expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), gateway: "https://api.example.com" }));
 
 const CATALOG = [
   providerFixture("anthropic", "Anthropic"), providerFixture("google", "Google"), providerFixture("groq", "Groq"),
@@ -50,7 +48,6 @@ async function open({ seed, modelOptions, machines = [], model = "on", answer }:
     ],
   });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
-    if (path === "/api/session/local-models-pairing") return pairing();
     const other = answer?.(init?.method ?? "GET", path);
     if (other === "offline") throw new TypeError("offline");
     if (other) throw new ApiError(other.status, "recusado", other.code);
@@ -369,7 +366,7 @@ test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra
   await open();
 
   const section = screen.getByRole("region", { name: "Computadores" });
-  expect(section).toHaveTextContent("Nenhum computador por aqui. Adicione este, para rodar modelos nele");
+  expect(section).toHaveTextContent("Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta");
   expect(within(section).queryByRole("list")).not.toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
   press(/^Anthropic/);
@@ -542,17 +539,13 @@ const models = (name = "mesa-linux") => within(screen.getByRole("list", { name: 
 const computerRow = () => screen.getByRole("button", { name: /^Modelos no computador/ });
 const openComputerRow = () => fireEvent.click(computerRow());
 
-const machinesInStore = () => api.store.table<{ id: string; machines: MachineDto[] }>("machines").get("machines")!.machines;
-const COMMAND = `curl -fsSL ${window.location.origin}/local-models/install.sh | sh -s -- ${window.location.origin} https://api.example.com codigo`;
-
-test("sem computador, a linha lista os sugeridos com descrição, disco e RAM, e Baixar instala o programa e depois baixa sozinho", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+test("sem computador, a linha lista os sugeridos com descrição, disco e RAM, e Baixar diz que falta o app", async () => {
   await open();
 
   expect(services("Para ligar")).toContain("computer-models");
   expect(computerRow()).toHaveAccessibleName("Modelos no computador Baixe e rode no seu computador");
   press(/^Modelos no computador/);
-  expect(screen.getByText(/Na primeira vez, o Candeia instala nele um programa pequeno/)).toBeInTheDocument();
+  expect(screen.getByText(/^Instale o app Candeia no seu computador e entre com a mesma conta\./)).toBeInTheDocument();
   const list = within(screen.getByRole("list", { name: "Modelos para baixar" }));
   expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     "Bonsai 2 9BConversa e tarefas gerais.2,6 GB no disco, 8 GB de RAM recomendadosBaixar",
@@ -560,58 +553,7 @@ test("sem computador, a linha lista os sugeridos com descrição, disco e RAM, e
   ]);
 
   press("Baixar o Bonsai 2 4B, 1,2 GB");
-  const dialog = screen.getByRole("dialog", { name: "Rodar modelos neste computador" });
-  expect(await within(dialog).findByText(COMMAND)).toBeInTheDocument();
-  expect(dialog).toHaveTextContent("Por enquanto, só em Linux de 64 bits.");
-  expect(dialog).toHaveTextContent("O comando serve uma vez, por 15 minutos.");
-  expect(dialog).toHaveTextContent("O download do Bonsai 2 4B começa sozinho quando o computador entrar.");
-  expect(dialog).not.toHaveTextContent("Se ele já está na lista");
-  expect(writes()).toEqual([]);
-
-  // O programa entrou na conta e relatou os modelos.
-  machinesInStore().push(machineFixture({ name: "oficina (modelos)", models: [machineModelFixture({ id: "bonsai-2-4b", name: "Bonsai 2 4B" })] }));
-  await act(() => vi.advanceTimersByTimeAsync(2100));
-
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001/models/bonsai-2-4b/request", body: { action: "download" } })]);
-  expect(await models("oficina (modelos)").findByText(/^Pedido enviado/)).toBeInTheDocument();
-});
-
-test("a janela de instalar fecha com Esc, e o comando que venceu ou falhou se gera de novo", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  await open();
-  openComputerRow();
-
-  pairing.mockRejectedValueOnce(new TypeError("offline"));
-  press("Instalar neste computador");
-  const dialog = () => screen.getByRole("dialog");
-  expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Não foi possível gerar o comando.");
-  fireEvent.click(within(dialog()).getByRole("button", { name: "Gerar outro comando" }));
-  expect(await within(dialog()).findByText(COMMAND)).toBeInTheDocument();
-
-  await act(() => vi.advanceTimersByTimeAsync(15 * 60_000));
-  expect(within(dialog()).queryByText(COMMAND)).not.toBeInTheDocument();
-  expect(dialog()).toHaveTextContent("O comando venceu.");
-
-  fireEvent.keyDown(dialog(), { key: "Escape" });
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Instalar neste computador" })).toHaveFocus());
-});
-
-test("um computador que já estava ligado não fecha a janela de adicionar outro", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  await open({ machines: [machineFixture({ models: [machineModelFixture()] })] });
-
-  press("Adicionar este computador");
-  await within(screen.getByRole("dialog")).findByText(COMMAND);
-  await act(() => vi.advanceTimersByTimeAsync(4100));
-  // Instalar de novo no que ja estava la nao muda a lista: a janela diz quando fechar.
-  expect(screen.getByRole("dialog")).toHaveTextContent('Se ele já está na lista, feche esta janela quando o terminal disser "Pronto".');
-
-  machinesInStore().push(machineFixture({ id: "00000000-0000-4000-8000-000000000009", name: "outro", models: [machineModelFixture()] }));
-  await act(() => vi.advanceTimersByTimeAsync(2100));
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(notice()).toBe("outro entrou na sua conta.");
+  expect(list.getByRole("alert")).toHaveTextContent("Para baixar, abra o app Candeia no seu computador com a mesma conta.");
   expect(writes()).toEqual([]);
 });
 
@@ -682,7 +624,7 @@ test("a busca no Ollama sem resultado, sem versão e sem resposta diz o que houv
   expect(await screen.findByRole("alert")).toHaveTextContent("A busca no Ollama não respondeu. Tente de novo em instantes.");
 });
 
-test("com dois computadores ligados a pessoa escolhe em qual baixar; sem nenhum, baixar instala o programa", async () => {
+test("com dois computadores ligados a pessoa escolhe em qual baixar; sem nenhum, baixar diz que falta o app", async () => {
   const laptop = machineFixture({ id: "00000000-0000-4000-8000-000000000002", name: "notebook", models: [machineModelFixture()] });
   const { unmount } = await open({ machines: [machineFixture({ models: [machineModelFixture()] }), laptop] });
   openComputerRow();
@@ -698,7 +640,7 @@ test("com dois computadores ligados a pessoa escolhe em qual baixar; sem nenhum,
   await openVersions();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Baixar o qwen3 4b, 2,5 GB" }));
-  expect(screen.getByRole("dialog")).toHaveTextContent("Abra um terminal neste computador");
+  expect(screen.getByRole("alert")).toHaveTextContent("Para baixar, abra o app Candeia no seu computador com a mesma conta.");
   expect(writes()).toEqual([]);
 });
 

@@ -16,19 +16,15 @@ object MachineTexts {
     const val LOADING = "Carregando os computadores..."
     const val FAILED = "Não foi possível ler os computadores. Confira a internet e tente de novo."
     const val RETRY = "Tentar de novo"
-
-    /**
-     * Sem computador. O web diz "Adicione este, para rodar modelos nele" e tem o botão; o celular não se adiciona, então o texto é
-     * o do Android (`docs/mobile-parity.md`) e logo abaixo vem [ComputerModelTexts.INSTALL_ELSEWHERE].
-     */
-    const val EMPTY = "Nenhum computador por aqui. Entre com a mesma conta no app Candeia do seu computador: ele aparece aqui sozinho."
+    const val EMPTY =
+        "Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta: ele aparece aqui sozinho."
     const val LIST_LABEL = "Computadores"
     const val ONLINE = "Ligado"
 
     const val REMOVE = "Remover"
     const val REMOVE_WARNING =
-        "O programa dos modelos instalado pelo navegador para de funcionar nele. " +
-            "Já o app Candeia aberto com a sua conta volta à lista no próximo sinal: para parar, saia da conta no app."
+        "Se o app dele continuar aberto com a sua conta, o computador volta à lista no próximo sinal. " +
+            "Para parar, saia da conta no app."
     const val CONFIRM_REMOVE = "Remover o computador"
     const val REMOVING = "Removendo..."
     const val REMOVE_FAILED = "Não foi possível remover o computador. Ele continua na lista: tente de novo."

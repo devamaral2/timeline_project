@@ -4,7 +4,6 @@ import {
   LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
 } from "@repo/contracts/device-key";
-
 import { MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 
 /** Security durations and limits are deliberately not deployment knobs. */
@@ -22,8 +21,6 @@ export const SECURITY_POLICY = {
   runRevocationRetentionSeconds: 24 * 60 * 60,
   refreshTokenTtlSeconds: 30 * 24 * 60 * 60,
   inviteTtlSeconds: 7 * 24 * 60 * 60,
-  /** O codigo que liga o programa dos modelos a conta (ADR 0100): o tempo de a pessoa colar o comando no terminal. */
-  machinePairingTtlSeconds: 15 * 60,
   clockToleranceSeconds: 30,
   signingKeyRetireDelaySeconds: 930,
   maxRequestBodyBytes: 32 * 1024,

@@ -55,7 +55,6 @@ export async function cleanupAuthData(input: { database: AuthDatabase; now: Date
       WHERE s.revoked_at IS NULL AND s.ended_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.session_id=s.id AND r.consumed_at IS NULL AND r.expires_at>$1)`, [now]);
     result.rateLimitBucketsDeleted = await count(tx, 'DELETE FROM rate_limit_buckets WHERE window_expires_at <= $1', [attemptCutoff]);
-    await tx.query('DELETE FROM machine_pairings WHERE expires_at <= $1', [now]);
     result.invitesDeleted = await count(tx, `DELETE FROM invites
       WHERE COALESCE(accepted_at, revoked_at, expires_at) <= $1`, [inviteCutoff]);
     result.sessionsDeleted = await count(tx, `DELETE FROM sessions

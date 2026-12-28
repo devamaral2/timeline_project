@@ -144,7 +144,6 @@ import { claudeLocalProblem } from "../features/person-agents/claude-local-probl
 import {
   acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
 } from "../features/machines/machines.route";
-import { programAcceptRoute, programOrdersRoute, programReportRoute, programTurnRoute } from "../features/machines/local-models-program.route";
 import { listOllamaTagsRoute, searchOllamaModelsRoute } from "../features/ollama-models/ollama-models.route";
 import { OllamaModelsUseCase } from "../features/ollama-models/ollama-models.usecase";
 import { HttpOllamaLibraryGateway, type OllamaLibraryGateway } from "../infrastructure/ollama/ollama-library.gateway";
@@ -603,10 +602,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       removeMachineRoute(machines),
       searchOllamaModelsRoute(ollamaModels),
       listOllamaTagsRoute(ollamaModels),
-      programReportRoute(machines),
-      programOrdersRoute(machineTurns),
-      programAcceptRoute(machineTurns),
-      programTurnRoute(machineTurns),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),
       updatePersonAgentRoute(personAgents),

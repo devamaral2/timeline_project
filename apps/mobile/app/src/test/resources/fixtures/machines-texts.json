@@ -21,7 +21,7 @@
   "loading": "Carregando os computadores...",
   "failed": "Não foi possível ler os computadores. Confira a internet e tente de novo.",
   "retry": "Tentar de novo",
-  "empty": "Nenhum computador por aqui. Adicione este, para rodar modelos nele, ou entre com a mesma conta no app Candeia do seu computador.",
+  "empty": "Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta: ele aparece aqui sozinho.",
   "online": "Ligado",
   "os": {
     "linux": "Linux",
@@ -35,7 +35,7 @@
   },
   "remove": "Remover",
   "wayHost": "Com a sua conta, no computador que roda este app",
-  "removeNote": "O programa dos modelos instalado pelo navegador para de funcionar nele. Já o app Candeia aberto com a sua conta volta à lista no próximo sinal: para parar, saia da conta no app.",
+  "removeNote": "Se o app dele continuar aberto com a sua conta, o computador volta à lista no próximo sinal. Para parar, saia da conta no app.",
   "confirmRemove": "Remover o computador",
   "removing": "Removendo...",
   "removeFailed": "Não foi possível remover o computador. Ele continua na lista: tente de novo.",

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.Machine
 import app.braid.mobile.domain.machines.MachineRow
 import app.braid.mobile.domain.machines.MachineTexts
@@ -97,7 +96,7 @@ internal fun MachinesSection(
                 )
                 ProvidersButton(MachineTexts.RETRY, ButtonTone.Outline, onClick = onRetry)
             }
-        is MachinesState.Ready -> {
+        is MachinesState.Ready ->
             if (machines.machines.isEmpty()) {
                 Message(MachineTexts.EMPTY)
             } else {
@@ -115,9 +114,6 @@ internal fun MachinesSection(
                     }
                 }
             }
-            // O web tem o botão "Adicionar este computador", que abre a instalação do programa dos modelos; o celular só diz onde.
-            Message(ComputerModelTexts.INSTALL_ELSEWHERE)
-        }
     }
 }
 

@@ -335,8 +335,7 @@ class ComputerModelsContractTest {
                 "requestGone" to ComputerModelTexts.REQUEST_GONE,
                 "requestDoesNotFit" to ComputerModelTexts.REQUEST_DOES_NOT_FIT,
                 "requestLimit" to ComputerModelTexts.REQUEST_LIMIT,
-                "installOffer" to ComputerModelTexts.INSTALL_OFFER,
-                "installSystems" to ComputerModelTexts.INSTALL_SYSTEMS,
+                "requestNeedsApp" to ComputerModelTexts.REQUEST_NEEDS_APP,
                 "ollamaSearch" to ComputerModelTexts.OLLAMA_SEARCH,
                 "ollamaPlaceholder" to ComputerModelTexts.OLLAMA_PLACEHOLDER,
                 "ollamaClear" to ComputerModelTexts.OLLAMA_CLEAR,
@@ -356,8 +355,7 @@ class ComputerModelsContractTest {
                 "pickerNeedsApp" to ComputerModelTexts.PICKER_NEEDS_APP,
                 "pickerToInstall" to ComputerModelTexts.PICKER_TO_INSTALL,
             )
-        // Um texto que o web acrescentar sem o Android deixa este teste vermelho. Os da janela de instalar o programa não vêm na
-        // fixture: o celular não a tem (`docs/mobile-parity.md`).
+        // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
         assertEquals(texts.keys, plain.keys + setOf("fit", "failure", "ollamaErrors", "samples"))
         for ((name, value) in plain) assertEquals(name, texts.text(name), value)
 

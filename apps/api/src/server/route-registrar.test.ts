@@ -356,8 +356,6 @@ describe("o teto do corpo por rota", () => {
       "PUT /api/requests/local/:sessionId": 512 * 1024,
       "POST /api/ai/machines/:machineId/turns": 512 * 1024,
       "PUT /api/ai/machines/:machineId": 64 * 1024,
-      "PUT /api/local-models/:machineId": 64 * 1024,
-      "PUT /api/local-models/:machineId/sessions/:sessionId": 512 * 1024,
     });
   });
 

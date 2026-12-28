@@ -10,8 +10,6 @@ import { computerGroups, downloadTargets, listedGroups } from "./models";
 const POLL_MS = 30_000;
 /** Enquanto um modelo baixa ou um pedido espera o computador, o estado muda mais depressa. */
 const BUSY_POLL_MS = 5000;
-/** Com a janela de instalar aberta, a pessoa espera ver o computador entrar. */
-const INSTALL_POLL_MS = 2000;
 
 /** O que a página sabe dos computadores: ainda lendo, não deu para ler, ou a lista (que pode ser vazia). */
 export type MachinesState = { status: "loading" } | { status: "error" } | { status: "ready"; machines: readonly MachineDto[]; catalog: readonly MachineCatalogModelDto[] };
@@ -44,8 +42,8 @@ function failureText(error: unknown): string {
 }
 
 /**
- * Os computadores da pessoa e o que se pede a eles de longe (ADR 0090 e 0100): a leitura repetida, os pedidos de baixar, parar e
- * excluir, e a instalação do programa num computador novo, com o modelo que a pessoa clicou baixando assim que ele entra.
+ * Os computadores da pessoa e o que se pede a eles de longe (ADR 0090 e 0100): a leitura repetida e os pedidos de baixar, parar e
+ * excluir.
  */
 export function useComputers({ enabled, onExpired, announce }: UseComputersOptions) {
   const [state, setState] = useState<MachinesState>({ status: "loading" });
@@ -53,8 +51,6 @@ export function useComputers({ enabled, onExpired, announce }: UseComputersOptio
   /** Os pedidos a caminho (`computador|modelo`) e a falha do último de cada modelo. */
   const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  /** A janela de instalar: os computadores que já estavam ligados ao abrir e o modelo que baixa quando o novo entrar. */
-  const [install, setInstall] = useState<{ known: readonly string[]; wanted: WantedModel | null } | null>(null);
 
   // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
   const load = useCallback(async () => {
@@ -74,7 +70,7 @@ export function useComputers({ enabled, onExpired, announce }: UseComputersOptio
   const targets = useMemo(() => downloadTargets(groups), [groups]);
 
   const busy = machines.some((machine) => machine.models.some((model) => model.state === "downloading" || model.request !== null));
-  const every = install ? INSTALL_POLL_MS : busy ? BUSY_POLL_MS : POLL_MS;
+  const every = busy ? BUSY_POLL_MS : POLL_MS;
   useEffect(() => {
     if (!enabled) return;
     const timer = window.setInterval(() => void load(), every);
@@ -85,9 +81,16 @@ export function useComputers({ enabled, onExpired, announce }: UseComputersOptio
     setState((current) => (current.status === "ready" ? { ...current, machines: update(current.machines) } : current));
   }, []);
 
-  /** Pede ao computador, de longe. Ele lê o pedido no próximo relato dele. Devolve se o pedido foi aceito. */
+  /**
+   * Pede ao computador, de longe. Ele lê o pedido no próximo relato dele. Devolve se o pedido foi aceito. Sem computador nenhum
+   * (`machineId` vazio) não há a quem pedir: o modelo diz que falta o app.
+   */
   const ask = useCallback(async (machineId: string, model: WantedModel, action: MachineRequestAction): Promise<boolean> => {
     const key = keyOf(machineId, model.id);
+    if (!machineId) {
+      setErrors((current) => ({ ...current, [key]: TEXTS.requestNeedsApp }));
+      return false;
+    }
     setSending((current) => new Set(current).add(key));
     setErrors(({ [key]: _gone, ...rest }) => rest);
     announce("");
@@ -115,24 +118,8 @@ export function useComputers({ enabled, onExpired, announce }: UseComputersOptio
     }
   }, [announce, change, load, onExpired]);
 
-  /** Baixa no computador pedido; sem computador nenhum, abre a instalação e o download fica para quando ele entrar. */
-  const openInstall = useCallback((wanted: WantedModel | null) => {
-    setInstall({ known: machines.filter((machine) => machine.online).map((machine) => machine.id), wanted });
-  }, [machines]);
-
-  // O computador novo entrou quando aparece ligado e já disse o que tem de modelos.
-  const arrived = install && machines.find((machine) => machine.online && machine.models.length > 0 && !install.known.includes(machine.id));
-  useEffect(() => {
-    if (!install || !arrived) return;
-    setInstall(null);
-    if (install.wanted) void ask(arrived.id, install.wanted, "download");
-    else announce(TEXTS.installed(arrived.name));
-  }, [announce, arrived, ask, install]);
-
   return {
-    state, now, machines, groups, targets, sending, errors, load, ask, install, openInstall,
-    online: machines.some((machine) => machine.online && machine.models.length > 0),
-    closeInstall: useCallback(() => setInstall(null), []),
+    state, now, machines, groups, targets, sending, errors, load, ask,
     retry: useCallback(() => {
       setState({ status: "loading" });
       void load();

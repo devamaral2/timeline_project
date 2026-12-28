@@ -147,8 +147,6 @@ internal data class ComputerRowState(
     val focus: String?,
     /** O modelo cuja lixeira recebe o foco: a confirmação de excluir foi cancelada. */
     val discardFocus: String?,
-    /** Há um computador ligado que roda modelos; sem ele a linha diz onde instalar o programa. */
-    val online: Boolean,
     /** Os computadores em que dá para baixar um modelo do Ollama, e o escolhido entre eles. */
     val targets: List<ComputerGroup>,
     val target: ComputerGroup?,

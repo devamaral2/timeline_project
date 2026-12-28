@@ -33,12 +33,6 @@ describe("matriz HTTP da API", () => {
       "PUT /api/deploy-report/runs/{runId}",
       "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
     ]);
-    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "local-models-device-key").map(operationKey)).toEqual([
-      "PUT /api/local-models/{machineId}",
-      "GET /api/local-models/{machineId}/orders",
-      "POST /api/local-models/{machineId}/orders/{orderId}/accept",
-      "PUT /api/local-models/{machineId}/sessions/{sessionId}",
-    ]);
     expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(112);
   });
 

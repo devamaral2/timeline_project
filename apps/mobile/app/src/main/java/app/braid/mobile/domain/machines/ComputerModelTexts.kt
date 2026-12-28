@@ -28,8 +28,7 @@ object ComputerModelTexts {
 
     /** A nota de cima da linha aberta. */
     const val HINT_INSTALL =
-        "Rodam no seu computador e não cobram por pedido. " +
-            "Na primeira vez, o Candeia instala nele um programa pequeno que roda os modelos."
+        "Instale o app Candeia no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar."
     const val HINT_NO_MODELS = "O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso."
     const val HINT_MANY = "Rodam nos seus computadores e não cobram por pedido."
 
@@ -143,20 +142,11 @@ object ComputerModelTexts {
 
     const val REQUEST_FAILED = "Não foi possível enviar o pedido. Confira a internet e tente de novo."
     const val REQUEST_LIMIT = "Este computador já tem modelos demais na lista. Exclua um que você não usa e peça de novo."
+    /** "Baixar" sem nenhum computador que o receba. */
+    const val REQUEST_NEEDS_APP =
+        "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar."
     const val REQUEST_GONE = "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada."
     const val REQUEST_DOES_NOT_FIT = DOES_NOT_FIT_NOW
-
-    /** Quando nenhum computador está ligado, o web oferece pôr o programa dos modelos neste: o celular não o instala. */
-    const val INSTALL_OFFER = "Nenhum computador ligado agora."
-    const val INSTALL_SYSTEMS = "Por enquanto, só em Linux de 64 bits."
-
-    /**
-     * Onde o web abre a janela de instalar (o botão "Baixar" sem computador, "Instalar neste computador" e "Adicionar este
-     * computador"), o Android só diz onde instalar: o programa se instala no navegador do computador. Não é texto do web.
-     */
-    const val INSTALL_ELSEWHERE =
-        "O celular não instala o programa dos modelos. Abra o Candeia no navegador do seu computador, " +
-            "em Provedores, e instale o programa por lá. $INSTALL_SYSTEMS"
 
     /** A busca de outros modelos na biblioteca do Ollama. */
     const val OLLAMA_SEARCH = "Procurar outros modelos no Ollama"
@@ -211,9 +201,9 @@ object ComputerModelTexts {
 
     /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
     const val PICKER_NEEDS_APP =
-        "Estes modelos rodam no seu computador. Baixe um em Provedores, em Modelos no computador, " +
-            "e ele passa a aparecer aqui para escolher."
-    const val PICKER_OFFLINE = "Desligado: ligue o computador para usar este modelo."
+        "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, " +
+            "em Modelos no computador."
+    const val PICKER_OFFLINE = "Desligado: abra o app Candeia nele para usar este modelo."
     const val PICKER_TO_INSTALL = "para baixar"
 
     fun pickerDownloading(percent: Int): String = "baixando, $percent%"

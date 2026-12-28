@@ -275,9 +275,6 @@ data class ProvidersUiState(
     /** O que a linha "Modelos no computador" lista: os modelos de cada computador ou, sem nenhum relatado, os sugeridos. */
     val listedComputers: List<ComputerGroup> by lazy { listedGroups(computerGroups(computers, now), computerCatalog) }
 
-    /** Há um computador ligado que roda modelos; sem ele a linha explica onde instalar o programa. */
-    val computerOnline: Boolean get() = computers.any { it.online && it.models.isNotEmpty() }
-
     /** Os computadores em que dá para baixar um modelo do Ollama. */
     val targets: List<ComputerGroup> by lazy { downloadTargets(listedComputers) }
 

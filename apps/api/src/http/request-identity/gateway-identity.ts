@@ -1,5 +1,5 @@
 import { CREDENTIALS, type Credential } from "@repo/contracts/access-key";
-import { DEPLOY_REPORT_PERMISSION, type DEVICE_PERMISSIONS, LOCAL_MODELS_PERMISSION, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import { DEPLOY_REPORT_PERMISSION, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
 import { type AuthBadgeClaims, type AuthPublicKeys, BADGE_HEADER, verifyAuthBadge } from "@repo/runtime/auth-badge";
 import { HttpError } from "../../common/http-errors";
 import type { ApiAuthentication } from "../api-route";
@@ -52,15 +52,8 @@ export function identityOf(claims: AuthBadgeClaims): AuthenticatedUser {
   };
 }
 
-/** A permissao que cada entrada de servico local exige; a entrada da sessao nao esta aqui. */
-const DEVICE_PERMISSION_OF: Partial<Record<ApiAuthentication, (typeof DEVICE_PERMISSIONS)[number]>> = {
-  "transcription-device-key": TRANSCRIPTION_WORK_PERMISSION,
-  "deploy-device-key": DEPLOY_REPORT_PERMISSION,
-  "local-models-device-key": LOCAL_MODELS_PERMISSION,
-};
-
 /** A identidade do cracha com a permissao exclusiva de um servico local: a chave de outro servico e 403. */
-function authenticateDevice(permission: (typeof DEVICE_PERMISSIONS)[number], actor: AuthenticatedUser): AuthenticatedUser {
+function authenticateDevice(permission: typeof TRANSCRIPTION_WORK_PERMISSION | typeof DEPLOY_REPORT_PERMISSION, actor: AuthenticatedUser): AuthenticatedUser {
   if (!actor.permissions?.includes(permission)) throw new HttpError(403, "Forbidden");
   return { ...actor, permissions: [permission] };
 }
@@ -80,9 +73,8 @@ export function authenticateRequest(
   options: { sharedRead?: boolean; accessKey?: boolean; sessionOnly?: boolean } = {},
 ): AuthenticatedUser {
   const actor = identityOf(claims);
-  const permission = DEVICE_PERMISSION_OF[authentication];
-  if (permission) {
-    const device = authenticateDevice(permission, actor);
+  if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
+    const device = authenticateDevice(authentication === "deploy-device-key" ? DEPLOY_REPORT_PERMISSION : TRANSCRIPTION_WORK_PERMISSION, actor);
     if (device.shared || actsForPerson(device)) throw new HttpError(403, "Forbidden");
     return device;
   }

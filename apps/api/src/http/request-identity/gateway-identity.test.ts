@@ -57,13 +57,6 @@ describe("a chave de dispositivo do serviço local", () => {
     expect(await statusOf({ ...device, permission: "deploy:report" }, "deploy-device-key")).toBe(200);
     expect(await statusOf(device, "deploy-device-key")).toBe(403);
   });
-
-  test("a chave do programa dos modelos abre só as rotas dele", async () => {
-    const program = { ...device, permission: "local-models:run" };
-    expect(await statusOf(program, "local-models-device-key")).toBe(200);
-    for (const other of ["transcription-device-key", "deploy-device-key", "gateway-session"] as const) expect(await statusOf(program, other), other).toBe(403);
-    for (const claims of [device, session, { ...device, permission: "deploy:report" }]) expect(await statusOf(claims, "local-models-device-key")).toBe(403);
-  });
 });
 
 // O papel (#488) so vem do auth, no cracha, e so numa sessao: o resto nunca administra.

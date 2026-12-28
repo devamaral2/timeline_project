@@ -154,11 +154,6 @@ const CASES: [string, MachineDto[]][] = [
   ["several", [OFF, MIXED, READY]],
 ];
 
-/** Os textos da janela de instalar o programa dos modelos, que só o web tem. */
-const INSTALL_DIALOG_TEXTS = new Set([
-  "install", "installTitle", "installSteps", "installCopy", "installWaiting", "installExpired", "installRenew", "installLoading", "installFailed", "installClose", "installAgain",
-]);
-
 /** O que o computador baixa num pedido de baixar (`MachineRequestToFulfil.model`): só partes conferidas de um endereço. */
 const DOWNLOAD_SPEC = {
   id: "pedido-baixar", name: "Mistral Small", company: "Mistral", companyId: "mistral", bytes: gb(4.1), sha256: "a".repeat(64),
@@ -299,10 +294,8 @@ export function machinesFixtures(): Record<string, unknown> {
     },
     "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY], catalog: CATALOG }),
     "machines-models-texts": {
-      // O celular não instala o programa dos modelos (`docs/mobile-parity.md`): os textos da janela de instalar ficam de fora.
-      // `installOffer` e `installSystems` o Android também diz, ao lado do texto que ele escreve no lugar da janela.
       ...Object.fromEntries(
-        Object.entries(COMPUTER_MODEL_TEXTS).filter(([name, value]) => typeof value !== "function" && !INSTALL_DIALOG_TEXTS.has(name)),
+        Object.entries(COMPUTER_MODEL_TEXTS).filter(([, value]) => typeof value !== "function"),
       ),
       samples: {
         badgeReadyOne: COMPUTER_MODEL_TEXTS.badgeReady(1, "Gemma 4 E2B"),

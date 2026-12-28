@@ -61,7 +61,6 @@ test("as rotas que mudam a sessao estao todas aqui", () => {
       "POST /api/session/access-keys",
       "POST /api/session/invite/accept",
       "POST /api/session/invite/inspect",
-      "POST /api/session/local-models-pairing",
       "POST /api/session/login",
       "POST /api/session/logout",
       "POST /api/session/refresh",

@@ -1,4 +1,4 @@
-import { MAQUINA_DA_ANA, MAQUINA_PROPRIA, MARCA, type Credenciais, type Mundo } from "./mundo";
+import { MARCA, type Credenciais, type Mundo } from "./mundo";
 
 /** Os identificadores que um pedido pode levar. Cada nome existe em dois conjuntos: o da Ana e o do que nao existe. */
 export interface Ids {
@@ -29,8 +29,6 @@ export interface Ids {
   /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
   conversaDoComputador: string;
   ordem: string;
-  /** O turno que abriu essa conversa: e o id da conversa para o programa que escreve a resposta (ADR 0100). */
-  turnoDoComputador: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
   /** O pedido de aprovacao de uma escrita da dona, de `execucao` e `thread` (ADR 0095). */
@@ -81,7 +79,6 @@ export const INEXISTENTES: Ids = {
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
-  turnoDoComputador: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
   pergunta: AUSENTE("T"),
   pedidoDeEscrita: AUSENTE("X"),
   pessoa: AUSENTE("V"),
@@ -98,17 +95,14 @@ export const RELATO_DE_DEPLOY = (texto: string) => ({
   sessions: [{ id: "s1", title: texto, steps: [{ id: "unit", name: texto, state: "running", light: false, startedAt: null, finishedAt: null, note: null, logBytes: 0 }] }],
 });
 
-/** O que o programa dos modelos escreve numa conversa: a resposta de um turno que a pessoa pediu ao computador dele. */
-export const RELATO_DO_TURNO = (maquina: string, turno: string) => ({
-  program: "local-model", machineId: maquina, turns: [{ id: turno, message: "do bruno", status: "completed", model: "Bonsai 2 4B", answer: "do bruno" }],
-});
-
 /** O modelo que o computador dela relata pronto: o do catalogo do app, que o web escolhe. */
 export const MODELO_PRONTO = {
   id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520, fit: "good", state: "ready", downloadedBytes: null, failure: null,
 } as const;
 /** O id do primeiro envio da Ana ao computador dela: o UUID que o cliente sorteia. */
 export const TURNO_DA_ANA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+/** O computador proprio de cada pessoa em `Meus`. */
+export const MAQUINA_PROPRIA = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0";
 
 /** O cadastro de uma API de modelos fora do catalogo (ADR 0098). Nada a chama: ninguem salva a chave dela. */
 export const API_PERSONALIZADA = (nome: string) => ({ name: nome, baseUrl: "https://models.example.com/v1", api: "openai-completions", models: [{ id: "modelo" }] }) as const;
@@ -152,7 +146,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
   const { id: apiPersonalizada } = await criar<{ id: string }>(mundo, "POST", "/api/ai/custom-providers", s, API_PERSONALIZADA(MARCA));
   const { skill } = await criar<{ skill: { id: string } }>(mundo, "POST", "/api/ai/skills", s, { source: "ana/skills", commit: "a".repeat(40), path: "skill-da-ana" });
-  const maquina = MAQUINA_DA_ANA;
+  const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
     models: [
@@ -186,7 +180,6 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     maquina,
     conversaDoComputador,
     ordem,
-    turnoDoComputador: TURNO_DA_ANA,
     pedidoDeEscrita: await mundo.reter(ana, execucao, thread),
     pessoa: ana.userId,
   };

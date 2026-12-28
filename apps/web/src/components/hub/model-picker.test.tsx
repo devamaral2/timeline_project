@@ -866,7 +866,7 @@ test("without a computer the tab shows what can be installed; when the computers
   serveComputers();
   const { unmount } = embedded();
   const group = await computerTab();
-  expect(within(group).getByText(/Baixe um em Provedores/)).toBeInTheDocument();
+  expect(within(group).getByText(/Instale o app Candeia/)).toBeInTheDocument();
   for (const label of labels(group)) expect(label).toMatch(/para baixar$/);
   unmount();
 
@@ -915,7 +915,7 @@ test("no seletor da conversa o modelo de um computador desligado fica à vista, 
   const group = await computerTab();
   for (const item of within(group).getAllByRole("button", { name: / GB, / })) {
     expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(item.getAttribute("aria-label")).toMatch(/Desligado: ligue o computador para usar este modelo\.|para baixar$/);
+    expect(item.getAttribute("aria-label")).toMatch(/Desligado: abra o app Candeia nele para usar este modelo\.|para baixar$/);
   }
   fireEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
   expect(marked()).not.toContain("Bonsai 2 9B, 2,6 GB, desligado");

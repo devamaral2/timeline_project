@@ -163,7 +163,6 @@ fun ProvidersScreen(
                         errors = state.modelErrors,
                         focus = state.modelFocus,
                         discardFocus = state.discardFocus,
-                        online = state.computerOnline,
                         targets = state.targets,
                         target = state.ollamaTarget,
                         ollama = state.ollama,

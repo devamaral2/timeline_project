@@ -56,7 +56,7 @@
     "@repo/web#build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.local"],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "public/local-models/**"]
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "dev": {
       "dependsOn": ["^build"],

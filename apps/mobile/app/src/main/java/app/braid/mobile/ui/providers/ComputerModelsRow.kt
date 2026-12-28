@@ -73,7 +73,6 @@ private const val PERCENT_FULL = 100f
  * O que a linha "Modelos no computador" abre (spec #524, ticket #533; ADR 0100), como o `computer-models-row.tsx` do web: a nota,
  * a busca de outros modelos no Ollama e, por computador, o que ele tem de modelos, o que cada um pede e em que ponto está, e os
  * pedidos de baixar, parar e excluir; sem computador, os sugeridos. O modelo pronto se escolhe no seletor da conversa (ADR 0093).
- * Onde o web abre a janela de instalar o programa dos modelos, o celular só diz onde instalar.
  */
 @Composable
 internal fun ComputerWays(
@@ -88,10 +87,6 @@ internal fun ComputerWays(
     WaysFrame(reduced) {
         Way {
             Hint(computerHint(computer.groups, computer.machines))
-            if (!state.online) {
-                if (computer.machines > 0) Hint(ComputerModelTexts.INSTALL_OFFER)
-                Hint(ComputerModelTexts.INSTALL_ELSEWHERE)
-            }
             if (state.query.isBlank()) OllamaSearchBox(state, actions)
         }
         if (listing) for (group in groups) key(group.machineId) { MachineModels(group, state, actions) }

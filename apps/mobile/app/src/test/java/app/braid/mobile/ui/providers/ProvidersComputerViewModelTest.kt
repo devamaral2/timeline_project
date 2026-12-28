@@ -457,7 +457,7 @@ class ProvidersComputerViewModelTest {
             viewModel.requestModel(model)
             val done = viewModel.state.first { it.modelErrors.isNotEmpty() }
 
-            assertEquals(ComputerModelTexts.INSTALL_ELSEWHERE, done.modelErrors[model.key])
+            assertEquals(ComputerModelTexts.REQUEST_NEEDS_APP, done.modelErrors[model.key])
             assertTrue(done.sending.isEmpty())
             assertTrue(backend.requests.none { it.method == "PUT" })
         }
@@ -791,7 +791,7 @@ class ProvidersComputerViewModelTest {
         }
 
     @Test
-    fun `without a computer a download from the Ollama only says where to install the program`() =
+    fun `without a computer a download from the Ollama only says that the app is missing`() =
         runTest {
             backend.route("GET", MACHINES, fixture("machines-list-empty"))
             routeSearch()
@@ -801,7 +801,7 @@ class ProvidersComputerViewModelTest {
 
             viewModel.downloadOllama(version)
 
-            assertEquals(ComputerModelTexts.INSTALL_ELSEWHERE, viewModel.state.value.modelErrors["|ollama~qwen3~14b"])
+            assertEquals(ComputerModelTexts.REQUEST_NEEDS_APP, viewModel.state.value.modelErrors["|ollama~qwen3~14b"])
             assertTrue(backend.requests.none { it.method == "PUT" })
         }
 }

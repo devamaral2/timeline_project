@@ -1,5 +1,3 @@
-import { MAX_MACHINE_NAME } from "@repo/contracts";
-
 type OpenApiSchema = Record<string, unknown>;
 type OpenApiOperation = {
   summary: string;
@@ -87,12 +85,6 @@ const operations: Record<string, Record<string, OpenApiOperation>> = {
   "/auth/access-keys/{keyId}": {
     delete: { summary: "Revoga uma chave de acesso", description: "A chave deixa de valer no pedido seguinte. A chave de outra pessoa responde como um id que não existe. Exige sessão.", tags: ["Chaves de acesso"], security: bearer, parameters: [{ name: "keyId", in: "path", required: true, schema: { type: "string" }, description: "Id da chave." }], responses: { "204": noContent("Chave revogada."), "404": json({ $ref: "#/components/schemas/ErrorCode" }, "A pessoa não tem chave com este id."), ...protectedErrors } },
   },
-  "/auth/machine-pairings": {
-    post: { summary: "Pede o código do programa dos modelos", description: "Entrega um código de uso único, que vale 15 minutos, para ligar à conta da pessoa o programa que roda modelos no computador dela. Um código novo vale no lugar do anterior. O código só aparece nesta resposta. Exige sessão.", tags: ["Modelos no computador"], security: bearer, responses: { "201": json({ $ref: "#/components/schemas/MachinePairing" }), ...protectedErrors } },
-  },
-  "/auth/machine-pairings/pair": {
-    post: { summary: "Liga o programa dos modelos à conta", description: "O programa troca o código pela chave de dispositivo do computador dele. Ela só abre as rotas daquele computador (`/api/local-models/{machineId}`) e só aparece nesta resposta; as chaves anteriores do mesmo computador deixam de valer. Código desconhecido, usado ou vencido responde 401.", tags: ["Modelos no computador"], requestBody: request("PairMachineRequest"), responses: { "201": json({ $ref: "#/components/schemas/PairedMachine" }), ...errorResponses } },
-  },
   "/api/computer/screen-ticket": {
     post: { summary: "Pede um bilhete da tela", description: "Entrega um bilhete de uso único, que vale 15 segundos, para abrir em `/api/computer/screen` o WebSocket (subprotocolos `binary` e `bilhete.<bilhete>`) que mostra a tela do computador da própria pessoa, só para leitura. A resposta grava um cookie `HttpOnly` que o WebSocket precisa apresentar. Exige sessão.", tags: ["Computador"], security: bearer, responses: { "201": json({ $ref: "#/components/schemas/ComputerScreenTicket" }), ...protectedErrors } },
   },
@@ -122,7 +114,6 @@ export const authOpenApiDocument = {
     { name: "Sessões", description: "Ciclo de vida e consulta da sessão autenticada." },
     { name: "Link da agenda", description: "Leitura da agenda sem login por um segredo que o dono gera e revoga." },
     { name: "Chaves de acesso", description: "As chaves que a pessoa cria para ligar o agente dela. Na API, valem só nas rotas das ferramentas do MCP do app, com o papel da pessoa; 30 tentativas com chave ruim em 15 minutos, por origem, passam a responder 429." },
-    { name: "Modelos no computador", description: "A entrada do programa que roda modelos no computador da pessoa, sem o app Candeia (ADR 0100)." },
     { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
     { name: "Administração", description: "Emissão de convites, exclusiva de superadministradores." },
   ],
@@ -147,9 +138,6 @@ export const authOpenApiDocument = {
       ShareLinkStatus: object({ link: { type: ["object", "null"], additionalProperties: false, required: ["createdAt"], properties: { createdAt: dateTime("Quando o link ativo foi gerado.") }, description: "O link ativo, ou nulo." } }),
       CreatedShareLink: object({ token: string("Segredo do link; só aparece aqui."), createdAt: dateTime("Quando o link foi gerado.") }),
       ResolveShareLinkRequest: object({ token: token("Segredo do link da agenda.") }),
-      MachinePairing: object({ code: string("Código de uso único; só aparece aqui."), expiresAt: dateTime("Até quando o código vale.") }),
-      PairMachineRequest: object({ code: token("Código que a pessoa recebeu no web."), machineId: { ...string("Id do computador, criado pelo programa."), format: "uuid" }, name: string("Nome do computador.", MAX_MACHINE_NAME) }),
-      PairedMachine: object({ key: string("A chave de dispositivo do computador; só aparece aqui.") }),
       ComputerScreenTicket: object({ ticket: string("Bilhete de uso único para o WebSocket da tela.") }),
       ComputerWakeRequest: object({ retry: { type: "boolean", description: "Tenta na hora o que não ligou." } }, []),
       ComputerPowerState: object({ state: { type: "string", enum: ["running", "waking", "waiting", "start_failed", "unmanaged"] }, awake: { type: "integer", description: "Quantos computadores estão ligados." }, max: { type: "integer", description: "O máximo de computadores ligados." } }, ["state"]),

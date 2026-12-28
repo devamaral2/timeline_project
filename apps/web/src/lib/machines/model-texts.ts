@@ -20,7 +20,7 @@ export const COMPUTER_MODEL_TEXTS = {
   badgeDownloading: (percent: number, count: number) => (count === 1 ? `Baixando ${percent}%` : `Baixando ${count} modelos`),
 
   /** A nota de cima da linha aberta. */
-  noteInstall: "Rodam no seu computador e não cobram por pedido. Na primeira vez, o Candeia instala nele um programa pequeno que roda os modelos.",
+  noteInstall: "Instale o app Candeia no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
   noteNoModels: "O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso.",
   noteOne: (machine: string) => `Rodam no ${machine} e não cobram por pedido.`,
   noteMany: "Rodam nos seus computadores e não cobram por pedido.",
@@ -76,28 +76,11 @@ export const COMPUTER_MODEL_TEXTS = {
   stopRequested: (name: string) => `Pedido enviado: parar o ${name}.`,
   deleteRequested: (name: string) => `Pedido enviado: excluir o ${name}.`,
   requestFailed: "Não foi possível enviar o pedido. Confira a internet e tente de novo.",
+  /** "Baixar" sem nenhum computador que o receba. */
+  requestNeedsApp: "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar.",
   requestGone: "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.",
   requestDoesNotFit: "Este modelo não cabe na memória livre do computador agora. Feche outros programas e tente de novo.",
   requestLimit: "Este computador já tem modelos demais na lista. Exclua um que você não usa e peça de novo.",
-
-  /** Quando nenhum computador está ligado, a linha oferece pôr o programa neste. */
-  installOffer: "Nenhum computador ligado agora.",
-  install: "Instalar neste computador",
-  installTitle: "Rodar modelos neste computador",
-  installFor: (name: string) => `O download do ${name} começa sozinho quando o computador entrar.`,
-  installSteps: "Abra um terminal neste computador, cole o comando e aperte Enter. Ele instala um programa pequeno na sua pasta de usuário, sem pedir senha de administrador.",
-  installSystems: "Por enquanto, só em Linux de 64 bits.",
-  installCode: (minutes: number) => `O comando serve uma vez, por ${minutes} minutos. Não o mostre a ninguém: ele liga um computador à sua conta.`,
-  installCopy: "Copiar o comando de instalar",
-  installWaiting: "Esperando este computador entrar...",
-  /** Instalar de novo onde o programa ja roda (e assim que ele se atualiza): o computador nao "entra", so continua na lista. */
-  installAgain: "Se ele já está na lista, feche esta janela quando o terminal disser \"Pronto\".",
-  installExpired: "O comando venceu.",
-  installRenew: "Gerar outro comando",
-  installLoading: "Gerando o comando...",
-  installFailed: "Não foi possível gerar o comando. Confira a internet e tente de novo.",
-  installClose: "Fechar",
-  installed: (machine: string) => `${machine} entrou na sua conta.`,
 
   /** A busca de outros modelos na biblioteca do Ollama. */
   ollamaSearch: "Procurar outros modelos no Ollama",
@@ -127,8 +110,8 @@ export const COMPUTER_MODEL_TEXTS = {
   /** Quando há modelo que ainda não está no computador. */
   pickerInstall: "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
   /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
-  pickerNeedsApp: "Estes modelos rodam no seu computador. Baixe um em Provedores, em Modelos no computador, e ele passa a aparecer aqui para escolher.",
-  pickerOffline: "Desligado: ligue o computador para usar este modelo.",
+  pickerNeedsApp: "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
+  pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
   pickerToInstall: "para baixar",
   pickerDownloading: (percent: number) => `baixando, ${percent}%`,
   pickerDetail: (size: string, machine: string | null, off: boolean, state: string | null) =>

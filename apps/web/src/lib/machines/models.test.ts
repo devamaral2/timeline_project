@@ -156,8 +156,8 @@ describe("onde dá para baixar um modelo novo", () => {
 });
 
 describe("a linha 'Modelos no computador'", () => {
-  test("sem computador diz onde rodam e que o Candeia instala o programa", () => {
-    expect(computerNote([], 0)).toBe("Rodam no seu computador e não cobram por pedido. Na primeira vez, o Candeia instala nele um programa pequeno que roda os modelos.");
+  test("sem computador a nota pede para instalar o app Candeia", () => {
+    expect(computerNote([], 0)).toBe("Instale o app Candeia no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.");
     expect(computerBadges([]).map((badge) => badge.text)).toEqual(["Baixe e rode no seu computador"]);
   });
 
@@ -228,7 +228,7 @@ describe("o grupo 'No seu computador' do seletor", () => {
     expect(group?.explanation).toContain("a mensagem vai até ele");
     expect(group?.rows.map((row) => [row.machineId, row.selectable, row.reason])).toEqual([
       [desk([]).id, true, null],
-      [laptop([]).id, false, "Desligado: ligue o computador para usar este modelo."],
+      [laptop([]).id, false, "Desligado: abra o app Candeia nele para usar este modelo."],
     ]);
   });
 
@@ -259,7 +259,7 @@ describe("o grupo 'No seu computador' do seletor", () => {
     const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve.", bytes: 1_212_103_520, ramGb: 8 }];
     const group = computerPickerGroup([desk([])], catalog, true);
     expect(group?.rows).toEqual([expect.objectContaining({ key: "|bonsai-2-4b", machineId: "", detail: "1,2 GB, para baixar", selectable: false })]);
-    expect(group?.explanation).toContain("Baixe um em Provedores");
+    expect(group?.explanation).toContain("Instale o app Candeia");
     expect(computerPickerGroup([], [])).toBeNull();
     expect(computerPickerGroup([desk([model({ fit: "no" })])], catalog)).toBeNull();
   });

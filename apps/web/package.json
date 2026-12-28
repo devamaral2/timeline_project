@@ -3,9 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/copy-local-models.mjs",
     "dev": "node ../../scripts/onepassword/service.mjs web next dev -p ${WEB_PORT:-3000}",
-    "build": "node scripts/copy-local-models.mjs && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "biome lint .",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -28,7 +27,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@repo/local-models": "workspace:*",
     "@repo/normalization": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^6.0.0",

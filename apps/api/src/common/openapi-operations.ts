@@ -249,7 +249,7 @@ export const documentedTags = [
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
   { name: "Repositórios do agente", description: "Os repositórios do GitHub em que o agente trabalha sozinho com a chave da pessoa (ADR 0095). Só sessão." },
   { name: "Pedidos de aprovação", description: "A escrita num serviço externo com a chave da pessoa que espera o sim dela (ADR 0095). Só sessão." },
-  { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão, salvo as rotas do programa dos modelos (ADR 0100), que levam a chave do computador." },
+  { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
   { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
@@ -809,43 +809,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
       404: "O modelo não existe no Ollama (`code: ollama_model_not_found`).",
       502: "O Ollama não respondeu (`code: ollama_unavailable`).",
     },
-  },
-
-  "PUT /api/local-models/{machineId}": {
-    tag: "Computadores da pessoa",
-    summary: "O programa dos modelos relata o computador",
-    description: "O mesmo relato de `PUT /api/ai/machines/{machineId}`, para o programa que roda modelos no computador sem o app Candeia (ADR 0100). Entra só com a chave de dispositivo de permissão `local-models:run`, que a pessoa cria com um código do web e que abre só as rotas do computador a que é presa.",
-    body: "MachineReport",
-    success: { status: 200, description: "O computador como ficou guardado, com os pedidos a cumprir.", schema: "MachineReportResult" },
-    errors: {
-      400: "Corpo inválido ou id que não é um UUID.",
-      409: "A pessoa já tem o máximo de computadores e este é novo (`code: machine_limit_reached`).",
-    },
-  },
-
-  "GET /api/local-models/{machineId}/orders": {
-    tag: "Computadores da pessoa",
-    summary: "O programa dos modelos espera as ordens da pessoa (long poll)",
-    description: "Igual a `GET /api/ai/machines/{machineId}/orders`, com a chave de dispositivo do computador.",
-    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn` ou `stop`).", schema: "MachineOrder", contentType: "text/event-stream" },
-    errors: { 400: "O id do computador não é um UUID.", 404: "O computador não existe para esta pessoa." },
-  },
-
-  "POST /api/local-models/{machineId}/orders/{orderId}/accept": {
-    tag: "Computadores da pessoa",
-    summary: "O programa dos modelos aceita a ordem",
-    description: "Igual a `POST /api/ai/machines/{machineId}/orders/{orderId}/accept`, com a chave de dispositivo do computador.",
-    success: { status: 200, description: "Se o programa pode rodar a ordem.", schema: "MachineOrderAcceptance" },
-    errors: { 400: "O id do computador não é um UUID ou o número da ordem não é válido." },
-  },
-
-  "PUT /api/local-models/{machineId}/sessions/{sessionId}": {
-    tag: "Computadores da pessoa",
-    summary: "O programa dos modelos relata a resposta",
-    description: "O relato de `PUT /api/requests/local/{sessionId}`, com a chave de dispositivo do computador. O corpo é de um `local-model` deste computador, e cada turno precisa ser uma ordem que a pessoa deu a ele e que ele aceitou, nesta conversa: o programa não cria conversa nem escreve na de outro computador. Até 512 KiB.",
-    body: "LocalChatReport",
-    success: { status: 200, description: "O status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
-    errors: { 400: "Corpo inválido, de outro programa ou de outro computador.", 404: "Um dos turnos não foi pedido a este computador nesta conversa." },
   },
 
   "GET /api/ai/agents": {

@@ -163,6 +163,7 @@ class MachinesContractTest {
                 "loading" to MachineTexts.LOADING,
                 "failed" to MachineTexts.FAILED,
                 "retry" to MachineTexts.RETRY,
+                "empty" to MachineTexts.EMPTY,
                 "online" to MachineTexts.ONLINE,
                 "remove" to MachineTexts.REMOVE,
                 "removeNote" to MachineTexts.REMOVE_WARNING,
@@ -172,12 +173,8 @@ class MachinesContractTest {
                 "seenNow" to MachineTexts.SEEN_NOW,
             )
         // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
-        assertEquals(texts.keys, plain.keys + setOf("empty", "programWay", "program", "loginCommand", "programState", "os", "samples"))
+        assertEquals(texts.keys, plain.keys + setOf("programWay", "program", "loginCommand", "programState", "os", "samples"))
         for ((name, value) in plain) assertEquals(name, texts.text(name), value)
-        // O único que o Android escreve por conta própria (`docs/mobile-parity.md`): o web manda "Adicionar este computador", que o
-        // celular não tem. Se o web mudar este texto, a diferença precisa ser revista.
-        assertTrue(texts.text("empty").contains("Adicione este"))
-        assertFalse(MachineTexts.EMPTY.contains("Adicione este"))
 
         fun map(name: String): Map<String, String> = texts.getValue(name).jsonObject.mapValues { it.value.jsonPrimitive.content }
         assertEquals(map("programWay"), MachineProgram.entries.associate { it.code to it.wayName })

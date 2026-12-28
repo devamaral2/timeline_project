@@ -11,15 +11,13 @@ import styles from "./providers-screen.module.css";
  * "Computadores" (ticket #526): os computadores da pessoa, com se estão ligados e o que cada um tem de cada programa, e o botão
  * de remover (a confirmação é da página). Falhar aqui não derruba a página: só esta seção mostra o erro.
  */
-export function MachinesSection({ state, now, removing, onRemove, onRetry, onAdd }: {
+export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
   state: MachinesState;
   now: Date;
   /** O computador cuja remoção está pendente: o botão dele fica marcado. */
   removing: string | null;
   onRemove: (machine: MachineDto) => void;
   onRetry: () => void;
-  /** Pôr o programa dos modelos num computador novo. */
-  onAdd: () => void;
 }) {
   return (
     <section className={styles.section} aria-label={TEXTS.title}>
@@ -67,7 +65,6 @@ export function MachinesSection({ state, now, removing, onRemove, onRetry, onAdd
           })}
         </ul>
       ) : null}
-      {state.status === "ready" ? <button type="button" className={styles.outline} data-add-machine onClick={onAdd}>{TEXTS.add}</button> : null}
     </section>
   );
 }

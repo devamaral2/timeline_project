@@ -419,7 +419,7 @@
             "companyId": "google",
             "selectable": false,
             "favoriteId": "computer|00000000-0000-4000-8000-000000000005|pronto",
-            "reason": "Desligado: ligue o computador para usar este modelo.",
+            "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, desligado"
           },
           {
@@ -764,7 +764,7 @@
             "companyId": "google",
             "selectable": false,
             "favoriteId": "computer|00000000-0000-4000-8000-000000000005|pronto",
-            "reason": "Desligado: ligue o computador para usar este modelo.",
+            "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, no notebook-velho, desligado"
           },
           {
@@ -1123,7 +1123,7 @@
     ],
     "group": {
       "title": "No seu computador",
-      "explanation": "Estes modelos rodam no seu computador. Baixe um em Provedores, em Modelos no computador, e ele passa a aparecer aqui para escolher.",
+      "explanation": "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
       "rows": [
         {
           "key": "|bonsai-2-9b",

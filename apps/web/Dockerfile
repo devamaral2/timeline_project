@@ -75,8 +75,6 @@ WORKDIR /app
 # de fora do standalone por design e precisa ser copiado a parte.
 COPY --link --from=builder /app/apps/web/.next/standalone ./
 COPY --link --from=builder /app/apps/web/.next/static ./apps/web/.next/static
-# O programa dos modelos locais e o instalador (ADR 0100): o server.js os serve em /local-models.
-COPY --link --from=builder /app/apps/web/public ./apps/web/public
 
 # server.js do standalone le HOSTNAME e PORT.
 ENV HOSTNAME=0.0.0.0

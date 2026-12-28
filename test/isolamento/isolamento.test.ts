@@ -39,7 +39,6 @@ async function cabecalhos(credencial: Credencial, metodo: string, linha: Linha):
     execucao: bruno.execucao,
     transcricao: bruno.transcricao,
     deploy: bruno.deploy,
-    modelos: bruno.modelos,
     interna: { authorization: `Bearer ${CREDENCIAL_DO_WORKER}` },
   };
   return { ...identidade[credencial], ...escrita };
@@ -211,7 +210,6 @@ describe("a dona sem a sessao nas rotas das escritas (#578)", () => {
       "link da agenda": mundo.ana.link,
       "chave de transcricao": mundo.ana.transcricao,
       "chave de deploy": mundo.ana.deploy,
-      "chave do programa dos modelos": mundo.ana.modelos,
     };
     // As tres primeiras alcancam as tarefas: a recusa abaixo e da rota, e nao de uma credencial que nao vale.
     for (const nome of ["chave de acesso", "token da execucao que pediu", "link da agenda"]) {
@@ -264,7 +262,7 @@ describe("matriz: a dona", () => {
       .sort((a, b) => Number(a.rota.startsWith("DELETE")) - Number(b.rota.startsWith("DELETE")));
     for (const { rota, caso, indice, base } of comControle) {
       const metodo = rota.split(" ")[0]!;
-      const dono = { sessao: mundo.ana.sessao, transcricao: mundo.ana.transcricao, deploy: mundo.ana.deploy, modelos: mundo.ana.modelos }[caso.comoDono ?? "sessao"];
+      const dono = { sessao: mundo.ana.sessao, transcricao: mundo.ana.transcricao, deploy: mundo.ana.deploy }[caso.comoDono ?? "sessao"];
       // Um recurso proprio novo a cada pedido: a revisao 1 vale, e nada do caso anterior fica nele.
       const pedido = caso.pede(ana, { ...daDona, ...(await recursosDe(mundo, mundo.ana)) });
       await liberarExecucoes(mundo.ana.sessao, [ana.execucao, ana.pedido, ana.transcricao]);

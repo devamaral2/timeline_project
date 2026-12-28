@@ -13,8 +13,6 @@ import { PostgresUserRepository } from "./auth-core/persistence/postgres-user.re
 import { AuthorizationService } from "./auth-core/security/authorization.service";
 import { AccessKeyRepository } from "./auth-core/persistence/access-key.repository";
 import { AuthenticateAccessKeyUseCase, ManageAccessKeysUseCase } from "./features/access-keys/usecases/access-keys.usecases";
-import { MachinePairingRepository } from "./auth-core/persistence/machine-pairing.repository";
-import { ManageMachinePairingUseCase, PairMachineUseCase } from "./features/machine-pairing/usecases/machine-pairing.usecases";
 import { ShareLinkRepository } from "./auth-core/persistence/share-link.repository";
 import { ManageShareLinkUseCase, ResolveShareLinkUseCase } from "./features/share-link/usecases/share-link.usecases";
 import { PostgresSigningKeyRepository } from "./auth-core/security/postgres-signing-key.repository";
@@ -93,8 +91,6 @@ export interface AuthCore {
   readonly resolveShareLink: ResolveShareLinkUseCase;
   readonly manageAccessKeys: ManageAccessKeysUseCase;
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
-  readonly manageMachinePairing: ManageMachinePairingUseCase;
-  readonly pairMachine: PairMachineUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
   readonly runRevocations: RunRevocations;
   readonly screenTickets: ScreenTickets;
@@ -148,7 +144,6 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
   const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
   const accessKeyRepository = new AccessKeyRepository(database);
-  const machinePairings = new MachinePairingRepository(database);
   const runRevocations = new RunRevocations(database, clock, SECURITY_POLICY.runTokenTtlSeconds, SECURITY_POLICY.runRevocationRetentionSeconds);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
@@ -206,8 +201,6 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository, rateLimiter, clock),
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
-      manageMachinePairing: new ManageMachinePairingUseCase(authorizationService, machinePairings, clock),
-      pairMachine: new PairMachineUseCase(machinePairings, rateLimiter, clock, secrets),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds, runRevocations),
       runRevocations,
       screenTickets: new ScreenTickets(clock),
@@ -285,7 +278,6 @@ export async function startAuth(
         authorization: core.authorizationService,
         signingKeyService: core.signingKeyService,
         deviceKeyAuthenticator: core.authenticateDeviceKey,
-        machinePairing: core.manageMachinePairing,
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
         badges: core.issueBadge,

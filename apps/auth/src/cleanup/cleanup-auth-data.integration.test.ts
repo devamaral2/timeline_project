@@ -52,17 +52,6 @@ async function seedBoundaries(db: AuthDatabase, userId: string): Promise<void> {
   }
 }
 
-it("tira o código do programa dos modelos que venceu e deixa o que ainda vale", async () => {
-  const db = await open();
-  await seedUser(db, "vencido");
-  await seedUser(db, "vale");
-  await db.query("INSERT INTO machine_pairings(user_id, code_hash, expires_at) VALUES('vencido','h1',$1),('vale','h2',$2)", [now, new Date(now.getTime() + 1)]);
-
-  await cleanupAuthData({ database: db, now, context });
-
-  expect((await db.query("SELECT user_id FROM machine_pairings", [])).rows).toEqual([{ user_id: "vale" }]);
-});
-
 function whenFor(suffix: "old" | "new", ms: number): Date { return suffix === "old" ? at(ms) : justAfter(ms); }
 
 describeWithDatabase("cleanupAuthData", () => {

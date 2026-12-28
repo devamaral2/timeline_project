@@ -53,8 +53,8 @@ export interface OllamaSearchProps {
   targets: readonly ComputerGroup[];
   sending: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
-  /** `machineId` é `null` quando ainda não há computador: quem recebe oferece a instalação. */
-  onDownload: (machineId: string | null, model: WantedModel) => void;
+  /** `machineId` é vazio quando ainda não há computador. */
+  onDownload: (machineId: string, model: WantedModel) => void;
 }
 
 /** Procurar por palavra outros modelos na biblioteca do Ollama (ADR 0100): as famílias que casam e, na aberta, as versões. */
@@ -151,12 +151,12 @@ function Versions({ name, target, sending, errors, onDownload }: { name: string;
   const versions = ollamaVersions(read.value, target);
   if (versions.length === 0) return <p className={styles.help}>{TEXTS.ollamaNoVersions}</p>;
   const shown = all ? versions : versions.slice(0, FIRST_VERSIONS);
-  const machineId = target?.machineId ?? null;
+  const machineId = target?.machineId ?? "";
   return (
     <>
       <ul className={styles.versions} aria-label={TEXTS.ollamaVersionsOf(name)}>
         {shown.map((version) => {
-          const key = `${machineId ?? ""}|${version.id}`;
+          const key = `${machineId}|${version.id}`;
           const waiting = sending.has(key);
           return (
             <li key={version.id} className={styles.version}>

@@ -15,7 +15,7 @@ import { createCustomProvider, listProviders, removeCustomProvider, updateCustom
 import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError } from "@/lib/api/vault";
 import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import { type ComputerModel, formatGb, isCatalogGroup, searchCount } from "@/lib/machines/models";
+import { type ComputerModel, formatGb, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { type CustomApiDraft, customApiInput, customApiProvider } from "@/lib/providers/custom";
 import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
@@ -31,7 +31,6 @@ import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { CustomApiForm } from "./custom-api-form";
 import type { UnsavedKey } from "./key-form";
-import { InstallDialog } from "./install-dialog";
 import { MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
 import { ServiceRow } from "./service-row";
@@ -377,9 +376,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     }
   }
 
-  /** Baixar sem computador nenhum instala o programa neste e baixa depois; excluir um modelo pronto pede confirmação. */
+  /** Excluir um modelo pronto pede confirmação. */
   async function askComputer(model: ComputerModel, action: MachineRequestAction) {
-    if (isCatalogGroup(model)) return computers.openInstall({ id: model.id, name: model.name });
     if (action === "delete" && model.ready) return setModelRemoval({ model, busy: false, failed: false });
     if (await computers.ask(model.machineId, model, action)) focusModel(model.key);
   }
@@ -399,11 +397,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     if (key) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-model-discard="${CSS.escape(key)}"]`)?.focus());
   }
 
-  function closeInstall() {
-    computers.closeInstall();
-    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-install], [data-add-machine]")?.focus());
-  }
-
   function cancelMachineRemoval() {
     const id = machineRemoval?.machine.id;
     setMachineRemoval(null);
@@ -418,15 +411,13 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       query={query.trim()}
       sending={computers.sending}
       errors={computers.errors}
-      online={computers.online}
       targets={computers.targets}
       onToggle={() => {
         show(open?.id === service.id ? null : { id: service.id, connected: service.connected });
         requestAnimationFrame(() => focusService(service.id));
       }}
       onRequest={(model, action) => void askComputer(model, action)}
-      onInstall={() => computers.openInstall(null)}
-      onDownload={(machineId, model) => (machineId === null ? computers.openInstall(model) : void computers.ask(machineId, model, "download"))}
+      onDownload={(machineId, model) => void computers.ask(machineId, model, "download")}
     />
   ) : (
     <ServiceRow
@@ -545,7 +536,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
           removing={machineRemoval?.machine.id ?? null}
           onRemove={(machine) => setMachineRemoval({ machine, busy: false, failed: false })}
           onRetry={computers.retry}
-          onAdd={() => computers.openInstall(null)}
         />
       </>
     );
@@ -587,8 +577,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       ) : null}
 
       <p className={styles.srOnly} role="status" aria-live="polite">{announcement}</p>
-
-      {computers.install ? <InstallDialog wanted={computers.install.wanted?.name ?? null} again={computers.install.known.length > 0} onExpired={expire} onClose={closeInstall} /> : null}
 
       {modelRemoval ? (
         <ConfirmRemoveDialog
