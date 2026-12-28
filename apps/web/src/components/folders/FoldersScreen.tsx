@@ -5,6 +5,7 @@ import { Check, ChevronRight, Folder, FolderGit2, Monitor } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection } from "@/components/detail/detail-parts";
+import { OpenCandeia } from "@/components/machines/OpenCandeia";
 import { ConfirmRemoveDialog } from "@/components/providers/confirm-remove-dialog";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { listMachineFolders, listMachines, openMachineFolder } from "@/lib/api/machines";
@@ -72,9 +73,11 @@ export function FoldersScreen({ userId }: { userId: string }) {
     }
   }, [expire]);
 
+  /** Lê os computadores e entra no primeiro ligado; diz se havia um. */
   const start = useCallback(async () => {
     const first = firstOnline((await load()) ?? []);
     if (first) go(first.id, "");
+    return first !== undefined;
   }, [load, go]);
 
   useEffect(() => {
@@ -85,7 +88,10 @@ export function FoldersScreen({ userId }: { userId: string }) {
   }, [readOnly, start]);
 
   usePullRefresh(useCallback(async () => {
-    if (!machineId) return start();
+    if (!machineId) {
+      await start();
+      return;
+    }
     await Promise.all([load(), read(machineId, path)]);
   }, [load, machineId, path, read, start]), !readOnly);
 
@@ -120,6 +126,7 @@ export function FoldersScreen({ userId }: { userId: string }) {
     return (
       <DetailFrame {...frame}>
         <DetailMessage alert={machines.kind === "error"}>{message}</DetailMessage>
+        {machines.kind === "ready" ? <OpenCandeia check={start} className={styles.action} noteClassName={styles.fact} /> : null}
         <button type="button" className={styles.action} onClick={() => { setMachines({ kind: "loading" }); void start(); }}>{TEXTS.retry}</button>
       </DetailFrame>
     );

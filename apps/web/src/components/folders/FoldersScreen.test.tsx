@@ -164,6 +164,23 @@ test.each([
   expect(api.calls.every((call) => call.method === "GET")).toBe(true);
 });
 
+test("abrir o Candeia pela tela entra nas pastas quando o computador aparece", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36");
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    open([machineFixture({ online: false })]);
+    fireEvent.click(await screen.findByRole("link", { name: "Abrir o Candeia" }));
+    api = createFakeApi({ areas: [projectsArea, machinesArea([PC], DISK)], seed: { projects: [SITE] } });
+    net.authedFetch.mockImplementation(api.authedFetch);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(await screen.findByRole("button", { name: "Entrar em Documentos" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Abrir o Candeia" })).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
+
 test("a pasta que sumiu mostra o motivo, e puxar a tela lê de novo", async () => {
   open();
   await enter("projetos");

@@ -106,16 +106,18 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     }
   }, []);
 
-  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
+  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página. Diz se há um computador ligado.
   const loadMachines = useCallback(async () => {
     try {
       const { machines: list, catalog } = await listMachines();
       setMachines({ status: "ready", machines: list, catalog });
       setNow(new Date());
+      return list.some((machine) => machine.online);
     } catch (error) {
-      if (sessionExpired(error)) return setState("expired");
       // Uma falha na releitura por trás mantém a lista que já está na tela.
-      setMachines((current) => (current.status === "ready" ? current : { status: "error" }));
+      if (sessionExpired(error)) setState("expired");
+      else setMachines((current) => (current.status === "ready" ? current : { status: "error" }));
+      return false;
     }
   }, []);
 
@@ -445,6 +447,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
           removing={machineRemoval?.machine.id ?? null}
           onRemove={(machine) => setMachineRemoval({ machine, busy: false, failed: false })}
           onRetry={() => { setMachines({ status: "loading" }); void loadMachines(); }}
+          onCheck={loadMachines}
         />
       </>
     );
