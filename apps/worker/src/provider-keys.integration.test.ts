@@ -6,6 +6,7 @@ import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
 import { addCustomProvider } from "@repo/domain";
 import { SqliteCustomProviderStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { sql } from "@repo/sqlite";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
@@ -111,12 +112,16 @@ describe("os provedores no worker", () => {
     const custom = await addCustomProvider(new SqliteCustomProviderStore(ctx.database), "ana", { name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer" }] });
     for (const userId of ["ana", "bia"]) {
       const sealed = sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: custom.id }, SECRET);
-      await store.saveCandidate({ userId, name: custom.id, sealed, lastFour: null, now, limit: { max: 10, windowMs: 3_600_000 } });
+      // O vault recusa a chave da Bia num provedor que nao e dela: a linha dela so existe se alguem mexer no banco.
+      const name = userId === "ana" ? custom.id : "groq";
+      await store.saveCandidate({ userId, name, sealed, lastFour: null, now, limit: { max: 10, windowMs: 3_600_000 } });
     }
+    await ctx.db.execute(sql`UPDATE vault_keys SET name = ${custom.id} WHERE user_id = 'bia'`);
     const sent: string[] = [];
     const fetch: typeof globalThis.fetch = async (input, init) => {
       sent.push(new Request(input, init).url);
-      return new Response("{}", { headers: { "content-type": "application/json" } });
+      const chunk = { id: "1", choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] };
+      return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
     };
     const sources = modelStateSources(agents, ctx.database);
 

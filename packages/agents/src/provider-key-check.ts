@@ -39,6 +39,15 @@ export function explicitKeyFetch(base: typeof globalThis.fetch = globalThis.fetc
   };
 }
 
+/**
+ * De onde sai o modelo e por onde vai o pedido. O endereco de um provedor da pessoa (`custom`, ADR 0098) e dela, entao o pedido sai
+ * sempre por `createPublicFetch`; `fetch` e so dos testes.
+ */
+export async function providerRoute(custom: CustomProviderDefinition | undefined, fetch: typeof globalThis.fetch | undefined) {
+  if (!custom) return { offered: await offeredProviders(), send: explicitKeyFetch(fetch) };
+  return { offered: [await customOfferedProvider(custom)], send: explicitKeyFetch(fetch ?? createPublicFetch()) };
+}
+
 /** Os dois servicos do OpenCode (o plano Go e o pago por uso) recusam com 400, antes de olhar a chave, o pedido sem a sessao. */
 const OPENCODE_PROVIDERS: ReadonlySet<string> = new Set(["opencode", "opencode-go"]);
 
@@ -87,7 +96,7 @@ export async function checkProviderKey(
 ): Promise<ProviderKeyCheck> {
   try {
     const { custom } = options;
-    const [offered, pi] = await Promise.all([custom ? [await customOfferedProvider(custom)] : offeredProviders(), loadPi()]);
+    const [{ offered, send }, pi] = await Promise.all([providerRoute(custom, options.fetch), loadPi()]);
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
@@ -95,7 +104,6 @@ export async function checkProviderKey(
     models.setProvider(found.provider);
 
     let status: number | undefined;
-    const send = explicitKeyFetch(options.fetch ?? (custom ? createPublicFetch() : undefined));
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const response = await send(input, init);
       status = response.status;
@@ -110,7 +118,10 @@ export async function checkProviderKey(
         ...openCodeRequest(providerId, pi.ai.uuidv7()),
       },
     );
-    return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");
+    if (status === undefined) return "unreachable";
+    // O endereco e da pessoa: um site qualquer tambem responde 200. So vale se o que veio for mesmo uma conversa.
+    if (custom && status < 300 && ["error", "aborted"].includes(answer.stopReason)) return "unreachable";
+    return resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
     return "unreachable";
   }

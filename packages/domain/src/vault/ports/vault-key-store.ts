@@ -62,7 +62,9 @@ export interface VaultVersionCount {
 export interface VaultKeyStore {
   /** As chaves da pessoa, e so dela. */
   list(userId: string): Promise<VaultKeyRecord[]>;
-  /** Grava a chave nova como `candidate`, no lugar da que houver; a `current` nao muda. Devolve as chaves deste nome. */
+  /**
+   * Grava a chave nova como `candidate`, no lugar da que houver; a `current` nao muda. Devolve as chaves deste nome. A de um provedor
+   * da pessoa (ADR 0098) que nao existe mais lanca `CustomProviderNotFoundError`, sem gravar nem contar no limite. */
   saveCandidate(input: SaveVaultKeyInput): Promise<SaveVaultKeyResult>;
   /** Apaga as duas linhas deste nome. */
   remove(userId: string, name: string): Promise<void>;

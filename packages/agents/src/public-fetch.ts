@@ -2,6 +2,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import type { ClientRequest, IncomingMessage } from "node:http";
 import { request as httpsRequest, type RequestOptions } from "node:https";
 import { createUrlGuard, type DnsLookup } from "@repo/runtime/ssrf-guard";
+import { pinnedLookup } from "./pinned-lookup";
 
 export interface PublicFetchOptions {
   /** So dos testes: o DNS de mentira. */
@@ -18,16 +19,6 @@ const IDLE_MS = 5 * 60_000;
 const MAX_BYTES = 32 * 1024 * 1024;
 
 const systemLookup: DnsLookup = async (hostname) => (await dnsLookup(hostname, { all: true })).map(({ address }) => address);
-
-/** Conecta aos enderecos que a guarda conferiu, e nao a um novo `lookup`, que um DNS malicioso poderia mudar. */
-const pinnedTo = (addresses: readonly string[]): RequestOptions["lookup"] => {
-  const found = addresses.map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
-  return (_hostname, options, callback) => {
-    if (options.all) return callback(null, found);
-    const [first] = found;
-    return callback(null, first?.address ?? "", first?.family);
-  };
-};
 
 /**
  * O `fetch` do endereco que a pessoa digitou (ADR 0098): so https, so para enderecos da internet publica, conferidos a cada
@@ -55,15 +46,16 @@ export function createPublicFetch(options: PublicFetchOptions = {}): typeof glob
           headers: { ...Object.fromEntries(sent.headers), "accept-encoding": "identity", "content-length": body.length },
           agent: false,
           signal,
-          lookup: pinnedTo(addresses),
+          lookup: pinnedLookup(addresses),
         },
         (response) => {
-          const status = response.statusCode ?? 0;
-          if (status < 200 || (status >= 300 && status < 400)) {
+          // Quem responde e um servidor qualquer: um erro lancado aqui dentro nao teria quem o pegasse e derrubaria o processo.
+          try {
+            resolve(answerOf(response, maxBytes, failure));
+          } catch (error) {
             request.destroy();
-            return reject(new TypeError(`The address answered with a redirect or an unusable status (${status})`));
+            reject(error);
           }
-          resolve(new Response(status === 204 || status === 205 ? null : bodyOf(response, maxBytes, failure), { status, headers: headersOf(response) }));
         },
       );
       request.setTimeout(idleMs, () => request.destroy(new Error("The address stopped answering")));
@@ -71,6 +63,16 @@ export function createPublicFetch(options: PublicFetchOptions = {}): typeof glob
       request.end(body);
     });
   };
+}
+
+/** O `Response` so aceita de 200 a 599, e o node entrega o numero que vier. */
+function answerOf(response: IncomingMessage, maxBytes: number, failure: (error: Error) => unknown): Response {
+  const status = response.statusCode ?? 0;
+  if (status < 200 || (status >= 300 && status < 400) || status > 599) {
+    throw new TypeError(`The address answered with a redirect or an unusable status (${status})`);
+  }
+  const headers = headersOf(response);
+  return new Response(status === 204 || status === 205 ? null : bodyOf(response, maxBytes, failure), { status, headers });
 }
 
 function headersOf(response: IncomingMessage): Headers {

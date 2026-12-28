@@ -1,5 +1,5 @@
 import {
-  MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME,
+  CUSTOM_MODEL_ID_PATTERN, MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME,
 } from "./custom-providers";
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
@@ -1253,8 +1253,7 @@ const customProviderFields = {
     .array(
       z
         .object({
-          // Vai no corpo do pedido e no log da execucao: texto visivel, sem espaco.
-          id: z.string().trim().min(1).max(MAX_CUSTOM_MODEL_ID).regex(/^[\x21-\x7e]+$/),
+          id: z.string().trim().min(1).max(MAX_CUSTOM_MODEL_ID).regex(CUSTOM_MODEL_ID_PATTERN),
           name: z.string().trim().max(MAX_CUSTOM_MODEL_NAME).optional(),
         })
         .strict(),

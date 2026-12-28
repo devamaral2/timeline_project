@@ -1,5 +1,5 @@
 import {
-  CUSTOM_PROVIDER_ERROR_MESSAGES, type CustomProviderDto, type CustomProviderErrorCode, customProviderAddress, type UpdateCustomProviderInput,
+  CUSTOM_MODEL_ID_PATTERN, CUSTOM_PROVIDER_ERROR_MESSAGES, type CustomProviderDto, type CustomProviderErrorCode, customProviderAddress, type UpdateCustomProviderInput,
 } from "@repo/contracts/custom-providers";
 import type { ProviderDto } from "@repo/contracts/providers";
 import { VAULT_KEY_MIN_LENGTH } from "@repo/contracts/vault";
@@ -96,7 +96,7 @@ export function draftProblem(draft: CustomProviderDraft, editing: boolean): { fi
   if (!editing && !customProviderAddress(draft.address)) return { field: "address", text: CUSTOM_PROVIDER_ERROR_MESSAGES.custom_provider_address_invalid };
   const ids = draft.models.map((model) => model.id.trim());
   if (!ids.some(Boolean) || draft.models.some((model) => model.name.trim() && !model.id.trim())) return { field: "models", text: TEXTS.modelMissing };
-  if (ids.some((id) => id && !/^[\x21-\x7e]+$/.test(id))) return { field: "models", text: TEXTS.modelSpaces };
+  if (ids.some((id) => id && !CUSTOM_MODEL_ID_PATTERN.test(id))) return { field: "models", text: TEXTS.modelSpaces };
   if (!editing && draft.key.trim().length < VAULT_KEY_MIN_LENGTH) return { field: "key", text: TEXTS.keyMissing };
   return undefined;
 }

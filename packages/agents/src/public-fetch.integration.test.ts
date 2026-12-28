@@ -98,6 +98,11 @@ describe("o fetch do endereco que a pessoa digitou", () => {
     expect(hits()).toBe(1);
   });
 
+  it.each([600, 999])("o status %i, que o Response nao aceita, vira um erro de quem pediu e nao derruba o processo", async (status) => {
+    const { fetch } = await publicService((_request, response) => response.writeHead(status).end("x"));
+    await expect(fetch("https://models.example.com/v1", post)).rejects.toThrow("unusable status");
+  });
+
   it("corta a resposta grande demais e a que para no meio", async () => {
     const large = await publicService((_request, response) => response.end("x".repeat(5_000)), { maxBytes: 1_000 });
     await expect((await large.fetch("https://models.example.com/v1", post)).text()).rejects.toThrow("too large");

@@ -13,6 +13,8 @@ export const isCustomProviderId = (id: string): boolean => id.startsWith(CUSTOM_
 
 /** Como uma execucao antiga mostra quem respondeu, quando so guardou o id: ele nao diz nada a ninguem. */
 export const CUSTOM_PROVIDER_LABEL = "Provedor seu, de Conexões";
+/** O texto de um provedor de que so se tem o id: o do catálogo é legível, o da pessoa não. */
+export const providerIdLabel = (id: string): string => (isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id);
 
 export const MAX_CUSTOM_PROVIDERS = 10;
 export const MAX_CUSTOM_PROVIDER_MODELS = 20;
@@ -20,6 +22,8 @@ export const MAX_CUSTOM_PROVIDER_NAME = 60;
 export const MAX_CUSTOM_PROVIDER_ADDRESS = 300;
 export const MAX_CUSTOM_MODEL_ID = 200;
 export const MAX_CUSTOM_MODEL_NAME = 80;
+/** O identificador de um modelo vai no corpo do pedido e no log da execução: texto visível, sem espaço. */
+export const CUSTOM_MODEL_ID_PATTERN = /^[\x21-\x7e]+$/;
 
 export interface CustomProviderModel {
   /** O identificador que vai no pedido ("meta-muse-glimmer"). */

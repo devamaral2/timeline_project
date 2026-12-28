@@ -42,6 +42,15 @@ describe("o provedor que a pessoa acrescentou", () => {
     expect(await checkProviderKey(custom.id, KEY, { custom, fetch: fakeService(status).fetch })).toBe(expected);
   });
 
+  it.each([
+    ["uma pagina", "<!doctype html><title>Site</title>", "text/html"],
+    ["um JSON qualquer", '{"ok":true}', "application/json"],
+    ["nada", "", "text/event-stream"],
+  ])("um 200 com %s nao e uma chave aceita: o endereco nao e de um servico de modelos", async (_case, body, type) => {
+    const fetch: typeof globalThis.fetch = async () => new Response(body, { headers: { "content-type": type } });
+    expect(await checkProviderKey(custom.id, KEY, { custom, fetch })).toBe("unreachable");
+  });
+
   it("responde uma conversa so com o que todo servico compativel aceita, sem nada do ambiente", async () => {
     for (const name of ["OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_PROJECT_ID"]) vi.stubEnv(name, AMBIENT);
     vi.stubEnv("OPENAI_BASE_URL", `https://${AMBIENT}.test`);

@@ -543,6 +543,7 @@ fun AppNavHost(
                     settingsOpen = true
                 }
                 val openProvidersFromScreen = { navController.navigate(ProvidersRoute(fromScreen = true)) }
+                val openConnectionsFromScreen = { navController.navigate(ConnectionsRoute(fromScreen = true)) }
                 composable<ConnectionsRoute> { entry ->
                     val route = entry.toRoute<ConnectionsRoute>()
                     ConnectionsScreen(
@@ -577,6 +578,7 @@ fun AppNavHost(
                     val route = entry.toRoute<AgentsRoute>()
                     AgentsScreen(
                         onOpenProviders = openProvidersFromScreen,
+                        onOpenConnections = openConnectionsFromScreen,
                         onBack = {
                             when {
                                 route.fromScreen -> navController.popBackStack()
@@ -608,7 +610,7 @@ fun AppNavHost(
                     VaultScreen(
                         onBack = backToSettings,
                         onOpenProviders = openProvidersFromScreen,
-                        onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
+                        onOpenConnections = openConnectionsFromScreen,
                     )
                 }
                 composable<RepositoriesRoute> {

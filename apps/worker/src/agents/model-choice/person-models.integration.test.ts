@@ -79,9 +79,9 @@ const service: typeof globalThis.fetch = async (input, init) => {
 const sources = () => modelStateSources(store, app.database);
 
 /** Grava a chave e a aceita como a conferencia faria (o job dela e do contexto `domain`, que este nao importa). */
-async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq"): Promise<void> {
+async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq", sealedAs = name): Promise<void> {
   const limit = { max: 50, windowMs: 3_600_000 };
-  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name }, value), lastFour: value.slice(-4), now: new Date(), limit });
+  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name: sealedAs }, value), lastFour: value.slice(-4), now: new Date(), limit });
   const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
   if (!due) throw new Error("a chave gravada nao entrou na fila de conferencia");
   await vault.accept(due.id, new Date());
@@ -277,7 +277,10 @@ describe("o provedor que a pessoa acrescentou (ADR 0098)", () => {
   test("a outra pessoa nao o usa, nem pedindo pelo id e com uma chave gravada com esse nome", async () => {
     const provider = await add(OTHER);
     await saveKey(OTHER, OTHER_KEY, undefined, provider.id);
-    await saveKey(OWNER, OWNER_KEY, undefined, provider.id);
+    // O vault recusa gravar com o nome do provedor de outra pessoa: a linha so existe se alguem mexer no banco.
+    await expect(saveKey(OWNER, OWNER_KEY, undefined, provider.id)).rejects.toThrow("Provedor não encontrado.");
+    await saveKey(OWNER, OWNER_KEY, undefined, "groq", provider.id);
+    await app.query("UPDATE vault_keys SET name = $1 WHERE user_id = $2", [provider.id, OWNER]);
 
     const run = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: provider.id, model: "glimmer", effort: "medium" } });
 

@@ -1,6 +1,6 @@
 import {
-  ADMIN_ONLY_MODEL_CODE, CUSTOM_PROVIDER_LABEL, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
-  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE, isCustomProviderId, type RequestErrorCode, type RequestStatus,
+  ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
+  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE, providerIdLabel, type RequestErrorCode, type RequestStatus,
 } from "@repo/contracts";
 
 /**
@@ -27,7 +27,7 @@ const PROVIDER_NAMES: Record<string, string> = {
 };
 
 /** O nome de quem respondeu. Os provedores do catalogo sem nome aqui aparecem pelo id, que e legivel. */
-export const providerText = (id: string): string => PROVIDER_NAMES[id] ?? (isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id);
+export const providerText = (id: string): string => PROVIDER_NAMES[id] ?? providerIdLabel(id);
 
 /** O destino que a roteadora escolheu, como o rastro o mostra. */
 export const ROUTE_LABELS: Record<string, string> = {

@@ -107,6 +107,7 @@ private val BranchElbow = 34.dp
 fun AgentsScreen(
     onBack: () -> Unit,
     onOpenProviders: () -> Unit,
+    onOpenConnections: () -> Unit,
     viewModel: AgentsViewModel = hiltViewModel(),
     formViewModel: AgentFormViewModel = hiltViewModel(),
 ) {
@@ -115,7 +116,7 @@ fun AgentsScreen(
 
     BackHandler(onBack = onBack)
 
-    // Voltar de "Provedores" relê o modelo padrão e as opções do seletor.
+    // Voltar de "Provedores" ou de "Conexões" relê o modelo padrão e as opções do seletor.
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
         onPauseOrDispose { viewModel.setVisible(false) }
@@ -141,7 +142,7 @@ fun AgentsScreen(
                     Announcement(state.notice)
                     when {
                         data != null -> {
-                            DefaultModelCard(state, viewModel, onOpenProviders)
+                            DefaultModelCard(state, viewModel, onOpenProviders, onOpenConnections)
                             if (state.card != null) Spacer(Modifier.height(20.dp))
                             Agents(state, viewModel, ::edit)
                         }

@@ -1,6 +1,6 @@
 "use client";
 
-import { type CustomProviderDto, MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME } from "@repo/contracts/custom-providers";
+import { CUSTOM_MODEL_ID_PATTERN, type CustomProviderDto, MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME } from "@repo/contracts/custom-providers";
 import { Plus, X } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -109,7 +109,7 @@ export function CustomProviderForm({ provider, canSave, onSubmit, onCancel }: {
           <div key={model.row} className={styles.modelRow}>
             <input
               className={formStyles.input} value={model.id} maxLength={MAX_CUSTOM_MODEL_ID} placeholder={TEXTS.modelId} aria-label={`${TEXTS.modelId} ${index + 1}`} {...plain}
-              aria-invalid={(invalid("models") && (index === 0 || /[^\x21-\x7e]/.test(model.id.trim()))) || undefined}
+              aria-invalid={(invalid("models") && (index === 0 || (model.id.trim() && !CUSTOM_MODEL_ID_PATTERN.test(model.id.trim())))) || undefined}
               onChange={(event) => changeModel(model.row, { id: event.target.value })}
             />
             <input

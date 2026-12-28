@@ -62,5 +62,12 @@ describe("os provedores que a pessoa acrescenta", () => {
 
     expect(await store().list("eva")).toEqual([]);
     expect((await vault.list("eva")).map((key) => key.name)).toEqual(["openai"]);
+
+    // Um pedido que ja tinha passado pela conferencia do nome nao deixa a chave orfa, nem a grava no provedor de outra pessoa.
+    const other = await addCustomProvider(store(), "fabio", input("Um"));
+    for (const name of [saved.id, other.id]) {
+      await expect(vault.saveCandidate({ userId: "eva", name, sealed, lastFour: null, now: new Date(), limit: { max: 10, windowMs: 1000 } })).rejects.toThrow("Provedor não encontrado.");
+    }
+    expect((await vault.list("eva")).map((key) => key.name)).toEqual(["openai"]);
   });
 });

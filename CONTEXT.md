@@ -332,7 +332,7 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 
 **Provedores**:
 A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca a **Chave de provedor** de um serviço do catálogo, e também a remove (ADR 0094). A **Chave do Composio** e os **Outros provedores** não ficam aqui: são de Conexões. O **Modelo padrão** e os agentes ficam em **Agentes**.
-_Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio)
+_Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio e os **Outros provedores**)
 
 **Chave de acesso**:
 A credencial que a pessoa cria, com um nome e uma validade opcional, para o agente dela (Claude Code, Codex ou outro) usar o app no lugar dela, com o prefixo `bak_` (ADR 0060). Não tem tela: cria-se e revoga-se pela API (`docs/runbook/mcp.md`, ADR 0094). A chave inteira só aparece na criação; o banco guarda o hash e os 4 últimos caracteres. Vale o papel da pessoa, conferido a cada pedido, e só nas rotas da API que as ferramentas do **MCP do app** chamam: não apaga, não cria conversa nem execução, não chega à conta, ao **Vault** nem à gestão de chaves, que exigem sessão. Criar e revogar exigem sessão. Não é a **Chave de dispositivo** (de um serviço, emitida por comando) nem a **Chave de provedor** (de um provedor de modelos, guardada no Vault).

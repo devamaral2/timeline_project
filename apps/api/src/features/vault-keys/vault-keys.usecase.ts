@@ -10,7 +10,7 @@ import {
   type VaultKeyDto,
 } from "@repo/contracts/vault";
 import { saveVaultKeyInputSchema } from "@repo/contracts/schemas";
-import type { VaultKeyRecord, VaultKeyStore } from "@repo/domain";
+import { CustomProviderNotFoundError, type VaultKeyRecord, type VaultKeyStore } from "@repo/domain";
 import { sealSecret, type VaultPublicKey } from "@repo/vault/seal";
 import { BadRequestError, HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
 
@@ -69,6 +69,9 @@ export class VaultKeysUseCase {
       lastFour: value.length >= VAULT_LAST_FOUR_MIN_LENGTH ? value.slice(-4) : null,
       now,
       limit: { max: VAULT_SAVES_PER_HOUR, windowMs: HOUR_MS },
+    }).catch((error: unknown) => {
+      // O provedor da pessoa foi removido entre a conferencia do nome e a gravacao.
+      throw error instanceof CustomProviderNotFoundError ? unknownName() : error;
     });
     if (!result.saved) {
       const retryAfterSeconds = Math.max(1, Math.ceil((result.retryAt.getTime() - now.getTime()) / 1000));
