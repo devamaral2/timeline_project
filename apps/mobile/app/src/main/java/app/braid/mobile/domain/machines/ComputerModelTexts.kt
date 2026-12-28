@@ -142,6 +142,7 @@ object ComputerModelTexts {
 
     const val REQUEST_FAILED = "Não foi possível enviar o pedido. Confira a internet e tente de novo."
     const val REQUEST_LIMIT = "Este computador já tem modelos demais na lista. Exclua um que você não usa e peça de novo."
+
     /** "Baixar" sem nenhum computador que o receba. */
     const val REQUEST_NEEDS_APP =
         "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar."
