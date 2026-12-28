@@ -30,6 +30,8 @@ main() {
     systemctl --user disable --now "$UNIT" 2>/dev/null || true
     rm -f "${UNIT_DIR:?}/${UNIT:?}"
     systemctl --user daemon-reload 2>/dev/null || true
+    # O programa removido no web para como "falhou", e o systemd guardaria isso.
+    systemctl --user reset-failed "$UNIT" 2>/dev/null || true
     rm -rf "${HOME_DIR:?}"
     echo "Candeia Modelos removido, com os modelos e as conversas que estavam neste computador."
     exit 0
