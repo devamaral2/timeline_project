@@ -357,7 +357,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   the thread with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
   link (ADR 0032), which folder of THIS computer a Project is linked to. It is kept only in the local settings, for each
-  server and user (`Session::accountKey`) and project id, never on the API; one folder per project; link, change and unlink
+  server and user (`Session::accountKey`) and project id, never stored on the API; one folder per project; link, change and unlink
   in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
   reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
   this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
@@ -385,6 +385,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   anything runs, one `LocalModelSession` per conversation (resumed from `LocalChatStore`), the progress through `LocalChatReporter`
   (program `local-model`, which now carries this computer's id, `machineId`) and the stop orders. `remoteturn_tests` runs it over the
   fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
+- `remotefolders` (ADR 0098): the "Abrir pasta" screen of the web and the phone. The same poll brings folder requests (`folderRequested`), which
+  are answered instead of accepted: the folders inside one of the home folder (names, whether each is a git repository, the project linked to
+  it), or the folder link of a project. Every path is relative to the home and checked here again on its real path: nothing outside the home,
+  nothing hidden, no file. The disk is read off the window's thread and only the folder link is ever written.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue

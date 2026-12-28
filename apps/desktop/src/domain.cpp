@@ -545,8 +545,13 @@ MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
 
 MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
     MachineOrder order;
-    order.id = object.value("id").toInteger();
+    if (object.value("id").isString())
+        order.requestId = str(object, "id");
+    else
+        order.id = object.value("id").toInteger();
     order.kind = str(object, "kind");
+    order.path = str(object, "path");
+    order.replace = object.value("replace").toBool();
     order.turnId = str(object, "turnId");
     order.sessionId = str(object, "sessionId");
     order.modelId = str(object, "modelId");
@@ -554,6 +559,25 @@ MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
     order.projectId = str(object, "projectId");
     order.resume = object.value("resume").toBool();
     return order;
+}
+
+static QJsonValue idOrNull(const QString &id) {
+    return id.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(id);
+}
+
+QJsonObject MachineFolderAnswer::Folder::toJson() const {
+    return {{"name", name}, {"repository", repository}, {"projectId", idOrNull(projectId)}};
+}
+
+QJsonObject MachineFolderAnswer::toJson() const {
+    if (result == QLatin1String("refused"))
+        return {{"result", result}, {"reason", reason}};
+    if (result != QLatin1String("folders"))
+        return {{"result", result}};
+    QJsonArray list;
+    for (const Folder &folder : folders)
+        list << folder.toJson();
+    return {{"result", result}, {"repository", repository}, {"projectId", idOrNull(projectId)}, {"folders", list}, {"truncated", truncated}};
 }
 
 MachineOrderAcceptance MachineOrderAcceptance::fromJson(const QJsonObject &object) {

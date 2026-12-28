@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { machineReportResultSchema, machineReportSchema } from "./schemas";
+import { machineFolderAnswerSchema, machineReportResultSchema, machineReportSchema } from "./schemas";
 
 /**
  * Os JSON de `packages/contracts/fixtures` são o exemplo do contrato do app do computador (ADR 0090, #532): quem faz a parte do
@@ -14,6 +14,11 @@ describe("fixtures do contrato do app do computador", () => {
     const report = machineReportSchema.parse(read("machine-report.json"));
     expect(report.models.map((model) => model.state)).toEqual(["ready", "downloading", "available", "available"]);
     expect(report.handledRequestId).toBe(6);
+  });
+
+  it("as respostas de exemplo a um pedido de pasta (ADR 0098) são corpos que a API aceita", () => {
+    const answers = read("machine-folder-answers.json") as Record<string, unknown>;
+    expect(Object.values(answers).map((answer) => machineFolderAnswerSchema.parse(answer).result)).toEqual(["folders", "linked", "refused"]);
   });
 
   it("a resposta de exemplo é a que a API devolve, com os pedidos pendentes e os mesmos pedidos nos modelos", () => {

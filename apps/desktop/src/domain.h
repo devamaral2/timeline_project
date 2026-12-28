@@ -513,14 +513,19 @@ struct MachineModelRequest {
 // the app confirms it with `acceptMachineOrder`.
 struct MachineOrder {
     qint64 id = 0;
-    QString kind; // "turn" or "stop"
+    QString kind; // "turn", "stop", "folders" or "link_folder"
     QString turnId;
     QString sessionId;
     QString modelId;   // turn orders
     QString message;   // turn orders
-    QString projectId; // turn orders
+    QString projectId; // turn orders and `link_folder`
     bool resume = false; // turn orders: the conversation already has turns here, in this computer's history
+    // The folder requests (ADR 0098), which are answered (`answerMachineFolder`) instead of accepted: their id is a text, `id` stays 0.
+    QString requestId;
+    QString path;         // relative to the person's home folder; "" is the home itself
+    bool replace = false; // `link_folder`: the person already said the project's other folder may be changed
 
+    bool isFolderRequest() const { return !requestId.isEmpty(); }
     static MachineOrder fromJson(const QJsonObject &object);
 };
 
@@ -530,6 +535,28 @@ struct MachineOrderAcceptance {
     QString reason;
 
     static MachineOrderAcceptance fromJson(const QJsonObject &object);
+};
+
+// What this computer answers to a folder request (the API's strict `MachineFolderAnswer`, ADR 0098). Only names of folders inside the
+// home folder, never where the home is.
+struct MachineFolderAnswer {
+    struct Folder {
+        QString name;
+        bool repository = false;
+        QString projectId; // of the project linked to it on this computer; "" (null in the body) without one
+
+        QJsonObject toJson() const;
+    };
+    QString result; // "folders", "linked" or "refused"
+    QString reason; // refused: "folder_not_found", "project_has_folder" or "folder_failed"
+    bool repository = false;
+    QString projectId;
+    QList<Folder> folders;
+    bool truncated = false;
+
+    static MachineFolderAnswer linked() { return {QStringLiteral("linked"), {}, false, {}, {}, false}; }
+    static MachineFolderAnswer refused(const QString &reason) { return {QStringLiteral("refused"), reason, false, {}, {}, false}; }
+    QJsonObject toJson() const;
 };
 
 // What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).

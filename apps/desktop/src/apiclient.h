@@ -192,6 +192,10 @@ public:
     // POST /api/ai/machines/{machineId}/orders/{orderId}/accept: the API's "yes", and only then the app runs the order. Asking again
     // for an order already accepted repeats the "yes". `accepted:false` says why: expired, cancelled, unknown.
     virtual void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) = 0;
+    // POST /api/ai/machines/{machineId}/folders/{requestId}/answer (ADR 0098): what this computer has to say to a folder request that came
+    // in the poll. It comes again in every poll until this answer, or until the person stops waiting (15 s): 404 then, nothing to do.
+    virtual void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                                     ApiCallback<Unit> done) = 0;
 
     // ---- Project mark (ticket 298, ADR 0034) ----
 

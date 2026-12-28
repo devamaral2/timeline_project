@@ -165,6 +165,13 @@ public:
     void setOrderWait(int milliseconds) { m_orderWaitMs = milliseconds; }
     void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
     void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
+    // ADR 0098: the web asking for the folders of this computer (or to link one). It is in every poll until it is answered or, as when the
+    // person stops waiting, `forgetFolderRequest`; an answer to one nobody waits for is a 404. `folderAnswer` is what the web got.
+    void pushFolderRequest(const MachineOrder &order) { m_folderRequests << order; }
+    void forgetFolderRequest(const QString &requestId);
+    std::optional<QJsonObject> folderAnswer(const QString &requestId) const;
+    void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                             ApiCallback<Unit> done) override;
     // What the person asked from afar (ticket #532): in every answer until a report confirms its id, as the server does.
     void setMachineRequests(const QList<MachineModelRequest> &requests) { m_machineRequests = requests; }
     // The statuses the server holds of the turns of a conversation, in order ("id:status").
@@ -229,6 +236,8 @@ private:
     QList<MachineCall> m_machineReports;
     QList<MachineModelRequest> m_machineRequests;
     QList<MachineOrder> m_orders;
+    QList<MachineOrder> m_folderRequests;
+    QHash<QString, QJsonObject> m_folderAnswers;
     QMap<qint64, QString> m_orderStates;
     qint64 m_lastOrderId = 0;
     int m_orderWaitMs = 40;

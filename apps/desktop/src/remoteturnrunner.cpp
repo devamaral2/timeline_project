@@ -143,7 +143,13 @@ void RemoteTurnRunner::polled(int generation, const ApiReply<QList<MachineOrder>
         return;
     }
     m_retryNow = 0;
+    bool folders = false;
     for (const MachineOrder &order : reply.value) {
+        if (order.isFolderRequest()) {
+            folders = true;
+            emit folderRequested(order);
+            continue;
+        }
         bool known = m_handled.contains(order.id);
         for (const MachineOrder &waiting : std::as_const(m_incoming))
             known = known || waiting.id == order.id;
@@ -151,7 +157,7 @@ void RemoteTurnRunner::polled(int generation, const ApiReply<QList<MachineOrder>
             m_incoming << order;
     }
     if (m_incoming.isEmpty())
-        later(m_gapMs);
+        later(folders ? qMax(m_gapMs, kFolderGapMs) : m_gapMs);
     else
         drain(generation);
 }

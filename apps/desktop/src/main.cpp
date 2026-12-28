@@ -47,6 +47,7 @@
 #include "machineprograms.h"
 #include "machinemodels.h"
 #include "machinereporter.h"
+#include "remotefolders.h"
 #include "remoteturnrunner.h"
 #include "markcatalog.h"
 #include "codexclient.h"
@@ -269,6 +270,7 @@ int main(int argc, char *argv[]) {
     std::unique_ptr<MachineModels> machineModels;
     std::unique_ptr<MachineReporter> machines;
     std::unique_ptr<RemoteTurnRunner> remoteTurns; // declared after what it uses: it ends first
+    std::unique_ptr<RemoteFolders> remoteFolders;
     if (!demo) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
         if (systemUser.isEmpty())
@@ -285,6 +287,9 @@ int main(int argc, char *argv[]) {
         localChats.setMachineId(machines->machineId());
         remoteTurns = std::make_unique<RemoteTurnRunner>(api.get(), &session, &llamaHost, &localChats, machines->machineId());
         remoteTurns->setHolds([&chat](const QString &sessionId) { return chat.holdsLocalSession(sessionId); });
+        // ADR 0098: the same poll brings what the person asks of the folders of this computer from the web or the phone.
+        remoteFolders = std::make_unique<RemoteFolders>(api.get(), &session, &folderLinks, machines->machineId());
+        QObject::connect(remoteTurns.get(), &RemoteTurnRunner::folderRequested, remoteFolders.get(), &RemoteFolders::handle);
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);

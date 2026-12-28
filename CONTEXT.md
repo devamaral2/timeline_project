@@ -273,8 +273,12 @@ A **Conversa** de tipo `local`: a conversa com um **programa desta máquina** (`
 _Avoid_: chat do Claude, chat da VPS, sessão (sozinha), tarefa do Claude
 
 **Ligação com a pasta**:
-O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e nunca na API (o caminho é desta máquina; outro computador tem a sua própria pasta, ou nenhuma). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente ou o modo modelo.
+O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e nunca é gravada na API (o caminho é desta máquina; outro computador tem a sua própria pasta, ou nenhuma). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat, e liga-se ou troca-se de longe por **Abrir pasta**. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente ou o modo modelo.
 _Avoid_: pasta (como sinônimo de Projeto), workspace, repositório, vínculo com repositório
+
+**Abrir pasta**:
+Transformar uma pasta de um computador da pessoa em **Projeto**, com a **Ligação com a pasta** feita nele (ADR 0098). No app desktop é o novo chat ou o painel do projeto; no web e no Android é a tela "Abrir pasta" das Configurações, que navega pela pasta pessoal de uma **Máquina da pessoa** ligada. O caminho é sempre relativo à pasta pessoal, pasta oculta não aparece, e a API só repassa: não grava nome de pasta nenhum.
+_Avoid_: importar pasta, clonar, adicionar repositório (o **Repositório escolhido** é do GitHub)
 
 **Cartão do Claude**:
 O que o Claude Code pede à pessoa no meio de um Turno de uma **Sessão do Claude Code**, desenhado no próprio Turno do app desktop: de **permissão** (a ferramenta e o que ela vai fazer, com "Permitir uma vez", "Permitir sempre nesta sessão" e "Negar"), de **pergunta** de múltipla escolha (botões) ou do **plano** do modo plano (aprovar ou continuar planejando). A resposta volta pelo canal de controle do processo `claude`; "sempre" vale só para a sessão (uma regra, nunca o modo da sessão nem um arquivo do repositório), e o modo que ignora todas as permissões não é oferecido. O **modo de permissão** da sessão (padrão, aceitar edições, plano) é escolhido num chip do compositor e vale para a sessão inteira. Só existe no app desktop.
@@ -309,7 +313,7 @@ O computador onde a pessoa roda o app `candeia`, com os programas de agente inst
 _Avoid_: dispositivo, host, nó, Computador (é o ambiente na nuvem), computador local (como termo de código)
 
 **Ordem ao computador**:
-O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo.
+O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos de pasta de **Abrir pasta** (`folders`, `link_folder`; ADR 0098), que não são gravados nem aceitos: o app os responde.
 _Avoid_: evento, comando, job (a ordem não é job: o worker não a vê)
 
 **Marca do projeto**:

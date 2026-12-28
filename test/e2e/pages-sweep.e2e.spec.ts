@@ -228,6 +228,16 @@ const CASES: PageCase[] = [
     expectedConflict: ["/api/ai/connections/toolkits/gmail"],
   },
   {
+    route: "/[userId]/pastas",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/pastas`,
+    // Sem computador relatado; o caminho com um está em folders.e2e.spec.ts.
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Abrir pasta", level: 1 })).toBeVisible();
+      await expect(page.getByText(/^Nenhum computador por aqui\./)).toBeVisible();
+    },
+  },
+  {
     route: "/[userId]/repositorios",
     as: "owner",
     open: ({ userId }) => `/${userId}/repositorios`,
