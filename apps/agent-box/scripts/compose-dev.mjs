@@ -5,14 +5,17 @@
 //   node apps/agent-box/scripts/compose-dev.mjs            # up --build -d
 //   node apps/agent-box/scripts/compose-dev.mjs down       # outro comando do compose
 //
-// Para o `pnpm dev` usar este box (a pagina Computador e o agente), ponha no `.env.local`:
-//   AGENT_LOCAL_BOX_URL=http://127.0.0.1:3900
+// Para o `pnpm dev` usar este box (a pagina Computador e o agente), ponha no `.env.local` o endereco que ele diz no fim e reinicie:
+//   AGENT_LOCAL_BOX_URL=http://127.0.0.1:<porta>
+// A porta e a do box local da worktree mais 1000 (AGENT_BOX_COMPOSE_PORT a troca). O auth so atende o loopback, que o conteiner nao
+// alcanca: as chaves publicas dele sao lidas aqui e entregues por `compose.dev.yaml`. Se o auth trocar de chave, suba de novo.
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boxInheritedEnv, resolveLocalOwner } from "./local-owner.mjs";
 
-const compose = resolve(dirname(fileURLToPath(import.meta.url)), "../compose.yaml");
+const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const files = ["compose.yaml", "compose.dev.yaml"].flatMap((file) => ["-f", resolve(appDir, file)]);
 
 const fail = (why) => {
   console.error(`[agent-box] ${why}`);
@@ -27,16 +30,21 @@ if (!owner) fail(`sem dono: ${reason}`);
 // chave do dono: so o que e dele.
 const inherited = boxInheritedEnv(process.env);
 const args = process.argv.slice(2);
-// O auth do `pnpm dev` escuta no host: o box o alcanca por host.docker.internal (extra_hosts do compose).
-const authPort = process.env.AUTH_PORT || "3002";
-const jwksUrl = `http://host.docker.internal:${authPort}/.well-known/jwks.json`;
-const result = spawnSync("docker", ["compose", "-f", compose, ...(args.length > 0 ? args : ["up", "--build", "-d"])], {
+const authUrl = `http://127.0.0.1:${process.env.AUTH_PORT || 3002}/.well-known/jwks.json`;
+const publicKeys = await fetch(authUrl, { signal: AbortSignal.timeout(5_000) })
+  .then((response) => (response.ok ? response.json() : undefined))
+  .catch(() => undefined);
+if (!publicKeys?.keys?.length) fail(`o auth nao entregou as chaves publicas em ${authUrl}`);
+const port = process.env.AGENT_BOX_COMPOSE_PORT || String(Number(process.env.AGENT_BOX_PORT || 3800) + 1000);
+const result = spawnSync("docker", ["compose", ...files, ...(args.length > 0 ? args : ["up", "--build", "-d"])], {
   stdio: "inherit",
   env: {
     ...inherited,
     AGENT_BOX_OWNER_USER_ID: owner,
-    AGENT_BOX_AUTH_JWKS_URL: jwksUrl,
-    AGENT_BOX_PORT: process.env.AGENT_BOX_COMPOSE_PORT || "3900",
+    AGENT_BOX_AUTH_JWKS_URL: "http://auth-keys:8080/",
+    AGENT_BOX_DEV_JWKS: JSON.stringify(publicKeys),
+    AGENT_BOX_PORT: port,
   },
 });
+if (result.status === 0 && args.length === 0) console.log(`[agent-box] no .env.local: AGENT_LOCAL_BOX_URL=http://127.0.0.1:${port}`);
 process.exit(result.status ?? 1);
