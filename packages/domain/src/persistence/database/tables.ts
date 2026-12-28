@@ -256,6 +256,17 @@ export const personSkills = defineTable("person_skills", {
   updatedAt: c.timestamp,
 });
 
+/** Os provedores de modelos que a pessoa acrescentou com o endereco dela (ADR 0098); a chave e do vault. */
+export const customProviders = defineTable("custom_providers", {
+  id: c.text,
+  userId: c.text,
+  name: c.text,
+  baseUrl: c.text,
+  models: c.json<{ id: string; name: string }[]>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
 /** As maquinas da pessoa (spec #501): o relato do app e o ultimo sinal; ligada ou desligada se calcula ao ler. */
 export const machines = defineTable("machines", {
   userId: c.text,

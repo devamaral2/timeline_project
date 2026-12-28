@@ -10,6 +10,10 @@ export function agentsHref(userId: string): string {
   return `/${userId}/agentes`;
 }
 
-export function modelSettingsHref(userId: string, code?: string): string {
-  return code === MODEL_RETIRED_CODE ? agentsHref(userId) : `/${userId}/provedores`;
+export const connectionsHref = (userId: string): string => `/${userId}/conexoes`;
+
+/** `text` é o que a pessoa leu: o servidor manda a Conexões quando a chave é de um provedor que ela acrescentou, e o atalho segue o texto. */
+export function modelSettingsHref(userId: string, code?: string, text = ""): string {
+  if (code === MODEL_RETIRED_CODE) return agentsHref(userId);
+  return text.includes("Configurações → Conexões") ? connectionsHref(userId) : `/${userId}/provedores`;
 }

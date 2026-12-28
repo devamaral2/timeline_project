@@ -2,6 +2,7 @@ package app.braid.mobile.domain.vault
 
 import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
 import app.braid.mobile.domain.providers.Provider
+import app.braid.mobile.domain.request.isCustomProviderId
 import java.text.Collator
 import java.util.Locale
 
@@ -23,7 +24,8 @@ private val SERVICE_LABELS =
 fun vaultServiceLabel(name: String): String = SERVICE_LABELS[name] ?: name
 
 /** A página onde se salva a chave de um serviço. */
-fun vaultKeyPlace(name: String): String = if (name == COMPOSIO_SERVICE) VaultTexts.CONNECTIONS_PLACE else VaultTexts.PROVIDERS_PLACE
+fun vaultKeyPlace(name: String): String =
+    if (name == COMPOSIO_SERVICE || isCustomProviderId(name)) VaultTexts.CONNECTIONS_PLACE else VaultTexts.PROVIDERS_PLACE
 
 /** Uma chave salva, com o nome do serviço que a tela mostra. */
 data class SavedKey(
@@ -38,7 +40,7 @@ data class SavedKey(
 /** O `localeCompare` do web, em pt-BR. */
 private val NAME_ORDER: Collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
 
-/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores do catálogo, sem repetir e em ordem de nome. */
+/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores (os do catálogo e os que ela acrescentou), sem repetir e em ordem de nome. */
 fun savedKeys(
     entries: List<VaultEntry>,
     providers: List<Provider>,

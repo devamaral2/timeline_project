@@ -1,0 +1,838 @@
+{
+  "texts": {
+    "title": "Outros provedores",
+    "intro": "Para usar modelos de um serviço que não está em Provedores: basta ele ser compatível com a API da OpenAI. Não precisa do Composio.",
+    "empty": "Nenhum provedor adicionado ainda.",
+    "loadFailed": "Não foi possível carregar os seus provedores. Confira a internet e tente de novo.",
+    "loading": "Carregando os seus provedores...",
+    "retry": "Tentar de novo",
+    "add": "Adicionar provedor",
+    "adding": "Adicionando...",
+    "submit": "Adicionar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "editLabel": "Editar Exemplo",
+    "close": "Fechar",
+    "closeLabel": "Fechar Exemplo",
+    "name": "Nome",
+    "namePlaceholder": "Como você quer chamá-lo",
+    "address": "Endereço da API",
+    "addressPlaceholder": "https://modelos.exemplo.com/v1",
+    "addressHelp": "O endereço base que o serviço informa, quase sempre terminado em /v1.",
+    "addressLocked": "O endereço não muda. Para usar outro, remova este provedor e adicione de novo.",
+    "models": "Modelos",
+    "modelsHelp": "O identificador é o que o serviço espera receber. O primeiro modelo da lista confere a chave.",
+    "modelId": "Identificador do modelo",
+    "modelName": "Nome do modelo (opcional)",
+    "addModel": "Adicionar modelo",
+    "removeModel": "Tirar o modelo 2",
+    "key": "Chave de API",
+    "keyPlaceholder": "Cole a chave aqui",
+    "save": "Salvar alterações",
+    "saving": "Salvando...",
+    "saved": "Exemplo salvo.",
+    "nameMissing": "Dê um nome ao provedor.",
+    "modelMissing": "Informe o identificador de pelo menos um modelo.",
+    "modelSpaces": "O identificador do modelo não tem espaços nem acentos.",
+    "keyMissing": "Cole a chave que o serviço deu a você.",
+    "saveFailed": "Não foi possível salvar. Confira a internet e tente de novo.",
+    "keyNotSaved": "Exemplo foi adicionado, mas sem a chave. Tente de novo.",
+    "noAnswer": "Não consegui conferir a chave. Confira o endereço e o primeiro modelo, e cole a chave de novo.",
+    "noAnswerNew": "Não consegui conferir a chave nova. A anterior continua valendo.",
+    "remove": "Remover provedor",
+    "removeQuestion": "Remover Exemplo?",
+    "removeNote": "A chave dele também é apagada, e os agentes e as conversas que o usam vão pedir outro modelo.",
+    "confirmRemove": "Remover o provedor",
+    "removing": "Removendo...",
+    "removed": "Exemplo removido.",
+    "removeFailed": "Não foi possível remover o provedor. Tente de novo."
+  },
+  "label": "Provedor seu, de Conexões",
+  "limits": {
+    "providers": 10,
+    "models": 20,
+    "name": 60,
+    "address": 300,
+    "modelId": 200,
+    "modelName": 80
+  },
+  "address": [
+    {
+      "args": [
+        "https://modelos.exemplo.com/v1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        " https://modelos.exemplo.com/v1/ "
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com:443/v1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com/v1/chat/completions"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "HTTPS://Modelos.Exemplo.com/v1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "https://modelos.café.com/v1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "modelos.exemplo.com/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "http://modelos.exemplo.com/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com:8443/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://ana:senha@modelos.exemplo.com/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com/v1?a=1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com/v1#a"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://localhost/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://api.localhost/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://roteador.lan/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://api.default.svc/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://10.0.0.1/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://[::1]/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://modelos/v1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "https://modelos.exemplo.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "result": false
+    }
+  ],
+  "draftProblem": [
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "name": "  ",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": {
+        "field": "name",
+        "text": "Dê um nome ao provedor."
+      }
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "http://modelos.exemplo.com",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": {
+        "field": "address",
+        "text": "Use um endereço público que comece com https://, sem porta, como https://modelos.exemplo.com/v1."
+      }
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            }
+          ],
+          "key": ""
+        },
+        true
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": " ",
+              "name": ""
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": {
+        "field": "models",
+        "text": "Informe o identificador de pelo menos um modelo."
+      }
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": ""
+            },
+            {
+              "id": "",
+              "name": "Sem identificador"
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": {
+        "field": "models",
+        "text": "Informe o identificador de pelo menos um modelo."
+      }
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": ""
+            },
+            {
+              "id": "",
+              "name": ""
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "com espaço",
+              "name": ""
+            }
+          ],
+          "key": "sk-0123456789"
+        },
+        false
+      ],
+      "result": {
+        "field": "models",
+        "text": "O identificador do modelo não tem espaços nem acentos."
+      }
+    },
+    {
+      "args": [
+        {
+          "name": "Modelos do Exemplo",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            }
+          ],
+          "key": "curta"
+        },
+        false
+      ],
+      "result": {
+        "field": "key",
+        "text": "Cole a chave que o serviço deu a você."
+      }
+    }
+  ],
+  "draftInput": [
+    {
+      "args": [
+        {
+          "name": " Exemplo ",
+          "address": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": " glimmer ",
+              "name": " Glimmer "
+            },
+            {
+              "id": "",
+              "name": ""
+            },
+            {
+              "id": "b",
+              "name": " "
+            }
+          ],
+          "key": "sk-0123456789"
+        }
+      ],
+      "result": {
+        "name": "Exemplo",
+        "models": [
+          {
+            "id": "glimmer",
+            "name": "Glimmer"
+          },
+          {
+            "id": "b"
+          }
+        ]
+      }
+    }
+  ],
+  "status": [
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": {
+        "text": "Nenhuma chave salva",
+        "alert": false
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "a1b2",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": null
+          }
+        }
+      ],
+      "result": {
+        "text": "Conferindo a chave...",
+        "alert": false
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "a1b2",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": null
+          }
+        }
+      ],
+      "result": {
+        "text": "Não consegui conferir a chave. Confira o endereço e o primeiro modelo, e cole a chave de novo.",
+        "alert": true
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "a1b2",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          },
+          "candidate": {
+            "lastFour": "c3d4",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": null
+          }
+        }
+      ],
+      "result": {
+        "text": "Termina em a1b2. Conferindo a chave nova...",
+        "alert": false
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          },
+          "candidate": {
+            "lastFour": "c3d4",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": null
+          }
+        }
+      ],
+      "result": {
+        "text": "Não consegui conferir a chave nova. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "a1b2",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          },
+          "candidate": {
+            "lastFour": "c3d4",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "text": "A chave nova foi recusada. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "a1b2",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-27T12:00:00.000Z",
+            "checkedAt": "2026-12-27T12:00:00.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    }
+  ],
+  "summary": [
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "glimmer",
+              "name": "Glimmer"
+            },
+            {
+              "id": "outro",
+              "name": "outro"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": "modelos.exemplo.com/v1 · 2 modelos"
+    },
+    {
+      "args": [
+        {
+          "id": "custom-01",
+          "name": "Modelos do Exemplo",
+          "baseUrl": "https://modelos.exemplo.com/v1",
+          "models": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": "modelos.exemplo.com/v1 · 1 modelo"
+    }
+  ],
+  "failure": [
+    {
+      "args": [
+        "custom_provider_address_invalid"
+      ],
+      "result": {
+        "field": "address",
+        "text": "Use um endereço público que comece com https://, sem porta, como https://modelos.exemplo.com/v1."
+      }
+    },
+    {
+      "args": [
+        "custom_provider_name_taken"
+      ],
+      "result": {
+        "field": "name",
+        "text": "Você já tem um provedor com esse nome. Escolha outro."
+      }
+    },
+    {
+      "args": [
+        "custom_provider_limit_reached"
+      ],
+      "result": {
+        "text": "Você chegou ao limite de 10 provedores. Remova um para adicionar outro."
+      }
+    },
+    {
+      "args": [
+        "outro"
+      ],
+      "result": {
+        "text": "Não foi possível salvar. Confira a internet e tente de novo."
+      }
+    },
+    {
+      "args": [
+        null
+      ],
+      "result": {
+        "text": "Não foi possível salvar. Confira a internet e tente de novo."
+      }
+    }
+  ],
+  "settingsHref": [
+    {
+      "args": [
+        null,
+        ""
+      ],
+      "result": "/u/provedores"
+    },
+    {
+      "args": [
+        "model_key_missing",
+        "Salve a chave em Configurações → Provedores."
+      ],
+      "result": "/u/provedores"
+    },
+    {
+      "args": [
+        "model_key_missing",
+        "Salve a chave em Configurações → Conexões."
+      ],
+      "result": "/u/conexoes"
+    },
+    {
+      "args": [
+        "model_key_refused",
+        "Salve outra em Configurações → Conexões."
+      ],
+      "result": "/u/conexoes"
+    },
+    {
+      "args": [
+        "model_retired",
+        "Escolha outro em Configurações → Agentes."
+      ],
+      "result": "/u/agentes"
+    }
+  ]
+}

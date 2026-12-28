@@ -19,7 +19,7 @@ enum class SettingsLink(
 ) {
     Computer(ComputerTexts.TITLE, ComputerTexts.SETTINGS_HINT, SettingsIcons.monitor),
     Folders(FolderTexts.TITLE, FolderTexts.SETTINGS_HINT, SettingsIcons.folderOpen),
-    Connections("Conexões", "Contas ligadas no Composio para os agentes", SettingsIcons.plug),
+    Connections("Conexões", "Contas do Composio e outros provedores", SettingsIcons.plug),
     Agents(AgentTexts.TITLE, AgentTexts.SETTINGS_HINT, SettingsIcons.bot),
     Providers(ProvidersTexts.TITLE, ProvidersTexts.SETTINGS_HINT, SettingsIcons.sparkles),
     Vault(VaultTexts.TITLE, VaultTexts.SETTINGS_HINT, SettingsIcons.vault),

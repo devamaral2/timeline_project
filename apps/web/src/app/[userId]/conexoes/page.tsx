@@ -3,7 +3,7 @@ import { ConnectionsScreen } from "@/components/connections/ConnectionsScreen";
 
 export const metadata: Metadata = {
   title: "Conexões — Agente pessoal",
-  description: "As contas de serviços externos ligadas no Composio para os agentes usarem.",
+  description: "As contas de serviços externos ligadas no Composio e os provedores de modelos que a pessoa adiciona.",
 };
 
 /** As conexões carregam no cliente: a leitura exige a sessão, que só o navegador sabe renovar. */

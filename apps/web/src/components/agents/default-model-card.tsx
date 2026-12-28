@@ -1,17 +1,20 @@
 "use client";
 
 import type { FreeUsageDto, ModelSelection } from "@repo/contracts";
+import { isCustomProviderId } from "@repo/contracts/custom-providers";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
+import { providerName } from "@/lib/agent-chat/model-selection";
 import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
-import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { connectionsHref, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { getDefaultModel, getFreeUsage, listProviders, setDefaultModel } from "@/lib/api/providers";
 import { allowedCompanies } from "@/lib/model-picker/rules";
 import { currentModel, modelName } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
+import { VAULT_TEXTS } from "@/lib/vault/texts";
 import styles from "./default-model-card.module.css";
 
 interface Data {
@@ -58,7 +61,7 @@ export function DefaultModelCard({ userId, onAnnounce }: {
       const chosen = await setDefaultModel(model);
       const providers = data?.providers ?? [];
       setData((current) => current && { ...current, chosen });
-      const service = providers.find((entry) => entry.id === model.provider)?.name ?? model.provider;
+      const service = providers.find((entry) => entry.id === model.provider)?.name ?? providerName(options, model.provider);
       onAnnounce(TEXTS.modelSaved(modelName(model, providers, options?.companies ?? []), service));
       void loadModelOptions(true).catch(() => undefined);
     } catch {
@@ -73,6 +76,8 @@ export function DefaultModelCard({ userId, onAnnounce }: {
   const card = (data ? currentModel(data.chosen, data.providers, free, options?.companies) : null)
     ?? (data && pickable ? { kind: "model" as const, name: TEXTS.noModel, note: TEXTS.noModelNote } : null);
 
+  // A chave de um provedor que a pessoa acrescentou se salva em Conexões, e é lá que o aviso manda.
+  const own = isCustomProviderId(data?.chosen.default?.provider ?? "");
   const button = pickable ? (
     <button ref={change} type="button" className={styles.change} aria-label={TEXTS.changeModel} aria-disabled={saving || undefined} onClick={() => { if (!saving) setPicking(true); }}>
       {saving ? TEXTS.saving : TEXTS.change}
@@ -88,7 +93,9 @@ export function DefaultModelCard({ userId, onAnnounce }: {
             <span className={styles.model}>{card.title}</span>
             <span className={styles.note}>{card.text}</span>
           </span>
-          {button ?? <Link href={modelSettingsHref(userId)} className={styles.change}>{TEXTS.title}</Link>}
+          {button ?? (
+            <Link href={own ? connectionsHref(userId) : modelSettingsHref(userId)} className={styles.change}>{own ? VAULT_TEXTS.connectionsPlace : TEXTS.title}</Link>
+          )}
         </section>
       ) : card ? (
         <section className={styles.card} aria-label={TEXTS.inUse}>

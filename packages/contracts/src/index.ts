@@ -34,6 +34,7 @@ export type * from "./artifacts/types/workout-session-data";
 export type * from "./artifacts/types/text-data";
 export type * from "./artifacts/types/training-data";
 export type * from "./artifacts/types/workout-data";
+export * from "./custom-providers";
 export type * from "./recurrences/recurrence-rule";
 export type * from "./recurrences/recurrence.dto";
 export type * from "./agent/agent-trace.dto";

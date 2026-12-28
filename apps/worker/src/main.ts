@@ -65,6 +65,8 @@ async function bootstrap(): Promise<void> {
 
   const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId), warn: (message) => logger.warn(message) });
 
+  const modelSources = modelStateSources(agentsStore, appDatabase);
+
   const isAdmin = createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) });
   // O token por execucao deixa de valer quando ela para (ADR 0087): so ha token onde ha porta interna.
   const onRunStopped = env.authInternalUrl
@@ -100,8 +102,8 @@ async function bootstrap(): Promise<void> {
         // A chave do ai-memory e conferida no mesmo endereco em que ela e usada, o versionado em `config/mcp.json`.
         vault: {
           keyring: vaultKeyring,
-          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: checkProviderKey }),
-          onAccepted: (userId) => readModelState(modelStateSources(agentsStore, appDatabase), userId),
+          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: async (name, value, userId) => checkProviderKey(name, value, { custom: await modelSources.customProvider(userId, name) }) }),
+          onAccepted: (userId) => readModelState(modelSources, userId),
         },
       }),
     ],

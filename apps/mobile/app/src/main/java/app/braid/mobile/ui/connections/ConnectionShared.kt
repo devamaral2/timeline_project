@@ -58,7 +58,6 @@ import app.braid.mobile.core.network.thirdPartyImageLoader
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.label
-import app.braid.mobile.ui.settings.SettingsIcons
 import coil3.compose.SubcomposeAsyncImage
 import java.net.URL
 import java.time.Instant
@@ -231,7 +230,7 @@ internal fun EditorialActionButton(
     description: String = label,
     tone: ActionTone = ActionTone.Neutral,
     confirming: Boolean = false,
-    showPlugIcon: Boolean = false,
+    icon: List<SvgPart>? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tokens = braidTokens()
@@ -272,8 +271,8 @@ internal fun EditorialActionButton(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showPlugIcon) {
-                SvgIcon(SettingsIcons.plug, size = 15.dp, color = textTint, modifier = Modifier.clearAndSetSemantics {})
+            if (icon != null) {
+                SvgIcon(icon, size = 15.dp, color = textTint, modifier = Modifier.clearAndSetSemantics {})
             }
             Text(
                 text = label,

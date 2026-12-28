@@ -4,22 +4,22 @@ import {
 } from "@repo/contracts";
 import {
   ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
-  type ModelStateSources, readModelState, type CatalogHttp,
+  type ModelStateSources, isCustomProviderId, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
 import { type ConnectionModel, modelCompanies, type ProviderConnections } from "./model-companies";
 
 /**
- * Os modelos que o chat aceita e o seletor oferece (spec #434, #479): os provedores do catalogo publicado pelo worker que a
- * pessoa ligou com a propria chave, e o Claude Code da assinatura por cima, com a lista que o proprio `claude` anuncia
+ * Os modelos que o chat aceita e o seletor oferece (spec #434, #479): os provedores do catalogo publicado pelo worker, e os
+ * que a pessoa acrescentou (ADR 0098), que ela ligou com a propria chave, e o Claude Code da assinatura por cima, com a lista que o proprio `claude` anuncia
  * (ADR 0037): sem ele com login, o provedor nao aparece.
  */
 const CLAUDE_CODE_NAME = "Claude (local)";
 /** O nome dele nas opcoes agrupadas (spec #509), onde e uma conexao de um modelo da Anthropic. */
 const CLAUDE_CODE_CONNECTION = "Claude (local)";
 
-/** O pedaco do catalogo publicado que as rotas do chat leem. */
+/** O pedaco do catalogo da pessoa (o publicado e os provedores que ela acrescentou) que as rotas do chat leem. */
 export type PublishedProviders = readonly {
   id: string;
   name: string;
@@ -58,9 +58,9 @@ const publishedEfforts = (published: PublishedProviders | undefined, provider: s
 
 export async function personProviders(
   userId: string,
-  sources: Omit<ModelStateSources, "catalog"> & { catalog(): Promise<PublishedProviders | undefined> },
+  sources: Omit<ModelStateSources, "catalog"> & { catalog(userId: string): Promise<PublishedProviders | undefined> },
 ): Promise<PersonProviders> {
-  const [published = [], state] = await Promise.all([sources.catalog(), readModelState(sources, userId)]);
+  const [published = [], state] = await Promise.all([sources.catalog(userId), readModelState(sources, userId)]);
   const providers = state.connected.flatMap((id) => {
     const provider = published.find((item) => item.id === id);
     if (!provider) return [];
@@ -244,7 +244,7 @@ export async function chatSelectionProblem(
   if (!published || found) return choiceProblem(selection, { efforts: found?.efforts ?? [] });
   return {
     code: MODEL_RETIRED_CODE,
-    message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${selection.provider} não está disponível.`,
+    message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : isCustomProviderId(selection.provider) ? "Este provedor foi removido de Conexões." : `O provedor ${selection.provider} não está disponível.`,
   };
 }
 

@@ -47,6 +47,8 @@ import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/dele
 import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
 import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
+import { createCustomProviderRoute, listCustomProvidersRoute, removeCustomProviderRoute, updateCustomProviderRoute } from "../features/custom-providers/custom-providers.route";
+import { CustomProvidersUseCase } from "../features/custom-providers/custom-providers.usecase";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -206,7 +208,7 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { decideModel, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
+import { decideModel, modelDecisionFailure, readModelState, withCustomProviders } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
@@ -222,7 +224,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { SqliteCustomProviderStore, SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { GithubSkillRepository } from "../infrastructure/skills/github-skill-repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
@@ -341,7 +343,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const providerCatalog = agents?.providerCatalog ?? { read: async () => undefined };
     const modelPreferences = new SqliteModelPreferenceStore(database);
     const vaultKeys = new SqliteVaultKeyStore(database);
-    const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
+    const customProviderStore = new SqliteCustomProviderStore(database, options.clock);
+    const personCatalog = async (userId: string) => {
+      const [published, own] = await Promise.all([providerCatalog.read(), customProviderStore.list(userId)]);
+      return withCustomProviders(published, own);
+    };
+    const modelSources = { catalog: personCatalog, keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
     // O uso gratis (spec #436, ADR 0068, ADR 0071): a oferta (modelo e limite) e a linha que o worker grava no `agents.db` a cada
     // subida, lida a cada pedido; a API nao le variavel nenhuma dela. Antes da primeira gravacao, ou com a oferta desligada, nao
     // ha uso gratis.
@@ -411,8 +418,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const vault = new VaultKeysUseCase(
       new SqliteVaultKeyStore(database),
       vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
-      async () => (await providerCatalog.read())?.map((provider) => provider.id) ?? [],
+      async (userId) => [...((await providerCatalog.read()) ?? []), ...(await customProviderStore.list(userId))].map((provider) => provider.id),
     );
+    const customProviders = new CustomProvidersUseCase(customProviderStore, vault);
     // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
     const externalRepositories = new ExternalRepositoriesUseCase(writePermissions, repositoryVisibility);
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
@@ -574,6 +582,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       chooseRepositoryRoute(externalRepositories),
       removeRepositoryRoute(externalRepositories),
       listProvidersRoute(new ProvidersUseCase(providerCatalog, vault)),
+      listCustomProvidersRoute(customProviders),
+      createCustomProviderRoute(customProviders),
+      updateCustomProviderRoute(customProviders),
+      removeCustomProviderRoute(customProviders),
       getDefaultModelRoute(defaultModel),
       setDefaultModelRoute(defaultModel),
       getRouterModelRoute(routerModel),

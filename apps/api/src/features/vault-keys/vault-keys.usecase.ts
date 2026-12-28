@@ -10,7 +10,7 @@ import {
   type VaultKeyDto,
 } from "@repo/contracts/vault";
 import { saveVaultKeyInputSchema } from "@repo/contracts/schemas";
-import type { VaultKeyRecord, VaultKeyStore } from "@repo/domain";
+import { CustomProviderNotFoundError, type VaultKeyRecord, type VaultKeyStore } from "@repo/domain";
 import { sealSecret, type VaultPublicKey } from "@repo/vault/seal";
 import { BadRequestError, HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
 
@@ -27,8 +27,8 @@ export class VaultKeysUseCase {
   constructor(
     private readonly store: VaultKeyStore,
     private readonly publicKey: VaultPublicKey | undefined,
-    /** Os ids dos provedores do catalogo publicado (spec #434): cada um e um nome aceito, alem dos servicos. */
-    private readonly providerIds: () => Promise<readonly string[]> = async () => [],
+    /** Os ids dos provedores que a pessoa pode ligar, os do catalogo publicado (spec #434) e os que ela acrescentou (ADR 0098): nomes aceitos, alem dos servicos. */
+    private readonly providerIds: (userId: string) => Promise<readonly string[]> = async () => [],
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -49,7 +49,7 @@ export class VaultKeysUseCase {
   }
 
   async save(userId: string, name: string, body: unknown): Promise<VaultEntryDto<string>> {
-    if (!(await this.accepts(name))) throw unknownName();
+    if (!(await this.accepts(userId, name))) throw unknownName();
     if (!this.publicKey) {
       throw new HttpError(503, "Não dá para salvar chaves agora. Avise quem administra o app.", { code: VAULT_NOT_READY_CODE });
     }
@@ -69,6 +69,9 @@ export class VaultKeysUseCase {
       lastFour: value.length >= VAULT_LAST_FOUR_MIN_LENGTH ? value.slice(-4) : null,
       now,
       limit: { max: VAULT_SAVES_PER_HOUR, windowMs: HOUR_MS },
+    }).catch((error: unknown) => {
+      // O provedor da pessoa foi removido entre a conferencia do nome e a gravacao.
+      throw error instanceof CustomProviderNotFoundError ? unknownName() : error;
     });
     if (!result.saved) {
       const retryAfterSeconds = Math.max(1, Math.ceil((result.retryAt.getTime() - now.getTime()) / 1000));
@@ -79,13 +82,13 @@ export class VaultKeysUseCase {
 
   async remove(userId: string, name: string): Promise<void> {
     // Um provedor que saiu do catalogo continua apagavel por quem tem a chave dele.
-    const known = (await this.accepts(name)) || (await this.store.list(userId)).some((record) => record.name === name);
+    const known = (await this.accepts(userId, name)) || (await this.store.list(userId)).some((record) => record.name === name);
     if (!known) throw unknownName();
     await this.store.remove(userId, name);
   }
 
-  private async accepts(name: string): Promise<boolean> {
-    return isVaultKeyName(name) || (await this.providerIds()).includes(name);
+  private async accepts(userId: string, name: string): Promise<boolean> {
+    return isVaultKeyName(name) || (await this.providerIds(userId)).includes(name);
   }
 }
 
