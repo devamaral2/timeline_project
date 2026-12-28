@@ -28,10 +28,10 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
    máquina e o teto dos agentes. A rápida reserva e não espera: é o ciclo de trabalho do agente.
 2. **O e2e roda com 4 workers e ocupa 2 das 3 vagas.** Ele usa uns 8 núcleos assim; dois ao mesmo tempo estourariam os 16 e
    dariam falha por tempo.
-3. **A bateria tem três grupos em vez de quatro:** o que é rápido (biome, typecheck, agentes), o `build` sozinho (grava os
-   `dist/` que o typecheck também grava e o e2e lê), e todas as suítes juntas, limitadas pela fila, menos a dos scripts, que é
+3. **A bateria põe todas as suítes no mesmo grupo:** o que é rápido (biome, typecheck, agentes), o `build` sozinho (grava os
+   `dist/` que o typecheck também grava e o e2e lê), as fixtures do mobile, e todas as suítes juntas, limitadas pela fila, menos a dos scripts, que é
    leve. No último ninguém compila: a integração regravaria os `dist/` com o e2e a lê-los. O pipeline local continua
-   com os quatro dele.
+   com os grupos dele.
 4. **O servidor de dev para depois de 30 minutos sem conexão** nas portas do web e do auth. Aba aberta conta como uso.
 5. **Os servidores têm slice próprio, com teto** de 4 GB por app e 25% da memória somados. O teto dos agentes desce de 66%
    para 55%, porque os servidores saíram dele.

@@ -276,7 +276,8 @@ test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e
   // O e2e e o typecheck leem ou gravam os `dist/` que o build grava.
   const groups = batteryGroups({ workers: 4, desktop: true }).map((group) => group.map((step) => step.name));
   assert.deepEqual(groups.find((group) => group.includes("build")), ["build"]);
-  assert.ok(groups.findIndex((group) => group.includes("e2e")) > groups.findIndex((group) => group.includes("build")));
+  const position = (name) => groups.findIndex((group) => group.includes(name));
+  assert.ok(position("build") < position("fixtures") && position("fixtures") < position("e2e"));
   // Quem compila dentro de uma suite apagaria os `dist/` que a outra esta lendo: na bateria todas recebem o aviso.
   for (const name of ["e2e", "e2e-dev", "integration"]) {
     const step = withE2eTrace(all.find((each) => each.name === name), "logs");
@@ -290,6 +291,9 @@ test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e
 
   const { scripts } = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
   const commands = all.flatMap((step) => step.args).map((arg) => scripts[arg] ?? "").join("\n");
+  // A vaga do e2e e pedida na bateria e no script: os dois precisam pedir o mesmo.
+  const e2eNeeds = all.find((step) => step.name === "e2e").args.slice(1, 5).join(" ");
+  assert.ok(scripts["test:e2e"].includes(`slot.sh ${e2eNeeds} playwright`), e2eNeeds);
   // Os testes de avaliacao chamam modelos pagos: so rodam a pedido.
   const onRequest = new Set(["vitest.eval.workspace.ts"]);
   for (const file of readdirSync(REPO).filter((name) => /^vitest.*workspace\.ts$/.test(name) && !onRequest.has(name))) {

@@ -31,12 +31,13 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `biome`, `typecheck`, `agentes` (`agents:validate`) e `fixtures` (as do mobile) |
+| 1 | `biome`, `typecheck` e `agentes` (`agents:validate`) |
 | 2 | `build` |
-| 3 | `unit`, `e2e`, `integration`, `e2e-dev` (a varredura de páginas no `next dev`), `desktop` (C++ e Qt), `mobile` (ktlint, lint e testes) e `scripts` (todo `*.test.mjs` e `*.test.sh`) |
+| 3 | `fixtures` (as do mobile, para a desatualizada aparecer logo) |
+| 4 | `unit`, `e2e`, `integration`, `e2e-dev` (a varredura de páginas no `next dev`), `desktop` (C++ e Qt), `mobile` (ktlint, lint e testes) e `scripts` (todo `*.test.mjs` e `*.test.sh`) |
 
 As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. As suítes esperam vaga na fila, menos `scripts`, que é
-leve. No grupo 3 a integração e o e2e usam os `dist/` do grupo 2 (`BRAID_DIST_READY=1`) em vez de compilar de novo: um apagaria o
+leve. No grupo 4 a integração e o e2e usam os `dist/` do grupo 2 (`BRAID_DIST_READY=1`) em vez de compilar de novo: um apagaria o
 que o outro está lendo. Os testes que chamam modelos pagos
 (`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.
 
