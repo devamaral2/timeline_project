@@ -186,6 +186,58 @@ test("sem estar ao vivo nao ha botao de controle", async () => {
   expect(button("Assumir o controle")).not.toBeInTheDocument();
 });
 
+test("a tela cheia leva junto o aviso e o botao de devolver, e o Esc do navegador volta o botao", async () => {
+  let element: Element | null = null;
+  const change = (next: Element | null) => {
+    element = next;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  };
+  const asked = vi.fn(async function (this: Element) {
+    change(this);
+  });
+  const left = vi.fn(async () => change(null));
+  Object.defineProperties(document, {
+    fullscreenEnabled: { configurable: true, value: true },
+    fullscreenElement: { configurable: true, get: () => element },
+    exitFullscreen: { configurable: true, value: left },
+  });
+  Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: asked });
+  try {
+    await live();
+    await click("Assumir o controle");
+    await fromBox({ state: "controlling", token: "passe-1" });
+
+    await click("Tela cheia");
+    expect(element).toContainElement(screen.getByRole("status"));
+    expect(element).toContainElement(button("Devolver ao agente"));
+    expect(element).toContainElement(screen.getByTestId("tela-do-computador"));
+
+    await act(async () => change(null));
+    await click("Tela cheia");
+    await click("Sair da tela cheia");
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(button("Tela cheia")).toBeInTheDocument();
+    // Entrar e sair nao mexe no controle nem na ligacao.
+    expect(sent()).toEqual([{ type: "control.take" }]);
+    expect(vnc.opened).toHaveLength(1);
+
+    // A ligacao cai em tela cheia: some o controle, fica a saida.
+    await click("Tela cheia");
+    await act(async () => void last().novnc.dispatchEvent(new Event("disconnect")));
+    expect(button("Devolver ao agente")).not.toBeInTheDocument();
+    expect(button("Sair da tela cheia")).toBeInTheDocument();
+  } finally {
+    for (const name of ["fullscreenEnabled", "fullscreenElement", "exitFullscreen"]) Reflect.deleteProperty(document, name);
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  }
+});
+
+test("sem tela cheia no navegador nao ha botao dela", async () => {
+  await live();
+  expect(button("Assumir o controle")).toBeInTheDocument();
+  expect(button("Tela cheia")).not.toBeInTheDocument();
+});
+
 test("o atalho da conversa diz quando o agente espera a pessoa devolver a tela", () => {
   const view = render(<ScreenShortcut userId="user-1" />);
   expect(screen.getByRole("link")).toHaveTextContent("O agente está usando o computador: ver a tela");

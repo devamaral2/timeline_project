@@ -2,11 +2,24 @@
 .status { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .status[data-state="connected"] { color: var(--ink); }
 .status[data-state="lost"], .status[data-state="offline"] { padding: 10px 12px; border-left: 2px solid var(--destructive); background: color-mix(in oklab, var(--destructive) 12%, transparent); color: var(--ink); }
+/* O aviso, os botões e a tela: o que vai junto à tela cheia. */
+.stage { display: flex; flex-direction: column; gap: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; }
 /* A tela do box é 1440x900; o noVNC a encolhe para caber. */
-.screen { width: 100%; aspect-ratio: 16 / 10; margin-top: 12px; border: 1px solid var(--hairline); overflow: hidden; }
+.screen { width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--hairline); overflow: hidden; }
 .screen[hidden] { display: none; }
 .screen[data-control="controlling"] { border: 2px solid var(--brand-accent); touch-action: none; }
-.control { min-height: 36px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
+.control { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
 .shortcut { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; color: var(--brand-accent); font-size: 13.5px; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-.retry { min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
+.retry { align-self: flex-start; min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
+.control svg { width: 16px; height: 16px; }
+.stage:fullscreen { width: 100vw; height: 100dvh; padding: 12px; background: var(--background); }
+/* O espaço que a página guarda para a barra de rolagem fica à vista: da cor do resto, não preto. */
+.stage::backdrop { background: var(--background); }
+.stage:fullscreen .screen { flex: 1; min-height: 0; aspect-ratio: auto; }
+
+/* Num monitor a tela sai da coluna de leitura e cresce até caber, com os botões, na altura da janela: dá para trabalhar nela. */
+@media (min-width: 900px) {
+  .stage:not(:fullscreen):has(.screen:not([hidden])) { align-self: center; width: max(100%, min(1440px, 100vw - 64px, (100dvh - 130px) * 1.6)); }
+}
