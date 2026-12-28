@@ -17,7 +17,7 @@ data class ReadableFile(
 /** De quem são os arquivos abertos. */
 sealed interface ReadingTarget {
     val title: String
-    val note: String
+    val hint: String
 
     /** [id] é o do interruptor: o da skill instalada ou o do recurso do app. */
     data class Skill(
@@ -25,7 +25,7 @@ sealed interface ReadingTarget {
         val name: String,
     ) : ReadingTarget {
         override val title get() = name
-        override val note get() = AgentTexts.SKILL_FILE_NOTE
+        override val hint get() = AgentTexts.SKILL_FILE_HINT
     }
 
     /** O agente como o rascunho o deixa, ainda sem salvar. */
@@ -35,7 +35,7 @@ sealed interface ReadingTarget {
         val how: String,
     ) : ReadingTarget {
         override val title get() = AGENT_MAIN_FILE
-        override val note get() = AgentTexts.AGENT_FILE_NOTE
+        override val hint get() = AgentTexts.AGENT_FILE_HINT
     }
 }
 

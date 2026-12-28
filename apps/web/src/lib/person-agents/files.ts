@@ -5,10 +5,10 @@ import { AGENT_TEXTS } from "./texts";
 /** O que a ficha abre para ler (ADR 0098): os arquivos de uma skill, ou os do agente como o rascunho o deixa. */
 export type ReadingTarget = { kind: "skill"; id: string; name: string } | { kind: "agent"; access: AgentRole; name: string; how: string };
 
-export function readingTexts(target: ReadingTarget): { title: string; note: string } {
+export function readingTexts(target: ReadingTarget): { title: string; hint: string } {
   return target.kind === "skill"
-    ? { title: target.name, note: AGENT_TEXTS.skillFileNote }
-    : { title: AGENT_MAIN_FILE, note: AGENT_TEXTS.agentFileNote };
+    ? { title: target.name, hint: AGENT_TEXTS.skillFileHint }
+    : { title: AGENT_MAIN_FILE, hint: AGENT_TEXTS.agentFileHint };
 }
 
 export async function readFiles(target: ReadingTarget): Promise<ReadableFileDto[]> {

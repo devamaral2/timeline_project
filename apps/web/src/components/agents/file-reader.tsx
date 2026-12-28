@@ -21,7 +21,7 @@ export function FileReader({ ref, target, onClose }: FileReaderProps) {
   const [open, setOpen] = useState<readonly string[]>([]);
   const backRef = useRef<HTMLButtonElement>(null);
   const ids = useId();
-  const { title, note } = readingTexts(target);
+  const { title, hint } = readingTexts(target);
 
   useEffect(() => {
     backRef.current?.focus({ preventScroll: true });
@@ -53,7 +53,7 @@ export function FileReader({ ref, target, onClose }: FileReaderProps) {
         <h3 id={`${ids}-title`} className={form.title}>{title}</h3>
       </header>
       <div className={form.body}>
-        <p className={form.note}>{note}</p>
+        <p className={form.note}>{hint}</p>
         {failed ? (
           <div role="alert">
             <p className={form.error}>{TEXTS.filesFailed}</p>

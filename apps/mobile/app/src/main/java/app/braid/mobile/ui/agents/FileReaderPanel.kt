@@ -49,7 +49,7 @@ internal fun FileReaderPanel(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     SheetPanel(reader.target.title, viewModel::closeReader, wide, reduced) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp)) {
-            Text(reader.target.note, Modifier.padding(bottom = 16.dp), color = muted, style = SmallText)
+            Text(reader.target.hint, Modifier.padding(bottom = 16.dp), color = muted, style = SmallText)
             val files = reader.files
             when {
                 reader.failed -> {
