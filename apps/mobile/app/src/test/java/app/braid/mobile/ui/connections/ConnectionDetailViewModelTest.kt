@@ -6,6 +6,7 @@ import app.braid.mobile.data.connections.DefaultConnectionsRepository
 import app.braid.mobile.domain.connections.ChatSupportStatus
 import app.braid.mobile.domain.connections.ConnectionStatus
 import app.braid.mobile.domain.connections.GuideStatus
+import app.braid.mobile.domain.connections.ServiceKeyTexts
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
@@ -46,6 +47,7 @@ private const val REFRESH_GMAIL_PATH = "/api/ai/connections/toolkits/gmail/guide
 private const val DETAIL_GITHUB_PATH = "/api/ai/connections/toolkits/github"
 private const val REFRESH_GITHUB_PATH = "/api/ai/connections/toolkits/github/guide/refresh"
 private const val DETAIL_NOTION_PATH = "/api/ai/connections/toolkits/notion"
+private const val DETAIL_EXA_PATH = "/api/ai/connections/toolkits/exa"
 
 /**
  * Detalhe de uma conexão do Composio (`GET /api/ai/connections/toolkits/{slug}`,
@@ -395,6 +397,99 @@ class ConnectionDetailViewModelTest {
         }
 
     @Test
+    fun `only a service without login shows the key field, and saving it brings the account`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH, fixture("connections-detail-gmail-ready"))
+            assertNull(
+                newViewModel("gmail")
+                    .settled()
+                    .detail
+                    ?.keyForm,
+            )
+
+            val saved = AtomicBoolean(false)
+            backend.route("GET", DETAIL_EXA_PATH) {
+                fixture(if (saved.get()) "connections-detail-exa-connected" else "connections-detail-exa")
+            }
+            backend.route("POST", CONNECTIONS_PATH, status(422))
+            val viewModel = newViewModel("exa")
+            val form = requireNotNull(viewModel.settled().detail?.keyForm)
+            val key = form.fields.first()
+            assertEquals(listOf("API Key", "Endereço da API"), form.fields.map { it.label })
+
+            // Sem a chave, nada é enviado.
+            viewModel.saveKey()
+            assertTrue(backend.requestsTo("POST", CONNECTIONS_PATH).isEmpty())
+
+            viewModel.typeKey(key, "exa-0123456789")
+            viewModel.saveKey()
+            val refused = viewModel.state.first { it.keyDraft.problem != null }.keyDraft
+            assertEquals(ServiceKeyTexts.REJECTED, refused.problem)
+            assertEquals("exa-0123456789", refused.value(key))
+
+            backend.route("POST", CONNECTIONS_PATH) {
+                saved.set(true)
+                fixture("connections-start-connected")
+            }
+            viewModel.saveKey()
+            val done =
+                viewModel.state.first {
+                    it.detail
+                        ?.accounts
+                        .orEmpty()
+                        .isNotEmpty()
+                }
+            assertEquals("", done.keyDraft.value(key))
+            assertEquals(ConnectionsNotice(ServiceKeyTexts.saved("Exa"), ok = true), done.notice)
+            val request = backend.requestsTo("POST", CONNECTIONS_PATH).last()
+            assertEquals(Fixtures.json("connections-start-key-input"), Json.parseToJsonElement(request.body.readUtf8()))
+        }
+
+    @Test
+    fun `connecting a service without login opens the dialog instead of a page`() =
+        runTest {
+            val saved = AtomicBoolean(false)
+            backend.route("GET", DETAIL_EXA_PATH) {
+                fixture(if (saved.get()) "connections-detail-exa-connected" else "connections-detail-exa")
+            }
+            backend.route("POST", CONNECTIONS_PATH, fixture("connections-start-key"))
+            val viewModel = newViewModel("exa")
+            viewModel.settled()
+
+            viewModel.connect()
+            val asked = requireNotNull(viewModel.state.first { it.asking != null && it.busy == null }.asking)
+            assertEquals("Exa", asked.service.name)
+            assertTrue(asked.draft.values.isEmpty())
+
+            viewModel.typeAskedKey(asked.form.fields.first(), "exa-0123456789")
+            // O que se digita no diálogo não aparece na seção de baixo.
+            assertTrue(
+                viewModel.state.value.keyDraft.values
+                    .isEmpty(),
+            )
+            viewModel.dismissAskedKey()
+            assertNull(viewModel.state.value.asking)
+
+            viewModel.connect()
+            viewModel.state.first { it.asking != null && it.busy == null }
+            viewModel.typeAskedKey(asked.form.fields.first(), "exa-0123456789")
+            backend.route("POST", CONNECTIONS_PATH) {
+                saved.set(true)
+                fixture("connections-start-connected")
+            }
+            viewModel.saveAskedKey()
+            val done =
+                viewModel.state.first {
+                    it.detail
+                        ?.accounts
+                        .orEmpty()
+                        .isNotEmpty()
+                }
+            assertNull(done.asking)
+            assertEquals(ConnectionsNotice(ServiceKeyTexts.saved("Exa"), ok = true), done.notice)
+        }
+
+    @Test
     fun `failed disconnect keeps account and warns, and multi-account fixture decodes cleanly`() =
         runTest {
             backend.route("GET", DETAIL_NOTION_PATH, fixture("connections-detail-notion-multi"))
@@ -556,7 +651,7 @@ class ConnectionDetailViewModelTest {
             backend.route(
                 "POST",
                 CONNECTIONS_PATH,
-                MockResponse().setBody("""{"redirectUrl":"javascript:alert(1)"}"""),
+                MockResponse().setBody("""{"kind":"login","redirectUrl":"javascript:alert(1)"}"""),
             )
             val viewModel = newViewModel("gmail")
             val ready = viewModel.settled()

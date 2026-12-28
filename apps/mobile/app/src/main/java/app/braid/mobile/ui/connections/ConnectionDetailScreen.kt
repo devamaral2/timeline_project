@@ -75,6 +75,7 @@ import app.braid.mobile.domain.connections.GuideContent
 import app.braid.mobile.domain.connections.GuideExample
 import app.braid.mobile.domain.connections.GuideState
 import app.braid.mobile.domain.connections.GuideStatus
+import app.braid.mobile.domain.connections.ServiceKeyTexts
 import app.braid.mobile.domain.connections.ToolkitDetail
 import app.braid.mobile.domain.connections.ToolkitTool
 import app.braid.mobile.domain.connections.label
@@ -136,7 +137,7 @@ private data class DocLinkEntry(
 
 /**
  * Detalhe de um serviço do Composio: status imediato, ações de conectar/reconectar/desconectar,
- * fatos, links oficiais do MCP e do toolkit, guia inicial da 1ª visita (com polling não bloqueante)
+ * a chave de API de um serviço sem login, fatos, links oficiais do MCP e do toolkit, guia inicial da 1ª visita (com polling não bloqueante)
  * e explorador de ferramentas disponíveis.
  */
 @Composable
@@ -167,6 +168,7 @@ fun ConnectionDetailScreen(
         onRefresh = viewModel::refresh,
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
+        keyActions = ServiceKeyActions(onType = viewModel::typeKey, onSave = viewModel::saveKey),
         onOpenUrl = { href -> safeHttpUrl(href)?.let { openOutside(context, it) } },
         onRefreshGuide = viewModel::refreshGuide,
         onCopyPrompt = { prompt, index ->
@@ -183,6 +185,18 @@ fun ConnectionDetailScreen(
         onToggleToolParams = viewModel::toggleToolParams,
         onShowMoreTools = viewModel::showMoreTools,
     )
+    state.asking?.let { asked ->
+        ServiceKeyDialog(
+            asked = asked,
+            hasAccount =
+                state.detail
+                    ?.accounts
+                    .orEmpty()
+                    .isNotEmpty(),
+            actions = ServiceKeyActions(onType = viewModel::typeAskedKey, onSave = viewModel::saveAskedKey),
+            onDismiss = viewModel::dismissAskedKey,
+        )
+    }
 }
 
 @Composable
@@ -194,6 +208,7 @@ fun ConnectionDetailContent(
     onRefresh: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: (Connection) -> Unit,
+    keyActions: ServiceKeyActions,
     onOpenUrl: (String) -> Unit,
     onRefreshGuide: () -> Unit,
     onCopyPrompt: (String, Int) -> Unit,
@@ -241,6 +256,7 @@ fun ConnectionDetailContent(
                             detail = detail,
                             onConnect = onConnect,
                             onDisconnect = onDisconnect,
+                            keyActions = keyActions,
                             onOpenUrl = onOpenUrl,
                             onRefreshGuide = onRefreshGuide,
                             onCopyPrompt = onCopyPrompt,
@@ -262,6 +278,7 @@ private fun DetailBody(
     detail: ToolkitDetail,
     onConnect: () -> Unit,
     onDisconnect: (Connection) -> Unit,
+    keyActions: ServiceKeyActions,
     onOpenUrl: (String) -> Unit,
     onRefreshGuide: () -> Unit,
     onCopyPrompt: (String, Int) -> Unit,
@@ -278,6 +295,17 @@ private fun DetailBody(
         onConnect = onConnect,
         onDisconnect = onDisconnect,
     )
+    detail.keyForm?.let { form ->
+        Section(ServiceKeyTexts.TITLE) {
+            ServiceKeyFields(
+                service = detail.toToolkit(),
+                form = form,
+                draft = state.keyDraft,
+                hasAccount = detail.accounts.isNotEmpty(),
+                actions = keyActions,
+            )
+        }
+    }
     FactsSection(detail)
     if (detail.accounts.size > 1) {
         LinkedAccountsSection(

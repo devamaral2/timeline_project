@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,7 +47,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -545,25 +541,7 @@ internal fun KeyFormFields(
     val reading = form.view(entry, canSave, sent)
     val of = if (way == KeyWay.Plan) ProvidersTexts.PLAN_OF else service.of
     val label = if (entry.hasKey) ProvidersTexts.newKeyField(of) else ProvidersTexts.keyField(of)
-    val view = remember { BringIntoViewRequester() }
-    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    var focused by remember { mutableStateOf(false) }
-    // O formulário inteiro, com "Salvar", fica acima do teclado e da busca quando um aviso o faz crescer. Com o teclado, só o
-    // do campo com o foco sobe: a linha do OpenCode tem dois formulários, e os dois brigariam.
-    LaunchedEffect(reading.message) {
-        if (reading.message == null) return@LaunchedEffect
-        withFrameNanos {}
-        view.bringIntoView()
-    }
-    LaunchedEffect(keyboard, focused) {
-        if (!focused) return@LaunchedEffect
-        withFrameNanos {}
-        view.bringIntoView()
-    }
-    Column(
-        Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.bringIntoViewRequester(view),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    KeyFormColumn(reading.message) {
         Text(label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
         SecretKeyField(
             value = form.draft.value,

@@ -1,0 +1,24 @@
+{
+  "kind": "key",
+  "form": {
+    "fields": [
+      {
+        "name": "generic_api_key",
+        "label": "API Key",
+        "description": "A chave da sua conta do Exa.",
+        "required": true,
+        "secret": true,
+        "defaultValue": null
+      },
+      {
+        "name": "base_url",
+        "label": "Endereço da API",
+        "description": null,
+        "required": false,
+        "secret": false,
+        "defaultValue": "https://api.exa.ai"
+      }
+    ],
+    "helpUrl": "https://dashboard.exa.ai/api-keys"
+  }
+}

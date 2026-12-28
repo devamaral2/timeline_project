@@ -13,10 +13,22 @@ import {
   startComposioConnectionResultSchema,
 } from "../../../packages/contracts/src/schemas";
 import { COMPOSIO_KEY_TEXTS, COMPOSIO_KEY_URL } from "@/lib/connections/key-texts";
+import { SEARCH_SERVICES, SERVICE_KEY_TEXTS } from "@/lib/connections/service-key-texts";
 
 const GMAIL = { slug: "gmail", name: "Gmail", logo: "https://logos.composio.dev/api/gmail", description: "E-mail do Google" };
 const NOTION = { slug: "notion", name: "Notion", logo: null, description: null };
 const GITHUB = { slug: "github", name: "GitHub", logo: "https://logos.composio.dev/api/github", description: "Código e issues" };
+
+const EXA = { slug: "exa", name: "Exa", logo: null, description: "Busca na web" };
+/** Um serviço sem login com dois dados: a chave e o endereço da conta, que já vem sugerido. */
+const EXA_KEY_FORM = {
+  fields: [
+    { name: "generic_api_key", label: "API Key", description: "A chave da sua conta do Exa.", required: true, secret: true, defaultValue: null },
+    { name: "base_url", label: "Endereço da API", description: null, required: false, secret: false, defaultValue: "https://api.exa.ai" },
+  ],
+  helpUrl: "https://dashboard.exa.ai/api-keys",
+};
+const EXA_ACCOUNT = { id: "ca_exa", toolkit: EXA, status: "ACTIVE", alias: null, createdAt: "2026-12-05T10:00:00.000Z" } as const;
 
 const GMAIL_ACCOUNT = { id: "ca_gmail", toolkit: GMAIL, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-01T10:00:00.000Z" } as const;
 const NOTION_ACCOUNT = { id: "ca_notion", toolkit: NOTION, status: "EXPIRED", alias: null, createdAt: "2026-12-02T10:00:00.000Z" } as const;
@@ -111,6 +123,7 @@ const GMAIL_BASE_DETAIL = {
     composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
     serviceAppUrl: "https://mail.google.com",
   },
+  keyForm: null,
   accounts: [GMAIL_ACCOUNT],
   chatSupport: {
     status: "enabled",
@@ -140,7 +153,23 @@ export function connectionsFixtures(): Record<string, unknown> {
     "connections-toolkits": composioToolkitSchema.array().parse([GMAIL, NOTION, GITHUB]),
     "connections-toolkits-github": composioToolkitSchema.array().parse([GITHUB]),
     "connections-start-input": startComposioConnectionInputSchema.parse({ toolkit: "github" }),
-    "connections-start-result": startComposioConnectionResultSchema.parse({ redirectUrl: "https://connect.composio.dev/link/lk_abc123" }),
+    "connections-start-result": startComposioConnectionResultSchema.parse({ kind: "login", redirectUrl: "https://connect.composio.dev/link/lk_abc123" }),
+    // O serviço sem login: a chave dele é pedida no app e volta no mesmo POST.
+    "connections-start-key": startComposioConnectionResultSchema.parse({ kind: "key", form: EXA_KEY_FORM }),
+    "connections-start-key-input": startComposioConnectionInputSchema.parse({
+      toolkit: "exa",
+      credentials: { generic_api_key: "exa-0123456789", base_url: "https://api.exa.ai" },
+    }),
+    "connections-start-connected": startComposioConnectionResultSchema.parse({ kind: "connected" }),
+    "connections-list-with-exa": composioConnectionsSchema.parse({ configured: true, connections: [GMAIL_ACCOUNT, NOTION_ACCOUNT, EXA_ACCOUNT] }),
+    "connections-service-key-texts": {
+      ...SERVICE_KEY_TEXTS,
+      dialogTitle: SERVICE_KEY_TEXTS.dialogTitle("Exa"),
+      optional: SERVICE_KEY_TEXTS.optional("Endereço"),
+      getKey: SERVICE_KEY_TEXTS.getKey("Exa"),
+      saved: SERVICE_KEY_TEXTS.saved("Exa"),
+      searchServices: SEARCH_SERVICES,
+    },
     "connections-detail-gmail-generating": composioToolkitDetailSchema.parse({
       ...GMAIL_BASE_DETAIL,
       guide: {
@@ -190,6 +219,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         composioToolkitUrl: "https://docs.composio.dev/toolkits/github",
         serviceAppUrl: null,
       },
+      keyForm: null,
       accounts: [],
       chatSupport: {
         status: "planned",
@@ -228,6 +258,7 @@ export function connectionsFixtures(): Record<string, unknown> {
         composioToolkitUrl: "https://docs.composio.dev/toolkits/notion",
         serviceAppUrl: null,
       },
+      keyForm: null,
       accounts: [NOTION_ACTIVE_ACCOUNT, NOTION_ACCOUNT],
       chatSupport: {
         status: "planned",
@@ -282,6 +313,24 @@ export function connectionsFixtures(): Record<string, unknown> {
       refreshAvailableAt: null,
     },
   });
+  // Um servico sem login, antes e depois de salvar a chave.
+  const exa = {
+    ...EXA,
+    categories: ["Search"],
+    authSchemes: ["API_KEY"],
+    toolsCount: 0,
+    docs: {
+      composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+      composioToolkitUrl: "https://docs.composio.dev/toolkits/exa",
+      serviceAppUrl: "https://exa.ai",
+    },
+    keyForm: EXA_KEY_FORM,
+    chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
+    tools: [],
+    guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
+  } as const;
+  fixtures["connections-detail-exa"] = composioToolkitDetailSchema.parse({ ...exa, accounts: [] });
+  fixtures["connections-detail-exa-connected"] = composioToolkitDetailSchema.parse({ ...exa, accounts: [EXA_ACCOUNT] });
   // Atualizacao do guia com um guia anterior: ele vem junto enquanto o novo e gerado e continua se a tentativa falhar.
   const regenerating = {
     status: "generating",

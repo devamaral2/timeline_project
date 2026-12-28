@@ -106,6 +106,14 @@ fun ConnectionsScreen(
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
     )
+    state.asking?.let { asked ->
+        ServiceKeyDialog(
+            asked = asked,
+            hasAccount = asked.service.slug in state.connectedSlugs,
+            actions = ServiceKeyActions(onType = viewModel::typeKey, onSave = viewModel::saveKey),
+            onDismiss = viewModel::dismissKey,
+        )
+    }
 }
 
 @Composable
@@ -116,7 +124,7 @@ fun ConnectionsContent(
     onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
     keyActions: ComposioKeyActions,
-    onConnect: (String) -> Unit,
+    onConnect: (Toolkit) -> Unit,
     onDisconnect: (Connection) -> Unit,
 ) {
     Column(
@@ -212,7 +220,7 @@ private fun Heading(state: ConnectionsUiState) {
         Text(
             text =
                 "Contas externas autorizadas para o agente usar quando você pedir. " +
-                    "A autorização acontece no Composio; o app nunca vê a sua senha.",
+                    "O login acontece no Composio, sem o app ver a sua senha; a chave de um serviço sem login também fica guardada lá.",
             color = scheme.onSurfaceVariant,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -226,7 +234,7 @@ private fun Body(
     keyActions: ComposioKeyActions,
     onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
-    onConnect: (String) -> Unit,
+    onConnect: (Toolkit) -> Unit,
     onDisconnect: (Connection) -> Unit,
 ) {
     state.notice?.let { EditorialNotice(it) }
@@ -237,7 +245,7 @@ private fun Body(
             connection = firstExpired,
             busy = state.busy,
             idle = idle,
-            onReconnect = { onConnect(firstExpired.toolkit.slug) },
+            onReconnect = { onConnect(firstExpired.toolkit) },
         )
     }
     ComposioKeySection(onChanged = keyActions.onChanged, onRemoved = keyActions.onRemoved)
@@ -353,7 +361,7 @@ private fun ConnectionRow(
     state: ConnectionsUiState,
     idle: Boolean,
     onOpenToolkit: (String) -> Unit,
-    onConnect: (String) -> Unit,
+    onConnect: (Toolkit) -> Unit,
     onDisconnect: (Connection) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -406,7 +414,7 @@ private fun ConnectionRow(
                     label = if (state.busy == connection.toolkit.slug) "Abrindo…" else "Reconectar",
                     enabled = idle,
                     tone = ActionTone.BrandOutline,
-                    onClick = { onConnect(connection.toolkit.slug) },
+                    onClick = { onConnect(connection.toolkit) },
                 )
             }
             EditorialActionButton(
@@ -434,7 +442,7 @@ private fun ToolkitRow(
     busy: String?,
     idle: Boolean,
     onOpenToolkit: (String) -> Unit,
-    onConnect: (String) -> Unit,
+    onConnect: (Toolkit) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tokens = braidTokens()
@@ -484,7 +492,7 @@ private fun ToolkitRow(
             enabled = idle,
             tone = ActionTone.BrandOutline,
             showPlugIcon = true,
-            onClick = { onConnect(toolkit.slug) },
+            onClick = { onConnect(toolkit) },
         )
     }
 }
