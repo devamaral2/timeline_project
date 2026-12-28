@@ -65,6 +65,16 @@ test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não
   expect(screen.queryByRole("link", { name: /Vault/ })).not.toBeInTheDocument();
 });
 
+test("Abrir pasta aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+  const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.getByRole("link", { name: /Abrir pasta/ })).toHaveAttribute("href", "/user-1/pastas");
+
+  unmount();
+  session.readOnly = true;
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: /Abrir pasta/ })).not.toBeInTheDocument();
+});
+
 test("Repositórios aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
   expect(screen.getByRole("link", { name: /Repositórios/ })).toHaveAttribute("href", "/user-1/repositorios");

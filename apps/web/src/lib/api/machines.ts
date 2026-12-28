@@ -1,4 +1,4 @@
-import type { MachineModelRequestInput, MachineRequestAction, MachineRequestResult, MachinesDto, MachineTurnAccepted, MachineTurnInput } from "@repo/contracts";
+import type { MachineFoldersDto, MachineModelRequestInput, MachineRequestAction, MachineRequestResult, MachinesDto, MachineTurnAccepted, MachineTurnInput, OpenedMachineFolderDto, OpenMachineFolderInput } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -7,6 +7,8 @@ export const machinesRoutes = {
   requestMachineModel: "PUT /api/ai/machines/{machineId}/models/{modelId}/request",
   removeMachine: "DELETE /api/ai/machines/{machineId}",
   sendMachineTurn: "POST /api/ai/machines/{machineId}/turns",
+  listMachineFolders: "POST /api/ai/machines/{machineId}/folders",
+  openMachineFolder: "POST /api/ai/machines/{machineId}/folders/open",
 } as const;
 
 /** Os computadores da pessoa e, de cada um, se esta ligado e o que ha de cada programa (ticket #526). O relato e do app do computador. */
@@ -35,4 +37,17 @@ export function requestMachineModel(machineId: string, modelId: string, action: 
  */
 export function sendMachineTurn(machineId: string, input: MachineTurnInput): Promise<MachineTurnAccepted> {
   return apiRequest<MachineTurnAccepted>("POST", `/api/ai/machines/${encodeURIComponent(machineId)}/turns`, { body: input });
+}
+
+/**
+ * As pastas dentro de uma do computador ligado (ADR 0098), com o caminho relativo à pasta pessoal dele (`""` é ela mesma). Quem lê o
+ * disco é o app do computador, e a resposta demora o que ele demorar, até 15 s. Os 409 trazem o `code` (`machine_no_answer`, `folder_not_found`...).
+ */
+export function listMachineFolders(machineId: string, path: string): Promise<MachineFoldersDto> {
+  return apiRequest<MachineFoldersDto>("POST", `/api/ai/machines/${encodeURIComponent(machineId)}/folders`, { body: { path } });
+}
+
+/** Abre a pasta como projeto: o de mesmo nome é reaproveitado, e o que já tem outra pasta ali só troca com `replace` (`project_has_folder`). */
+export function openMachineFolder(machineId: string, input: OpenMachineFolderInput): Promise<OpenedMachineFolderDto> {
+  return apiRequest<OpenedMachineFolderDto>("POST", `/api/ai/machines/${encodeURIComponent(machineId)}/folders/open`, { body: input });
 }

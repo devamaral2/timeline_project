@@ -1,0 +1,46 @@
+/** Os textos da tela "Abrir pasta" (ADR 0098). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
+export const FOLDER_TEXTS = {
+  eyebrow: "Computador",
+  title: "Abrir pasta",
+  settingsHint: "Uma pasta do seu computador vira um projeto",
+  intro:
+    "Escolha uma pasta ou um repositório de um computador seu com o app Candeia aberto. Ela vira um projeto ligado à pasta: as conversas com Claude, OpenCode e Codex nela são no app do computador.",
+  visitor: "Só quem entrou na conta abre pastas do computador.",
+
+  loadingMachines: "Procurando seus computadores…",
+  machinesFailed: "Não foi possível ler os computadores. Confira a internet e tente de novo.",
+  noMachines: "Nenhum computador por aqui. Instale o app Candeia no seu computador e entre com a mesma conta: ele aparece aqui sozinho.",
+  allOffline: "Nenhum computador ligado agora. Abra o app Candeia no computador que tem a pasta.",
+  retry: "Tentar de novo",
+  signInAgain: "Entrar de novo",
+  sessionExpired: "Sua sessão terminou.",
+  machines: "Computador",
+  offline: (seen: string) => `Desligado, ${seen}`,
+  online: "Ligado",
+
+  folders: "Pastas",
+  home: "Pasta pessoal",
+  path: "Caminho",
+  loading: "Lendo as pastas…",
+  empty: "Nenhuma pasta aqui dentro.",
+  truncated: (count: number) => `Mostrando as primeiras ${count} pastas.`,
+  repository: "Repositório git",
+  linked: (project: string) => `Projeto ${project}`,
+  enter: (folder: string) => `Entrar em ${folder}`,
+
+  open: "Abrir como projeto",
+  opening: "Abrindo…",
+  openHint: "Um projeto com esse nome é reaproveitado; sem ele, um novo é criado.",
+  name: "Nome do projeto",
+  nameInvalid: "O nome do projeto tem de 1 a 60 caracteres.",
+  already: (project: string) => `Esta pasta já é o projeto ${project} neste computador.`,
+  seeProject: "Ver o projeto",
+  opened: (project: string, machine: string) => `${project} está ligado a esta pasta no ${machine}.`,
+
+  replaceTitle: (project: string) => `Trocar a pasta de ${project}?`,
+  replaceNote: "Esse projeto já está ligado a outra pasta neste computador. A outra pasta não é apagada, só deixa de ser a do projeto.",
+  replace: "Trocar a pasta",
+  cancel: "Cancelar",
+  failed: "Não foi possível falar com o computador. Tente de novo.",
+  gone: "Esse computador não está mais na sua lista.",
+} as const;

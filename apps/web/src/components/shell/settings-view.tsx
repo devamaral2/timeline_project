@@ -1,8 +1,9 @@
 "use client";
 
-import { Bot, ChevronRight, GitBranch, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
+import { Bot, ChevronRight, FolderOpen, GitBranch, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
 import { COMPUTER_TEXTS } from "@/lib/computer/texts";
+import { FOLDER_TEXTS } from "@/lib/machines/folder-texts";
 import { REPOSITORIES_TEXTS } from "@/lib/external-repositories/texts";
 import { agentsHref, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { AGENT_TEXTS } from "@/lib/person-agents/texts";
@@ -19,7 +20,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência, computador, conexões, agentes, provedores, vault, repositórios e conta, as opções do antigo menu do cabeçalho. */
+/** A tela "Configurações" do painel: aparência, computador, abrir pasta, conexões, agentes, provedores, vault, repositórios e conta, as opções do antigo menu do cabeçalho. */
 export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
@@ -44,6 +45,13 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         <Link href={`/${user.userId}/computador`} className={styles.settingsLink} onClick={onNavigate}>
           <Monitor aria-hidden />
           <span>{COMPUTER_TEXTS.title}<small>{COMPUTER_TEXTS.settingsHint}</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
+      {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/pastas`} className={styles.settingsLink} onClick={onNavigate}>
+          <FolderOpen aria-hidden />
+          <span>{FOLDER_TEXTS.title}<small>{FOLDER_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}

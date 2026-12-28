@@ -8,7 +8,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
-import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -92,6 +92,8 @@ const otherClientRoutes: string[] = [
   // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
   "GET /api/ai/machines/{machineId}/orders",
   "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
+  // E responde às leituras de pasta que a pessoa pediu de longe (ADR 0098).
+  "POST /api/ai/machines/{machineId}/folders/{requestId}/answer",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -303,6 +305,8 @@ const cases: Case[] = [
     requestMachineModel: () => requestMachineModel("ID", "ID", "download"),
     removeMachine: () => removeMachine("ID"),
     sendMachineTurn: () => sendMachineTurn("ID", anyBody()),
+    listMachineFolders: () => listMachineFolders("ID", "projetos"),
+    openMachineFolder: () => openMachineFolder("ID", anyBody()),
   }),
 ];
 
