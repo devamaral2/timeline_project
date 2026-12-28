@@ -58,7 +58,7 @@ export const AGENT_TEXTS = {
   add: "Acrescentar",
   programInvalid: "Escreva só o nome do programa, sem espaços nem pastas.",
   programLimit: (limit: string) => `São no máximo ${limit} programas.`,
-  instructions: "Instruções",
+  instructionsTitle: "Instruções",
   instructionsHint: "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
   openAgentFile: "Abrir o AGENTS.md",
   readSkillFiles: (name: string) => `Ver os arquivos de ${name}`,

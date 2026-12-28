@@ -34,7 +34,7 @@ export function AgentFeatures(props: AgentFeaturesProps) {
   const toggle = (group: AgentFeatureGroup) => setOpen((current) => (current.includes(group) ? current.filter((entry) => entry !== group) : [...current, group]));
   return (
     <>
-      <Section title={TEXTS.instructions} hint={TEXTS.instructionsHint}>
+      <Section title={TEXTS.instructionsTitle} hint={TEXTS.instructionsHint}>
         <button type="button" className={styles.head} onClick={props.onReadAgent}>
           <FileText className={styles.fileIcon} aria-hidden />
           <span className={styles.name}>{TEXTS.openAgentFile}</span>

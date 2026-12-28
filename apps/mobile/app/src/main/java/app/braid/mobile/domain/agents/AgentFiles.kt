@@ -56,8 +56,8 @@ fun agentFileText(
     name: String,
     how: String,
 ): String {
-    val known = personAgentName(name)
-    return if (known.isEmpty()) base.trimmed() else "${base.trimmed()}\n\n${instructions(known, how.trimmed())}"
+    if (personAgentNameKey(name).isEmpty()) return base.trimmed()
+    return "${base.trimmed()}\n\n${instructions(personAgentName(name), how.trimmed())}"
 }
 
 /** Os arquivos prontos para a tela: no do agente entra o que a pessoa escreveu na ficha. */

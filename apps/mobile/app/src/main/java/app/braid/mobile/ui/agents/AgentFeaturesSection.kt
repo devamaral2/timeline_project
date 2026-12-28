@@ -77,7 +77,7 @@ internal fun AgentFeatures(
     reduced: Boolean,
     programFocus: FocusRequester,
 ) {
-    Section(AgentTexts.INSTRUCTIONS, AgentTexts.INSTRUCTIONS_HINT) { AgentFileRow(viewModel::openAgentFile) }
+    Section(AgentTexts.INSTRUCTIONS_TITLE, AgentTexts.INSTRUCTIONS_HINT) { AgentFileRow(viewModel::openAgentFile) }
     for ((section, groups) in featureSections(form.draft, skills)) {
         Section(section.title, section.hint) {
             groups.forEachIndexed { index, state ->

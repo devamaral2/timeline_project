@@ -104,8 +104,8 @@ export function personAgentInstructions({ name, how }: Pick<PersonAgentDto, "nam
 
 /** O `AGENTS.md` do agente como a ficha o mostra: a base do acesso e, no fim, o nome e o "Como trabalhar" do rascunho. */
 export function agentFileText(base: string, draft: Pick<PersonAgentDto, "name" | "how">): string {
-  const name = personAgentName(draft.name);
-  return name ? `${base.trim()}\n\n${personAgentInstructions({ name, how: draft.how.trim() })}` : base.trim();
+  if (!personAgentNameKey(draft.name)) return base.trim();
+  return `${base.trim()}\n\n${personAgentInstructions({ name: personAgentName(draft.name), how: draft.how.trim() })}`;
 }
 
 /** Os campos com que a ficha se preenche: um exemplo ou um pronto removido. */

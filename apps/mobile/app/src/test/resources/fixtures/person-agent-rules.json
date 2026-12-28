@@ -92,7 +92,7 @@
         "result": "São no máximo 60 programas."
       }
     ],
-    "instructions": "Instruções",
+    "instructionsTitle": "Instruções",
     "instructionsHint": "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
     "openAgentFile": "Abrir o AGENTS.md",
     "readSkillFiles": [
@@ -9512,7 +9512,7 @@
       "base": "\n# Papel\n\nRegras.\n",
       "name": " ​",
       "how": "",
-      "result": "# Papel\n\nRegras.\n\n## Agente: ​\n\nNeste pedido você é o agente \"​\", que a pessoa criou na lista de agentes dela."
+      "result": "# Papel\n\nRegras."
     },
     {
       "base": "\n# Papel\n\nRegras.\n",

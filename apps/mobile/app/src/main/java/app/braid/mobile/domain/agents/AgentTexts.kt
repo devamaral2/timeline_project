@@ -53,7 +53,7 @@ object AgentTexts {
     const val PROGRAM_PLACEHOLDER = "Ex.: docker"
     const val ADD = "Acrescentar"
     const val PROGRAM_INVALID = "Escreva só o nome do programa, sem espaços nem pastas."
-    const val INSTRUCTIONS = "Instruções"
+    const val INSTRUCTIONS_TITLE = "Instruções"
     const val INSTRUCTIONS_HINT =
         "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim."
     const val OPEN_AGENT_FILE = "Abrir o AGENTS.md"

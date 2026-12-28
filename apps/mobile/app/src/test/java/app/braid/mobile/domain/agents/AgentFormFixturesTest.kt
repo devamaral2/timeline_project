@@ -144,7 +144,7 @@ class AgentFormFixturesTest {
                 "programPlaceholder" to AgentTexts.PROGRAM_PLACEHOLDER,
                 "add" to AgentTexts.ADD,
                 "programInvalid" to AgentTexts.PROGRAM_INVALID,
-                "instructions" to AgentTexts.INSTRUCTIONS,
+                "instructionsTitle" to AgentTexts.INSTRUCTIONS_TITLE,
                 "instructionsHint" to AgentTexts.INSTRUCTIONS_HINT,
                 "openAgentFile" to AgentTexts.OPEN_AGENT_FILE,
                 "filesLoading" to AgentTexts.FILES_LOADING,
