@@ -31,7 +31,7 @@ test("the example text of the name fits a 375px screen", { tag: "@mobile-only" }
  * de tarefas.
  */
 test("a scheduled task is created on the form, listed as a thread, run now, edited and deleted (its thread and run stay), inside the runs area", async ({ page, owner }) => {
-  // Cinco telas diferentes do `next dev` e uma execucao ate o fim.
+  // Cinco telas diferentes e uma execucao ate o fim.
   test.slow();
   const name = `Resumo da manhã ${Date.now()}`;
   const renamed = `${name} editado`;

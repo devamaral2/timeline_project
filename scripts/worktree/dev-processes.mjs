@@ -1,6 +1,6 @@
 // Acha e encerra a aplicacao de desenvolvimento de UMA worktree lendo o /proc,
 // sem depender de lsof nem do dev.pid. Encerra so o que e da aplicacao: sessoes
-// do Claude, shells e editores abertos na pasta ficam de pe.
+// do Claude, shells, editores e testes rodando na pasta ficam de pe.
 //
 // Uso: node scripts/worktree/dev-processes.mjs stop <caminho-da-worktree>
 //      node scripts/worktree/dev-processes.mjs worker <caminho-da-worktree>   (sai com 0 se o worker esta rodando)
@@ -25,6 +25,16 @@ const APP_COMMANDS = [
   /^(\S*\/)?node scripts\/dev\.mjs(\s|$)/,
 ];
 
+// O teste tambem sobe `next dev` (e2e) e esbuild (vitest): o que descende dele nao e a aplicacao. Os do package.json rodam
+// dentro da fila; os outros sao de quem chamou a ferramenta direto. So vale o script executado: o texto de um comando
+// maior (a linha de um agente, por exemplo) pode citar qualquer um deles.
+const TEST_SCRIPT = /(^|\/)(scripts\/gate\/slot\.sh|vitest(\.mjs)?|playwright|@playwright\/test\/cli\.js)$/;
+
+function isTestCommand(command) {
+  const [program, ...args] = command.split(" ");
+  return /^(bash|sh|node)$/.test(basename(program)) && TEST_SCRIPT.test(args.find((arg) => !arg.startsWith("-")) ?? "");
+}
+
 export function isInside(path, dir) {
   return path === dir || path.startsWith(`${dir}/`);
 }
@@ -47,8 +57,17 @@ function isAppCommand(command, dir) {
 // deles. `spared` (o proprio script e quem o chamou) nunca entra.
 export function selectAppProcesses(processes, dir, { nested = [], spared = new Set() } = {}) {
   const selected = new Map();
+  const byPid = new Map(processes.map((entry) => [entry.pid, entry]));
+  const inTest = (entry) => {
+    const seen = new Set();
+    for (let at = entry; at && !seen.has(at.pid); at = byPid.get(at.ppid)) {
+      if (isTestCommand(at.command)) return true;
+      seen.add(at.pid);
+    }
+    return false;
+  };
   for (const entry of processes) {
-    if (!spared.has(entry.pid) && belongsTo(entry.cwd, dir, nested) && isAppCommand(entry.command, dir)) {
+    if (!spared.has(entry.pid) && belongsTo(entry.cwd, dir, nested) && isAppCommand(entry.command, dir) && !inTest(entry)) {
       selected.set(entry.pid, entry);
     }
   }

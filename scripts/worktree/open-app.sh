@@ -21,8 +21,6 @@ if [ "$(worktree_root)" != "$(main_worktree_root)" ] && [ -z "$(read_env_var "$E
   exit 1
 fi
 
-bash "$SCRIPT_DIR/start-dev.sh"
-
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
 WEB_PORT="${WEB_PORT:-3000}"
 
@@ -30,13 +28,16 @@ mkdir -p .agents/runtime
 LINK_FILE=".agents/runtime/login-link"
 LINK_LOG=".agents/runtime/login-link.log"
 rm -f "$LINK_FILE"
+# O carregador do 1Password leva uns 9 s para entregar o ambiente, e o link nao precisa do app no ar para sair: os dois
+# sobem juntos.
 setsid nohup node scripts/onepassword/exec.mjs node "$SCRIPT_DIR/login-link.mjs" "$WEB_PORT" "$LINK_FILE" \
   > "$LINK_LOG" 2>&1 < /dev/null &
 
-# O carregador do 1Password leva alguns segundos para entregar o ambiente.
-for _ in $(seq 1 60); do
+bash "$SCRIPT_DIR/start-dev.sh"
+
+for _ in $(seq 1 240); do
   [ -s "$LINK_FILE" ] && break
-  sleep 1
+  sleep 0.25
 done
 if [ ! -s "$LINK_FILE" ]; then
   echo "O link de login nao saiu. Veja $LINK_LOG:" >&2

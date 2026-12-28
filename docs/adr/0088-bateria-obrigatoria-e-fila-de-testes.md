@@ -5,7 +5,7 @@ date: 2026-12-23
 
 # Nada é entregue sem a bateria inteira, e as tarefas pesadas da máquina passam por uma fila
 
-Todo trabalho termina com `pnpm gate`: biome, typecheck, build e todos os testes do repositório, sobre o conteúdo exato que
+Todo trabalho sai com `pnpm gate`, uma vez, no final ([ADR 0099](0099-memoria-reservada-por-tarefa-e-servidores-de-dev-que-param-sozinhos.md)): biome, typecheck, build e todos os testes do repositório, sobre o conteúdo exato que
 vai ser entregue. O `git push` recusa o que não passou. No meio do trabalho, o agente roda só os testes que a mudança
 alcança. Teste, typecheck, build e Gradle entram numa fila comum a todas as worktrees, e os agentes do T3 Code têm um teto
 de memória somado. O uso está em [`docs/runbook/bateria-e-fila.md`](../runbook/bateria-e-fila.md).
@@ -46,11 +46,11 @@ que alguém tinha rodado os testes.
    qualquer agente. A branch anterior à bateria também é recusada, até receber a `main`: em 24/12/2026 eram 20 das 24
    worktrees, e deixá-las passar deixaria a regra sem efeito.
 4. **A fila limita a máquina, não o agente.** São 3 vagas pesadas aqui (uma a cada 4 núcleos e 12 GB) e 2 rápidas, por ordem
-   de chegada. A tarefa pesada também espera haver 6 GB livres.
+   de chegada. A tarefa pesada também espera caber na memória livre ([ADR 0099](0099-memoria-reservada-por-tarefa-e-servidores-de-dev-que-param-sozinhos.md)).
 5. **Cada tarefa ficou menor.** Vitest com 4 workers; Gradle sem daemon e com o cache de build comum às worktrees; turbo com
    o cache consertado (o log dele próprio entrava na chave, e o `.env.local` de cada worktree também).
 6. **Um teto de memória para os agentes, como rede de segurança.** Quem passa dele perde o maior processo, em geral um
-   teste. O computador segue respondendo.
+   teste. O computador segue respondendo. Os servidores de dev têm o deles (ADR 0099).
 
 ## Alternativas rejeitadas
 

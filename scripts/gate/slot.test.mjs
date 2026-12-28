@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -12,13 +12,27 @@ let dir;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "braid-slot-"));
+  available(30_000);
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+/** A memoria livre que a fila enxerga, em MB. */
+function available(mb) {
+  writeFileSync(join(dir, "meminfo"), `MemTotal: 40000000 kB\nMemAvailable: ${mb * 1024} kB\n`);
+}
 
 // O teste roda dentro da bateria, que segura uma vaga: sem tirar a marca, nenhuma fila seria exercitada.
 function env(extra = {}) {
   const { BRAID_SLOT_HELD: _held, GITHUB_ACTIONS: _actions, ...clean } = process.env;
-  return { ...clean, BRAID_SLOT_DIR: join(dir, "slots"), BRAID_HEAVY_SLOTS: "1", BRAID_SLOT_MIN_FREE_MB: "0", ...extra };
+  return {
+    ...clean,
+    BRAID_SLOT_DIR: join(dir, "slots"),
+    BRAID_HEAVY_SLOTS: "1",
+    BRAID_MEMINFO: join(dir, "meminfo"),
+    BRAID_CGROUP: join(dir, "cgroup"),
+    BRAID_SLOT_MIN_FREE_MB: "2000",
+    ...extra,
+  };
 }
 
 function start(args, extra) {
@@ -100,23 +114,84 @@ test("processo que o comando deixa para tras nao segura a vaga", async () => {
   }
 });
 
-test("tarefa pesada espera memoria livre, e a rapida nao", async () => {
-  const meminfo = join(dir, "meminfo");
-  const write = (available) => writeFileSync(meminfo, `MemTotal: 40000000 kB\nMemAvailable: ${available} kB\n`);
-  write(1_000_000);
-  const memory = { BRAID_MEMINFO: meminfo, BRAID_SLOT_MIN_FREE_MB: "4096" };
-  const heavy = start(task("pesada", 0), memory);
+test("a tarefa que ocupa duas vagas so entra quando as duas estao livres, e nunca pede mais do que existe", async () => {
+  const slots = { BRAID_HEAVY_SLOTS: "2" };
+  const first = start(task("a", 0.5), slots);
+  await until(() => log().includes("+a"), "a primeira comecar");
+  const wide = start(["--slots", "2", ...task("larga", 0.3)], slots);
+  await until(() => wide.stderr().includes("faltam vagas"), "o aviso das vagas");
+  const last = start(task("b", 0), slots);
+  await Promise.all([first.done, wide.done, last.done]);
+  assert.deepEqual(log(), ["+a", "-a", "+larga", "-larga", "+b", "-b"]);
+  assert.equal((await start(["--slots", "5", "true"]).done).code, 0);
+});
+
+test("tarefa pesada espera caber na memoria livre, e a rapida nao", async () => {
+  available(5_000);
+  const heavy = start(["--memory", "4000", ...task("pesada", 0)]);
   await until(() => heavy.stderr().includes("pouca memoria"), "o aviso de memoria");
-  assert.equal((await start(["--quick", "true"], memory).done).code, 0);
+  assert.equal((await start(["--quick", "true"]).done).code, 0);
   assert.deepEqual(log(), []);
-  write(9_000_000);
+  available(6_100);
   assert.equal((await heavy.done).code, 0);
   assert.deepEqual(log(), ["+pesada", "-pesada"]);
 });
 
-test("passado o prazo, a falta de memoria deixa de segurar a tarefa", async () => {
-  const meminfo = join(dir, "meminfo");
-  writeFileSync(meminfo, "MemTotal: 40000000 kB\nMemAvailable: 1000 kB\n");
-  const late = start(["true"], { BRAID_MEMINFO: meminfo, BRAID_SLOT_MIN_FREE_MB: "4096", BRAID_SLOT_MEMORY_WAIT: "2" });
-  assert.equal((await late.done).code, 0);
+test("a memoria prometida a uma tarefa que ainda nao a usou nao serve para outra, e volta quando ela termina", async () => {
+  const slots = { BRAID_HEAVY_SLOTS: "3" };
+  available(12_000);
+  for (const kind of [[], ["--quick"]]) {
+    rmSync(join(dir, "log"), { force: true });
+    const first = start([...kind, "--memory", "7000", ...task("a", 1.5)], slots);
+    await until(() => log().includes("+a"), "a primeira comecar");
+    const second = start(["--memory", "4000", ...task("b", 0)], slots);
+    await Promise.all([first.done, second.done]);
+    assert.deepEqual(log(), ["+a", "-a", "+b", "-b"], kind.join());
+  }
+});
+
+test("a parte da reserva que a tarefa ja usa nao e descontada duas vezes", async () => {
+  const slots = { BRAID_HEAVY_SLOTS: "2" };
+  // Sem descontar o que ja esta em uso, faltariam 200 MB para a segunda.
+  available(6_100);
+  const memory = "const held = Buffer.alloc(300 * 1024 * 1024, 1); require('fs').writeFileSync(process.argv[1], '+a\\n'); setTimeout(() => held, 20000)";
+  const first = start(["--memory", "300", process.execPath, "-e", memory, join(dir, "log")], slots);
+  await until(() => log().includes("+a"), "a primeira comecar");
+  const second = start(["--memory", "4000", "true"], slots);
+  assert.equal((await second.done).code, 0);
+  assert.equal(second.stderr(), "");
+  first.child.kill("SIGTERM");
+  await first.done;
+});
+
+test("a reserva de quem morreu a forca nao vale", async () => {
+  const running = start(["--memory", "20000", "sh", "-c", `echo +a >> ${dir}/log; exec sleep 5`]);
+  await until(() => log().includes("+a"), "a tarefa comecar");
+  running.child.kill("SIGKILL");
+  assert.equal((await start(["--memory", "20000", "true"]).done).code, 0);
+});
+
+test("o teto do cgroup conta como memoria livre quando e menor que a da maquina, sem o cache de arquivos", async () => {
+  const cgroup = join(dir, "cgroup");
+  const usage = (anon) => writeFileSync(join(cgroup, "memory.stat"), `anon ${anon * 1024 * 1024}\nfile 9000000000\n`);
+  mkdirSync(join(cgroup, "tarefa"), { recursive: true });
+  writeFileSync(join(cgroup, "memory.max"), String(10_000 * 1024 * 1024));
+  writeFileSync(join(cgroup, "tarefa/memory.max"), "max\n");
+  writeFileSync(join(cgroup, "tarefa/memory.stat"), "anon 0\n");
+  usage(7_000);
+  const heavy = start(["--memory", "4000", "true"], { BRAID_CGROUP: join(cgroup, "tarefa") });
+  await until(() => heavy.stderr().includes("pouca memoria livre (3000 MB"), "o aviso de memoria");
+  usage(3_000);
+  assert.equal((await heavy.done).code, 0);
+});
+
+test("passado o prazo, a falta de memoria so segura a tarefa enquanto outra pesada roda", async () => {
+  const slots = { BRAID_HEAVY_SLOTS: "2", BRAID_SLOT_MEMORY_WAIT: "1" };
+  const first = start(task("a", 3), slots);
+  await until(() => log().includes("+a"), "a primeira comecar");
+  available(1);
+  const late = start(task("b", 0), slots);
+  await Promise.all([first.done, late.done]);
+  assert.deepEqual(log(), ["+a", "-a", "+b", "-b"]);
+  assert.equal((await start(["true"], slots).done).code, 0);
 });
