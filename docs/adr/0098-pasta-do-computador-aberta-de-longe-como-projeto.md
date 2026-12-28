@@ -13,6 +13,8 @@ Emenda a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e a
 [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) (nenhum caminho ia à API) e a
 [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md) (o long poll das ordens leva mais dois tipos).
 
+> Emendada pela [ADR 0101](./0101-candeia-e-o-unico-programa-do-computador-e-fica-aberto.md): o app fica aberto sem janela, e o web tem "Abrir o Candeia".
+
 ## Contexto
 
 No desktop a pessoa já liga um projeto a uma pasta (a **Ligação com a pasta**), pelo novo chat e pelo painel do projeto. O web e o

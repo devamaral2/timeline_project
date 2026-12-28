@@ -316,6 +316,10 @@ _Avoid_: dispositivo, host, nó, Computador (é o ambiente na nuvem), computador
 O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos de pasta de **Abrir pasta** (`folders`, `link_folder`; ADR 0098), que não são gravados nem aceitos: o app os responde.
 _Avoid_: evento, comando, job (a ordem não é job: o worker não a vê)
 
+**Candeia sem janela**:
+O app `candeia` rodando com a janela fechada, para o web e o Android alcançarem as pastas e os modelos do computador (ADR 0101). Ele inicia assim com o computador (`--background`) e fica assim quando a pessoa fecha a janela; Ctrl+Q o encerra. Liga-se e desliga-se num botão só, no rodapé da barra lateral. O Candeia é o único programa que a pessoa instala no computador. No código é `Background`.
+_Avoid_: serviço, daemon, agente local, bandeja
+
 **Marca do projeto**:
 O glifo (um desenho em traço, sem caixa nem borda) mais a cor de um **Projeto**. O **catálogo** é o conjunto de glifos, categorias e cores oferecidos; o backend é o dono dele e ele muda só por migration (ADR 0034). A **marca em uso** é a que o projeto tem agora, escolhida pela pessoa ou automática: a automática vem do nome, e o `diario` nasce na onda, em cor neutra. O servidor a resolve ao criar o projeto, e de novo quando a pessoa volta ao automático, e a grava; web, Android e desktop só desenham o que ele manda. Não é a **Marca** do produto.
 _Avoid_: ícone do projeto, avatar, iniciais, logo

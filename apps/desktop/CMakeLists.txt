@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(candeia VERSION 0.3.2 LANGUAGES CXX)
+project(candeia VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -82,6 +82,9 @@ foreach(test_source ${candeia_test_sources})
   set_tests_properties(${test_name} PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
 endforeach()
+# This one runs the real program, twice.
+target_compile_definitions(oneapp_tests PRIVATE CANDEIA_BINARY="$<TARGET_FILE:candeia>")
+add_dependencies(oneapp_tests candeia)
 endif()
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
