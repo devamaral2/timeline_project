@@ -29,6 +29,9 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    faziam. **Conversa pura**: sem ferramenta, pasta, arquivo nem imagem; o `reportedAsAgent` da linha em `AgentPrograms` é falso, então
    o relato do computador (`MachineReporter`, ADR 0090) nunca diz `local-model` (o contrato só aceita claude, opencode e codex ali). Os
    modelos que a máquina tem (e os do catálogo que ela ainda não baixou) são o relato da #532, no contrato do ADR 0090, "Os modelos do computador".
+   **Emenda (2026-12-28).** Todo pedido começa por uma instrução curta do app (`LocalModelSession::instructions`): o nome do modelo, que
+   ele roda no computador da pessoa pelo Candeia, que a conversa também fica guardada na conta dela e o que ele não faz ali. Sem ela, o
+   modelo respondia pelo treino (o Bonsai, que vem do Qwen, dizia rodar na nuvem da Alibaba). Ela conta no contexto e nunca é cortada.
 2. **Catálogo em C++** (`src/localmodels.*`), um lugar só: id, nome, empresa, repositório e **revisão fixada** no Hugging Face,
    arquivo, tamanho, sha256, licença, build mínimo e contexto. Ordem: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b. Todo valor foi
    lido em 2026-12-24 na página oficial (a API do repositório com `?blobs=true` e o cartão do modelo); o que não se leu lá ficou fora (o

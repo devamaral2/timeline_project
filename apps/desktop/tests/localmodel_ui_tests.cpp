@@ -300,7 +300,12 @@ private slots:
         QCOMPARE(bodies.size(), 1);
         QVERIFY(!bodies.first().contains("tools"));
         QVERIFY(bodies.first().value("stream").toBool());
-        QCOMPARE(bodies.first().value("messages").toArray().size(), 1);
+        // It is told where it runs before the question: alone, it would say it runs in the cloud.
+        const QJsonArray messages = bodies.first().value("messages").toArray();
+        QCOMPARE(messages.size(), 2);
+        QCOMPARE(messages.at(0).toObject().value("role").toString(), QString("system"));
+        QCOMPARE(messages.at(0).toObject().value("content").toString(), LocalModelSession::instructions("Bonsai 2 9B"));
+        QCOMPARE(messages.at(1).toObject().value("content").toString(), QString("oi"));
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
@@ -369,7 +374,10 @@ private slots:
         for (const QJsonObject &line : l.lines())
             starts += line.contains("start") ? 1 : 0;
         QCOMPARE(starts, 2);
-        QCOMPARE(l.completions().last().value("messages").toArray().size(), 3);
+        const QJsonArray messages = l.completions().last().value("messages").toArray();
+        QCOMPARE(messages.size(), 4);
+        // The instructions name the model that answers now, not the one before.
+        QCOMPARE(messages.at(0).toObject().value("content").toString(), LocalModelSession::instructions("Gemma 4 E4B"));
         QCOMPARE(l.h.api.localReports().last().report.turns.last().model, QString("Gemma 4 E4B"));
     }
 
@@ -430,8 +438,8 @@ private slots:
             starts += line.contains("start") ? 1 : 0;
         QCOMPARE(starts, 1);
         const QJsonArray messages = l.completions().last().value("messages").toArray();
-        QCOMPARE(messages.size(), 3);
-        QCOMPARE(messages.at(1).toObject().value("content").toString(), QString("comecando"));
+        QCOMPARE(messages.size(), 4);
+        QCOMPARE(messages.at(2).toObject().value("content").toString(), QString("comecando"));
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
@@ -469,9 +477,9 @@ private slots:
         l.send("pergunta dois");
         QTRY_COMPARE_WITH_TIMEOUT(l.lastTurn().value("message").toString(), QString("resposta dois"), 20000);
         const QJsonArray messages = l.completions().last().value("messages").toArray();
-        QCOMPARE(messages.size(), 3);
-        QCOMPARE(messages.at(0).toObject().value("content").toString(), QString("pergunta um"));
-        QCOMPARE(messages.at(1).toObject().value("content").toString(), QString("resposta um"));
+        QCOMPARE(messages.size(), 4);
+        QCOMPARE(messages.at(1).toObject().value("content").toString(), QString("pergunta um"));
+        QCOMPARE(messages.at(2).toObject().value("content").toString(), QString("resposta um"));
         for (const FakeApiClient::LocalReport &report : l.h.api.localReports())
             QCOMPARE(report.sessionId, session);
     }
@@ -500,7 +508,9 @@ private slots:
 
     void theOldestTurnsAreLeftOutWhenTheHistoryDoesNotFitAndTheQuestionIsNeverCut() {
         const QString a(130, 'a'), b(130, 'b'), c(130, 'c'), d(130, 'd');
-        Lm l({{"n_ctx", 1100}, {"chars_per_token", 1},
+        // Room for the instructions, over the 1100 of the turns: a quarter of the context is kept for the answer.
+        const int window = 1100 + int(LocalModelSession::tokenBound(LocalModelSession::instructions("Bonsai 2 9B"))) * 4 / 3;
+        Lm l({{"n_ctx", window}, {"chars_per_token", 1},
               {"turns", QJsonArray{turnOf({QString(130, 'x')}), turnOf({QString(130, 'y')}), turnOf({QString(130, 'z')}), turnOf({"fim"})}}});
         l.start();
         l.open();
@@ -512,16 +522,18 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(!l.h.chat.activeRunning(), 10000);
         }
         // The first three questions fit with all of the history before them.
-        QCOMPARE(l.completions().at(2).value("messages").toArray().size(), 5);
+        QCOMPARE(l.completions().at(2).value("messages").toArray().size(), 6);
         l.send(d);
         QTRY_COMPARE_WITH_TIMEOUT(l.lastTurn().value("message").toString(), QString("fim"), 20000);
         const QJsonArray messages = l.completions().last().value("messages").toArray();
-        QVERIFY2(messages.size() < 7, "the history was not cut");
-        QVERIFY(messages.size() >= 3);
+        QVERIFY2(messages.size() < 8, "the history was not cut");
+        QVERIFY(messages.size() >= 4);
+        // The instructions are never what is cut.
+        QCOMPARE(messages.first().toObject().value("role").toString(), QString("system"));
         // Cut from the start: what is left is the end of the history, then the question, whole.
         QCOMPARE(messages.last().toObject().value("content").toString(), d);
         QCOMPARE(messages.at(messages.size() - 3).toObject().value("content").toString(), c);
-        QVERIFY(messages.first().toObject().value("content").toString() != a);
+        QVERIFY(messages.at(1).toObject().value("content").toString() != a);
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
