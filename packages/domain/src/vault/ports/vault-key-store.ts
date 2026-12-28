@@ -45,7 +45,9 @@ export interface SaveVaultKeyInput {
 export type SaveVaultKeyResult =
   | { saved: true; keys: VaultKeyRecord[] }
   /** O limite foi atingido e nada mudou; `retryAt` e quando cabe a proxima. */
-  | { saved: false; retryAt: Date };
+  | { saved: false; retryAt: Date }
+  /** O nome e o de uma API personalizada (ADR 0098) que a pessoa nao tem, ou que saiu com o pedido a caminho: nada mudou. */
+  | { saved: false; gone: true };
 
 /** Uma chave que venceu para ser conferida, ja reservada para quem a pegou. */
 export interface DueVaultKey extends StoredVaultKey {

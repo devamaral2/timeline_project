@@ -9,6 +9,10 @@ Pedido do dono do repo em 27/12/2026: "em provedores devemos ser capazes de cria
 ao pi", com os parâmetros dela e a chave no vault. Emenda o item 6 da [ADR 0066](./0066-vault-com-par-de-chaves.md): existe agora um
 nome de chave cujo endereço a pessoa informa.
 
+> Nota (28/12/2026): por poucas horas a `main` teve outra versão deste cadastro, em Conexões ("Outros provedores", PR #583, também numerada
+> ADR 0098). O dono ficou só com esta, em Provedores. A #583 foi desfeita sem ter ido para produção; a migração dela, a 0042, fica, e a
+> 0043 leva a tabela a este formato, com o que já estava cadastrado.
+
 ## Contexto
 
 A página Provedores só oferecia o catálogo do pi. Quem tem um serviço próprio ou de terceiros que fala o formato da OpenAI ou da
@@ -24,7 +28,7 @@ mandar (SSRF), e uma chave salva para um serviço poderia ser levada a outro só
    contexto e resposta máxima). São os campos do `models.json` do pi que servem aqui. Até 20 por pessoa. Só a sessão da pessoa cria,
    muda e remove (`/api/ai/custom-providers`); nenhuma ferramenta de agente chega à tabela.
 2. **A chave é uma linha do vault como as outras**, com o id do cadastro como nome. O cadastro nunca a contém, e a API recusa um campo
-   que pareça uma chave. Remover a API remove a chave dela na mesma transação.
+   que pareça uma chave. Remover a API remove a chave dela na mesma transação, e uma chave que chega depois disso não é gravada.
 3. **O id é do servidor** (`custom-<nome>-<12 hex>`), não muda quando o nome muda e nunca se repete. É ele o `provider` da escolha de
    modelo, dos agentes e das execuções.
 4. **O endereço não muda depois de criado**; o banco recusa. A chave foi salva para aquele endereço. Para usar outro, remove-se a API

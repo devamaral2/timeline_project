@@ -92,6 +92,7 @@ regexTarget = "line"
 paths = ['''^(test/model-eval/cases/router|apps/worker/src/agents/chat-turn/bonsai/eval-cases)\.ts$''']
 regexes = ['''-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNza[A-Za-z0-9+/]{0,40}={0,2} -----END OPENSSH PRIVATE KEY-----''']
 
+# So no historico (o arquivo saiu da arvore com a versao de Conexoes, #583).
 [[allowlists]]
 description = "chave inventada no gerador das fixtures do formulario de Outros provedores"
 targetRules = ["generic-api-key"]

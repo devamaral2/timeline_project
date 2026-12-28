@@ -1,3 +1,4 @@
+import { isCustomProviderId } from "@repo/contracts/providers";
 import { VAULT_KEY_STATUSES } from "@repo/contracts/vault";
 import { c, type Db, rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import { ulid } from "ulid";
@@ -62,6 +63,10 @@ export class SqliteVaultKeyStore implements VaultKeyStore {
 
   saveCandidate({ userId, name, sealed, lastFour, now, limit }: SaveVaultKeyInput): Promise<SaveVaultKeyResult> {
     return this.db.transaction(async (tx): Promise<SaveVaultKeyResult> => {
+      // Aqui dentro, e nao so antes: a API removida no meio do pedido deixaria uma chave que nenhuma tela mostra.
+      if (isCustomProviderId(name) && !(await tx.get(sql`SELECT 1 AS "one" FROM custom_providers WHERE id = ${name} AND user_id = ${userId}`))) {
+        return { saved: false, gone: true };
+      }
       await tx.execute(sql`DELETE FROM vault_saves WHERE user_id = ${userId} AND saved_at <= ${new Date(now.getTime() - limit.windowMs)}`);
       const saves = await tx.all(
         sql`SELECT saved_at AS "savedAt" FROM vault_saves WHERE user_id = ${userId} ORDER BY saved_at DESC LIMIT ${limit.max}`,

@@ -111,12 +111,13 @@ describe("os provedores no worker", () => {
     const now = new Date();
     await ctx.reset();
     await custom.create("ana", { id, name: "Tadeu", baseUrl: "https://models.exemplo.com/v1", ...config, models: [...config.models] }, 20);
-    // A Bia tem uma chave com o mesmo nome (uma linha que a API nao deixa gravar): sem o cadastro dela, nao vai a lugar nenhum.
+    // A Bia tem uma chave com o mesmo nome, uma linha que so existe se alguem mexer no banco: sem o cadastro dela, nao vai a lugar nenhum.
     for (const [userId, value] of [["ana", SECRET], ["bia", `${SECRET}-bia`]] as const) {
       await store.saveCandidate({
-        userId, name: id, sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: id }, value), lastFour: "6789", now, limit: { max: 10, windowMs: 3_600_000 },
+        userId, name: userId === "ana" ? id : "groq", sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: id }, value), lastFour: "6789", now, limit: { max: 10, windowMs: 3_600_000 },
       });
     }
+    await ctx.query("UPDATE vault_keys SET name = $1 WHERE user_id = 'bia'", [id]);
     const global = vi.fn();
     vi.stubGlobal("fetch", global);
     const sent: { url: string; authorization: string | null }[] = [];

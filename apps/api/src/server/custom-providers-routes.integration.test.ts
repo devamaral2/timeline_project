@@ -7,7 +7,10 @@ import { type CustomProviderDto, isCustomProviderId, MAX_CUSTOM_PROVIDERS, type 
 import { customProviderSchema, providersSchema } from "@repo/contracts/schemas";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { loadVaultPublicKey } from "@repo/vault/seal";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { NotFoundError } from "../common/http-errors";
+import { VaultKeysUseCase } from "../features/vault-keys/vault-keys.usecase";
 import { as } from "../testing/auth-badges";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
 
@@ -170,6 +173,16 @@ describe("mudar e remover", () => {
     expect((await rows("vault_keys")).map((row) => (row as { name: string }).name)).toEqual(["groq"]);
     expect((await call("DELETE", `${PATH}/${id}`)).status).toBe(404);
     expect((await saveKey(id)).status).toBe(404);
+  });
+
+  it("a chave que chega depois de a API ser removida e recusada como a de um nome que nao existe", async () => {
+    const { id } = await create();
+    // A conferencia do nome leu a lista antes da remocao: so a transacao que grava a chave ve que ela ja saiu.
+    const vault = new VaultKeysUseCase(new SqliteVaultKeyStore(ctx.database), loadVaultPublicKey(PUBLIC_KEY), async () => [id]);
+    expect((await call("DELETE", `${PATH}/${id}`)).status).toBe(204);
+
+    await expect(vault.save("ana", id, { value: SECRET })).rejects.toBeInstanceOf(NotFoundError);
+    expect(await rows("vault_keys")).toEqual([]);
   });
 
   it("para outra pessoa ela nao existe: nem na lista, nem para a chave, nem numa conversa", async () => {

@@ -71,6 +71,7 @@ export class VaultKeysUseCase {
       limit: { max: VAULT_SAVES_PER_HOUR, windowMs: HOUR_MS },
     });
     if (!result.saved) {
+      if ("gone" in result) throw unknownName();
       const retryAfterSeconds = Math.max(1, Math.ceil((result.retryAt.getTime() - now.getTime()) / 1000));
       throw new TooManyRequestsError("Muitas chaves salvas na última hora. Tente de novo mais tarde.", { retryAfterSeconds });
     }

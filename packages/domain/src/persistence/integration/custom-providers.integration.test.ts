@@ -108,13 +108,15 @@ describe("SqliteCustomProviderStore", () => {
     await store.create("ana", provider("api"), 5);
     const { id: _id, baseUrl: _baseUrl, ...change } = provider("api");
     const claim = () => vault.claimDue({ now: new Date("2099-01-01"), leaseUntil: new Date("2099-01-02"), limit: 5 });
-    for (const [userId, name] of [["ana", "custom-api"], ["ana", "openai"], ["bia", "custom-api"]] as const) {
+    await store.create("bia", provider("da-bia"), 5);
+    for (const [userId, name] of [["ana", "custom-api"], ["ana", "openai"], ["bia", "custom-da-bia"]] as const) {
       await saveKey(userId, name);
       const key = (await claim())[0]!;
       await vault.accept(key.id, new Date());
       expect(await vault.refuseCurrent(key.id, new Date())).toBe(true);
     }
 
+    expect(await store.update("ana", "custom-da-bia", change)).toBe(false);
     expect(await store.update("ana", "custom-api", change)).toBe(true);
 
     const keys = await vault.list("ana");
@@ -137,5 +139,16 @@ describe("SqliteCustomProviderStore", () => {
     expect(await store.list("ana")).toEqual([]);
     expect((await vault.list("ana")).map((key) => key.name)).toEqual(["openai"]);
     expect(await vault.list("bia")).toHaveLength(1);
+  });
+
+  test("a chave que chega depois da remocao, ou para a API de outra pessoa, nao e gravada nem conta no limite", async () => {
+    await store.create("ana", provider("api"), 5);
+    await store.create("bia", provider("da-bia"), 5);
+    await store.remove("ana", "custom-api");
+
+    for (const name of ["custom-api", "custom-da-bia"]) expect(await saveKey("ana", name)).toEqual({ saved: false, gone: true });
+
+    expect(await vault.list("ana")).toEqual([]);
+    expect(await ctx.query("SELECT * FROM vault_saves")).toMatchObject({ rows: [] });
   });
 });

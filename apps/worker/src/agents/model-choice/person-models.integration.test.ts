@@ -84,9 +84,9 @@ const service: typeof globalThis.fetch = async (input, init) => {
 const sources = () => modelStateSources(store, app.database);
 
 /** Grava a chave e a aceita como a conferencia faria (o job dela e do contexto `domain`, que este nao importa). */
-async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq"): Promise<void> {
+async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq", sealedAs = name): Promise<void> {
   const limit = { max: 50, windowMs: 3_600_000 };
-  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name }, value), lastFour: value.slice(-4), now: new Date(), limit });
+  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name: sealedAs }, value), lastFour: value.slice(-4), now: new Date(), limit });
   const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
   if (!due) throw new Error("a chave gravada nao entrou na fila de conferencia");
   await vault.accept(due.id, new Date());
@@ -276,9 +276,10 @@ describe("o modelo por pessoa", () => {
     expect(sent).toMatchObject([{ url: "https://models.exemplo.com/v1/chat/completions", authorization: `Bearer ${OTHER_KEY}` }]);
     expect(JSON.parse(sent[0]?.body ?? "{}")).toMatchObject({ model: model.id });
 
-    // A Ana escolhe a API da Bia, ate com uma chave de mesmo nome: para ela o provedor nao existe.
+    // A Ana escolhe a API da Bia, ate com uma chave de mesmo nome (que so existe se alguem mexer no banco): para ela o provedor nao existe.
     sent = [];
-    await saveKey(OWNER, OWNER_KEY, undefined, id);
+    await saveKey(OWNER, OWNER_KEY, undefined, "groq", id);
+    await app.query("UPDATE vault_keys SET name = $1 WHERE user_id = $2", [id, OWNER]);
     const stolen = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: id, model: model.id, effort: "medium" } });
     expect(stolen.status).toBe("failed");
     expect(stolen.error).toMatch(/^model_retired: /);
