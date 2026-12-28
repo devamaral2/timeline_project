@@ -3,11 +3,11 @@ package app.braid.mobile.ui.tasks
 import app.braid.mobile.domain.chat.providerName
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskStatus
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /** Os nove ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
 class AgentStatusIconTest {
