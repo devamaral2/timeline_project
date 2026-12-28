@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { defineConfig, type PlaywrightTestProject } from "@playwright/test";
 
 // Dois perfis de execucao sobre os mesmos arquivos (um servico, um globalSetup por execucao):
@@ -77,7 +78,8 @@ export default defineConfig({
   testMatch: "**/*.e2e.spec.ts",
   // Files run concurrently; tests sharing a file user run sequentially (a menos que BRAID_E2E_SHUFFLE ligue `fullyParallel`).
   fullyParallel: shuffleSeed !== undefined,
-  workers: process.env.CI ? 1 : 2,
+  // Com 4 workers a suite usa uns 8 nucleos (navegadores, servicos e o Next compilando); por isso ocupa 2 vagas da fila.
+  workers: Number(process.env.BRAID_E2E_WORKERS) || Math.min(4, Math.max(1, Math.floor(availableParallelism() / 4))),
   timeout: 45_000,
   expect: { timeout: 10_000 },
   globalSetup: "./global-setup.ts",

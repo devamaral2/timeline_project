@@ -64,7 +64,8 @@ Vários agentes dividem esta máquina. Teste pouco enquanto trabalha e tudo ante
 
 Quem fecha a tarefa roda a bateria, uma vez, no fim. Subagente ou tarefa delegada fica no passo 1.
 Use os scripts do `pnpm`: eles entram na fila da máquina, e `[fila] aguardando` é espera normal.
-Rode uma suíte por vez. Se a tarefa não usa o app, pare os servidores com `pnpm worktree:stop-dev`.
+Rode uma suíte por vez. Se a tarefa não usa o app, pare os servidores com `pnpm worktree:stop-dev`: cada app aberto ocupa
+até 2 GB. Sem uso por 30 minutos ele para sozinho, e `pnpm app:open` o sobe de novo.
 
 ## Abrir o app logado
 

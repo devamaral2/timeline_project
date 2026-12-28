@@ -46,11 +46,11 @@ que alguém tinha rodado os testes.
    qualquer agente. A branch anterior à bateria também é recusada, até receber a `main`: em 24/12/2026 eram 20 das 24
    worktrees, e deixá-las passar deixaria a regra sem efeito.
 4. **A fila limita a máquina, não o agente.** São 3 vagas pesadas aqui (uma a cada 4 núcleos e 12 GB) e 2 rápidas, por ordem
-   de chegada. A tarefa pesada também espera haver 6 GB livres.
+   de chegada. A tarefa pesada também espera caber na memória livre ([ADR 0099](0099-memoria-reservada-por-tarefa-e-servidores-de-dev-que-param-sozinhos.md)).
 5. **Cada tarefa ficou menor.** Vitest com 4 workers; Gradle sem daemon e com o cache de build comum às worktrees; turbo com
    o cache consertado (o log dele próprio entrava na chave, e o `.env.local` de cada worktree também).
 6. **Um teto de memória para os agentes, como rede de segurança.** Quem passa dele perde o maior processo, em geral um
-   teste. O computador segue respondendo.
+   teste. O computador segue respondendo. Os servidores de dev têm o deles (ADR 0099).
 
 ## Alternativas rejeitadas
 

@@ -1,6 +1,10 @@
 // As etapas da bateria: tudo o que o repositorio sabe testar, sempre inteiro. Parte dos grupos do pipeline local
 // (scripts/pipeline/plan.mjs), que ja tem a ordem e os comandos, e acrescenta o que ele deixa de fora por so testar a
 // `main` depois do merge: os testes dos scripts, a validacao dos agentes, o mobile sempre e o desktop.
+//
+// O pipeline roda sozinho e em serie; aqui os grupos sao tres, cada um com tudo o que pode andar junto, e quem limita quantas
+// etapas rodam ao mesmo tempo e a fila (slot.sh). O `build` fica sozinho porque grava os `dist/`: o typecheck, antes dele,
+// grava os mesmos, e o e2e, depois, sobe a aplicacao a partir deles. Os testes unitarios e de integracao leem o fonte.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -14,16 +18,24 @@ const DESKTOP = join(HERE, "desktop.sh");
 
 /** @param {{ workers: number, desktop: boolean }} options `desktop`: ha como compilar `apps/desktop` aqui (`canTestDesktop`). */
 export function batteryGroups({ workers, desktop }) {
-  const [checks, ...rest] = gateGroups({ mobileTests: true }, { workers, scriptsDir: PIPELINE_DIR });
+  const step = Object.fromEntries(
+    gateGroups({ mobileTests: true }, { workers, scriptsDir: PIPELINE_DIR })
+      .flat()
+      .map((each) => [each.name, each]),
+  );
   return [
     [
-      // `scripts` descobre sozinha os testes de script, inclusive os da etapa `ops` do pipeline.
-      ...checks.filter((step) => step.name !== "ops"),
+      step.biome,
+      step.typecheck,
+      // Descobre sozinha os testes de script, inclusive os da etapa `ops` do pipeline.
       { name: "scripts", command: "pnpm", args: ["run", "--silent", "scripts:test"] },
       { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] },
-      ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "bash", DESKTOP] }] : []),
+      step.mobile,
+      ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "--memory", "6144", "bash", DESKTOP] }] : []),
+      step.unit,
     ],
-    ...rest,
+    [step.build],
+    [step.integration, step.e2e],
   ];
 }
 

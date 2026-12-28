@@ -1,7 +1,8 @@
 # Bateria de entrega, fila de testes e teto de memória
 
 Como testar nesta máquina sem travá-la e sem entregar nada sem teste. O porquê está no
-[ADR 0088](../adr/0088-bateria-obrigatoria-e-fila-de-testes.md).
+[ADR 0088](../adr/0088-bateria-obrigatoria-e-fila-de-testes.md) e no
+[ADR 0099](../adr/0099-memoria-reservada-por-tarefa-e-servidores-de-dev-que-param-sozinhos.md).
 
 ## Enquanto trabalha
 
@@ -26,10 +27,9 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `biome`, `typecheck`, `scripts` (todo `*.test.mjs` e `*.test.sh`), `agentes` (`agents:validate`), `mobile` (ktlint, lint e testes) e `desktop` (C++ e Qt) |
-| 2 | `unit` e `build` |
-| 3 | `integration` |
-| 4 | `e2e` |
+| 1 | `biome`, `typecheck`, `scripts` (todo `*.test.mjs` e `*.test.sh`), `agentes` (`agents:validate`), `mobile` (ktlint, lint e testes) `desktop` (C++ e Qt) e `unit` |
+| 2 | `build` |
+| 3 | `integration` e `e2e` |
 
 As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. Os testes que chamam modelos pagos
 (`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.
@@ -65,19 +65,36 @@ Claude Code e OpenCode recusam os comandos que pulariam o hook, `git push --no-v
 
 | Vagas | Quantas | Quem usa |
 | --- | --- | --- |
-| Pesadas | uma a cada 4 núcleos e a cada 12 GB (3 nesta máquina) | suítes inteiras, e2e, build, Gradle |
+| Pesadas | uma a cada 4 núcleos e a cada 12 GB (3 nesta máquina) | suítes inteiras, build, Gradle; o e2e ocupa 2 |
 | Rápidas | 2 | `test:related` e `typecheck` |
 
-`[fila] ... aguardando` é a espera normal, com um aviso por minuto. A pesada também espera haver 6 GB livres, por no máximo
-10 minutos. A vaga é solta quando a tarefa termina, mesmo morta à força: não há trava velha para apagar.
+Cada tarefa também reserva a memória que costuma usar no pico. A pesada só começa se couber: memória livre, menos o que as
+outras reservaram e ainda não ocuparam, menos a dela, com 3 GB de sobra. A rápida reserva e não espera. Depois de 10 minutos
+sem memória, a pesada começa assim que nenhuma outra pesada estiver rodando.
+
+`[fila] ... aguardando` é a espera normal, com o motivo e um aviso por minuto. A vaga e a reserva são soltas quando a tarefa
+termina, mesmo morta à força: não há trava velha para apagar.
+
+Tarefa nova que passa do padrão declara no comando: `slot.sh --slots 2 --memory 7168 <comando>`. O padrão é 1 vaga e 4096 MB,
+ou 1536 MB na rápida.
 
 | Variável | Para quê |
 | --- | --- |
 | `BRAID_HEAVY_SLOTS`, `BRAID_QUICK_SLOTS` | quantas vagas |
-| `BRAID_SLOT_MIN_FREE_MB` | memória livre exigida (6144) |
+| `BRAID_SLOT_MIN_FREE_MB` | memória que precisa sobrar (3072) |
 | `BRAID_GATE_WORKERS` | workers do vitest na bateria (4) |
+| `BRAID_E2E_WORKERS` | workers do e2e (um a cada 4 núcleos, até 4) |
 
-## O teto de memória dos agentes
+## Os servidores de dev
+
+O app de uma worktree ocupa de 1,4 a 2 GB. Ele para sozinho depois de 30 minutos sem conexão no web e no auth, e aba aberta
+conta como uso. O fim do `.agents/runtime/dev.log` diz quando foi isso. `pnpm app:open` sobe de novo em uns 16 segundos.
+
+- **Parar já:** `pnpm worktree:stop-dev`. Os testes que estiverem rodando na mesma worktree continuam.
+- **Outro prazo:** `BRAID_DEV_IDLE_MIN=120 pnpm app:open`; com `0`, nunca para.
+- **Teto:** 4 GB por app (`BRAID_DEV_MEMORY`). Passando dele, o app cai, e o `dev.log` termina sem aviso.
+
+## Os tetos de memória
 
 ```bash
 pnpm agents:limit install     # uma vez por máquina
@@ -85,7 +102,8 @@ pnpm agents:limit status
 pnpm agents:limit uninstall
 ```
 
-Limita a 66% da memória (`BRAID_AGENTS_MEMORY` muda) os agentes do T3 Code somados, com tudo o que eles iniciam. O T3 Code
+Limita a 55% da memória (`BRAID_AGENTS_MEMORY` muda) os agentes do T3 Code somados, com tudo o que eles iniciam, e a 25%
+(`BRAID_DEV_SLICE_MEMORY`) os servidores de dev de todas as worktrees somados, que ficam fora do primeiro. O T3 Code
 já tem um teto próprio, de memória total menos 4 GB, que não deixa lugar para o navegador e o resto; vale o menor dos dois.
 Passando do teto, o núcleo encerra o maior processo do grupo, e a conversa continua. Vale na hora, também para os agentes já
 abertos.

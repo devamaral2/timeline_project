@@ -252,7 +252,7 @@ test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inte
   mkdirSync(bin);
   writeFileSync(join(bin, "systemctl"), `#!/bin/sh\necho "$@" >> ${base}/systemctl.log\n`);
   chmodSync(join(bin, "systemctl"), 0o755);
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_CONFIG_HOME: join(base, "config"), BRAID_AGENTS_MEMORY: "24G" };
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_CONFIG_HOME: join(base, "config"), BRAID_AGENTS_MEMORY: "24G", BRAID_DEV_SLICE_MEMORY: "9G" };
   const limit = (command) => spawnSync("bash", [join(HERE, "agents-limit.sh"), command], { env, encoding: "utf8" });
   const units = join(base, "config/systemd/user");
 
@@ -260,16 +260,22 @@ test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inte
   assert.equal(limit("install").status, 0);
   assert.match(readFileSync(join(units, "t3code-.scope.d/braid-limite.conf"), "utf8"), /^OOMPolicy=continue$/m);
   assert.match(readFileSync(join(units, "app-t3code.slice.d/braid-limite.conf"), "utf8"), /^MemoryMax=24G$/m);
+  assert.match(readFileSync(join(units, "braid-dev.slice.d/braid-limite.conf"), "utf8"), /^MemoryMax=9G$/m);
   assert.equal(limit("uninstall").status, 0);
   assert.deepEqual(readdirSync(units), []);
   assert.equal(readFileSync(join(base, "systemctl.log"), "utf8"), "--user daemon-reload\n--user daemon-reload\n");
 });
 
 // A regra do dono do repo: nenhum trabalho sai sem todos os testes, o typecheck e o biome.
-test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio", () => {
+test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e o build roda sozinho", () => {
   const all = batteryGroups({ workers: 4, desktop: true }).flat();
   const names = all.map((step) => step.name).sort();
   assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "integration", "mobile", "scripts", "typecheck", "unit"]);
+
+  // O e2e e o typecheck leem ou gravam os `dist/` que o build grava.
+  const groups = batteryGroups({ workers: 4, desktop: true }).map((group) => group.map((step) => step.name));
+  assert.deepEqual(groups.find((group) => group.includes("build")), ["build"]);
+  assert.ok(groups.findIndex((group) => group.includes("e2e")) > groups.findIndex((group) => group.includes("build")));
 
   const { scripts } = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
   const commands = all.flatMap((step) => step.args).map((arg) => scripts[arg] ?? "").join("\n");
