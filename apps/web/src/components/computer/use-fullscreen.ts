@@ -9,7 +9,7 @@ export function useFullscreen(target: RefObject<HTMLElement | null>) {
 
   useEffect(() => {
     setSupported(document.fullscreenEnabled === true);
-    // O Esc e o próprio navegador também saem da tela cheia: quem diz como ela está é o evento.
+    // O Esc e o próprio navegador também saem da tela cheia: por isso o estado vem do documento, não do botão.
     const changed = () => setActive(document.fullscreenElement !== null && document.fullscreenElement === target.current);
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
