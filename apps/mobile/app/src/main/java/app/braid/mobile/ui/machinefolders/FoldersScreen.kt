@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -335,9 +336,12 @@ private fun Crumbs(
     val scheme = MaterialTheme.colorScheme
     val crumbs = state.crumbs
     val here = remember { FocusRequester() }
-    var first = remember { true }
+    // A pasta em que o foco já está: a primeira não o pede, para a tela não abrir no meio.
+    val focusedPath = remember { mutableStateOf(state.path) }
     LaunchedEffect(state.path) {
-        if (first) first = false else runCatching { here.requestFocus() }
+        if (focusedPath.value == state.path) return@LaunchedEffect
+        focusedPath.value = state.path
+        runCatching { here.requestFocus() }
     }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).semantics { contentDescription = FolderTexts.PATH },
