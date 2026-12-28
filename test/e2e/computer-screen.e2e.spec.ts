@@ -183,7 +183,11 @@ test("a pessoa abre a propria tela pelas Configuracoes, acompanha o que muda, so
   await canvas.click();
   await canvas.press("a");
   await page.waitForTimeout(500);
-  expect(box.vnc.received().length).toBe(before);
+  // O noVNC pede o proximo quadro (tipo 3, 10 bytes) quando termina de desenhar, e isso pode chegar aqui. Tecla e ponteiro nao.
+  const sent = box.vnc.received().subarray(before);
+  const types = Array.from({ length: Math.ceil(sent.length / 10) }, (_, index) => sent[index * 10]);
+  expect(types.filter((type) => type !== 3)).toEqual([]);
+  expect(sent.length % 10).toBe(0);
 
   // A conexao cai (o VNC reinicia): a pagina avisa e volta sozinha, com um bilhete novo.
   await box.vnc.close();
