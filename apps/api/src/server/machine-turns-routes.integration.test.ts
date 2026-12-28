@@ -439,7 +439,7 @@ describe("continuar a conversa e parar", () => {
   });
 });
 
-describe("o programa dos modelos, sem o app (ADR 0098)", () => {
+describe("o programa dos modelos, sem o app (ADR 0100)", () => {
   const program = (userId = ana) => as(userId, { credential: "device-key", permission: "local-models:run" });
   const own = (method: string, path: string, body?: unknown, userId = ana) => call(method, `/api/local-models/${path}`, { headers: program(userId), body });
   const answer = (turnId: string, overrides: Record<string, unknown> = {}) => ({

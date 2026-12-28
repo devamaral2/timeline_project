@@ -51,7 +51,7 @@ export function machineOnline(lastSeenAt: string | Date, now: Date): boolean {
 }
 
 /**
- * Os modelos que a maquina roda sozinha (spec #524, ticket #532, ADR 0090, 0091 e 0098). Os sugeridos moram num arquivo de dados
+ * Os modelos que a maquina roda sozinha (spec #524, ticket #532, ADR 0090, 0091 e 0100). Os sugeridos moram num arquivo de dados
  * (`local-models.json`) e os outros vem da busca no Ollama: o TypeScript nao nomeia modelo, so conta o que o computador relata.
  */
 

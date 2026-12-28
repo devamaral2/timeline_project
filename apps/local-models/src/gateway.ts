@@ -43,7 +43,7 @@ export async function pairMachine(gateway: string, input: { code: string; machin
   return ((await response.json()) as PairedMachineDto).key;
 }
 
-/** O servidor, com a chave deste computador: ela so abre as rotas dele (ADR 0098). */
+/** O servidor, com a chave deste computador: ela so abre as rotas dele (ADR 0100). */
 export class Gateway {
   private readonly base: string;
 

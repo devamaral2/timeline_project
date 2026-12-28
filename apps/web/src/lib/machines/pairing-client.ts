@@ -2,7 +2,7 @@ import type { MachinePairingDto } from "@repo/contracts/device-key";
 import { authedFetch } from "@/lib/api/authed-fetch";
 import { EMPTY_JSON } from "@/lib/session/session-change";
 
-/** O código de uso único e o endereço com que o programa dos modelos fala (ADR 0098). */
+/** O código de uso único e o endereço com que o programa dos modelos fala (ADR 0100). */
 export interface LocalModelsPairing extends MachinePairingDto {
   gateway: string;
 }

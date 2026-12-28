@@ -2,7 +2,7 @@ import type { OllamaModelDto, OllamaTagDto } from "@repo/contracts";
 import { ollamaSearchSchema, ollamaTagsSchema } from "@repo/contracts/schemas";
 import type { FakeArea } from ".";
 
-/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0098): as famílias cujo nome tem a palavra e as versões de cada uma. */
+/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0100): as famílias cujo nome tem a palavra e as versões de cada uma. */
 
 export const OLLAMA_MODELS_FIXTURE: OllamaModelDto[] = [
   { name: "qwen3", description: "Qwen3 is the latest generation of large language models.", sizes: ["4b", "8b"], capabilities: ["tools"], downloads: 32_042_829 },

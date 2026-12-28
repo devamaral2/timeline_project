@@ -3,7 +3,7 @@ import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 import { type ComputerGroup, type ComputerModel, formatGb } from "./models";
 
 /**
- * A busca de outros modelos no Ollama (ADR 0098), pronta para a tela. Funções puras, sem React, para o Android as reproduzir pelas
+ * A busca de outros modelos no Ollama (ADR 0100), pronta para a tela. Funções puras, sem React, para o Android as reproduzir pelas
  * fixtures. A pessoa escolhe a família e depois a versão; o que baixa entra na lista do computador como qualquer outro.
  */
 

@@ -171,7 +171,7 @@
 .outline:focus-visible, .model .clear:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .page .modelPlate .ring { transition: none; } }
 
-/* Pôr o programa dos modelos num computador (ADR 0098). */
+/* Pôr o programa dos modelos num computador (ADR 0100). */
 .installOffer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .section > .outline { margin-top: 12px; }
 .installWaiting { margin: 8px 0; font-size: 14px; font-weight: 600; line-height: 20px; text-wrap: pretty; }

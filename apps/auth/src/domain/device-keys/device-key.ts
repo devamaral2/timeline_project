@@ -24,7 +24,7 @@ const DEVICE_ROUTE_PREFIX_OF: Record<DevicePermission, string> = {
   [TRANSCRIPTION_WORK_PERMISSION]: "api/transcription-worker",
   /** O relato da execucao de deploy do pipeline local (ADR 0031). */
   [DEPLOY_REPORT_PERMISSION]: DEPLOY_REPORT_ROUTE_PREFIX,
-  /** O programa dos modelos (ADR 0098); a chave dele ainda e presa a um computador, que vem logo depois do prefixo. */
+  /** O programa dos modelos (ADR 0100); a chave dele ainda e presa a um computador, que vem logo depois do prefixo. */
   [LOCAL_MODELS_PERMISSION]: LOCAL_MODELS_ROUTE_PREFIX,
 };
 

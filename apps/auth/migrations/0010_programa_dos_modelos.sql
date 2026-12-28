@@ -1,4 +1,4 @@
--- O programa que roda modelos no computador da pessoa (ADR 0098). Ele entra com uma chave de dispositivo de permissao propria,
+-- O programa que roda modelos no computador da pessoa (ADR 0100). Ele entra com uma chave de dispositivo de permissao propria,
 -- `local-models:run`, presa a UM computador (`machine_id`): as outras permissoes nao tem computador. A pessoa o liga com um codigo que
 -- o web mostra uma vez: `machine_pairings` guarda so o hash, um codigo por pessoa (o novo vale no lugar do anterior), e a linha sai
 -- quando ele e usado. O SQLite nao altera CHECK, entao `device_keys` e `rate_limit_buckets` sao refeitas com o que ja tem.

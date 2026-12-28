@@ -20,7 +20,7 @@ export const TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES = 4 * 1024 * 1024;
 /** A permissão da chave de dispositivo do pipeline local: só relata a execução de deploy (ADR 0031), nada mais. */
 export const DEPLOY_REPORT_PERMISSION = "deploy:report";
 
-/** A permissão da chave do programa que roda modelos no computador da pessoa (ADR 0098). Ela é presa a um computador só. */
+/** A permissão da chave do programa que roda modelos no computador da pessoa (ADR 0100). Ela é presa a um computador só. */
 export const LOCAL_MODELS_PERMISSION = "local-models:run";
 
 /** As permissões que uma chave de dispositivo pode ter. */

@@ -1,4 +1,4 @@
--- Os modelos que nao estao na lista de sugeridos e o apagar de longe (ADR 0098). O pedido de baixar passa a levar em `model` o que
+-- Os modelos que nao estao na lista de sugeridos e o apagar de longe (ADR 0100). O pedido de baixar passa a levar em `model` o que
 -- baixar (nome, tamanho, sha256 e de onde), porque o computador pode nao conhecer o modelo; os outros pedidos o deixam vazio. O id de
 -- um modelo do Ollama (`ollama~dono~nome~versao`) e maior que o dos sugeridos. O SQLite nao altera CHECK: as duas tabelas sao refeitas.
 CREATE TABLE machine_model_requests_new (

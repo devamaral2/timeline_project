@@ -13,7 +13,7 @@ const MODEL_FILE = randomBytes(200_000);
 const MODEL = modelOf(MODEL_FILE);
 const waitFor = (check: () => void) => vi.waitFor(check, { timeout: 8000, interval: 10 });
 
-describe("o programa ligado (ADR 0098)", () => {
+describe("o programa ligado (ADR 0100)", () => {
   let folder: Awaited<ReturnType<typeof temporaryFolder>>;
   let folders: Folders;
   let candeia: FakeCandeia;

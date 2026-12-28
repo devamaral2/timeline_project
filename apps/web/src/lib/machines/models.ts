@@ -4,7 +4,7 @@ import { seenText } from "./machines";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 
 /**
- * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532; ADR 0098). Funções puras,
+ * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532; ADR 0100). Funções puras,
  * sem React, para o Android as reproduzir pelas fixtures. O web lê o que o computador relatou e pede, de longe, baixar, parar ou
  * excluir; o modelo pronto se escolhe no seletor da conversa (ADR 0093).
  */

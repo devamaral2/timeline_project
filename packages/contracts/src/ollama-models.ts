@@ -1,5 +1,5 @@
 /**
- * Os modelos da biblioteca do Ollama que a pessoa procura por palavra e baixa no computador dela (ADR 0098). O Ollama so serve o
+ * Os modelos da biblioteca do Ollama que a pessoa procura por palavra e baixa no computador dela (ADR 0100). O Ollama so serve o
  * arquivo: quem o roda e o mesmo `llama-server` dos modelos sugeridos. O navegador manda so o id (`ollamaModelId`); o
  * tamanho e o sha256 do arquivo quem os le do registro do Ollama e a API, e o endereco quem o monta e o computador, sempre no
  * mesmo servidor.

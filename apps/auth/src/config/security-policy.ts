@@ -22,7 +22,7 @@ export const SECURITY_POLICY = {
   runRevocationRetentionSeconds: 24 * 60 * 60,
   refreshTokenTtlSeconds: 30 * 24 * 60 * 60,
   inviteTtlSeconds: 7 * 24 * 60 * 60,
-  /** O codigo que liga o programa dos modelos a conta (ADR 0098): o tempo de a pessoa colar o comando no terminal. */
+  /** O codigo que liga o programa dos modelos a conta (ADR 0100): o tempo de a pessoa colar o comando no terminal. */
   machinePairingTtlSeconds: 15 * 60,
   clockToleranceSeconds: 30,
   signingKeyRetireDelaySeconds: 930,
@@ -62,7 +62,7 @@ export const SECURITY_POLICY = {
    * em `maxRequestBodyBytes`.
    */
   maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
-  /** O relato do computador da pessoa: leva ate `MAX_MACHINE_MODELS` modelos (ADR 0098). */
+  /** O relato do computador da pessoa: leva ate `MAX_MACHINE_MODELS` modelos (ADR 0100). */
   maxMachineReportBodyBytes: MACHINE_REPORT_BODY_LIMIT_BYTES,
   /**
    * Senhas erradas de um mesmo e-mail somando todos os enderecos (ADR 0083). O limite curto e o do par e-mail e endereco

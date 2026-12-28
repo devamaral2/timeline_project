@@ -44,7 +44,7 @@ export interface ApiProxyDependencies {
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
-  /** Tira a entrada do programa dos modelos quando a pessoa remove o computador (ADR 0098). */
+  /** Tira a entrada do programa dos modelos quando a pessoa remove o computador (ADR 0100). */
   readonly machinePairing: Pick<ManageMachinePairingUseCase, "revokeMachine">;
   /** As execucoes cujo token nao vale mais (ADR 0087). */
   readonly runRevocations: Pick<RunRevocations, "revoke" | "revokes">;
@@ -67,7 +67,7 @@ export const DEPLOY_LOG_PROXY_PATH = "/api/deploy-report/runs/:runId/steps/:step
 export const LOCAL_CHAT_REPORT_PROXY_PATH = "/api/requests/local/:sessionId";
 /** O relato da conversa pelo programa dos modelos, com o mesmo teto do relato do desktop. */
 export const LOCAL_MODELS_SESSION_PROXY_PATH = `/${LOCAL_MODELS_ROUTE_PREFIX}/:machineId/sessions/:sessionId`;
-/** As rotas do programa dos modelos (ADR 0098), só para a chave presa àquele computador. */
+/** As rotas do programa dos modelos (ADR 0100), só para a chave presa àquele computador. */
 export const LOCAL_MODELS_PROXY_PATH = `/${LOCAL_MODELS_ROUTE_PREFIX}/*`;
 /** O computador da pessoa: o relato do app, com o teto próprio, e a remoção, que também tira a entrada do programa. */
 export const MACHINE_PROXY_PATH = "/api/ai/machines/:machineId";

@@ -10,7 +10,7 @@ import styles from "./providers-screen.module.css";
 type Pairing = { status: "loading" } | { status: "failed" } | { status: "expired" } | { status: "ready"; pairing: LocalModelsPairing; minutes: number };
 
 /**
- * Pôr o programa dos modelos neste computador (ADR 0098): o comando com um código de uso único e a espera. Quem abre fecha a janela
+ * Pôr o programa dos modelos neste computador (ADR 0100): o comando com um código de uso único e a espera. Quem abre fecha a janela
  * quando o computador entra (`useComputers`).
  */
 export function InstallDialog({ wanted, again, onExpired, onClose }: {

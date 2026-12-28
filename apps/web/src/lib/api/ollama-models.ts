@@ -7,7 +7,7 @@ export const ollamaModelsRoutes = {
   listOllamaTags: "GET /api/ai/ollama-models/tags",
 } as const;
 
-/** Os modelos do Ollama que casam com as palavras (ADR 0098). Quem fala com o Ollama e a API. */
+/** Os modelos do Ollama que casam com as palavras (ADR 0100). Quem fala com o Ollama e a API. */
 export function searchOllamaModels(q: string): Promise<OllamaSearchDto> {
   return apiRequest<OllamaSearchDto>("GET", "/api/ai/ollama-models", { query: { q } });
 }

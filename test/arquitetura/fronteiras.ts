@@ -59,7 +59,7 @@ const NOMES: Record<string, string> = {
   // O controlador dos boxes (ADR 0057), que cria o box de cada usuario.
   "apps/box-controller": "@repo/box-controller",
   "apps/extension": "@repo/extension",
-  // O programa que roda os modelos locais para o web (ADR 0098), instalado no computador da pessoa.
+  // O programa que roda os modelos locais para o web (ADR 0100), instalado no computador da pessoa.
   "apps/local-models": "@repo/local-models",
   "apps/transcriber": "@repo/transcriber",
 };
@@ -130,7 +130,7 @@ const REGRAS: readonly Regra[] = [
   { area: "apps/agent-box", areas: ["apps/box-controller"] },
   { area: "apps/worker", areas: ["apps/box-controller"] },
   { area: "apps/auth", areas: ["apps/box-controller", "apps/agent-box"] },
-  // O programa dos modelos locais (ADR 0098) vai para o computador da pessoa: so os contratos, que o web, a API e ele leem.
+  // O programa dos modelos locais (ADR 0100) vai para o computador da pessoa: so os contratos, que o web, a API e ele leem.
   {
     area: "apps/local-models",
     areas: Object.keys(NOMES).filter((area) => !["packages/contracts", "apps/local-models"].includes(area)),

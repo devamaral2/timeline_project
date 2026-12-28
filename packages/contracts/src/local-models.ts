@@ -1,5 +1,5 @@
 /**
- * Os modelos sugeridos (ADR 0091, 0093 e 0098): UM arquivo de dados, `local-models.json`, que o app Candeia e o programa dos modelos
+ * Os modelos sugeridos (ADR 0091, 0093 e 0100): UM arquivo de dados, `local-models.json`, que o app Candeia e o programa dos modelos
  * embutem na compilacao e que a API le para devolver, no `GET /api/ai/machines`, o que o web mostra antes de existir um computador e,
  * no pedido de baixar, o que o computador baixa. O TypeScript nao nomeia modelo (`test/arquitetura/modelo-fixo`): so le o arquivo.
  *

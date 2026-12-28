@@ -57,7 +57,7 @@ export interface OllamaSearchProps {
   onDownload: (machineId: string | null, model: WantedModel) => void;
 }
 
-/** Procurar por palavra outros modelos na biblioteca do Ollama (ADR 0098): as famílias que casam e, na aberta, as versões. */
+/** Procurar por palavra outros modelos na biblioteca do Ollama (ADR 0100): as famílias que casam e, na aberta, as versões. */
 export function OllamaSearch({ query, onQuery, targets, sending, errors, onDownload }: OllamaSearchProps) {
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);

@@ -122,7 +122,7 @@ export const authOpenApiDocument = {
     { name: "Sessões", description: "Ciclo de vida e consulta da sessão autenticada." },
     { name: "Link da agenda", description: "Leitura da agenda sem login por um segredo que o dono gera e revoga." },
     { name: "Chaves de acesso", description: "As chaves que a pessoa cria para ligar o agente dela. Na API, valem só nas rotas das ferramentas do MCP do app, com o papel da pessoa; 30 tentativas com chave ruim em 15 minutos, por origem, passam a responder 429." },
-    { name: "Modelos no computador", description: "A entrada do programa que roda modelos no computador da pessoa, sem o app Candeia (ADR 0098)." },
+    { name: "Modelos no computador", description: "A entrada do programa que roda modelos no computador da pessoa, sem o app Candeia (ADR 0100)." },
     { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
     { name: "Administração", description: "Emissão de convites, exclusiva de superadministradores." },
   ],

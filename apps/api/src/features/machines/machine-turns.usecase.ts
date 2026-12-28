@@ -163,7 +163,7 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
   }
 
   /**
-   * `PUT /api/local-models/:machineId/sessions/:sessionId`: o programa dos modelos relata a resposta (ADR 0098). Ele so escreve nos turnos
+   * `PUT /api/local-models/:machineId/sessions/:sessionId`: o programa dos modelos relata a resposta (ADR 0100). Ele so escreve nos turnos
    * que a pessoa pediu a este computador e que ele aceitou, na conversa deles: nao cria conversa nem mexe na de outro computador.
    */
   async reportTurn(userId: string, machineId: string, sessionId: string, body: unknown): Promise<LocalChatReportResult> {

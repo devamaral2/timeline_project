@@ -31,6 +31,6 @@ export async function checkReadiness(
  * a primeira em SQLite (ADR 0025); ate a 8 foi o Postgres. A 12 traz o pedido do box de cada usuario (ADR 0057), a 13, o estado
  * do computador dele (ADR 0064), a 14, a chave de acesso (ADR 0060), a 15, quem esta usando o computador (ADR 0064), a 16, os
  * limites por endereco (ADR 0083), a 17, as chaves de assinatura amarradas ao identificador (ADR 0025), a 18, as execucoes
- * cujo token nao vale mais (ADR 0087), e a 19, o programa dos modelos do computador (ADR 0098).
+ * cujo token nao vale mais (ADR 0087), e a 19, o programa dos modelos do computador (ADR 0100).
  */
 export const AUTH_SCHEMA_VERSION = 19;

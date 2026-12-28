@@ -32,7 +32,7 @@ export interface ComputerModelsRowProps {
 }
 
 /**
- * "Modelos no computador" (spec #524, ticket #532; ADR 0098): os sugeridos e os que cada computador tem, com o que cada um pede e em
+ * "Modelos no computador" (spec #524, ticket #532; ADR 0100): os sugeridos e os que cada computador tem, com o que cada um pede e em
  * que ponto está, os pedidos de baixar, parar e excluir, e a busca de outros no Ollama. O modelo pronto se escolhe no seletor da
  * conversa. Sem computador, a linha lista os sugeridos e "Baixar" instala o programa que os roda.
  */

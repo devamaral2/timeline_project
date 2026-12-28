@@ -30,7 +30,7 @@ async function revokeActive(tx: AuthTransaction, command: RevokeMachineCommand):
 }
 
 /**
- * O codigo que liga o programa dos modelos a conta da pessoa e a chave que ele recebe, presa a um computador (ADR 0098). Nem o codigo nem a
+ * O codigo que liga o programa dos modelos a conta da pessoa e a chave que ele recebe, presa a um computador (ADR 0100). Nem o codigo nem a
  * chave entram no banco ou na auditoria: so o hash de cada um.
  */
 export class MachinePairingRepository {

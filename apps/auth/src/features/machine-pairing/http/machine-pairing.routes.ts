@@ -19,7 +19,7 @@ const pairBody = z
   })
   .strict();
 
-/** Ligar o programa dos modelos a conta (ADR 0098): o codigo so com sessao, e a troca dele pela chave sem nenhuma. */
+/** Ligar o programa dos modelos a conta (ADR 0100): o codigo so com sessao, e a troca dele pela chave sem nenhuma. */
 export function machinePairingRoutes(dependencies: MachinePairingRouteDependencies): AuthRoute[] {
   return [
     {

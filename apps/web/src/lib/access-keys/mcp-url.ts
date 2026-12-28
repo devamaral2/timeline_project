@@ -11,7 +11,7 @@ export function mcpPublicUrl(env: Record<string, string | undefined> = process.e
   return `http://localhost:${env.AUTH_PORT || "3002"}${MCP_PATH}`;
 }
 
-/** O gateway (o auth) visto de fora: a mesma origem que serve o MCP. E com ele que o programa dos modelos locais fala (ADR 0098). */
+/** O gateway (o auth) visto de fora: a mesma origem que serve o MCP. E com ele que o programa dos modelos locais fala (ADR 0100). */
 export function gatewayPublicUrl(env: Record<string, string | undefined> = process.env): string | null {
   const url = mcpPublicUrl(env);
   return url && new URL(url).origin;

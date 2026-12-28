@@ -433,7 +433,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const customProviders = new CustomProvidersUseCase(customProviderStore);
-    // A API so le a biblioteca do Ollama (ADR 0098): quem baixa e o computador da pessoa.
+    // A API so le a biblioteca do Ollama (ADR 0100): quem baixa e o computador da pessoa.
     const ollamaModels = new OllamaModelsUseCase(options.ollamaLibrary ?? new HttpOllamaLibraryGateway());
     const machines = new MachinesUseCase(new SqliteMachineStore(database), ollamaModels, options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);

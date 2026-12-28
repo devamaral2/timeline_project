@@ -1462,7 +1462,7 @@ export const machineReportResultSchema = z
 export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
 export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
 
-/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0098). */
+/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0100). */
 export const ollamaSearchSchema = z
   .object({
     models: z

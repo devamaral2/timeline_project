@@ -132,7 +132,7 @@ export const postAccessKey = sessionChange((request, body) =>
   ),
 );
 
-/** O codigo que poe o programa dos modelos locais de um computador na conta (ADR 0098) e o endereco com que ele fala. */
+/** O codigo que poe o programa dos modelos locais de um computador na conta (ADR 0100) e o endereco com que ele fala. */
 export const postLocalModelsPairing = sessionChange(async (request) => {
   const gateway = gatewayPublicUrl();
   if (!gateway) return failure(503);

@@ -56,7 +56,7 @@ atrás de NAT e só sai para o servidor); portanto a mensagem tem de esperar o c
    `LocalChatReporter`, e obedece `stop`. Falhas (modelo ausente, sem `llama-server`, conversa aberta numa aba da janela, histórico
    que falta no `resume`) viram turno `failed` com motivo legível. Sessões são abandonadas em silêncio se a conta muda.
 8. **O que o web faz.** No seletor **da conversa**, um modelo pronto de computador ligado se escolhe e o envio usa a rota nova; um
-   computador desligado aparece sem ação, com o motivo ("Desligado: abra o app Candeia nele para usar este modelo."). Nos seletores
+   computador desligado aparece sem ação, com o motivo ("Desligado: ligue o computador para usar este modelo."). Nos seletores
    do modelo padrão e dos agentes o grupo continua só de leitura, com a explicação. O balão do rascunho aparece enquanto o turno
    corre, o rótulo diz "X respondendo no seu computador", e a trava de somente leitura sai **só** das conversas `local-model` que
    podem continuar (a máquina do histórico é conhecida). Atalhos (link do YouTube, comandos) não passam pelo modelo local.

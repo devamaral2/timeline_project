@@ -44,7 +44,7 @@ function failureText(error: unknown): string {
 }
 
 /**
- * Os computadores da pessoa e o que se pede a eles de longe (ADR 0090 e 0098): a leitura repetida, os pedidos de baixar, parar e
+ * Os computadores da pessoa e o que se pede a eles de longe (ADR 0090 e 0100): a leitura repetida, os pedidos de baixar, parar e
  * excluir, e a instalação do programa num computador novo, com o modelo que a pessoa clicou baixando assim que ele entra.
  */
 export function useComputers({ enabled, onExpired, announce }: UseComputersOptions) {

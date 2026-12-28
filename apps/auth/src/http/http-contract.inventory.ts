@@ -93,7 +93,7 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "POST", path: "/auth/access-keys", authentication: "bearer", success: json(201, "CreatedAccessKey"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria uma chave de acesso e a mostra uma única vez." },
   { method: "DELETE", path: "/auth/access-keys/{keyId}", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga uma chave de acesso da pessoa." },
 
-  // O programa dos modelos no computador da pessoa (ADR 0098): o código só com sessão; a troca dele pela chave, sem nenhuma.
+  // O programa dos modelos no computador da pessoa (ADR 0100): o código só com sessão; a troca dele pela chave, sem nenhuma.
   { method: "POST", path: "/auth/machine-pairings", authentication: "bearer", success: json(201, "MachinePairing"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Entrega o código de uso único que liga o programa dos modelos à conta." },
   { method: "POST", path: "/auth/machine-pairings/pair", authentication: "none", success: json(201, "PairedMachine"), headers: CORRELATION, documented: true, withoutCredential: 400, summary: "O programa troca o código pela chave presa ao computador dele." },
 
@@ -108,7 +108,7 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "ALL", path: "/mcp", authentication: "access-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Confere a chave de acesso e entrega o pedido ao MCP do app (ADR 0060)." },
   { method: "ALL", path: "/api/*", authentication: "bearer", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Autoriza por recurso/ação e repassa para a API com a identidade validada; a chave de acesso só entra na lista fechada de rotas (ADR 0060)." },
   { method: "ALL", path: "/api/transcription-worker/*", authentication: "device-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Porta exclusiva da chave de dispositivo; repassa dono e permissão de transcrição." },
-  { method: "ALL", path: "/api/local-models/*", authentication: "device-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Porta do programa dos modelos: a chave só abre as rotas do computador a que é presa (ADR 0098)." },
+  { method: "ALL", path: "/api/local-models/*", authentication: "device-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Porta do programa dos modelos: a chave só abre as rotas do computador a que é presa (ADR 0100)." },
 ]);
 
 /** As operações que aparecem no documento OpenAPI do Auth. */

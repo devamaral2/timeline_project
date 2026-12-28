@@ -1,4 +1,4 @@
-// O programa que roda os modelos locais e o instalador dele (`apps/local-models`, ADR 0098), servidos como arquivos em /local-models.
+// O programa que roda os modelos locais e o instalador dele (`apps/local-models`, ADR 0100), servidos como arquivos em /local-models.
 import { cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 

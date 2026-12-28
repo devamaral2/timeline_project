@@ -7,7 +7,7 @@ import type { MachineTurnsUseCase } from "./machine-turns.usecase";
 import type { MachinesUseCase } from "./machines.usecase";
 
 /**
- * As rotas do programa que roda modelos no computador da pessoa sem o app Candeia (ADR 0098). Ele entra com a chave presa a um computador:
+ * As rotas do programa que roda modelos no computador da pessoa sem o app Candeia (ADR 0100). Ele entra com a chave presa a um computador:
  * o auth so assina o cracha para os caminhos desse computador, e o cracha vale so para o caminho assinado. As regras sao as mesmas das
  * rotas do app; o que muda e que ele so relata turnos que a pessoa pediu daqui.
  */

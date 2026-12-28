@@ -97,7 +97,7 @@ const otherClientRoutes: string[] = [
   // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
   "GET /api/ai/machines/{machineId}/orders",
   "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
-  // O mesmo trio e o relato dos turnos, pelo programa dos modelos que o web instala, com a chave do computador (ADR 0098).
+  // O mesmo trio e o relato dos turnos, pelo programa dos modelos que o web instala, com a chave do computador (ADR 0100).
   "PUT /api/local-models/{machineId}",
   "GET /api/local-models/{machineId}/orders",
   "POST /api/local-models/{machineId}/orders/{orderId}/accept",

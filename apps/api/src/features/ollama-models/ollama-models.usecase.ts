@@ -9,7 +9,7 @@ import { OllamaLibraryError, type OllamaLibraryGateway } from "../../infrastruct
 
 const STATUS = { ollama_unavailable: 502, ollama_model_not_found: 404, ollama_model_not_supported: 422 } as const;
 
-/** Procurar na biblioteca do Ollama e descobrir o que o computador baixa (ADR 0098). A API so le: nunca baixa nem roda modelo. */
+/** Procurar na biblioteca do Ollama e descobrir o que o computador baixa (ADR 0100). A API so le: nunca baixa nem roda modelo. */
 export class OllamaModelsUseCase {
   constructor(private readonly library: OllamaLibraryGateway) {}
 

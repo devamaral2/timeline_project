@@ -20,7 +20,7 @@ class MovingClock implements Clock {
   }
 }
 
-describe("o programa dos modelos entra na conta por um código (ADR 0098)", () => {
+describe("o programa dos modelos entra na conta por um código (ADR 0100)", () => {
   let upstream: FakeHttpServer;
   let app: TestApp;
   let clock: MovingClock;
