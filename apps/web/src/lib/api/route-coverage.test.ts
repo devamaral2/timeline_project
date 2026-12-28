@@ -22,6 +22,7 @@ import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vaul
 import { chooseRepository, externalRepositoriesRoutes, listChosenRepositories, removeRepository } from "./external-repositories";
 import { listExternalPermissions, externalPermissionsRoutes, removeExternalPermission } from "./external-permissions";
 import { allowExternalWrite, approveExternalWrite, externalWritesRoutes, listExternalWrites, rejectExternalWrite } from "./external-writes";
+import { createCustomProvider, customProvidersRoutes, listCustomProviders, removeCustomProvider, updateCustomProvider } from "./custom-providers";
 import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
 /**
@@ -63,6 +64,7 @@ const declaredRoutes: string[] = [
   ...Object.values(externalRepositoriesRoutes),
   ...Object.values(externalPermissionsRoutes),
   ...Object.values(providersRoutes),
+  ...Object.values(customProvidersRoutes),
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
@@ -276,6 +278,12 @@ const cases: Case[] = [
     getRouterModel: () => getRouterModel(),
     setRouterModel: () => setRouterModel({ provider: "openrouter", model: "ID" }),
     clearRouterModel: () => clearRouterModel(),
+  }),
+  ...casesOf("outros provedores", customProvidersRoutes, {
+    listCustomProviders: () => listCustomProviders(),
+    createCustomProvider: () => createCustomProvider(anyBody()),
+    updateCustomProvider: () => updateCustomProvider("ID", anyBody()),
+    removeCustomProvider: () => removeCustomProvider("ID"),
   }),
   ...casesOf("agentes da pessoa", personAgentsRoutes, {
     listPersonAgents: () => listPersonAgents(),

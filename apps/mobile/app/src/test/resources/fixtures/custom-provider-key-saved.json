@@ -1,0 +1,11 @@
+{
+  "name": "custom-01",
+  "current": null,
+  "candidate": {
+    "lastFour": "a1b2",
+    "status": "checking",
+    "checkFailed": false,
+    "savedAt": "2026-12-27T12:00:00.000Z",
+    "checkedAt": null
+  }
+}

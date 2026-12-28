@@ -1,9 +1,10 @@
 import { AgentWorker, providerSnapshot, readModelState, resolveProviderModel } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
-import { AgentWorkspace } from "@repo/domain";
+import { AgentWorkspace, addCustomProvider, removeCustomProvider } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteCustomProviderStore,
   SqliteEntityBatchWriter,
   SqliteModelPreferenceStore,
   SqliteProjectQuery,
@@ -78,9 +79,9 @@ const service: typeof globalThis.fetch = async (input, init) => {
 const sources = () => modelStateSources(store, app.database);
 
 /** Grava a chave e a aceita como a conferencia faria (o job dela e do contexto `domain`, que este nao importa). */
-async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>): Promise<void> {
+async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq", sealedAs = name): Promise<void> {
   const limit = { max: 50, windowMs: 3_600_000 };
-  await vault.saveCandidate({ userId, name: "groq", sealed: sealSecret(publicKey, { userId, name: "groq" }, value), lastFour: value.slice(-4), now: new Date(), limit });
+  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name: sealedAs }, value), lastFour: value.slice(-4), now: new Date(), limit });
   const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
   if (!due) throw new Error("a chave gravada nao entrou na fila de conferencia");
   await vault.accept(due.id, new Date());
@@ -250,5 +251,54 @@ describe("o modelo por pessoa", () => {
     expect(run.error).toMatch(/^model_no_credit: A sua chave do provedor Groq está sem crédito/);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect((await vault.list(OTHER))[0]).toMatchObject({ status: "valid" });
+  });
+});
+
+describe("o provedor que a pessoa acrescentou (ADR 0098)", () => {
+  const custom = () => new SqliteCustomProviderStore(app.database);
+  const add = (userId: string) => addCustomProvider(custom(), userId, { name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer", name: "Glimmer" }] });
+
+  test("a primeira chave dele vira o padrao e o turno vai ao endereco dela, com a chave dela", async () => {
+    const provider = await add(OTHER);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), provider.id);
+    expect(await new SqliteModelPreferenceStore(app.database).get(OTHER)).toMatchObject({ provider: provider.id, model: "glimmer" });
+
+    script = ["Oi, Bia."];
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    expect(run.error).toBeFalsy();
+    expect(run.result).toEqual({ text: "Oi, Bia." });
+    expect(sent.map(({ url, authorization }) => ({ url, authorization }))).toEqual([{ url: "https://models.example.com/v1/chat/completions", authorization: `Bearer ${OTHER_KEY}` }]);
+    // Nem o endereco nem o id chegam ao modelo.
+    expect(sent[0]?.body).not.toContain(provider.id);
+    expect(sent[0]?.body).not.toContain("models.example.com");
+  });
+
+  test("a outra pessoa nao o usa, nem pedindo pelo id e com uma chave gravada com esse nome", async () => {
+    const provider = await add(OTHER);
+    await saveKey(OTHER, OTHER_KEY, undefined, provider.id);
+    // O vault recusa gravar com o nome do provedor de outra pessoa: a linha so existe se alguem mexer no banco.
+    await expect(saveKey(OWNER, OWNER_KEY, undefined, provider.id)).rejects.toThrow("Provedor não encontrado.");
+    await saveKey(OWNER, OWNER_KEY, undefined, "groq", provider.id);
+    await app.query("UPDATE vault_keys SET name = $1 WHERE user_id = $2", [provider.id, OWNER]);
+
+    const run = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: provider.id, model: "glimmer", effort: "medium" } });
+
+    expect(run.error).toMatch(/^model_retired: .*provedor removido/);
+    expect(run.error).not.toContain(provider.id);
+    expect(sent).toEqual([]);
+  });
+
+  test("a recusa e a falta da chave mandam a Conexoes, e o removido falha sem trocar de provedor", async () => {
+    const provider = await add(OTHER);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), provider.id);
+    script = ["refuse"];
+    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toBe("model_key_refused: O provedor Exemplo recusou a sua chave. Salve outra em Configurações → Conexões.");
+    await vault.remove(OTHER, provider.id);
+    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toBe("model_key_missing: Falta a chave do provedor Exemplo. Salve a chave em Configurações → Conexões.");
+    await removeCustomProvider(custom(), OTHER, provider.id);
+    sent = [];
+    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toMatch(/^model_retired: /);
+    expect(sent).toEqual([]);
   });
 });

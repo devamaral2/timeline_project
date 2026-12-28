@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withCustomProviders } from "./custom-provider-catalog";
 import {
   decideModel,
   defaultModelProblem,
@@ -220,5 +221,29 @@ describe("o padrao inicial, o que se grava e o estado para a tela", () => {
 
     expect(after.default).toMatchObject({ provider: "anthropic" });
     expect(decideModel(after)).toMatchObject({ ok: false, reason: "missing_key" });
+  });
+});
+
+describe("os provedores que a pessoa acrescenta (ADR 0098)", () => {
+  const custom = { id: "custom-01a", name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer", name: "Glimmer" }, { id: "b", name: "B" }] };
+  const catalog = withCustomProviders(CATALOG, [custom]) ?? [];
+  const choice = { provider: custom.id, model: "glimmer", effort: "medium" } as const;
+
+  it("entram no fim do catalogo, sem o endereco, e o primeiro modelo e o padrao deles", () => {
+    expect(catalog.slice(0, CATALOG.length)).toEqual(CATALOG);
+    expect(catalog.at(-1)).toEqual({ id: custom.id, name: "Exemplo", defaultModel: "glimmer", models: [{ id: "glimmer", name: "Glimmer", efforts: [] }, { id: "b", name: "B", efforts: [] }] });
+    expect(initialDefaultModel(catalog, [custom.id])).toEqual(choice);
+    expect(withCustomProviders(undefined, [custom])).toBeUndefined();
+  });
+
+  it("decidem como os outros, e o erro manda a pessoa a Conexoes", () => {
+    expect(decideModel({ default: choice, connected: [custom.id], catalog })).toMatchObject({ ok: true, credential: { owner: "person", provider: custom.id } });
+    expect(modelDecisionError(decideModel({ default: choice, connected: [], catalog }))).toBe("model_key_missing: Falta a chave do provedor Exemplo. Salve a chave em Configurações → Conexões.");
+    expect(modelDecisionError(decideModel({ default: choice, connected: [], refused: [custom.id], catalog }))).toBe("model_key_refused: O provedor Exemplo recusou a sua chave. Salve outra em Configurações → Conexões.");
+  });
+
+  it("o removido nunca mostra o id", () => {
+    const error = modelDecisionError(decideModel({ default: choice, connected: [custom.id], catalog: CATALOG }));
+    expect(error).toBe("model_retired: O modelo glimmer (provedor removido) não está mais disponível. Escolha outro em Configurações → Agentes.");
   });
 });

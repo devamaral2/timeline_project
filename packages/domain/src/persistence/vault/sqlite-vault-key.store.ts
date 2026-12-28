@@ -1,6 +1,8 @@
+import { isCustomProviderId } from "@repo/contracts";
 import { VAULT_KEY_STATUSES } from "@repo/contracts/vault";
 import { c, type Db, rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import { ulid } from "ulid";
+import { CustomProviderNotFoundError } from "../../custom-providers/custom-provider.errors";
 import type {
   DueVaultKey,
   SaveVaultKeyInput,
@@ -62,6 +64,11 @@ export class SqliteVaultKeyStore implements VaultKeyStore {
 
   saveCandidate({ userId, name, sealed, lastFour, now, limit }: SaveVaultKeyInput): Promise<SaveVaultKeyResult> {
     return this.db.transaction(async (tx): Promise<SaveVaultKeyResult> => {
+      if (isCustomProviderId(name)) {
+        // Aqui dentro, e nao so antes: o provedor removido no meio do pedido deixaria uma chave que nenhuma tela mostra.
+        const owned = await tx.get(sql`SELECT 1 AS "one" FROM custom_providers WHERE id = ${name} AND user_id = ${userId}`);
+        if (!owned) throw new CustomProviderNotFoundError();
+      }
       await tx.execute(sql`DELETE FROM vault_saves WHERE user_id = ${userId} AND saved_at <= ${new Date(now.getTime() - limit.windowMs)}`);
       const saves = await tx.all(
         sql`SELECT saved_at AS "savedAt" FROM vault_saves WHERE user_id = ${userId} ORDER BY saved_at DESC LIMIT ${limit.max}`,

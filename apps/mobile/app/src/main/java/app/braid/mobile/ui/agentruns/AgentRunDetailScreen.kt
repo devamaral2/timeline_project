@@ -183,7 +183,7 @@ internal fun AgentRunScreen(
                                 Failure(agentRunErrorText(error))
                                 // A chave do modelo apagada ou recusada leva a "Provedores"; o modelo aposentado, a "Agentes".
                                 agentRunModelError(error)?.let { failure ->
-                                    ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) })
+                                    ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code, failure.text)) })
                                 }
                             }
                         // Os pedidos de aprovação desta execução (ADR 0095), também da que já terminou.

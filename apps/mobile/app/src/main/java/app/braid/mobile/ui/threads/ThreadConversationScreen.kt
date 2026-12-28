@@ -279,7 +279,9 @@ private fun Turns(
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
             RunLine(agentRunErrorText(run.error), alert = true)
             // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Provedores" ou "Agentes".
-            agentRunModelError(run.error)?.let { failure -> ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) }) }
+            agentRunModelError(run.error)?.let { failure ->
+                ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code, failure.text)) })
+            }
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }

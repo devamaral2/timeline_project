@@ -1,3 +1,6 @@
+import {
+  CUSTOM_MODEL_ID_PATTERN, MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME,
+} from "./custom-providers";
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { EXTERNAL_WRITE_STATUSES } from "./external-writes";
@@ -1229,6 +1232,37 @@ export const providersSchema = z
     ),
   })
   .strict();
+
+/** `/api/ai/custom-providers` (ADR 0098): os provedores que a pessoa acrescenta com o endereco dela. */
+export const customProviderSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    baseUrl: z.string(),
+    models: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
+    connected: z.boolean(),
+    current: vaultKeySchema.nullable(),
+    candidate: vaultKeySchema.nullable(),
+  })
+  .strict();
+export const customProvidersSchema = z.object({ ready: z.boolean(), providers: z.array(customProviderSchema) }).strict();
+
+const customProviderFields = {
+  name: z.string().trim().min(1).max(MAX_CUSTOM_PROVIDER_NAME),
+  models: z
+    .array(
+      z
+        .object({
+          id: z.string().trim().min(1).max(MAX_CUSTOM_MODEL_ID).regex(CUSTOM_MODEL_ID_PATTERN),
+          name: z.string().trim().max(MAX_CUSTOM_MODEL_NAME).optional(),
+        })
+        .strict(),
+    )
+    .min(1)
+    .max(MAX_CUSTOM_PROVIDER_MODELS),
+};
+export const updateCustomProviderInputSchema = z.object(customProviderFields).strict();
+export const createCustomProviderInputSchema = z.object({ ...customProviderFields, baseUrl: z.string().max(MAX_CUSTOM_PROVIDER_ADDRESS) }).strict();
 
 export const defaultModelStatusSchema = z.enum(["unset", "ready", "missing_key", "retired"]);
 
