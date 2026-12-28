@@ -92,6 +92,14 @@ regexTarget = "line"
 paths = ['''^(test/model-eval/cases/router|apps/worker/src/agents/chat-turn/bonsai/eval-cases)\.ts$''']
 regexes = ['''-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNza[A-Za-z0-9+/]{0,40}={0,2} -----END OPENSSH PRIVATE KEY-----''']
 
+[[allowlists]]
+description = "chave inventada no gerador das fixtures do formulario de Outros provedores"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^scripts/mobile/fixtures/custom-providers\.ts$''']
+regexes = ['''^sk-0123456789$''']
+
 # O sanitizador existe para reconhecer segredo: estes arquivos sao feitos de exemplos com formato de segredo.
 [[allowlists]]
 description = "exemplos do sanitizador"
