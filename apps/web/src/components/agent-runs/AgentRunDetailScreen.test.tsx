@@ -172,6 +172,7 @@ test.each([
   ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
   ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
   ["model_no_credit", "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."],
+  ["model_no_room", "O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta."],
   ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
 ] as const)("a execucao que falhou por %s mostra o texto proprio e o atalho para Configuracoes", async (code, text) => {
   const error = `${code}: ${text}`;

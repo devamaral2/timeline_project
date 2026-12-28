@@ -55,8 +55,3 @@ Pedido do dono do repo. Muda os itens 1 e 4 e a atualização acima.
 - **O Vault remove qualquer chave salva**, com a mesma confirmação de Provedores. Continua sem campo: salvar e trocar é em Provedores ou,
   para o Composio, em Conexões, e a tela tem o link das duas.
 - Exa, Firecrawl, GitHub e ai-memory seguem em "Ferramentas dos agentes", em Provedores: não têm outra página onde salvar a chave.
-
-## Atualização (27/12/2026): outros provedores se ligam em Conexões
-
-O provedor que a pessoa acrescenta com o endereço dela, fora do catálogo, fica em Conexões, com a chave
-([ADR 0098](./0098-provedores-que-a-pessoa-acrescenta-em-conexoes.md)). Os do catálogo seguem em Provedores.

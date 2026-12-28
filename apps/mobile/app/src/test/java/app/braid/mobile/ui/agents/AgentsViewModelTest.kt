@@ -20,7 +20,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -276,52 +275,6 @@ class AgentsViewModelTest {
             assertEquals("""{"provider":"openrouter","model":"anthropic/claude-opus-5.6","effort":"high"}""", body)
             assertNull(saved.defaultPick)
             assertEquals(ProvidersTexts.modelSaved("Claude Opus 5.6", "OpenRouter"), saved.notice)
-        }
-
-    /** As mesmas opções, com o provedor que a pessoa acrescentou no lugar do OpenRouter. */
-    private fun ownProviderOptions(): MockResponse {
-        val body = fixture("model-picker-options").getBody()!!.readUtf8()
-        return MockResponse()
-            .setHeader("content-type", "application/json")
-            .setBody(body.replace("\"openrouter\"", "\"custom-01a\"").replace("\"OpenRouter\"", "\"Exemplo\""))
-    }
-
-    @Test
-    fun `the notice names the provider the person added, not its id`() =
-        runTest {
-            server.backend.route("GET", OPTIONS_PATH, ownProviderOptions())
-            server.backend.route("PUT", DEFAULT_MODEL_PATH, fixture("default-model-saved"))
-            val model = loaded()
-
-            model.openDefaultPicker()
-            model.defaultPickChanged(
-                ModelSelection(ModelProvider("custom-01a"), "anthropic/claude-opus-5.6", ModelEffort.High),
-                PickerMemory(),
-            )
-            model.closeDefaultPicker()
-            val saved = model.until { !it.savingModel && it.notice.isNotEmpty() }
-
-            assertEquals(ProvidersTexts.modelSaved("Claude Opus 5.6", "Exemplo"), saved.notice)
-        }
-
-    @Test
-    fun `the missing key of a provider the person added is fixed in Conexões, any other in Provedores`() =
-        runTest {
-            val choice = """{"default":{"provider":"custom-01a","model":"glimmer","effort":"medium"},"status":"missing_key"}"""
-            server.backend.route(
-                "GET",
-                DEFAULT_MODEL_PATH,
-                MockResponse().setHeader("content-type", "application/json").setBody(choice),
-                fixture("default-model-missing-key"),
-            )
-            val model = loaded()
-            val own = model.state.value
-
-            assertEquals(ProvidersTexts.NO_CUSTOM_KEY_TEXT, (own.card as CurrentModel.Warning).text)
-            assertTrue(own.ownProvider)
-            model.setVisible(false)
-            model.setVisible(true)
-            assertTrue(model.until { !it.ownProvider }.card is CurrentModel.Warning)
         }
 
     @Test

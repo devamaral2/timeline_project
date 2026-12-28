@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDto } from "@repo/contracts";
+import type { ComposioConnectionDto, ComposioKeyFormDto, ComposioToolAccess, ComposioToolkitDetailDto } from "@repo/contracts";
 import { ChevronDown, ExternalLink, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
@@ -13,6 +13,7 @@ import {
   refreshConnectionToolkitGuide,
   startConnection,
 } from "@/lib/api/connections";
+import { SERVICE_KEY_TEXTS } from "@/lib/connections/service-key-texts";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { ComposioKeySetup } from "./composio-key-setup";
@@ -27,6 +28,7 @@ import {
   safeHttpUrl,
   ToolkitLogo,
 } from "./connection-shared";
+import { ServiceKeyDialog, ServiceKeyForm } from "./service-key-form";
 
 type LoadState = "loading" | "ready" | "unconfigured" | "not_found" | "error";
 type ToolFilterKey = "all" | ComposioToolAccess | "chat";
@@ -116,6 +118,8 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  /** O que o modal de "Conectar" está pedindo, num serviço sem login. */
+  const [asking, setAsking] = useState<ComposioKeyFormDto | null>(null);
   const [toolQuery, setToolQuery] = useState("");
   const [toolFilter, setToolFilter] = useState<ToolFilterKey>("all");
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
@@ -161,6 +165,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setDetail(null);
     setConfirmingId(null);
     setNotice(null);
+    setAsking(null);
     setToolQuery("");
     setToolFilter("all");
     setExpandedTools({});
@@ -282,8 +287,13 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     setNotice(null);
     try {
       const callbackUrl = `${window.location.origin}/${userId}/conexoes/${encodeURIComponent(toolkitSlug)}`;
-      const { redirectUrl } = await startConnection(toolkitSlug, callbackUrl);
-      const targetUrl = safeHttpUrl(redirectUrl);
+      const next = await startConnection(toolkitSlug, callbackUrl);
+      if (next.kind === "key") {
+        setAsking(next.form);
+        setBusy(null);
+        return;
+      }
+      const targetUrl = next.kind === "login" ? safeHttpUrl(next.redirectUrl) : null;
       if (!targetUrl) {
         setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
         setBusy(null);
@@ -321,6 +331,19 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       setBusy(null);
       setConfirmingId(null);
     }
+  }
+
+  const closeKeyDialog = useCallback(() => setAsking(null), []);
+
+  function keySaved(name: string) {
+    setAsking(null);
+    setNotice({ ok: true, text: SERVICE_KEY_TEXTS.saved(name) });
+    void load();
+  }
+
+  function keyMissing() {
+    setAsking(null);
+    void load();
   }
 
   const frame = { leadLabel: "Resumo da conexão", bodyLabel: "Documentação oficial e contas" };
@@ -469,6 +492,29 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
   return (
     <DetailFrame {...frame} lead={lead}>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
+      {asking ? (
+        <ServiceKeyDialog
+          service={detail}
+          form={asking}
+          hasAccount={detail.accounts.length > 0}
+          onClose={closeKeyDialog}
+          onSaved={() => keySaved(detail.name)}
+          onKeyMissing={keyMissing}
+        />
+      ) : null}
+
+      {detail.keyForm && !readOnly ? (
+        <DetailSection title={SERVICE_KEY_TEXTS.title} labelId="conexao-chave">
+          <ServiceKeyForm
+            key={detail.slug}
+            service={detail}
+            form={detail.keyForm}
+            hasAccount={detail.accounts.length > 0}
+            onSaved={() => keySaved(detail.name)}
+            onKeyMissing={keyMissing}
+          />
+        </DetailSection>
+      ) : null}
 
       {detail.accounts.length > 1 ? (
         <DetailSection title="Contas ligadas" count={detail.accounts.length} labelId="conexao-contas">

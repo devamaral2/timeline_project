@@ -166,7 +166,9 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
 - The person's default model: `GET`/`PUT /api/ai/default-model` (session only). The worker decides each call's model with
   `decideModel` (`@repo/agents/catalog`): the conversation's choice, then the person's default. A run without a usable model
   fails, without retry, with `model_key_missing`, `model_key_refused`, `model_no_credit` (the provider takes the key, but it has no
-  credit or reached its spending limit) or `model_retired` at the start of its error. A reply asks for at most
+  credit or reached its spending limit) or `model_retired` at the start of its error. A model that stops with nothing written
+  because there was no room (`stopReason: "length"`: the prompt filled its context window, or the reply cap ran out) fails the run
+  once with `model_no_room`; the instructions and tools of the `researcher` role alone took 33,000 tokens on 2026-12-28. A reply asks for at most
   `MAX_REPLY_TOKENS`: OpenRouter checks the balance against what was asked, not against what is used.
 - The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 

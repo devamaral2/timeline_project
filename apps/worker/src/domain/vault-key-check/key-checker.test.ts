@@ -94,15 +94,15 @@ describe("um nome que nao e de servico e o id de um provedor do catalogo", () =>
     serve(status(200));
     const asked: string[] = [];
     const checker = createHttpKeyChecker({
-      providers: async (name, value, userId) => {
-        asked.push(`${name} ${value === SECRET} ${userId}`);
+      providers: async (name, value) => {
+        asked.push(`${name} ${value === SECRET}`);
         return "refused";
       },
     });
 
     expect(await checker.check("groq", SECRET, "ana")).toBe("refused");
     expect(await checker.check("openai", SECRET, "ana")).toBe("accepted");
-    expect(asked).toEqual(["groq true ana"]);
+    expect(asked).toEqual(["groq true"]);
   });
 
   test("sem a conferencia dos provedores, ou se ela lanca, e 'sem resposta'", async () => {

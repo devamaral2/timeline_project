@@ -3,7 +3,7 @@
  * pessoa e, numa spec seguinte (#436), o uso gratis como terceira opcao. Nao carrega o pi, o banco nem o dominio: a API e
  * o worker usam a mesma copia, e o resultado diz tambem de quem e a credencial.
  */
-import { providerLabel, providerSettingsPlace } from "./custom-provider-catalog";
+import { providerLabel } from "./custom-provider";
 import { DEFAULT_EFFORT, effectiveEffort, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
 
 /** O Claude Code da assinatura (ADR 0037) nao passa pelo pi nem tem chave no vault: nas chamadas do pi, nao e uma escolha. */
@@ -116,9 +116,9 @@ export function modelDecisionFailure(decision: ModelDecision): { code: string; m
   const { providerName, choice } = decision;
   switch (decision.reason) {
     case "missing_key":
-      return { code: MODEL_KEY_MISSING_CODE, message: `Falta a chave do provedor ${providerName}. Salve a chave em ${providerSettingsPlace(choice.provider)}.` };
+      return { code: MODEL_KEY_MISSING_CODE, message: `Falta a chave do provedor ${providerName}. Salve a chave em Configurações → Provedores.` };
     case "refused":
-      return { code: MODEL_KEY_REFUSED_CODE, message: `O provedor ${providerName} recusou a sua chave. Salve outra em ${providerSettingsPlace(choice.provider)}.` };
+      return { code: MODEL_KEY_REFUSED_CODE, message: `O provedor ${providerName} recusou a sua chave. Salve outra em Configurações → Provedores.` };
     case "retired":
       return { code: MODEL_RETIRED_CODE, message: `O modelo ${choice.model} (${providerName}) não está mais disponível. Escolha outro em Configurações → Agentes.` };
   }
@@ -198,9 +198,9 @@ export function defaultModelStatus(input: {
   return decision.reason === "not_configured" ? "unset" : "missing_key";
 }
 
-/** De onde sai o estado da pessoa: os provedores que ela pode ligar, as chaves dela no vault e o padrao guardado. */
+/** De onde sai o estado da pessoa: o catalogo dela, as chaves no vault e o padrao guardado. */
 export interface ModelStateSources {
-  /** O catalogo publicado com os provedores que a pessoa acrescentou (`withCustomProviders`); `undefined` antes de o worker o publicar. */
+  /** O publicado mais as APIs personalizadas da pessoa (`personCatalog`); `undefined` antes de o worker publicar. */
   catalog(userId: string): Promise<readonly DecisionProvider[] | undefined>;
   keys(userId: string): Promise<readonly VaultKeyLike[]>;
   preferences: {

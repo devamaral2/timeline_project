@@ -14,6 +14,9 @@ import app.braid.mobile.domain.machines.localWays
 import app.braid.mobile.domain.machines.searchCount
 import app.braid.mobile.domain.machines.servicesWithLocalProgram
 import app.braid.mobile.domain.providers.ComputerModelsInput
+import app.braid.mobile.domain.providers.CustomApiDraft
+import app.braid.mobile.domain.providers.CustomApiProblem
+import app.braid.mobile.domain.providers.CustomApiTexts
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.ProvidersCatalog
 import app.braid.mobile.domain.providers.ProvidersTexts
@@ -100,7 +103,8 @@ fun KeyForm.view(
         when {
             waiting?.status == VaultKeyStatus.Rejected ->
                 if (entry.current != null) ProvidersTexts.REFUSED_KEEPING_NEXT else ProvidersTexts.REFUSED_NEXT
-            waiting?.checkFailed == true -> ProvidersTexts.NO_ANSWER_NEXT
+            waiting?.checkFailed == true ->
+                if (entry.custom != null) CustomApiTexts.NO_ANSWER_NEXT else ProvidersTexts.NO_ANSWER_NEXT
             else -> null
         }
     val button =
@@ -129,6 +133,44 @@ data class KeyRemoval(
     val busy: Boolean = false,
     val failed: Boolean = false,
 )
+
+/**
+ * O cadastro de uma API personalizada aberto na página (ADR 0098), para adicionar ou editar. A chave só entra ao adicionar e, como a
+ * de [KeyForm], vive só na memória.
+ */
+data class CustomApiForm(
+    /** Nulo ao adicionar. */
+    val id: String?,
+    val draft: CustomApiDraft,
+    val key: SecretDraft = SecretDraft(""),
+    val problem: CustomApiProblem? = null,
+    /** Por que a API não salvou. */
+    val failure: String? = null,
+    val saving: Boolean = false,
+) {
+    val creating: Boolean get() = id == null
+}
+
+/** A confirmação de remover uma API personalizada. */
+data class CustomApiRemoval(
+    val id: String,
+    val name: String,
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+)
+
+/** Onde o foco volta quando o formulário ou a confirmação de uma API fecha. */
+sealed interface CustomApiFocus {
+    data object Add : CustomApiFocus
+
+    data class Edit(
+        val id: String,
+    ) : CustomApiFocus
+
+    data class Remove(
+        val id: String,
+    ) : CustomApiFocus
+}
 
 @Immutable
 data class ProvidersUiState(
@@ -162,6 +204,9 @@ data class ProvidersUiState(
     val refreshing: Boolean = false,
     /** A linha de serviço que deve receber o foco: a de onde a chave saiu. */
     val focusRow: String? = null,
+    val apiForm: CustomApiForm? = null,
+    val apiRemoval: CustomApiRemoval? = null,
+    val apiFocus: CustomApiFocus? = null,
 ) {
     val loaded: Boolean get() = phase == ProvidersPhase.Ready && catalog != null && optionsRead
 
@@ -202,7 +247,10 @@ data class ProvidersUiState(
     private val free: List<Service> get() = services.filter { !sectionOf(it) }
 
     /** "Para ligar": os modelos do computador abrem a seção, por serem os únicos sem chave nem conta; depois, todos os serviços. */
-    val toConnect: List<Service> get() = free.filter { it.computer != null } + free.filter { it.computer == null && !it.tool }
+    val toConnect: List<Service> get() = free.filter { it.computer != null } + free.filter { it.computer == null && !it.tool && !it.custom }
+
+    /** As APIs personalizadas que ainda não ligaram; as ligadas ficam em "Ligados". */
+    val customApis: List<Service> get() = free.filter { it.custom }
 
     /** "Ferramentas dos agentes": as que pedem uma chave da pessoa e não dão modelo. */
     val tools: List<Service> get() = free.filter { it.tool }

@@ -89,6 +89,25 @@ describe("sub-agent", () => {
     expect(parentSaw[0]).toBe(`true:${frameContent("ferramenta run_sub_agent", "Capabilities not allowed for the sub-agent: secrets")}`);
   });
 
+  it("o filho que para vazio por falta de espaco e um erro para o pai, e nao uma resposta em branco", async () => {
+    const { faux, model, streamFn, ai, sub } = await setup();
+    const parentSaw: { isError: boolean; text?: string }[] = [];
+    faux.setResponses([
+      delegateCall(ai, { task: "x" }),
+      ai.fauxAssistantMessage([], { stopReason: "length" }),
+      (context) => {
+        const last = context.messages.at(-1) as { content: { text: string }[]; isError: boolean };
+        parentSaw.push({ isError: last.isError, text: last.content[0]?.text });
+        return ai.fauxAssistantMessage("fim");
+      },
+    ]);
+    const { agent } = await assembleAgent({ model, streamFn, capabilities: [sub] });
+
+    await agent.prompt("delegue");
+
+    expect(parentSaw).toEqual([{ isError: true, text: expect.stringContaining("chegou ao limite da resposta") }]);
+  });
+
   it("o modelo e as instrucoes sao perguntados a cada delegacao", async () => {
     const child = await createFauxModel();
     let asked = 0;

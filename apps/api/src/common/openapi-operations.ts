@@ -8,11 +8,11 @@ import {
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
+  createCustomProviderInputSchema, customProviderSchema, updateCustomProviderInputSchema,
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
-  createCustomProviderInputSchema, customProviderSchema, customProvidersSchema, updateCustomProviderInputSchema,
   availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
@@ -120,6 +120,9 @@ export const documentedSchemas = {
   ChosenRepository: chosenRepositorySchema,
   ChosenRepositories: chosenRepositoriesSchema,
   Providers: providersSchema,
+  CustomProvider: customProviderSchema,
+  CreateCustomProviderInput: createCustomProviderInputSchema,
+  UpdateCustomProviderInput: updateCustomProviderInputSchema,
   FreeUsage: freeUsageSchema,
   DefaultModel: defaultModelSchema,
   SetDefaultModelInput: modelSelectionSchema,
@@ -138,10 +141,6 @@ export const documentedSchemas = {
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
   UpdatePersonAgentInput: updatePersonAgentInputSchema,
-  CustomProvider: customProviderSchema,
-  CustomProviders: customProvidersSchema,
-  CreateCustomProviderInput: createCustomProviderInputSchema,
-  UpdateCustomProviderInput: updateCustomProviderInputSchema,
   AvailableSkills: availableSkillsSchema,
   InstallSkillInput: installSkillInputSchema,
   SkillInstallation: skillInstallationSchema,
@@ -572,11 +571,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
 
   "POST /api/ai/connections": {
     tag: "Conexões",
-    summary: "Abre o Connect Link de um serviço",
-    description: "Usa a configuração de autenticação do serviço no projeto Composio (cria a gerenciada pelo Composio se não houver) e devolve o endereço em que a pessoa autoriza a conta. Ao terminar, o Composio volta ao `callbackUrl` com `status=success` ou `status=failed`; sem `callbackUrl` (o Android), mostra a própria página de fim.",
+    summary: "Liga uma conta de um serviço",
+    description: "O campo `kind` da resposta diz o próximo passo. `login`: `redirectUrl` é o endereço em que a pessoa autoriza a conta, pela configuração de autenticação do serviço no projeto Composio (cria a gerenciada pelo Composio se não houver); ao terminar, o Composio volta ao `callbackUrl` com `status=success` ou `status=failed` e, sem `callbackUrl` (o Android), mostra a própria página de fim. `key`: o serviço não tem login no Composio (Exa, Firecrawl) e `form` diz os dados a pedir. `connected`: a chamada trouxe esses dados em `credentials`, e a conta foi criada com eles no projeto do Composio da pessoa. O app não guarda os dados: eles vão ao worker cifrados e saem da caixa de pedidos com a resposta.",
     body: "StartComposioConnectionInput",
-    success: { status: 200, description: "O Connect Link.", schema: "StartComposioConnectionResult" },
-    errors: { 400: invalid, 404: "Composio não configurado neste ambiente." },
+    success: { status: 200, description: "O próximo passo, ou a conta ligada.", schema: "StartComposioConnectionResult" },
+    errors: {
+      400: invalid,
+      409: "Falta a chave do Composio da pessoa.",
+      422: "O Composio não aceitou os dados de `credentials`.",
+      503: "O par do vault não está configurado: não dá para enviar `credentials`.",
+    },
   },
 
   "DELETE /api/ai/connections/{connectionId}": {
@@ -624,44 +628,37 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/providers": {
     tag: "Vault",
     summary: "Lista os provedores de modelos que a pessoa pode ligar",
-    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
+    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). As APIs personalizadas da pessoa entram na mesma lista, com o cadastro em `custom`. Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
     success: { status: 200, description: "Os provedores.", schema: "Providers" },
-  },
-
-  "GET /api/ai/custom-providers": {
-    tag: "Vault",
-    summary: "Lista os outros provedores da pessoa",
-    description: "Os provedores compatíveis com a API da OpenAI que a pessoa acrescentou em Conexões, com o endereço, os modelos e a chave dela em cada um (`connected` quando há uma em vigor e aceita). Não depende do Composio nem do catálogo publicado. Só sessão.",
-    success: { status: 200, description: "Os provedores da pessoa.", schema: "CustomProviders" },
   },
 
   "POST /api/ai/custom-providers": {
     tag: "Vault",
-    summary: "Acrescenta um provedor com o endereço da pessoa",
-    description: "Guarda o nome, o endereço (`https`, público, sem porta) e os modelos. Nada é chamado aqui: a chave é salva depois, pelo vault, com o `id` devolvido no lugar de `{name}`, e o worker a confere com o primeiro modelo da lista. Só sessão.",
+    summary: "Cadastra uma API personalizada",
+    description: "Um provedor de modelos fora do catálogo, com o endereço, o formato da API (os nomes são os do pi) e os modelos. A chave não vem aqui: salve-a em `PUT /api/ai/vault/{name}` com o `id` devolvido. O primeiro modelo confere a chave e é o padrão. Só sessão.",
     body: "CreateCustomProviderInput",
-    success: { status: 201, description: "O provedor, ainda sem chave.", schema: "CustomProvider" },
+    success: { status: 201, description: "A API cadastrada, ainda sem chave.", schema: "CustomProvider" },
     errors: {
-      400: "Corpo inválido ou endereço que não serve (`code: custom_provider_address_invalid`).",
-      409: "Já há um provedor com esse nome (`code: custom_provider_name_taken`) ou a pessoa chegou ao limite (`custom_provider_limit_reached`).",
+      400: "Corpo inválido, endereço que não é `https` de um site público (`code: custom_provider_url`) ou um dado sensível no lugar de um texto (`code: sensitive_data`).",
+      409: "Limite de APIs da pessoa (`code: custom_provider_limit`).",
     },
   },
 
-  "PUT /api/ai/custom-providers/{providerId}": {
+  "PUT /api/ai/custom-providers/{id}": {
     tag: "Vault",
-    summary: "Troca o nome e os modelos de um provedor da pessoa",
-    description: "O endereço não muda: outro endereço é outro provedor, com a chave colada de novo. A chave salva continua valendo. Só sessão.",
+    summary: "Muda uma API personalizada",
+    description: "Troca o nome, o formato e os modelos. O endereço não muda, porque a chave salva é dele: para outro endereço, remova e cadastre de novo. Só sessão.",
     body: "UpdateCustomProviderInput",
-    success: { status: 200, description: "O provedor como ficou.", schema: "CustomProvider" },
-    errors: { 400: invalid, 404: "O provedor não existe para esta pessoa.", 409: "Já há um provedor com esse nome (`code: custom_provider_name_taken`)." },
+    success: { status: 200, description: "A API como ficou.", schema: "CustomProvider" },
+    errors: { 400: "Corpo inválido ou um dado sensível no lugar de um texto (`code: sensitive_data`).", 404: "A API não existe para esta pessoa." },
   },
 
-  "DELETE /api/ai/custom-providers/{providerId}": {
+  "DELETE /api/ai/custom-providers/{id}": {
     tag: "Vault",
-    summary: "Remove um provedor da pessoa",
-    description: "Apaga o provedor e a chave dele. Quem o tinha como modelo padrão, da conversa ou de um agente passa a receber o erro de modelo indisponível, sem troca automática. Só sessão.",
-    success: { status: 204, description: "Removido." },
-    errors: { 404: "O provedor não existe para esta pessoa." },
+    summary: "Remove uma API personalizada",
+    description: "Apaga o cadastro e a chave dela no vault. Só sessão.",
+    success: { status: 204, description: "Removida." },
+    errors: { 404: "A API não existe para esta pessoa." },
   },
 
   "GET /api/ai/free-usage": {
@@ -873,7 +870,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
     errors: {
       400: invalid,
-      404: "Nome fora da lista de serviços, dos provedores do catálogo e dos que a pessoa acrescentou.",
+      404: "Nome fora da lista de serviços e dos provedores do catálogo.",
       429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
       503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
     },

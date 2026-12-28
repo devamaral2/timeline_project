@@ -5,7 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
+import app.braid.mobile.domain.connections.ConnectionStart
 import app.braid.mobile.domain.connections.ConnectionsRepository
+import app.braid.mobile.domain.connections.ServiceKeyField
+import app.braid.mobile.domain.connections.ServiceKeyTexts
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
 import app.braid.mobile.domain.providers.ProvidersTexts
@@ -54,6 +57,8 @@ data class ConnectionsUiState(
     /** A conta cujo "Desconectar" já virou "Confirmar". */
     val confirming: String? = null,
     val notice: ConnectionsNotice? = null,
+    /** O serviço sem login cuja chave o diálogo está pedindo. */
+    val asking: AskedServiceKey? = null,
     /** Uma releitura pedida pelo puxar. */
     val refreshing: Boolean = false,
 ) {
@@ -64,8 +69,8 @@ data class ConnectionsUiState(
 /**
  * A tela "Conexões" (Configurações > Conexões): as contas ligadas no Composio e o catálogo para ligar outras, como a do
  * web. Conectar pede o Connect Link e o entrega em [links], para a tela abri-lo fora do app; o app não manda `callbackUrl`,
- * então ao voltar ao primeiro plano a tela chama [onResume] e as contas são lidas de novo. Desconectar pede confirmação no
- * próprio botão.
+ * então ao voltar ao primeiro plano a tela chama [onResume] e as contas são lidas de novo. Num serviço sem login, conectar
+ * abre no app o diálogo que pede a chave dele. Desconectar pede confirmação no próprio botão.
  */
 @HiltViewModel
 class ConnectionsViewModel
@@ -85,7 +90,7 @@ class ConnectionsViewModel
         private var away = false
 
         /**
-         * Sobe a cada mutação que deu certo (desconectar). Uma leitura que começou antes dela pode chegar depois e trazer
+         * Sobe a cada mutação que deu certo (desconectar, ligar com chave). Uma leitura que começou antes dela pode chegar depois e trazer
          * a conta que acabou de sair; ela só escreve se ainda está na geração em que começou.
          */
         private var generation = 0
@@ -202,17 +207,22 @@ class ConnectionsViewModel
                 }
         }
 
-        /** "Conectar", "Outra conta" ou "Reconectar": pede o Connect Link do serviço e o entrega em [links]. */
-        fun connect(slug: String) {
+        /** "Conectar", "Outra conta" ou "Reconectar": entrega o Connect Link em [links] ou, sem login no serviço, pede a chave dele. */
+        fun connect(toolkit: Toolkit) {
             if (mutableState.value.busy != null) return
-            mutableState.update { it.copy(busy = slug, notice = null, confirming = null) }
+            mutableState.update { it.copy(busy = toolkit.slug, notice = null, confirming = null) }
             viewModelScope.launch {
                 try {
-                    val targetUrl = safeHttpUrl(connections.start(slug))
-                    if (targetUrl != null) {
-                        mutableLinks.send(targetUrl)
-                    } else {
-                        mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                    when (val next = connections.start(toolkit.slug)) {
+                        is ConnectionStart.AskKey -> mutableState.update { it.copy(asking = AskedServiceKey(toolkit, next.form)) }
+                        is ConnectionStart.Login -> {
+                            val targetUrl = safeHttpUrl(next.url)
+                            if (targetUrl != null) {
+                                mutableLinks.send(targetUrl)
+                            } else {
+                                mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                            }
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -223,6 +233,43 @@ class ConnectionsViewModel
                     mutableState.update { it.copy(busy = null) }
                 }
             }
+        }
+
+        fun typeKey(
+            field: ServiceKeyField,
+            value: String,
+        ) = updateDraft { it.typed(field, value) }
+
+        /** "Cancelar" e o voltar fecham o diálogo e esquecem o que foi digitado; enquanto salva, ele espera a resposta. */
+        fun dismissKey() {
+            mutableState.update { if (it.asking?.draft?.saving == true) it else it.copy(asking = null) }
+        }
+
+        /** "Salvar no Composio": a conta nova aparece na lista. */
+        fun saveKey() {
+            val asked = mutableState.value.asking ?: return
+            if (!asked.draft.canSave(asked.form)) return
+            updateDraft { it.copy(saving = true, problem = null) }
+            viewModelScope.launch {
+                when (val outcome = connections.sendServiceKey(asked.service.slug, asked.draft.credentials(asked.form))) {
+                    ServiceKeyOutcome.Saved -> {
+                        generation++
+                        mutableState.update {
+                            it.copy(asking = null, notice = ConnectionsNotice(ServiceKeyTexts.saved(asked.service.name), ok = true))
+                        }
+                        load()
+                    }
+                    ServiceKeyOutcome.ComposioKeyMissing -> {
+                        mutableState.update { it.copy(asking = null) }
+                        load()
+                    }
+                    is ServiceKeyOutcome.Problem -> updateDraft { it.copy(saving = false, problem = outcome.text) }
+                }
+            }
+        }
+
+        private fun updateDraft(change: (ServiceKeyDraft) -> ServiceKeyDraft) {
+            mutableState.update { state -> state.copy(asking = state.asking?.let { it.copy(draft = change(it.draft)) }) }
         }
 
         /** O primeiro toque pede a confirmação no próprio botão; o segundo desconecta e tira a linha. */

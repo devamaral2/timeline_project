@@ -54,6 +54,8 @@ export type RequestErrorCode =
   | "model_retired"
   /** A chave da pessoa esta sem credito no provedor, ou chegou ao limite de gasto dela. */
   | "model_no_credit"
+  /** O modelo parou sem escrever nada por falta de espaco no contexto ou na resposta. */
+  | "model_no_room"
   /** O uso gratis (spec #436): o total acabou, o teto de passos do pedido, o app sem a chave gratis, o modelo so do administrador. */
   | "free_limit_reached"
   | "free_step_limit"

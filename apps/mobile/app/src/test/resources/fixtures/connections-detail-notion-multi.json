@@ -11,6 +11,7 @@
     "composioToolkitUrl": "https://docs.composio.dev/toolkits/notion",
     "serviceAppUrl": null
   },
+  "keyForm": null,
   "accounts": [
     {
       "id": "ca_notion_work",

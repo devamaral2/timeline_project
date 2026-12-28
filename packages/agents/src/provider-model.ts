@@ -4,17 +4,19 @@
  * do ambiente sao removidos da requisicao. So o worker.
  */
 import { type ModelSelection, ModelUnavailableError, type ResolvedModel } from "./builtin-model";
-import type { CustomProviderDefinition } from "./custom-provider-catalog";
+import type { CustomProvider } from "./custom-provider";
+import { customOfferedProvider, customProviderRequest, isSubscriptionLogin } from "./custom-provider-pi";
 import { FREE_MODEL_PROVIDER } from "./model-decision";
 import { offeredProviders } from "./offered-providers";
 import { type Api, loadPi, type Model, type StreamFn } from "./pi";
-import { explicitKeyFetch, isGoogleKeyRefusal, NO_AMBIENT_AUTH, openCodeRequest, providerRoute } from "./provider-key-check";
+import { createPublicFetch } from "./public-fetch";
+import { explicitKeyFetch, isGoogleKeyRefusal, NO_AMBIENT_AUTH, openCodeRequest } from "./provider-key-check";
 
 export interface ResolveProviderModelOptions {
   /** A chave que saiu do vault para esta execucao. */
   apiKey: string;
-  /** O provedor que a pessoa acrescentou (ADR 0098), quando e ele o da escolha: o endereco e dela, e o pedido sai por `createPublicFetch`. */
-  custom?: CustomProviderDefinition | undefined;
+  /** O cadastro da pessoa, quando o provedor e uma API personalizada dela (ADR 0098): e ele, e nao o catalogo do pi, que vale. */
+  custom?: CustomProvider | undefined;
   /** So dos testes: o servico de mentira. */
   fetch?: typeof globalThis.fetch;
   /** O provedor nao aceitou a chave (401; no Google, tambem o 400 `API_KEY_INVALID`). Esperado antes de o pi ler a resposta. */
@@ -25,7 +27,8 @@ export interface ResolveProviderModelOptions {
 
 /**
  * O maximo de tokens de uma resposta (raciocinio incluido). Sem ele o pi pede o maximo do modelo, que chega perto de 1 milhao, e
- * o OpenRouter confere o saldo da chave contra o que foi pedido: um "oi" era recusado por falta de credito.
+ * o OpenRouter confere o saldo da chave contra o que foi pedido: um "oi" era recusado por falta de credito. Numa API personalizada
+ * vale a resposta maxima que a pessoa cadastrou.
  */
 export const MAX_REPLY_TOKENS = 64_000;
 
@@ -36,11 +39,12 @@ export const isNoCreditRefusal = (status: number, body: string): boolean =>
   status === 402 || (status === 429 && body.includes("insufficient_quota")) || (status === 400 && body.includes("credit balance is too low"));
 
 /**
- * Resolve o modelo do pi com a chave dada e sem o ambiente: o provedor precisa ser um dos oferecidos, ou o que a pessoa
- * acrescentou (`custom`), e o modelo estar no catalogo de conversa dele. Um provedor ou modelo fora disso e `ModelUnavailableError`.
+ * Resolve o modelo do pi com a chave dada e sem o ambiente: o provedor precisa ser um dos oferecidos e o modelo estar no
+ * catalogo de conversa dele. Um provedor ou modelo fora disso e `ModelUnavailableError`.
  */
 export async function resolveProviderModel(selection: ModelSelection, options: ResolveProviderModelOptions): Promise<ResolvedModel> {
-  const [{ offered, send }, pi] = await Promise.all([providerRoute(options.custom, options.fetch), loadPi()]);
+  const { custom, apiKey } = options;
+  const [offered, pi] = await Promise.all([custom ? [await customOfferedProvider(custom)] : offeredProviders(), loadPi()]);
   const found = offered.find((item) => item.provider.id === selection.provider);
   if (!found) throw new ModelUnavailableError(`The LLM provider "${selection.provider}" is not one the agent runtime offers`);
   const model = found.models.find((item) => item.id === selection.model);
@@ -50,7 +54,13 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
 
   const models = pi.ai.createModels({ authContext: NO_AMBIENT_AUTH });
   models.setProvider(found.provider);
+  const send = explicitKeyFetch(options.fetch ?? (custom ? createPublicFetch() : undefined));
   const fetch: typeof globalThis.fetch = async (input, init) => {
+    // O pi trataria o login de assinatura de outro jeito: ele nao sai daqui.
+    if (custom && isSubscriptionLogin(apiKey)) {
+      await options.onKeyRefused?.();
+      throw new Error("A subscription login is not an API key");
+    }
     const response = await send(input, init);
     const body = [400, 402, 429].includes(response.status) ? await response.clone().text().catch(() => "") : "";
     if (response.status === 401 || isGoogleKeyRefusal(selection.provider, response.status, body)) await options.onKeyRefused?.();
@@ -60,9 +70,9 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
   const session = pi.ai.uuidv7();
   const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
     models.streamSimple(wantedModel as Model<Api>, context, {
-      ...streamOptions, apiKey: options.apiKey, fetch, ...openCodeRequest(selection.provider, session, streamOptions?.sessionId),
+      ...streamOptions, apiKey, fetch, ...openCodeRequest(selection.provider, session, streamOptions?.sessionId), ...customProviderRequest(custom, apiKey),
     });
-  return { model: withReplyLimit(model), streamFn };
+  return { model: custom ? model : withReplyLimit(model), streamFn };
 }
 
 /** Toda chamada do uso gratis sai assim: so um provedor que nao coleta dados e nao retem nada a atende. */

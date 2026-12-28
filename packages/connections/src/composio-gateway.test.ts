@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ComposioConnectionsGateway, ComposioToolExecutor } from "./composio-gateway";
+import { ConnectionRejectedError } from "./gateway";
 
 const sdkMock = vi.hoisted(() => ({
   toolkitsGet: vi.fn(),
@@ -9,6 +10,12 @@ const sdkMock = vi.hoisted(() => ({
   toolsExecute: vi.fn(),
   accountsList: vi.fn(),
   accountsRetrieve: vi.fn(),
+  accountsLink: vi.fn(),
+  accountsInitiate: vi.fn(),
+  accountsDelete: vi.fn(),
+  configsList: vi.fn(),
+  configsCreate: vi.fn(),
+  configsUpdate: vi.fn(),
 }));
 
 vi.mock("@composio/core", () => ({
@@ -18,7 +25,8 @@ vi.mock("@composio/core", () => ({
       getMany: sdkMock.toolkitsGetMany,
     };
     tools = { execute: sdkMock.toolsExecute };
-    connectedAccounts = { list: sdkMock.accountsList };
+    connectedAccounts = { list: sdkMock.accountsList, link: sdkMock.accountsLink, initiate: sdkMock.accountsInitiate, delete: sdkMock.accountsDelete };
+    authConfigs = { list: sdkMock.configsList, create: sdkMock.configsCreate, update: sdkMock.configsUpdate };
     getClient() {
       return {
         toolkits: { list: sdkMock.toolkitsList },
@@ -69,6 +77,8 @@ describe("ComposioConnectionsGateway.getToolkit", () => {
         composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
         serviceAppUrl: "https://mail.google.com/",
       },
+      managedLogin: true,
+      keyForm: null,
     });
   });
 
@@ -291,6 +301,142 @@ describe("ComposioConnectionsGateway: cache do catalogo", () => {
 
     sdkMock.toolsList.mockResolvedValueOnce({ items: [tool("GMAIL_A")], next_cursor: null });
     expect((await gateway.listTools("gmail")).map((item) => item.slug)).toEqual(["GMAIL_A"]);
+  });
+});
+
+describe("ligar uma conta", () => {
+  const apiKey = { name: "generic_api_key", displayName: "Exa API Key", description: "Your Exa API key", type: "string", required: true, isSecret: true };
+  const keyScheme = (required: object[], optional: object[] = [], creation: object[] = []) => ({
+    mode: "API_KEY",
+    authHintUrl: "https://dashboard.exa.ai/api-keys",
+    fields: { authConfigCreation: { required: creation, optional: [] }, connectedAccountInitiation: { required, optional } },
+  });
+  const exa = { slug: "exa", name: "Exa", composioManagedAuthSchemes: [], authConfigDetails: [keyScheme([apiKey]), { mode: "BEARER_TOKEN" }] };
+  /** Um servico com os dois caminhos: o login do Composio e a chave. */
+  const linear = { slug: "linear", name: "Linear", composioManagedAuthSchemes: ["OAUTH2"], authConfigDetails: [{ mode: "OAUTH2" }, keyScheme([apiKey])] };
+  const config = (id: string, authScheme: string, more: object = {}) => ({ id, authScheme, status: "ENABLED", isEnabledForToolRouter: true, isComposioManaged: false, ...more });
+  const form = {
+    fields: [{ name: "generic_api_key", label: "Chave de API", description: "Your Exa API key", required: true, secret: true, defaultValue: null }],
+    helpUrl: "https://dashboard.exa.ai/api-keys",
+  };
+  const gateway = () => new ComposioConnectionsGateway("test-key");
+
+  beforeEach(() => {
+    for (const mock of Object.values(sdkMock)) mock.mockReset();
+    sdkMock.configsList.mockResolvedValue({ items: [] });
+    sdkMock.configsCreate.mockResolvedValue({ id: "ac_nova" });
+    sdkMock.accountsLink.mockResolvedValue({ redirectUrl: "https://connect.composio.dev/link/lk" });
+    sdkMock.accountsInitiate.mockResolvedValue({ id: "ca_nova", status: "ACTIVE" });
+  });
+
+  it("servico sem login no Composio: devolve o que pedir e nao abre link nem cria nada", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(exa);
+
+    await expect(gateway().startConnection("ana", "exa")).resolves.toEqual({ kind: "key", form });
+    expect(sdkMock.configsCreate).not.toHaveBeenCalled();
+    expect(sdkMock.accountsLink).not.toHaveBeenCalled();
+  });
+
+  it("servico com login: o link usa a configuracao de login, tambem quando a de chave vem antes na lista", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(linear);
+    sdkMock.configsList.mockResolvedValue({ items: [config("ac_chave", "API_KEY"), config("ac_login", "OAUTH2", { isComposioManaged: true })] });
+
+    await expect(gateway().startConnection("ana", "linear", "https://app/c")).resolves.toEqual({ kind: "login", redirectUrl: "https://connect.composio.dev/link/lk" });
+    expect(sdkMock.accountsLink).toHaveBeenCalledWith("ana", "ac_login", { callbackUrl: "https://app/c", allowMultiple: true });
+  });
+
+  it("servico com login: nao oferece a chave, mesmo quando o servico tambem a aceita", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(linear);
+
+    expect(await gateway().getToolkit("linear")).toMatchObject({ managedLogin: true, keyForm: null });
+    await expect(gateway().connectWithKey("ana", "linear", { generic_api_key: "x" })).rejects.toBeInstanceOf(ConnectionRejectedError);
+    expect(sdkMock.accountsInitiate).not.toHaveBeenCalled();
+  });
+
+  it("servico com login e so a configuracao de chave: cria a de login em vez de mandar a pessoa a pagina da chave", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(linear);
+    sdkMock.configsList.mockResolvedValue({ items: [config("ac_chave", "API_KEY")] });
+
+    await gateway().startConnection("ana", "linear");
+    expect(sdkMock.configsCreate).toHaveBeenCalledWith("linear", expect.objectContaining({ type: "use_composio_managed_auth" }));
+    expect(sdkMock.accountsLink).toHaveBeenCalledWith("ana", "ac_nova", { allowMultiple: true });
+  });
+
+  it("servico sem login no Composio com o app OAuth da propria pessoa no painel: o link segue valendo", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue({ ...exa, authConfigDetails: [...exa.authConfigDetails, { mode: "OAUTH2" }] });
+    sdkMock.configsList.mockResolvedValue({ items: [config("ac_app_proprio", "OAUTH2")] });
+
+    await expect(gateway().startConnection("ana", "exa")).resolves.toMatchObject({ kind: "login" });
+    expect(sdkMock.accountsLink).toHaveBeenCalledWith("ana", "ac_app_proprio", { allowMultiple: true });
+  });
+
+  it("com a chave: cria a configuracao por chave uma vez e entrega so os campos que o servico declara", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(exa);
+
+    await gateway().connectWithKey("ana", "exa", { generic_api_key: "  exa-de-mentira ", status: "FAILED", outro: "x" });
+    expect(sdkMock.configsCreate).toHaveBeenCalledWith("exa", {
+      type: "use_custom_auth", authScheme: "API_KEY", name: "exa (Braid)", credentials: {}, isEnabledForToolRouter: true,
+    });
+    expect(sdkMock.accountsInitiate).toHaveBeenCalledWith("ana", "ac_nova", {
+      allowMultiple: true, config: { authScheme: "API_KEY", val: { generic_api_key: "exa-de-mentira", status: "ACTIVE" } },
+    });
+
+    sdkMock.configsCreate.mockClear();
+    sdkMock.configsList.mockResolvedValue({ items: [config("ac_login", "OAUTH2"), config("ac_chave", "API_KEY", { isEnabledForToolRouter: false })] });
+    await gateway().connectWithKey("ana", "exa", { generic_api_key: "exa-de-mentira" });
+    expect(sdkMock.configsCreate).not.toHaveBeenCalled();
+    expect(sdkMock.configsUpdate).toHaveBeenCalledWith("ac_chave", { type: "custom", isEnabledForToolRouter: true });
+    expect(sdkMock.accountsInitiate.mock.lastCall?.[1]).toBe("ac_chave");
+  });
+
+  it("os outros campos: o nome do Composio, o valor padrao no que fica vazio e nada do que ele nao mostra", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue({
+      ...exa,
+      authConfigDetails: [keyScheme(
+        [{ ...apiKey, isSecret: undefined }, { name: "region", displayName: "Region", description: "", required: true, default: "us" }],
+        [{ name: "subdomain", displayName: "Subdomain", required: false }, { name: "interno", displayName: "x", required: false, default: "1", userVisible: false }],
+      )],
+    });
+    const each = gateway();
+
+    expect((await each.getToolkit("exa"))?.keyForm?.fields).toEqual([
+      form.fields[0],
+      { name: "region", label: "Region", description: null, required: false, secret: false, defaultValue: "us" },
+      { name: "subdomain", label: "Subdomain", description: null, required: false, secret: false, defaultValue: null },
+    ]);
+    await each.connectWithKey("ana", "exa", { generic_api_key: "exa-de-mentira", region: " " });
+    expect(sdkMock.accountsInitiate.mock.lastCall?.[2].config.val).toEqual({ generic_api_key: "exa-de-mentira", region: "us", status: "ACTIVE" });
+  });
+
+  it("nao oferece a chave quando a configuracao dela pede dados do app do servico", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue({ ...exa, authConfigDetails: [keyScheme([apiKey], [], [{ name: "client_id" }])] });
+
+    expect((await gateway().getToolkit("exa"))?.keyForm).toBeNull();
+    await expect(gateway().connectWithKey("ana", "exa", { generic_api_key: "x" })).rejects.toBeInstanceOf(ConnectionRejectedError);
+  });
+
+  it("recusa a falta da chave antes de falar das contas, e a recusa do Composio aos dados nao vira recusa da chave da pessoa", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(exa);
+    await expect(gateway().connectWithKey("ana", "exa", { generic_api_key: "   " })).rejects.toBeInstanceOf(ConnectionRejectedError);
+    expect(sdkMock.configsList).not.toHaveBeenCalled();
+
+    for (const status of [400, 401, 422]) {
+      sdkMock.accountsInitiate.mockRejectedValue(Object.assign(new Error("invalid"), { status }));
+      await expect(gateway().connectWithKey("ana", "exa", { generic_api_key: "x" })).rejects.toBeInstanceOf(ConnectionRejectedError);
+    }
+    // Uma falha passageira nao e recusa.
+    for (const status of [429, 503]) {
+      sdkMock.accountsInitiate.mockRejectedValue(Object.assign(new Error("later"), { status }));
+      await expect(gateway().connectWithKey("ana", "exa", { generic_api_key: "x" })).rejects.not.toBeInstanceOf(ConnectionRejectedError);
+    }
+  });
+
+  it("a conta que nasce sem funcionar sai do projeto e conta como recusa", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(exa);
+    sdkMock.accountsInitiate.mockResolvedValue({ id: "ca_ruim", status: "FAILED" });
+
+    await expect(gateway().connectWithKey("ana", "exa", { generic_api_key: "x" })).rejects.toBeInstanceOf(ConnectionRejectedError);
+    expect(sdkMock.accountsDelete).toHaveBeenCalledWith("ca_ruim");
   });
 });
 

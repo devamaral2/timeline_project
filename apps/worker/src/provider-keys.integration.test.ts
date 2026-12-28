@@ -3,15 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkProviderKey } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
-import { addCustomProvider } from "@repo/domain";
 import { SqliteCustomProviderStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
-import { sql } from "@repo/sqlite";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { modelStateSources } from "./agents/model-choice/person-models";
+import { createPersonKeyCheck } from "./agents/model-choice/person-models";
 import { createProviderCatalogFeature } from "./agents/provider-catalog/provider-catalog";
 import { createHttpKeyChecker } from "./domain/vault-key-check/key-checker";
 import { checkDueVaultKeys } from "./domain/vault-key-check/vault-key-check";
@@ -95,7 +93,7 @@ describe("os provedores no worker", () => {
     await checkDueVaultKeys({
       store,
       keyring: loadVaultKeyring(pair.privateKey),
-      checker: createHttpKeyChecker({ providers: (name, value) => checkProviderKey(name, value) }),
+      checker: createHttpKeyChecker({ providers: createPersonKeyCheck(ctx.database) }),
       logger,
       clock: () => now,
     });
@@ -105,36 +103,42 @@ describe("os provedores no worker", () => {
     expect(logs.join("\n")).not.toContain("sentinela");
   });
 
-  it("a chave de um provedor que a pessoa acrescentou vai so ao endereco dela, e a de outra pessoa com o mesmo nome nao sai", async () => {
+  it("a chave de uma API personalizada so vai ao endereco que a propria dona cadastrou, e em conexao guardada", async () => {
+    const id = "custom-tadeu-0123456789ab";
     const store = new SqliteVaultKeyStore(ctx.db);
+    const custom = new SqliteCustomProviderStore(ctx.db);
+    const config = { api: "openai-completions", authHeader: true, models: [{ id: "meta-muse-glimmer", name: "Meta Muse Glimmer", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 }] } as const;
     const now = new Date();
     await ctx.reset();
-    const custom = await addCustomProvider(new SqliteCustomProviderStore(ctx.database), "ana", { name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer" }] });
-    for (const userId of ["ana", "bia"]) {
-      const sealed = sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: custom.id }, SECRET);
-      // O vault recusa a chave da Bia num provedor que nao e dela: a linha dela so existe se alguem mexer no banco.
-      const name = userId === "ana" ? custom.id : "groq";
-      await store.saveCandidate({ userId, name, sealed, lastFour: null, now, limit: { max: 10, windowMs: 3_600_000 } });
+    await custom.create("ana", { id, name: "Tadeu", baseUrl: "https://models.exemplo.com/v1", ...config, models: [...config.models] }, 20);
+    // A Bia tem uma chave com o mesmo nome, uma linha que so existe se alguem mexer no banco: sem o cadastro dela, nao vai a lugar nenhum.
+    for (const [userId, value] of [["ana", SECRET], ["bia", `${SECRET}-bia`]] as const) {
+      await store.saveCandidate({
+        userId, name: userId === "ana" ? id : "groq", sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: id }, value), lastFour: "6789", now, limit: { max: 10, windowMs: 3_600_000 },
+      });
     }
-    await ctx.db.execute(sql`UPDATE vault_keys SET name = ${custom.id} WHERE user_id = 'bia'`);
-    const sent: string[] = [];
-    const fetch: typeof globalThis.fetch = async (input, init) => {
-      sent.push(new Request(input, init).url);
-      const chunk = { id: "1", choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] };
-      return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+    await ctx.query("UPDATE vault_keys SET name = $1 WHERE user_id = 'bia'", [id]);
+    const global = vi.fn();
+    vi.stubGlobal("fetch", global);
+    const sent: { url: string; authorization: string | null }[] = [];
+    const service: typeof globalThis.fetch = async (input, init) => {
+      const request = new Request(input, init);
+      sent.push({ url: request.url, authorization: request.headers.get("authorization") });
+      const chunk = { id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: "length" }] };
+      return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } });
     };
-    const sources = modelStateSources(agents, ctx.database);
 
     await checkDueVaultKeys({
       store,
       keyring: loadVaultKeyring(pair.privateKey),
-      checker: createHttpKeyChecker({ providers: async (name, value, userId) => checkProviderKey(name, value, { custom: await sources.customProvider(userId, name), fetch }) }),
+      checker: createHttpKeyChecker({ providers: createPersonKeyCheck(ctx.database, (name, value, options) => checkProviderKey(name, value, { ...options, fetch: service })) }),
       logger,
       clock: () => now,
     });
 
-    expect(sent).toEqual(["https://models.example.com/v1/chat/completions"]);
-    expect(await store.list("ana")).toMatchObject([{ slot: "current", status: "valid" }]);
-    expect(await store.list("bia")).toMatchObject([{ slot: "candidate", status: "checking" }]);
+    expect(sent).toEqual([{ url: "https://models.exemplo.com/v1/chat/completions", authorization: `Bearer ${SECRET}` }]);
+    expect(global).not.toHaveBeenCalled();
+    expect(await store.list("ana")).toMatchObject([{ name: id, slot: "current", status: "valid" }]);
+    expect(await store.list("bia")).toMatchObject([{ name: id, slot: "candidate", status: "checking" }]);
   });
 });

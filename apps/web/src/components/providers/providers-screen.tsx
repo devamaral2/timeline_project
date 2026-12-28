@@ -2,7 +2,7 @@
 
 import type { MachineDto } from "@repo/contracts";
 import type { ProviderDto, ProvidersDto } from "@repo/contracts/providers";
-import { Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
@@ -11,19 +11,25 @@ import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-sele
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listMachines, removeMachine, requestMachineModel } from "@/lib/api/machines";
-import { listProviders } from "@/lib/api/providers";
+import { createCustomProvider, listProviders, removeCustomProvider, updateCustomProvider } from "@/lib/api/providers";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError } from "@/lib/api/vault";
 import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, isCatalogGroup, listedGroups, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
+import { type CustomApiDraft, customApiInput, customApiProvider } from "@/lib/providers/custom";
+import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
+import { customApiFailure } from "@/lib/providers/custom-failure";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { type KeyWay, pageTools, pendingCheck, searchServices, type Service, serviceList, serviceNews } from "@/lib/providers/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { saveFailure } from "@/lib/vault/save-failure";
+import { useForgetOnLeave } from "@/lib/vault/use-forget-on-leave";
 import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
+import { CustomApiForm } from "./custom-api-form";
+import type { UnsavedKey } from "./key-form";
 import { type MachinesState, MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
 import { ServiceRow } from "./service-row";
@@ -58,8 +64,15 @@ interface MachineRemoval {
   failed: boolean;
 }
 
+interface ApiRemoval {
+  provider: ProviderDto;
+  busy: boolean;
+  failed: boolean;
+}
+
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 const reloadOptions = () => loadModelOptions(true).then(() => undefined, () => undefined);
+const focusSelector = (selector: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
 const focusService = (id: string) => document.querySelector<HTMLElement>(`[data-service="${CSS.escape(id)}"]`)?.focus();
 
 /**
@@ -78,6 +91,11 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   /** O provedor da última chave enviada, até ela ser aceita. */
   const [sent, setSent] = useState<string | null>(null);
   const [removal, setRemoval] = useState<Removal | null>(null);
+  /** O formulário aberto de uma API personalizada: `new` ao adicionar, o id ao editar. */
+  const [apiForm, setApiForm] = useState<string | null>(null);
+  const [apiRemoval, setApiRemoval] = useState<ApiRemoval | null>(null);
+  /** A API foi cadastrada, mas a chave enviada junto não foi salva: fica aqui só até o campo da linha dela a receber de volta. */
+  const [unsavedKey, setUnsavedKey] = useState<(UnsavedKey & { id: string }) | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
   const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
@@ -195,11 +213,14 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const loaded = state === "ready" && data !== null && optionsRead;
 
   useKeyboardViewport(dockRef, loaded);
+  useForgetOnLeave(() => setUnsavedKey(null));
 
   function show(next: OpenRow | null) {
     setOpen(next);
     setSent(null);
     setRemoval(null);
+    setApiForm(null);
+    setUnsavedKey(null);
   }
 
   function search(next: string) {
@@ -240,6 +261,78 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       if (error instanceof VaultNotReadyError) setData((current) => current && { ...current, ready: false });
       return saveFailure(error);
     }
+  }
+
+  /** Cadastra a API e, com a chave junto, a salva no vault com o id que voltou. O cadastro vale mesmo se a chave falhar. */
+  async function createApi(draft: CustomApiDraft): Promise<string | undefined> {
+    setAnnouncement("");
+    try {
+      const saved = await createCustomProvider({ ...customApiInput(draft), baseUrl: draft.baseUrl.trim() });
+      const provider = customApiProvider(saved);
+      roundRef.current += 1;
+      setData((current) => current && { ...current, providers: [...current.providers, provider] });
+      const key = draft.key.trim();
+      const failed = key ? await save(provider, key) : undefined;
+      setApiForm(null);
+      setOpen({ id: provider.id, connected: false });
+      setUnsavedKey(failed ? { id: provider.id, value: key, problem: failed, onTaken: () => setUnsavedKey(null) } : null);
+      setAnnouncement(CUSTOM_API_TEXTS.added(provider.name));
+      requestAnimationFrame(() => focusService(provider.id));
+      if (!key) void load();
+      return undefined;
+    } catch (error) {
+      if (!sessionExpired(error)) return customApiFailure(error);
+      setState("expired");
+      return undefined;
+    }
+  }
+
+  async function updateApi(provider: ProviderDto, draft: CustomApiDraft): Promise<string | undefined> {
+    setAnnouncement("");
+    try {
+      const saved = await updateCustomProvider(provider.id, customApiInput(draft));
+      roundRef.current += 1;
+      setData((current) => current && {
+        ...current, providers: current.providers.map((entry) => (entry.id === provider.id ? customApiProvider(saved, entry) : entry)),
+      });
+      setApiForm(null);
+      setAnnouncement(CUSTOM_API_TEXTS.saved(saved.name));
+      focusSelector(`[data-edit-api="${CSS.escape(provider.id)}"]`);
+      // Os modelos mudaram também no seletor, e a chave que não passava volta a ser conferida.
+      void refresh();
+      return undefined;
+    } catch (error) {
+      if (!sessionExpired(error)) return customApiFailure(error);
+      setState("expired");
+      return undefined;
+    }
+  }
+
+  async function removeApi() {
+    if (!apiRemoval) return;
+    const { provider } = apiRemoval;
+    setApiRemoval({ provider, busy: true, failed: false });
+    try {
+      await removeCustomProvider(provider.id);
+    } catch (error) {
+      if (sessionExpired(error)) return setState("expired");
+      // Já tinha saído (outra aba): a lista se corrige do mesmo jeito.
+      if (!(error instanceof ApiRequestError && error.kind === "not_found")) return setApiRemoval({ provider, busy: false, failed: true });
+    }
+    roundRef.current += 1;
+    setData((current) => current && { ...current, providers: current.providers.filter((entry) => entry.id !== provider.id) });
+    setApiRemoval(null);
+    show(null);
+    setAnnouncement(CUSTOM_API_TEXTS.removed(provider.name));
+    // A linha saiu inteira: o foco vai para o botão de adicionar, ou para a busca, que esconde a seção.
+    focusSelector('[data-add-api], input[type="search"]');
+    void refresh();
+  }
+
+  function cancelApiRemoval() {
+    const id = apiRemoval?.provider.id;
+    setApiRemoval(null);
+    if (id) focusSelector(`[data-remove-api="${CSS.escape(id)}"]`);
   }
 
   function update(id: string, patch: Partial<ProviderDto>) {
@@ -375,6 +468,16 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       onSave={save}
       onRemove={(provider, way: KeyWay) =>
         setRemoval({ provider, of: way === "plan" ? TEXTS.planActionOf : service.of, busy: false, failed: false })}
+      api={service.custom && service.api ? {
+        editing: apiForm === service.id,
+        unsavedKey: unsavedKey?.id === service.id ? unsavedKey : undefined,
+        onEdit: (editing) => {
+          setApiForm(editing ? service.id : null);
+          if (!editing) focusSelector(`[data-edit-api="${CSS.escape(service.id)}"]`);
+        },
+        onSave: (draft) => updateApi(service.api!, draft),
+        onRemove: () => setApiRemoval({ provider: service.api!, busy: false, failed: false }),
+      } : undefined}
     />
   );
 
@@ -382,7 +485,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const linked = services.filter(sectionOf);
   const free = services.filter((service) => !sectionOf(service));
   // Os modelos do computador abrem "Para ligar": são os únicos sem chave nem conta.
-  const toConnect = [...free.filter((service) => service.computer), ...free.filter((service) => !service.computer && !service.tool)];
+  const toConnect = [...free.filter((service) => service.computer), ...free.filter((service) => !service.computer && !service.tool && !service.custom)];
+  const customApis = free.filter((service) => service.custom);
   const tools = free.filter((service) => service.tool);
   const results = searching ? searchServices(services, query) : [];
   // A contagem soma os modelos do computador que casaram, não a linha deles.
@@ -431,6 +535,24 @@ export function ProvidersScreen({ userId }: { userId: string }) {
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>{TEXTS.toConnect}</h2>
           <ul className={styles.list} aria-label={TEXTS.toConnect}>{toConnect.map(row)}</ul>
+        </section>
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>{CUSTOM_API_TEXTS.section}</h2>
+          {customApis.length > 0 ? <ul className={styles.list} aria-label={CUSTOM_API_TEXTS.section}>{customApis.map(row)}</ul> : null}
+          {apiForm === "new" ? (
+            <CustomApiForm
+              canSaveKey={data.ready}
+              onSubmit={createApi}
+              onCancel={() => { setApiForm(null); focusSelector("[data-add-api]"); }}
+            />
+          ) : (
+            <div className={styles.machinesNote}>
+              <span>{CUSTOM_API_TEXTS.intro}</span>
+              <button type="button" className={styles.outline} data-add-api onClick={() => { show(null); setApiForm("new"); }}>
+                <Plus aria-hidden />{CUSTOM_API_TEXTS.add}
+              </button>
+            </div>
+          )}
         </section>
         {tools.length > 0 ? (
           <section className={styles.section}>
@@ -501,6 +623,23 @@ export function ProvidersScreen({ userId }: { userId: string }) {
           failed={machineRemoval.failed}
           onConfirm={() => void removeComputer()}
           onCancel={cancelMachineRemoval}
+        />
+      ) : null}
+
+      {apiRemoval ? (
+        <ConfirmRemoveDialog
+          texts={{
+            title: CUSTOM_API_TEXTS.removeQuestion(apiRemoval.provider.name),
+            note: CUSTOM_API_TEXTS.removeNote,
+            confirm: CUSTOM_API_TEXTS.confirmRemove,
+            busy: CUSTOM_API_TEXTS.removing,
+            failed: CUSTOM_API_TEXTS.removeFailed,
+            cancel: TEXTS.cancel,
+          }}
+          busy={apiRemoval.busy}
+          failed={apiRemoval.failed}
+          onConfirm={() => void removeApi()}
+          onCancel={cancelApiRemoval}
         />
       ) : null}
 

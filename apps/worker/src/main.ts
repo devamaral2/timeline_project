@@ -1,4 +1,4 @@
-import { checkProviderKey, freeUsageSettings, readModelState } from "@repo/agents";
+import { freeUsageSettings, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery, SqliteWritePermissionStore } from "@repo/domain/persistence";
 import { loadRootEnv, Logger, maskLogPatterns } from "@repo/runtime";
@@ -7,7 +7,7 @@ import { getWorkerEnv } from "./config/env";
 import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
 import { createAdminCheck } from "./agents/auth-internal/admin-check";
-import { modelStateSources } from "./agents/model-choice/person-models";
+import { createPersonKeyCheck, modelStateSources } from "./agents/model-choice/person-models";
 import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
 import { createRunStopNotice } from "./agents/run-token/run-stop-notice";
@@ -65,8 +65,6 @@ async function bootstrap(): Promise<void> {
 
   const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId), warn: (message) => logger.warn(message) });
 
-  const modelSources = modelStateSources(agentsStore, appDatabase);
-
   const isAdmin = createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) });
   // O token por execucao deixa de valer quando ela para (ADR 0087): so ha token onde ha porta interna.
   const onRunStopped = env.authInternalUrl
@@ -102,8 +100,8 @@ async function bootstrap(): Promise<void> {
         // A chave do ai-memory e conferida no mesmo endereco em que ela e usada, o versionado em `config/mcp.json`.
         vault: {
           keyring: vaultKeyring,
-          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: async (name, value, userId) => checkProviderKey(name, value, { custom: await modelSources.customProvider(userId, name) }) }),
-          onAccepted: (userId) => readModelState(modelSources, userId),
+          checker: createHttpKeyChecker({ aiMemoryUrl: generalAgent.mcp?.specs.get("ai-memory")?.url, providers: createPersonKeyCheck(appDatabase) }),
+          onAccepted: (userId) => readModelState(modelStateSources(agentsStore, appDatabase), userId),
         },
       }),
     ],

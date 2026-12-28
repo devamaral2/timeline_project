@@ -1,6 +1,7 @@
 import { EXTERNAL_WRITE_STATUSES, type ExternalWriteCardDto, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
+import { CUSTOM_PROVIDER_APIS } from "@repo/contracts/providers";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
   ARTIFACT_ARTIFACT_RELATIONS,
@@ -256,13 +257,15 @@ export const personSkills = defineTable("person_skills", {
   updatedAt: c.timestamp,
 });
 
-/** Os provedores de modelos que a pessoa acrescentou com o endereco dela (ADR 0098); a chave e do vault. */
+/** As APIs personalizadas da pessoa (ADR 0098). A chave de cada uma e a de `vault_keys` com o `name` igual ao `id`. */
 export const customProviders = defineTable("custom_providers", {
   id: c.text,
   userId: c.text,
   name: c.text,
   baseUrl: c.text,
-  models: c.json<{ id: string; name: string }[]>(),
+  api: c.oneOf(CUSTOM_PROVIDER_APIS),
+  authHeader: c.boolean,
+  models: c.json<unknown[]>(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

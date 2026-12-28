@@ -1,0 +1,54 @@
+{
+  "slug": "exa",
+  "name": "Exa",
+  "logo": null,
+  "description": "Busca na web",
+  "categories": [
+    "Search"
+  ],
+  "authSchemes": [
+    "API_KEY"
+  ],
+  "toolsCount": 0,
+  "docs": {
+    "composioMcpUrl": "https://docs.composio.dev/docs/mcp",
+    "composioToolkitUrl": "https://docs.composio.dev/toolkits/exa",
+    "serviceAppUrl": "https://exa.ai"
+  },
+  "keyForm": {
+    "fields": [
+      {
+        "name": "generic_api_key",
+        "label": "API Key",
+        "description": "A chave da sua conta do Exa.",
+        "required": true,
+        "secret": true,
+        "defaultValue": null
+      },
+      {
+        "name": "base_url",
+        "label": "Endereço da API",
+        "description": null,
+        "required": false,
+        "secret": false,
+        "defaultValue": "https://api.exa.ai"
+      }
+    ],
+    "helpUrl": "https://dashboard.exa.ai/api-keys"
+  },
+  "accounts": [],
+  "chatSupport": {
+    "status": "planned",
+    "command": null,
+    "label": "Conta pronta · comando no chat em breve"
+  },
+  "tools": [],
+  "guide": {
+    "status": "unavailable",
+    "content": null,
+    "toolCount": null,
+    "generatedAt": null,
+    "error": null,
+    "refreshAvailableAt": null
+  }
+}

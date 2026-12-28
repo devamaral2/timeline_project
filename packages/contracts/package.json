@@ -50,11 +50,6 @@
       "types": "./dist/vault.d.ts",
       "default": "./dist/vault.js"
     },
-    "./custom-providers": {
-      "react-native": "./src/custom-providers.ts",
-      "types": "./dist/custom-providers.d.ts",
-      "default": "./dist/custom-providers.js"
-    },
     "./providers": {
       "react-native": "./src/providers.ts",
       "types": "./dist/providers.d.ts",

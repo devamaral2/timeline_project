@@ -1,7 +1,10 @@
 import type { VaultKeyName } from "@repo/contracts/vault";
 
-/** `unreachable`: o servico nao disse nem sim nem nao (rede, prazo, limite de pedidos, erro dele). Vale tentar de novo. */
-export type VaultCheckResult = "accepted" | "refused" | "unreachable";
+/**
+ * `unreachable`: o servico nao disse nem sim nem nao (rede, prazo, limite de pedidos, erro dele). Vale tentar de novo.
+ * `unusable`: a API personalizada (ADR 0098) respondeu, mas o cadastro dela nao serve. Repetir nao muda nada.
+ */
+export type VaultCheckResult = "accepted" | "refused" | "unreachable" | "unusable";
 
 export interface VaultKeyChecker {
   /** Nunca lanca, e nada do que o servico respondeu sai daqui: um provedor pode devolver a chave na mensagem de erro. */
@@ -63,8 +66,8 @@ export interface HttpKeyCheckerOptions {
   endpoints?: Partial<Record<VaultKeyName, string>>;
   timeoutMs?: number;
   /**
-   * A conferencia dos provedores do catalogo (spec #434) e dos que a pessoa acrescentou (ADR 0098), para o nome que nao e de servico. E do contexto `agents`, que carrega
-   * o pi: o `main.ts` a entrega.
+   * A conferencia dos provedores do catalogo (spec #434), para o nome que nao e de servico. E do contexto `agents`, que carrega
+   * o pi: o `main.ts` a entrega. `userId` e a dona da chave, que tem o endereco das APIs personalizadas dela (ADR 0098).
    */
   providers?: (name: string, value: string, userId: string) => Promise<VaultCheckResult>;
 }

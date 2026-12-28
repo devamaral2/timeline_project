@@ -23,6 +23,7 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.modelName
+import app.braid.mobile.domain.chat.providerName
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -68,13 +69,17 @@ internal fun ModelValue(
 
 /** A marca do provedor e o nome dele. */
 @Composable
-internal fun ProviderValue(provider: ModelProvider) {
+internal fun ProviderValue(
+    provider: ModelProvider,
+    names: ModelNamesViewModel = hiltViewModel(),
+) {
+    val state by names.selector.collectAsStateWithLifecycle()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(width = 20.dp, height = 17.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             ProviderMark(provider, MaterialTheme.colorScheme.onBackground, fitIn = DpSize(17.dp, 15.dp))
         }
         Text(
-            provider.label,
+            provider.knownLabel ?: providerName(state.options, provider),
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 14.sp,
             lineHeight = 20.sp,

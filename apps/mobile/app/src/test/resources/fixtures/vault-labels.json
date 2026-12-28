@@ -146,21 +146,6 @@
             "connected": false,
             "current": null,
             "candidate": null
-          },
-          {
-            "id": "custom-01",
-            "name": "Modelos do Exemplo",
-            "defaultModel": "",
-            "models": [],
-            "connected": true,
-            "current": {
-              "lastFour": "cu10",
-              "status": "valid",
-              "checkFailed": false,
-              "savedAt": "2026-12-10T12:00:00.000Z",
-              "checkedAt": "2026-12-10T12:00:03.000Z"
-            },
-            "candidate": null
           }
         ]
       ],
@@ -242,18 +227,6 @@
             "savedAt": "2026-12-10T12:00:00.000Z",
             "checkedAt": null
           }
-        },
-        {
-          "name": "custom-01",
-          "label": "Modelos do Exemplo",
-          "current": {
-            "lastFour": "cu10",
-            "status": "valid",
-            "checkFailed": false,
-            "savedAt": "2026-12-10T12:00:00.000Z",
-            "checkedAt": "2026-12-10T12:00:03.000Z"
-          },
-          "candidate": null
         },
         {
           "name": "openai",
@@ -396,12 +369,6 @@
     {
       "args": [
         "composio"
-      ],
-      "result": "Conexões"
-    },
-    {
-      "args": [
-        "custom-01"
       ],
       "result": "Conexões"
     },

@@ -14,6 +14,23 @@ date: 2026-12-15
 > de uma ativa e nenhuma ligada por aqui, ele não escolhe e diz para ligar a certa em Conexões: o projeto pode ter contas de outras
 > pessoas. O `user_id` não vem mais na lista do Composio; sai do `connectedAccounts.retrieve` do cliente REST.
 
+> Nota (28/12/2026, pedido do dono): **o serviço sem login no Composio é ligado com a chave de API dele, colada no app** (Exa, Firecrawl
+> e os outros em que o Composio não gerencia um login). O Connect Link desses serviços falhava, porque não há configuração gerenciada
+> para criar. Agora:
+>
+> - `POST /api/ai/connections` diz o próximo passo: `login` (o Connect Link), `key` (os campos que o serviço pede, lidos do
+>   Composio) ou `connected`. O mesmo `POST`, com `credentials`, liga a conta. Um serviço com login gerenciado, ou com uma
+>   configuração de login do próprio projeto, continua no Connect Link.
+> - "Conectar", "Outra conta" e "Reconectar" abrem um diálogo que pede a chave; os detalhes do serviço têm o mesmo formulário na seção
+>   "Chave de API" (`keyForm`, nulo nos serviços em que o Composio gerencia o login, mesmo que eles também aceitem chave).
+> - **Só o Composio guarda a chave.** A API a cifra com a chave pública do vault (ADR 0066) antes de o pedido entrar na caixa
+>   `composio_requests`, ligada ao nome `composio-connection:<serviço>`; o worker a abre, manda ao Composio e a esconde dos logs. Ela
+>   não fica no Vault nem no banco, e não volta à tela.
+> - Aqui o `initiate` é o caminho certo: ele só foi aposentado para o OAuth gerenciado (item 4). O Composio pode aceitar uma chave
+>   errada sem a conferir com o serviço, então a tela diz "salva", não "válida". Dados que ele recusa voltam como 422, e a conta que
+>   não ficou ativa é apagada.
+> - A pesquisa dos agentes continua a usar a chave de Exa e Firecrawl salva em Provedores (ADR 0094), e o formulário diz isso.
+
 Acrescenta a tela **Conexões** (Configurações → Conexões, `/{userId}/conexoes` no web e a tela equivalente no Android),
 onde a pessoa liga e desliga contas de serviços externos (Gmail, GitHub, Notion…) no [Composio](https://composio.dev) para
 os agentes usarem.
@@ -33,7 +50,7 @@ app para fazer essas conexões.
    - `GET /api/ai/connections/toolkits?query=`: busca no catálogo.
    - `GET /api/ai/connections/toolkits/:slug`: detalhe completo do serviço (`ComposioToolkitDetailDto`), com contas do usuário, tabela de fatos (autenticação e suporte no chat), links oficiais (`composioMcpUrl`, `composioToolkitUrl`, `serviceAppUrl`), lista real e classificada de ferramentas disponíveis (`tools` com `access` e `params`) e o estado do guia inicial (`guide`). O detalhe e as ferramentas do serviço são do catálogo, iguais para todo usuário: o `ComposioConnectionsGateway` os guarda em memória por 1 hora, divide uma busca só entre pedidos simultâneos e, se o Composio falha depois de vencer, serve o que tinha. As contas do usuário e o guia são lidos a cada abertura. Sem isso, cada abertura do detalhe do GitHub buscava 1.332 ferramentas (2 a 3 s, até 25 s quando o Composio demorava).
    - `POST /api/ai/connections/toolkits/:slug/guide/refresh`: solicita regeneração idempotente do guia inicial em português.
-   - `POST /api/ai/connections`: abre o Connect Link (`redirectUrl`).
+   - `POST /api/ai/connections`: abre o Connect Link (`redirectUrl`) ou, num serviço sem login, pede e recebe a chave dele (nota de 28/12/2026).
    - `DELETE /api/ai/connections/:connectionId`: desconecta uma conta do projeto da pessoa (a de outro projeto responde 404).
 4. **Conectar usa o Connect Link** (`connectedAccounts.link`), não o `initiate`, que o Composio aposentou para OAuth gerenciado em 2026-07-03. A configuração de autenticação do serviço é a primeira ativa do projeto; sem nenhuma, a API cria a gerenciada pelo Composio, como faz o `toolkits.authorize` do SDK. Reconectar uma conta vencida abre outra (`allowMultiple`); a antiga sai pelo "Desconectar". A configuração usada sai sempre com o Tool Router ligado (`isEnabledForToolRouter`, na criação ou ligado antes de abrir o link): sem ele, as sessões do Composio, e o MCP delas, não enxergam as contas conectadas por aqui (`ToolRouterV2_NoActiveConnection`), porque a configuração criada pela API, e não por uma sessão, nasce com ele desligado.
 5. **A volta do Composio:** o web manda `callbackUrl` para a própria tela, que lê `status=success|failed` e mostra o aviso. O Android não manda `callbackUrl` (os endereços do app são os do auth e da API, não os do web): o Composio mostra a página de fim dele e a tela relê as contas quando volta ao primeiro plano.

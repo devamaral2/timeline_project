@@ -30,8 +30,6 @@ export const PROVIDERS_TEXTS = {
   freeSpentText: "Ligue um serviço em Provedores para continuar.",
   noKeyTitle: (model: string) => `${model} está sem chave`,
   noKeyText: (of: string) => `Salve de novo a chave ${of} em Provedores ou troque o modelo.`,
-  noCustomKeyText: "Salve de novo a chave dele em Conexões ou troque o modelo.",
-  byCustom: "Por um provedor seu, de Conexões",
   retiredTitle: (model: string) => `${model} não está mais disponível`,
   retiredText: "Troque o modelo.",
   modelSaved: (model: string, service: string) => `Modelo padrão salvo: ${model} (${service}).`,

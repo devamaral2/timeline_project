@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, providerSettingsPlace, RunFailedError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, RunFailedError } from "@repo/agents";
 import { MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE } from "@repo/contracts";
 import type { VaultKeyName } from "@repo/contracts/vault";
 import type { VaultKeyStore } from "@repo/domain";
@@ -32,8 +32,7 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
 
 /**
  * O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. Com
- * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio. A chave do Composio e a de um provedor que a
- * pessoa acrescentou se salvam em Conexões; as demais, em Provedores.
+ * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio. A chave do Composio se salva em Conexões; as demais, em Provedores.
  */
 export class VaultKeyRefusedError extends RunFailedError {
   constructor(
@@ -43,7 +42,7 @@ export class VaultKeyRefusedError extends RunFailedError {
     super(
       modelProvider === undefined
         ? `O serviço ${SERVICE_NAMES[service] ?? service} recusou a sua chave. Salve outra em Configurações → ${service === "composio" ? "Conexões" : "Provedores"}.`
-        : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em ${providerSettingsPlace(service)}.`,
+        : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em Configurações → Provedores.`,
       false,
     );
     this.name = "VaultKeyRefusedError";
@@ -84,7 +83,7 @@ export class VaultKeyVersionUnavailableError extends RunFailedError {
 }
 
 export interface RunKeys {
-  /** A pessoa dona da execucao: de quem sao as chaves e os provedores. */
+  /** A dona da execucao e de tudo o que esta porta entrega. */
   readonly userId: string;
   /** A mascara da execucao: os valores carregados por ela e os registrados com `mask.add`. */
   readonly mask: SecretMask;

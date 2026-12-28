@@ -3,6 +3,7 @@ package app.braid.mobile.data.connections
 import app.braid.mobile.domain.connections.ChatSupport
 import app.braid.mobile.domain.connections.ChatSupportStatus
 import app.braid.mobile.domain.connections.Connection
+import app.braid.mobile.domain.connections.ConnectionStart
 import app.braid.mobile.domain.connections.ConnectionStatus
 import app.braid.mobile.domain.connections.ConnectionsOverview
 import app.braid.mobile.domain.connections.GuideCapability
@@ -10,6 +11,8 @@ import app.braid.mobile.domain.connections.GuideContent
 import app.braid.mobile.domain.connections.GuideExample
 import app.braid.mobile.domain.connections.GuideState
 import app.braid.mobile.domain.connections.GuideStatus
+import app.braid.mobile.domain.connections.ServiceKeyField
+import app.braid.mobile.domain.connections.ServiceKeyForm
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.ToolParam
 import app.braid.mobile.domain.connections.Toolkit
@@ -49,7 +52,7 @@ interface ConnectionsApi {
         @Path("slug") slug: String,
     ): ToolkitGuideStateDto
 
-    /** O corpo é `{ toolkit }`: o app não manda `callbackUrl` (opcional no contrato). */
+    /** O corpo é `{ toolkit }`, mais `credentials` num serviço sem login: o app não manda `callbackUrl` (opcional no contrato). */
     @POST("api/ai/connections")
     suspend fun start(
         @Body body: JsonObject,
@@ -88,10 +91,30 @@ data class ConnectionsDto(
     val connections: List<ConnectionDto> = emptyList(),
 )
 
-/** `startComposioConnectionResultSchema`. */
+/** `composioKeyFieldSchema`. */
+@Serializable
+data class ServiceKeyFieldDto(
+    val name: String,
+    val label: String,
+    val description: String? = null,
+    val required: Boolean,
+    val secret: Boolean,
+    val defaultValue: String? = null,
+)
+
+/** `composioKeyFormSchema`. */
+@Serializable
+data class ServiceKeyFormDto(
+    val fields: List<ServiceKeyFieldDto>,
+    val helpUrl: String? = null,
+)
+
+/** `startComposioConnectionResultSchema`: `kind` é `login` (com `redirectUrl`), `key` (com `form`) ou `connected`. */
 @Serializable
 data class StartConnectionDto(
-    val redirectUrl: String,
+    val kind: String,
+    val redirectUrl: String? = null,
+    val form: ServiceKeyFormDto? = null,
 )
 
 /** `composioToolkitDocLinksSchema`. */
@@ -179,6 +202,7 @@ data class ToolkitDetailDto(
     val authSchemes: List<String> = emptyList(),
     val toolsCount: Int? = null,
     val docs: ToolkitDocLinksDto,
+    val keyForm: ServiceKeyFormDto? = null,
     val accounts: List<ConnectionDto> = emptyList(),
     val chatSupport: ToolkitChatSupportDto,
     val tools: List<ToolkitToolDto> = emptyList(),
@@ -225,6 +249,26 @@ internal fun ConnectionsDto.toDomain() =
 
 internal fun ToolkitDocLinksDto.toDomain() =
     ToolkitDocLinks(composioMcpUrl = composioMcpUrl, composioToolkitUrl = composioToolkitUrl, serviceAppUrl = serviceAppUrl)
+
+internal fun ServiceKeyFieldDto.toDomain() =
+    ServiceKeyField(
+        name = name,
+        label = label,
+        description = description,
+        required = required,
+        secret = secret,
+        defaultValue = defaultValue,
+    )
+
+internal fun ServiceKeyFormDto.toDomain() = ServiceKeyForm(fields = fields.map(ServiceKeyFieldDto::toDomain), helpUrl = helpUrl)
+
+/** Nulo quando a resposta não diz o que fazer em seguida. */
+internal fun StartConnectionDto.toDomain(): ConnectionStart? =
+    when (kind) {
+        "login" -> redirectUrl?.let(ConnectionStart::Login)
+        "key" -> form?.let { ConnectionStart.AskKey(it.toDomain()) }
+        else -> null
+    }
 
 internal fun ToolParamDto.toDomain() = ToolParam(name = name, type = type, required = required, description = description)
 
@@ -274,6 +318,7 @@ internal fun ToolkitDetailDto.toDomain() =
         authSchemes = authSchemes,
         toolsCount = toolsCount,
         docs = docs.toDomain(),
+        keyForm = keyForm?.toDomain(),
         accounts = accounts.map(ConnectionDto::toDomain),
         chatSupport = chatSupport.toDomain(),
         tools = tools.map(ToolkitToolDto::toDomain),

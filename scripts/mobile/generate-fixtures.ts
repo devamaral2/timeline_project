@@ -24,7 +24,6 @@ import { chatFixtures } from "./fixtures/chat";
 import { chatRepliesFixtures } from "./fixtures/chat-replies";
 import { computerFixtures } from "./fixtures/computer";
 import { connectionsFixtures } from "./fixtures/connections";
-import { customProvidersFixtures } from "./fixtures/custom-providers";
 import { deployFixtures } from "./fixtures/deploy";
 import { deployLogFixtures } from "./fixtures/deploy-log";
 import { documentEditFixtures } from "./fixtures/document-edit";
@@ -47,6 +46,7 @@ import { projectDetailFixtures } from "./fixtures/project-detail";
 import { projectMarkFixtures } from "./fixtures/project-mark";
 import { projectsFixtures } from "./fixtures/projects";
 import { promptInjectionFixtures } from "./fixtures/prompt-injection";
+import { customApiFixtures } from "./fixtures/custom-apis";
 import { providersFixtures } from "./fixtures/providers";
 import { recurrenceFixtures } from "./fixtures/recurrence";
 import { scheduledTaskFixtures } from "./fixtures/scheduled-task";
@@ -79,7 +79,7 @@ export const fixtureDirectory = fileURLToPath(new URL("../../apps/mobile/app/src
 
 export async function collectFixtures(): Promise<Record<string, unknown>> {
   const context: FixtureContext = { z: requireFromContracts("zod").z };
-  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...chatRepliesFixtures(), ...connectionsFixtures(), ...customProvidersFixtures(), ...modelPickerFixtures(), ...personAgentFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...artifactViewFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...machinesFixtures(), ...machineTurnFixtures(), ...computerFixtures(), ...accessKeyFixtures(), ...generativeUiFixtures(), ...externalWritesFixtures(), ...externalRepositoriesFixtures() };
+  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...chatRepliesFixtures(), ...connectionsFixtures(), ...modelPickerFixtures(), ...personAgentFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...artifactViewFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...customApiFixtures(), ...machinesFixtures(), ...machineTurnFixtures(), ...computerFixtures(), ...accessKeyFixtures(), ...generativeUiFixtures(), ...externalWritesFixtures(), ...externalRepositoriesFixtures() };
 }
 
 export async function generateFixtures(): Promise<string[]> {

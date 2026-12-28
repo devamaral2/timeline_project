@@ -1,12 +1,12 @@
-import type { RequestOptions } from "node:https";
+import type { LookupAddress } from "node:dns";
+import { isIP, type LookupFunction } from "node:net";
 
-/** Conecta aos enderecos que a guarda ja conferiu, e nao a um novo `lookup`, que um DNS malicioso poderia mudar. */
-export function pinnedLookup(addresses: readonly string[]): NonNullable<RequestOptions["lookup"]> {
-  const found = addresses.map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
+/** Responde ao `net` so com os enderecos que a guarda de SSRF ja validou, seja qual for o nome pedido. */
+export function pinnedLookup(addresses: readonly string[]): LookupFunction {
+  const entries = addresses.map((address): LookupAddress => ({ address, family: isIP(address) }));
   return (_hostname, options, callback) => {
-    // Com `all: true` o node pede a lista; sem ele, um endereco so.
-    if (options.all) return callback(null, found);
-    const [first] = found;
-    return callback(null, first?.address ?? "", first?.family);
+    // Com `all` o node pede a lista; sem ele, um endereco so.
+    if (options.all) callback(null, entries);
+    else callback(null, entries[0]?.address ?? "", entries[0]?.family);
   };
 }

@@ -331,8 +331,8 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 ### Acesso
 
 **Provedores**:
-A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca a **Chave de provedor** de um serviço do catálogo, e também a remove (ADR 0094). A **Chave do Composio** e os **Outros provedores** não ficam aqui: são de Conexões. O **Modelo padrão** e os agentes ficam em **Agentes**.
-_Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio e os **Outros provedores**)
+A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), as **APIs personalizadas**, os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca uma **Chave de provedor**, e também a remove (ADR 0094). A **Chave do Composio** não fica aqui. O **Modelo padrão** e os agentes ficam em **Agentes**.
+_Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio)
 
 **Chave de acesso**:
 A credencial que a pessoa cria, com um nome e uma validade opcional, para o agente dela (Claude Code, Codex ou outro) usar o app no lugar dela, com o prefixo `bak_` (ADR 0060). Não tem tela: cria-se e revoga-se pela API (`docs/runbook/mcp.md`, ADR 0094). A chave inteira só aparece na criação; o banco guarda o hash e os 4 últimos caracteres. Vale o papel da pessoa, conferido a cada pedido, e só nas rotas da API que as ferramentas do **MCP do app** chamam: não apaga, não cria conversa nem execução, não chega à conta, ao **Vault** nem à gestão de chaves, que exigem sessão. Criar e revogar exigem sessão. Não é a **Chave de dispositivo** (de um serviço, emitida por comando) nem a **Chave de provedor** (de um provedor de modelos, guardada no Vault).
@@ -343,7 +343,7 @@ Credencial de vida longa e revogável que um serviço fora da VPS (o serviço lo
 _Avoid_: token de serviço, API key, sessão do serviço
 
 **Vault**:
-Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio** e os **Outros provedores**, em Conexões (ADR 0094 e 0098). No código, a cifra é o `packages/vault`.
+Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio**, em Conexões (ADR 0094). No código, a cifra é o `packages/vault`.
 _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
 
 **Repositório escolhido**:
@@ -363,16 +363,16 @@ A permissão de **uma operação num repositório**, que a pessoa dá pelo cart�
 _Avoid_: liberar o repositório, lista branca, regra personalizada
 
 **Chave de provedor**:
-A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI…) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
+A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI… ou uma **API personalizada**) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
 _Avoid_: API key, segredo, credencial, token
 
 **Catálogo de provedores**:
-Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi. O provedor com endereço da pessoa não está aqui: é um dos **Outros provedores**.
+Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi, e a pessoa não informa endereço. O que ela vê é este catálogo mais as **APIs personalizadas** dela.
 _Avoid_: lista de modelos (é a de um provedor), integrações
 
-**Outros provedores**:
-Os provedores de modelos que a pessoa acrescenta em Conexões por fora do **Catálogo de provedores**: um nome, o endereço de um serviço compatível com a API da OpenAI, os modelos e a **Chave de provedor** dele, guardada no **Vault** com o id do provedor como nome (ADR 0098). Não dependem do Composio. O endereço é público, em `https`, e não muda depois de salvo; o nome e os modelos mudam. Aceita a chave, os modelos valem no chat, no **Modelo padrão** e nos agentes. No código, `custom provider`.
-_Avoid_: provedor customizado, modelo local (é o que roda no computador da pessoa)
+**API personalizada**:
+Um provedor de modelos fora do **Catálogo de provedores**, que a pessoa cadastra em **Provedores** (ADR 0098): nome, endereço, formato (o da OpenAI ou o da Anthropic) e os modelos. O worker a atende pelo pi, com a **Chave de provedor** salva no **Vault** sob o id dela. É de uma pessoa só. O endereço não muda depois de criado, porque a chave foi salva para ele. O primeiro modelo confere a chave e é o padrão. No código, `custom provider` (`custom_providers`).
+_Avoid_: provedor customizado, integração, servidor próprio, Modelos no computador (são os que rodam na máquina da pessoa)
 
 **Modelo padrão**:
 O provedor, o modelo e o esforço que a pessoa escolheu para tudo o que o app faz em nome dela; no chat, ela pode trocar o modelo de uma conversa sem mudar o padrão. A primeira **Chave de provedor** ligada o define quando ainda não há escolha. Sem a chave dele, a execução falha com o erro próprio: o app não troca de provedor sozinho. Vale para o turno de **Conversa**, a tarefa agendada, a frase de voz, a edição por IA, o cálculo de alimento, a formatação de transcrição e o guia das Conexões, sempre com a chave da própria pessoa no **Vault**: nada vem do ambiente da instalação, e o código não tem modelo fixo (ADR 0067). Uma função só, `decideModel`, decide o modelo de cada chamada.
@@ -387,8 +387,12 @@ A linha que cada pedido ao agente ganha junto com a **Execução de agente** (`a
 _Avoid_: contador, faturamento, telemetria
 
 **Chave do Composio**:
-A chave do projeto que uma pessoa tem no Composio, guardada no **Vault** e salva, trocada ou removida na tela Conexões. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.
+A chave do projeto que uma pessoa tem no Composio, guardada no **Vault** e salva, trocada ou removida na tela Conexões. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele ou pela **Chave do serviço**, e vive no projeto dessa chave.
 _Avoid_: API key do Composio, token do Composio, conexão com o Composio
+
+**Chave do serviço**:
+A chave de API com que a pessoa liga, em Conexões, a conta de um serviço sem login no Composio (Exa, Firecrawl). Fica guardada só no projeto do Composio dela: não está no **Vault**, o app não a mostra de volta e a pesquisa dos agentes não a usa (essa é a **Chave de provedor**, ADR 0094).
+_Avoid_: chave da conexão, credencial do Composio
 
 ### Marca
 

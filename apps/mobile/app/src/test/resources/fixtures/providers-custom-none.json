@@ -1,0 +1,25 @@
+{
+  "published": true,
+  "ready": true,
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "defaultModel": "gpt-6.2-sol",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT 6.2 Sol",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    }
+  ]
+}

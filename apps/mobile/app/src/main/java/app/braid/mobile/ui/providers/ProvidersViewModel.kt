@@ -16,6 +16,10 @@ import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.machines.isCatalogModel
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.providers.CustomApiDraft
+import app.braid.mobile.domain.providers.CustomApiInput
+import app.braid.mobile.domain.providers.CustomApiRefusedException
+import app.braid.mobile.domain.providers.CustomApiTexts
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.PROVIDERS_POLL_MS
 import app.braid.mobile.domain.providers.Provider
@@ -23,6 +27,11 @@ import app.braid.mobile.domain.providers.ProvidersCatalog
 import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
 import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.customApiDraft
+import app.braid.mobile.domain.providers.customApiFailure
+import app.braid.mobile.domain.providers.customApiInput
+import app.braid.mobile.domain.providers.customApiProblem
+import app.braid.mobile.domain.providers.customApiProvider
 import app.braid.mobile.domain.providers.pageTools
 import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.serviceList
@@ -295,7 +304,9 @@ class ProvidersViewModel
 
         /** Sair da página apaga o que foi digitado sem enviar e fecha o que estava por cima. */
         fun leave() {
-            mutableState.update { it.copy(forms = emptyMap(), sent = null, removal = null, machineRemoval = null) }
+            mutableState.update {
+                it.copy(forms = emptyMap(), sent = null, removal = null, machineRemoval = null, apiForm = null, apiRemoval = null)
+            }
         }
 
         /** O que se digita num campo de chave; cada via do serviço aberto tem o seu. */
@@ -380,9 +391,153 @@ class ProvidersViewModel
             }
         }
 
+        /** "Adicionar API": o cadastro abre no lugar do botão e a linha aberta fecha. */
+        fun addApi() {
+            show(null)
+            mutableState.update { it.copy(apiForm = CustomApiForm(null, CustomApiDraft()), announcement = "") }
+        }
+
+        fun editApi(id: String) {
+            val provider = mutableState.value.providers.firstOrNull { it.id == id } ?: return
+            val config = provider.custom ?: return
+            mutableState.update { it.copy(apiForm = CustomApiForm(id, customApiDraft(provider.name, config)), announcement = "") }
+        }
+
+        fun cancelApi() {
+            val form = mutableState.value.apiForm ?: return
+            if (form.saving) return
+            mutableState.update {
+                it.copy(apiForm = null, apiFocus = form.id?.let { id -> CustomApiFocus.Edit(id) } ?: CustomApiFocus.Add)
+            }
+        }
+
+        fun changeApi(draft: CustomApiDraft) = editForm { it.copy(draft = draft) }
+
+        fun typeApiKey(value: String) = editForm { it.copy(key = SecretDraft(value.take(VAULT_KEY_MAX_LENGTH))) }
+
+        /** O que se digita apaga o aviso anterior; enquanto salva, nada muda. */
+        private fun editForm(change: (CustomApiForm) -> CustomApiForm) {
+            mutableState.update {
+                val form = it.apiForm
+                if (form == null || form.saving) it else it.copy(apiForm = change(form).copy(problem = null, failure = null))
+            }
+        }
+
+        fun saveApi() {
+            val form = mutableState.value.apiForm ?: return
+            if (form.saving) return
+            val problem = customApiProblem(form.draft, form.key.value, form.creating)
+            if (problem != null) {
+                mutableState.update { it.copy(apiForm = form.copy(problem = problem, failure = null)) }
+                return
+            }
+            mutableState.update { it.copy(apiForm = form.copy(saving = true, problem = null, failure = null), announcement = "") }
+            viewModelScope.launch {
+                try {
+                    val input = customApiInput(form.draft)
+                    if (form.id == null) createApi(form, input) else updateApi(form.id, input)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: ProvidersSessionExpiredException) {
+                    expire()
+                } catch (failure: Exception) {
+                    val message = customApiFailure(failure as? CustomApiRefusedException)
+                    mutableState.update { it.copy(apiForm = it.apiForm?.copy(saving = false, failure = message)) }
+                }
+            }
+        }
+
+        /** O cadastro vale mesmo se a chave falhar: ela vai pelo formulário da linha, que diz o que houve com ela. */
+        private suspend fun createApi(
+            form: CustomApiForm,
+            input: CustomApiInput,
+        ) {
+            val saved = providers.createCustomApi(input, form.draft.baseUrl.trim())
+            round++
+            val before = mutableState.value.catalog ?: return
+            apply(before, before.copy(providers = before.providers + customApiProvider(saved)))
+            val key = form.key.value.trim()
+            mutableState.update {
+                it.copy(
+                    apiForm = null,
+                    open = OpenRow(saved.id, connected = false),
+                    forms = if (key.isEmpty()) emptyMap() else mapOf(saved.id to KeyForm(saved.id, SecretDraft(key))),
+                    sent = null,
+                    focusRow = saved.id,
+                )
+            }
+            if (key.isNotEmpty()) save(saved.id)
+            mutableState.update { it.copy(announcement = CustomApiTexts.added(saved.name)) }
+            if (key.isEmpty()) load()
+        }
+
+        private suspend fun updateApi(
+            id: String,
+            input: CustomApiInput,
+        ) {
+            val saved = providers.updateCustomApi(id, input)
+            round++
+            patch(id) { customApiProvider(saved, it) }
+            mutableState.update {
+                it.copy(apiForm = null, announcement = CustomApiTexts.saved(saved.name), apiFocus = CustomApiFocus.Edit(id))
+            }
+            // Os modelos mudaram também no seletor, e a chave que não passava volta a ser conferida.
+            readAll()
+        }
+
+        fun askRemoveApi(id: String) {
+            val provider = mutableState.value.providers.firstOrNull { it.id == id && it.custom != null } ?: return
+            mutableState.update { it.copy(apiRemoval = CustomApiRemoval(id, provider.name), announcement = "") }
+        }
+
+        fun cancelRemoveApi() {
+            val removal = mutableState.value.apiRemoval ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(apiRemoval = null, apiFocus = CustomApiFocus.Remove(removal.id)) }
+        }
+
+        fun removeApi() {
+            val removal = mutableState.value.apiRemoval ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(apiRemoval = removal.copy(busy = true, failed = false)) }
+            viewModelScope.launch {
+                try {
+                    try {
+                        providers.removeCustomApi(removal.id)
+                    } catch (refused: CustomApiRefusedException) {
+                        // Já tinha saído (outro aparelho): a lista se corrige do mesmo jeito.
+                        if (refused.reason != CustomApiRefusedException.Reason.Gone) throw refused
+                    }
+                    round++
+                    val before = mutableState.value.catalog
+                    if (before != null) apply(before, before.copy(providers = before.providers.filter { it.id != removal.id }))
+                    show(null)
+                    mutableState.update {
+                        it.copy(
+                            apiRemoval = null,
+                            announcement = CustomApiTexts.removed(removal.name),
+                            // A linha saiu inteira: o foco vai para "Adicionar API", que a busca esconde.
+                            apiFocus = if (it.searching) null else CustomApiFocus.Add,
+                        )
+                    }
+                    readAll()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: ProvidersSessionExpiredException) {
+                    expire()
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(apiRemoval = removal.copy(failed = true)) }
+                }
+            }
+        }
+
+        fun apiFocused() {
+            mutableState.update { it.copy(apiFocus = null) }
+        }
+
         /** Abrir ou fechar uma linha descarta o formulário e a confirmação. */
         private fun show(row: OpenRow?) {
-            mutableState.update { it.copy(open = row, forms = emptyMap(), sent = null, removal = null) }
+            mutableState.update { it.copy(open = row, forms = emptyMap(), sent = null, removal = null, apiForm = null) }
         }
 
         private fun fail(
@@ -397,7 +552,15 @@ class ProvidersViewModel
 
         private fun expire() {
             mutableState.update {
-                it.copy(phase = ProvidersPhase.Expired, forms = emptyMap(), sent = null, removal = null, machineRemoval = null)
+                it.copy(
+                    phase = ProvidersPhase.Expired,
+                    forms = emptyMap(),
+                    sent = null,
+                    removal = null,
+                    machineRemoval = null,
+                    apiForm = null,
+                    apiRemoval = null,
+                )
             }
             syncMachinesPolling()
         }

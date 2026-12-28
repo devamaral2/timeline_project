@@ -1,10 +1,9 @@
 "use client";
 
 import type { ModelProvider } from "@repo/contracts";
-import { providerIdLabel } from "@repo/contracts/custom-providers";
 import { useEffect } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
-import { modelName } from "@/lib/agent-chat/model-selection";
+import { modelName, providerName } from "@/lib/agent-chat/model-selection";
 import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { DetailFact } from "./detail-parts";
@@ -16,7 +15,7 @@ interface ModelFactsProps {
   model?: string;
 }
 
-/** O nome de cada provedor mais comum; sem ele aqui, o próprio id. */
+/** O nome de cada provedor mais comum; sem ele aqui, o da lista do servidor. */
 const PROVIDER_NAMES: Partial<Record<string, string>> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
@@ -26,12 +25,14 @@ const PROVIDER_NAMES: Partial<Record<string, string>> = {
 
 /** As linhas "Provedor" e "Modelo" de quem escreveu um artefato. */
 export function ModelFacts({ provider, model }: ModelFactsProps) {
+  // Quem lê a lista é a linha "Modelo".
+  const { options } = useModelSelection();
   return (
     <>
       <DetailFact label="Provedor">
         <span className={styles.provider}>
           <BrandMark mark={providerMark(provider)} />
-          {PROVIDER_NAMES[provider] ?? providerIdLabel(provider)}
+          {PROVIDER_NAMES[provider] ?? providerName(options, provider)}
         </span>
       </DetailFact>
       {model ? <DetailFact label="Modelo"><ModelName provider={provider} model={model} /></DetailFact> : null}

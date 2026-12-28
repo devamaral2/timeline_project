@@ -36,6 +36,8 @@ const gmailDetails: ComposioToolkitDetails = {
     composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
     serviceAppUrl: "https://mail.google.com/",
   },
+  managedLogin: true,
+  keyForm: null,
 };
 
 const gmailTools: ComposioToolDto[] = [
@@ -64,7 +66,8 @@ function fakeGateway(overrides: Partial<ConnectionsGateway> = {}): ConnectionsGa
     getToolkit: async (slug) => (slug === "gmail" ? gmailDetails : null),
     listTools: async (slug) => (slug === "gmail" ? gmailTools : []),
     listAccounts: async () => [],
-    startConnection: async () => "https://connect.composio.dev/link",
+    startConnection: async () => ({ kind: "login", redirectUrl: "https://connect.composio.dev/link" }),
+    connectWithKey: async () => undefined,
     deleteAccount: async () => undefined,
     ...overrides,
   };

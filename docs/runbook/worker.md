@@ -35,6 +35,15 @@ model (`checkProviderKey` in `@repo/agents`), with an explicit key and an auth c
 `main.ts` hands that check to the `domain` context. Which providers are left out is `NOT_OFFERED` in
 `packages/agents/src/offered-providers.ts`; a pi upgrade that changes the list fails `offered-providers.test.ts`.
 
+**Custom APIs ([ADR 0098](../adr/0098-apis-personalizadas-de-modelos-cadastradas-pela-pessoa.md)).** A person can register a model
+service outside that list (`custom_providers` in `app.db`, `/api/ai/custom-providers`). The snapshot in `agents.db` does not have
+it: the API and the worker add the person's own ones when they read the catalog (`personCatalog`). The worker builds the pi
+provider from the row of the run's user (`custom-provider-pi.ts`) and every request goes through `createPublicFetch`: HTTPS on 443,
+a public address resolved and pinned per connection, no redirects. The key is the vault row whose name is the registration's id, and
+the check uses the first model. A definite answer that pi cannot use (a 404, a 400, a page instead of a model reply) is `unusable`:
+no retry, and saving the registration again puts the key back in the queue. An address of the internal network, `http` or another
+port never works, also on a developer's machine.
+
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
 
@@ -60,11 +69,17 @@ other failure (403, 429, 5xx, network) leaves the key as it is.
 ## Connections (Composio)
 
 The API never opens the vault, so every Composio call behind `/api/ai/connections*` runs here (#476). The API writes a request in
-`agents.db` (`composio_requests`: the person and the operation, never a key), `src/agents/connections/` answers it with that
-person's key and the API reads the answer and deletes the row; rows the API never read leave after five minutes. These requests are
+`agents.db` (`composio_requests`: the person and the operation, never a key in the clear), `src/agents/connections/` answers it with
+that person's key and the API reads the answer and deletes the row; rows the API never read leave after five minutes. These requests are
 not runs: opening Connections creates no run and no thread. They have their own slots, so a long chat turn does not hold them. The
 catalog cache is per person. The shared guide of a service (`toolkit-guide`) is written with the key of whoever opened it, and is
 only shown to a person whose own project has the service.
+
+A service without a login in Composio (Exa, Firecrawl) is connected with its own API key, typed in the app. The API seals it with the
+public key of the Vault, bound to `composio-connection:<toolkit>`, before the request exists; the worker opens it with
+`VAULT_PRIVATE_KEY`, sends it to Composio, which is the only one that keeps it, and hides it from the logs. It is not a Vault key: the
+search MCPs of the agents still use the `exa` and `firecrawl` keys saved in Provedores. Without `VAULT_PUBLIC_KEY` the API answers
+503, and data Composio refuses comes back as 422.
 
 Each person uses a key of their own Composio project. Accounts connected in the old installation project (the former
 `COMPOSIO_API_KEY`) do not carry over: each person saves a Composio key in the Vault and connects the accounts again. Deleting the

@@ -1,13 +1,5 @@
 package app.braid.mobile.domain.request
 
-/** O começo do id de todo provedor que a pessoa acrescentou em Conexões (ADR 0098). */
-private const val CUSTOM_PROVIDER_PREFIX = "custom-"
-
-/** Como uma execução antiga mostra quem respondeu, quando só guardou o id (`CUSTOM_PROVIDER_LABEL` do contrato). */
-const val CUSTOM_PROVIDER_LABEL = "Provedor seu, de Conexões"
-
-fun isCustomProviderId(id: String): Boolean = id.startsWith(CUSTOM_PROVIDER_PREFIX)
-
 /**
  * Quem atende o modelo (spec #434): o id de um provedor do catálogo do servidor (texto livre: o app não conhece a lista, quem
  * a diz é `GET /api/requests/model/options`). Os quatro que o app sabe nomear ficam como constantes: a API da Anthropic, a da
@@ -18,8 +10,8 @@ value class ModelProvider(
     /** O id do contrato. */
     val code: String,
 ) {
-    /** O nome do provedor na tela quando o servidor não manda o dele (`providerNames` do web); sem nome conhecido, o próprio id. */
-    val label: String get() = KNOWN_LABELS[code] ?: if (isCustomProviderId(code)) CUSTOM_PROVIDER_LABEL else code
+    /** O nome dos provedores mais comuns (`PROVIDER_NAMES` do web); nulo para os outros, que têm o nome na lista do servidor. */
+    val knownLabel: String? get() = KNOWN_LABELS[code]
 
     companion object {
         val Anthropic = ModelProvider("anthropic")

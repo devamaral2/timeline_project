@@ -1,6 +1,8 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.machines.MachineTurnTexts
+import app.braid.mobile.domain.providers.CUSTOM_PROVIDER_LABEL
+import app.braid.mobile.domain.providers.isCustomProviderId
 import app.braid.mobile.domain.request.FreeUsageTexts
 import app.braid.mobile.domain.request.MODEL_RETIRED_CODE
 import app.braid.mobile.domain.request.ModelConnection
@@ -38,25 +40,15 @@ fun providerOffText(provider: ModelProvider): String =
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
 const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
-/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores", a "Conexões" ou a "Agentes". */
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores" ou a "Agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
-/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores ou, a de um provedor da pessoa, em Conexões. */
-enum class ModelSettingsTarget { Providers, Connections, Agents }
+/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores. */
+enum class ModelSettingsTarget { Providers, Agents }
 
-/**
- * O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. [text] é o que a pessoa leu: o
- * servidor manda a Conexões quando a chave é de um provedor que ela acrescentou, e o atalho segue o texto.
- */
-fun modelSettingsTarget(
-    code: String?,
-    text: String = "",
-): ModelSettingsTarget =
-    when {
-        code == MODEL_RETIRED_CODE -> ModelSettingsTarget.Agents
-        "Configurações → Conexões" in text -> ModelSettingsTarget.Connections
-        else -> ModelSettingsTarget.Providers
-    }
+/** O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. */
+fun modelSettingsTarget(code: String?): ModelSettingsTarget =
+    if (code == MODEL_RETIRED_CODE) ModelSettingsTarget.Agents else ModelSettingsTarget.Providers
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */
 fun modelEnterText(
@@ -80,7 +72,7 @@ fun modelName(
     selection: ModelSelection,
 ): String = options?.let { findChoice(it.companies, selection) }?.model?.name ?: selection.model
 
-/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id. */
+/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id ou, numa API personalizada, o que ela é. */
 fun providerName(
     options: ModelOptions?,
     id: ModelProvider,
@@ -89,7 +81,8 @@ fun providerName(
         ?.connectionsOf(id)
         ?.firstOrNull()
         ?.name
-        ?.takeIf { it.isNotEmpty() } ?: id.code
+        ?.takeIf { it.isNotEmpty() }
+        ?: if (isCustomProviderId(id.code)) CUSTOM_PROVIDER_LABEL else id.code
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode

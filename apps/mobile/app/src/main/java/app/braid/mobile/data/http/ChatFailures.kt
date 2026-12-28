@@ -32,9 +32,6 @@ internal fun sensitiveRefusalText(failure: HttpException): String? {
 /** O texto do teto de execuções abertas que veio no corpo do 429; `null` para as demais recusas. */
 internal fun openRunLimitText(failure: HttpException): String? = refusalBody(failure)?.takeIf { it.code == OPEN_RUN_LIMIT_CODE }?.error
 
-/** O `code` que a API mandou com a recusa, se mandou. */
-internal fun refusalCode(failure: HttpException): String? = refusalBody(failure)?.code
-
 /** O código que a conversa mostra para um status HTTP (o `startFailureCode` do web). */
 internal fun chatFailureOf(status: Int): ChatFailureCode =
     when (status) {

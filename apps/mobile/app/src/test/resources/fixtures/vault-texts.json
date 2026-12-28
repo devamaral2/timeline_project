@@ -3,7 +3,7 @@
     "eyebrow": "Chaves",
     "title": "Vault",
     "settingsHint": "As chaves que você salvou",
-    "intro": "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere se funcionam e remove as que não quer mais. Para salvar ou trocar, vá a Provedores; a do Composio e as dos outros provedores, a Conexões.",
+    "intro": "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere se funcionam e remove as que não quer mais. Para salvar ou trocar, vá a Provedores; a do Composio, a Conexões.",
     "loading": "Carregando chaves…",
     "empty": "Você ainda não salvou nenhuma chave.",
     "listFailure": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",

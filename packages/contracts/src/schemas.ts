@@ -1,6 +1,3 @@
-import {
-  CUSTOM_MODEL_ID_PATTERN, MAX_CUSTOM_MODEL_ID, MAX_CUSTOM_MODEL_NAME, MAX_CUSTOM_PROVIDER_ADDRESS, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME,
-} from "./custom-providers";
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { EXTERNAL_WRITE_STATUSES } from "./external-writes";
@@ -14,6 +11,16 @@ import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
+import {
+  CUSTOM_MODEL_CONTEXT_RANGE,
+  CUSTOM_MODEL_CONTEXT_WINDOW,
+  CUSTOM_MODEL_MAX_TOKENS,
+  CUSTOM_MODEL_MAX_TOKENS_RANGE,
+  CUSTOM_PROVIDER_APIS,
+  MAX_CUSTOM_MODEL_TEXT,
+  MAX_CUSTOM_PROVIDER_MODELS,
+  MAX_CUSTOM_PROVIDER_NAME,
+} from "./providers";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
 import { customDataSchema, customTypeRefSchema } from "./custom-artifact-schema";
@@ -711,12 +718,34 @@ export const composioConnectionsSchema = z.object({
   configured: z.boolean(), connections: z.array(composioConnectionSchema),
 }).strict();
 
+/** Os valores de `credentials`, por nome de campo do Composio (`generic_api_key`, `subdomain`, `your-domain`). */
+const composioCredentialsSchema = z.record(z.string().regex(/^[\w.-]{1,100}$/), z.string().max(4000))
+  .refine((fields) => Object.keys(fields).length >= 1 && Object.keys(fields).length <= 20, "credentials precisa ter de 1 a 20 campos");
+
 export const startComposioConnectionInputSchema = z.object({
   toolkit: z.string().trim().min(1).max(100).regex(/^[a-z0-9_-]+$/i),
   callbackUrl: z.string().url().max(2000).refine((value) => /^https?:\/\//i.test(value), "callbackUrl precisa ser http(s)").optional(),
+  credentials: composioCredentialsSchema.optional(),
 }).strict();
 
-export const startComposioConnectionResultSchema = z.object({ redirectUrl: z.string() }).strict();
+export const composioKeyFieldSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  description: z.string().nullable(),
+  required: z.boolean(),
+  secret: z.boolean(),
+  defaultValue: z.string().nullable(),
+}).strict();
+
+export const composioKeyFormSchema = z.object({
+  fields: z.array(composioKeyFieldSchema).min(1), helpUrl: z.string().nullable(),
+}).strict();
+
+export const startComposioConnectionResultSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("login"), redirectUrl: z.string() }).strict(),
+  z.object({ kind: z.literal("key"), form: composioKeyFormSchema }).strict(),
+  z.object({ kind: z.literal("connected") }).strict(),
+]);
 
 export const composioToolAccessSchema = z.enum(["read", "write", "send"]);
 
@@ -786,6 +815,7 @@ export const composioToolkitDetailSchema = z.object({
   authSchemes: z.array(z.string()),
   toolsCount: z.number().int().nullable(),
   docs: composioToolkitDocLinksSchema,
+  keyForm: composioKeyFormSchema.nullable(),
   accounts: z.array(composioConnectionSchema),
   chatSupport: composioToolkitChatSupportSchema,
   tools: z.array(composioToolSchema),
@@ -928,7 +958,7 @@ export const requestEditEntityTypeSchema = z.enum([
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum([
   "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
-  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
+  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
 ]);
 
 /** O agente da pessoa como um turno o mostra (`TurnAgentDto`). */
@@ -1213,6 +1243,53 @@ const providerModelSchema = z
   .object({ id: z.string(), name: z.string(), efforts: z.array(modelEffortSchema) })
   .strict();
 
+/** Texto de uma linha, sem caractere de controle: aparece nas telas e nos textos de erro. */
+const plainLine = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u);
+const customModelId = z.string().trim().min(1).max(MAX_CUSTOM_MODEL_TEXT).regex(/^[\x21-\x7e]+$/);
+const customContextWindow = z.number().int().min(CUSTOM_MODEL_CONTEXT_RANGE.min).max(CUSTOM_MODEL_CONTEXT_RANGE.max);
+const customMaxTokens = z.number().int().min(CUSTOM_MODEL_MAX_TOKENS_RANGE.min).max(CUSTOM_MODEL_MAX_TOKENS_RANGE.max);
+
+const customProviderModelSchema = z
+  .object({ id: z.string(), name: z.string(), reasoning: z.boolean(), images: z.boolean(), contextWindow: z.number(), maxTokens: z.number() })
+  .strict();
+
+/** `CustomProviderConfig`: o que a pessoa cadastrou, como o banco e as telas o leem. */
+export const customProviderConfigSchema = z
+  .object({ baseUrl: z.string(), api: z.enum(CUSTOM_PROVIDER_APIS), authHeader: z.boolean(), models: z.array(customProviderModelSchema) })
+  .strict();
+
+/** `CustomProviderDto`. */
+export const customProviderSchema = customProviderConfigSchema.extend({ id: z.string(), name: z.string() }).strict();
+
+/** `UpdateCustomProviderInput`, ja com os valores que faltaram: o modelo sem nome usa o id. */
+export const updateCustomProviderInputSchema = z
+  .object({
+    name: plainLine(MAX_CUSTOM_PROVIDER_NAME),
+    api: z.enum(CUSTOM_PROVIDER_APIS),
+    authHeader: z.boolean().default(false),
+    models: z
+      .array(
+        z
+          .object({
+            id: customModelId,
+            name: plainLine(MAX_CUSTOM_MODEL_TEXT).optional(),
+            reasoning: z.boolean().default(false),
+            images: z.boolean().default(false),
+            contextWindow: customContextWindow.default(CUSTOM_MODEL_CONTEXT_WINDOW),
+            maxTokens: customMaxTokens.default(CUSTOM_MODEL_MAX_TOKENS),
+          })
+          .strict()
+          .transform((model) => ({ ...model, name: model.name ?? model.id })),
+      )
+      .min(1)
+      .max(MAX_CUSTOM_PROVIDER_MODELS)
+      .refine((models) => new Set(models.map((model) => model.id)).size === models.length, { message: "the model ids must be unique" }),
+  })
+  .strict();
+
+/** `CreateCustomProviderInput`. O endereco e conferido a parte (`customProviderBaseUrl`), para a recusa ter `code` proprio. */
+export const createCustomProviderInputSchema = updateCustomProviderInputSchema.extend({ baseUrl: z.string().max(4_000) }).strict();
+
 export const providersSchema = z
   .object({
     published: z.boolean(),
@@ -1227,42 +1304,12 @@ export const providersSchema = z
           connected: z.boolean(),
           current: vaultKeySchema.nullable(),
           candidate: vaultKeySchema.nullable(),
+          custom: customProviderConfigSchema.optional(),
         })
         .strict(),
     ),
   })
   .strict();
-
-/** `/api/ai/custom-providers` (ADR 0098): os provedores que a pessoa acrescenta com o endereco dela. */
-export const customProviderSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    baseUrl: z.string(),
-    models: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
-    connected: z.boolean(),
-    current: vaultKeySchema.nullable(),
-    candidate: vaultKeySchema.nullable(),
-  })
-  .strict();
-export const customProvidersSchema = z.object({ ready: z.boolean(), providers: z.array(customProviderSchema) }).strict();
-
-const customProviderFields = {
-  name: z.string().trim().min(1).max(MAX_CUSTOM_PROVIDER_NAME),
-  models: z
-    .array(
-      z
-        .object({
-          id: z.string().trim().min(1).max(MAX_CUSTOM_MODEL_ID).regex(CUSTOM_MODEL_ID_PATTERN),
-          name: z.string().trim().max(MAX_CUSTOM_MODEL_NAME).optional(),
-        })
-        .strict(),
-    )
-    .min(1)
-    .max(MAX_CUSTOM_PROVIDER_MODELS),
-};
-export const updateCustomProviderInputSchema = z.object(customProviderFields).strict();
-export const createCustomProviderInputSchema = z.object({ ...customProviderFields, baseUrl: z.string().max(MAX_CUSTOM_PROVIDER_ADDRESS) }).strict();
 
 export const defaultModelStatusSchema = z.enum(["unset", "ready", "missing_key", "retired"]);
 

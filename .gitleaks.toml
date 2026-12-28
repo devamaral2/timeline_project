@@ -92,6 +92,7 @@ regexTarget = "line"
 paths = ['''^(test/model-eval/cases/router|apps/worker/src/agents/chat-turn/bonsai/eval-cases)\.ts$''']
 regexes = ['''-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNza[A-Za-z0-9+/]{0,40}={0,2} -----END OPENSSH PRIVATE KEY-----''']
 
+# So no historico (o arquivo saiu da arvore com a versao de Conexoes, #583).
 [[allowlists]]
 description = "chave inventada no gerador das fixtures do formulario de Outros provedores"
 targetRules = ["generic-api-key"]
@@ -99,6 +100,19 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^scripts/mobile/fixtures/custom-providers\.ts$''']
 regexes = ['''^sk-0123456789$''']
+
+[[allowlists]]
+description = "chaves inventadas dos servicos ligados por chave em Conexoes"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^apps/web/src/components/connections/Connection(sScreen|DetailScreen)\.test\.tsx$''',
+  '''^apps/api/src/features/composio-connections/composio-connections\.route\.test\.ts$''',
+  '''^test/vault/connections\.test\.ts$''',
+  '''^scripts/mobile/fixtures/connections\.ts$''',
+]
+regexes = ['''^exa[-_]de[-_]mentira[-_0-9]*$''', '''^exa-0123456789$''']
 
 # O sanitizador existe para reconhecer segredo: estes arquivos sao feitos de exemplos com formato de segredo.
 [[allowlists]]

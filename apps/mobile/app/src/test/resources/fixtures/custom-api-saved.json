@@ -1,0 +1,25 @@
+{
+  "baseUrl": "https://models.exemplo.com/v1",
+  "api": "openai-completions",
+  "authHeader": true,
+  "models": [
+    {
+      "id": "modelo-grande",
+      "name": "Modelo Grande",
+      "reasoning": true,
+      "images": false,
+      "contextWindow": 200000,
+      "maxTokens": 32000
+    },
+    {
+      "id": "modelo-pequeno",
+      "name": "modelo-pequeno",
+      "reasoning": false,
+      "images": true,
+      "contextWindow": 128000,
+      "maxTokens": 16384
+    }
+  ],
+  "id": "custom-modelos-0123456789ab",
+  "name": "Modelos de Teste"
+}

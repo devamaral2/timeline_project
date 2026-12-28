@@ -12,8 +12,9 @@ const pendingRow = rowDecoder({ id: c.text, userId: c.text, request: c.json() })
 const responseRow = rowDecoder({ response: c.json() });
 
 /**
- * A caixa de pedidos ao Composio (#476): a API pergunta e o worker responde, cada um no seu processo. Nada de chave aqui: a
- * pessoa do pedido vem da sessao conferida, e o worker abre a chave dela na hora de atender.
+ * A caixa de pedidos ao Composio (#476): a API pergunta e o worker responde, cada um no seu processo. Nenhuma chave legivel
+ * aqui: a pessoa do pedido vem da sessao conferida, o worker abre a chave dela na hora de atender, e os dados de uma conta por
+ * chave (`connectWithKey`) chegam ja cifrados pela API.
  */
 export class SqliteComposioRequestRepository {
   constructor(

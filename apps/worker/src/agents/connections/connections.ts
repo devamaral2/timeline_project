@@ -1,6 +1,15 @@
 import type { AgentsStore } from "@repo/agents/store";
-import { type ConnectionsRequest, type ConnectionsResponse, composioHttpStatus, runConnectionsRequest } from "@repo/connections";
+import {
+  ConnectionRejectedError,
+  type ConnectionsRequest,
+  type ConnectionsResponse,
+  composioHttpStatus,
+  runConnectionsRequest,
+  type SealedCredentials,
+  sealedCredentialsName,
+} from "@repo/connections";
 import type { LogSink } from "@repo/runtime";
+import { openSecret, type VaultKeyring } from "@repo/vault/open";
 import type { WorkerFeature } from "../../runtime/worker-runtime";
 import { type OpenRunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import type { PersonGateways } from "./person-gateways";
@@ -16,6 +25,8 @@ export interface ConnectionsFeatureOptions {
   requests: AgentsStore["composioRequests"];
   openKeys: OpenRunKeys;
   gateways: PersonGateways;
+  /** Abre os dados de uma conta por chave, que a API cifrou antes de gravar o pedido. */
+  keyring?: VaultKeyring;
   logger: LogSink;
   pollMs?: number;
 }
@@ -24,14 +35,25 @@ const NOT_CONFIGURED: ConnectionsResponse = { ok: false, reason: "not_configured
 
 /**
  * Atende os pedidos da API ao Composio (#476): a chave e a do vault de quem pediu (porta `run-keys`), lida para o pedido e
- * esquecida logo depois. Sem chave, ou com ela recusada, a resposta diz que o Composio nao esta configurado para a pessoa.
+ * esquecida logo depois. Sem chave, ou com ela recusada, a resposta diz que o Composio nao esta configurado para a pessoa. Os
+ * dados de uma conta por chave tem a mesma vida: abertos aqui, entregues ao Composio e esquecidos.
  */
 export function createConnectionsFeature(options: ConnectionsFeatureOptions): WorkerFeature {
-  const { requests, openKeys, gateways, logger } = options;
+  const { requests, openKeys, gateways, keyring, logger } = options;
   const running = new Set<Promise<void>>();
   let timer: ReturnType<typeof setInterval> | undefined;
   let ticking: Promise<void> | undefined;
   let sweptAt = 0;
+
+  function openCredentials(userId: string, toolkit: string, sealed: SealedCredentials): Record<string, string> {
+    if (!keyring) throw new Error("o vault nao esta configurado");
+    const value = openSecret(keyring, { userId, name: sealedCredentialsName(toolkit) }, {
+      keyVersion: sealed.keyVersion,
+      enc: Buffer.from(sealed.enc, "base64"),
+      ciphertext: Buffer.from(sealed.ciphertext, "base64"),
+    });
+    return JSON.parse(value) as Record<string, string>;
+  }
 
   async function answer(userId: string, request: ConnectionsRequest): Promise<ConnectionsResponse> {
     const keys = openKeys({ userId });
@@ -39,9 +61,18 @@ export function createConnectionsFeature(options: ConnectionsFeatureOptions): Wo
       const key = await keys.get("composio");
       if (!key) return NOT_CONFIGURED;
       try {
-        const value = await runConnectionsRequest(gateways(userId, key), userId, request);
+        const value = await runConnectionsRequest(gateways(userId, key), userId, request, (toolkit, sealed) => {
+          const credentials = openCredentials(userId, toolkit, sealed);
+          // Antes de qualquer ida ao Composio: o erro dele pode repetir o que recebeu.
+          for (const secret of Object.values(credentials)) keys.hide(secret.trim());
+          return credentials;
+        });
         return { ok: true, value: keys.mask.deep(value) };
       } catch (error) {
+        if (error instanceof ConnectionRejectedError) {
+          logger.warn(`composio: ${keys.mask.text(error.message)}`);
+          return { ok: false, reason: "rejected" };
+        }
         // So o 401 recusa a chave: o resto e passageiro ou de permissao de uma ferramenta.
         if (composioHttpStatus(error) === 401 && (await keys.refused("composio"))) return NOT_CONFIGURED;
         logger.warn(`composio: o pedido ${request.op} falhou: ${keys.mask.text(error instanceof Error ? error.message : String(error))}`);

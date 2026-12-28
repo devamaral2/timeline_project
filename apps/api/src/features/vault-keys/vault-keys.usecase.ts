@@ -10,7 +10,7 @@ import {
   type VaultKeyDto,
 } from "@repo/contracts/vault";
 import { saveVaultKeyInputSchema } from "@repo/contracts/schemas";
-import { CustomProviderNotFoundError, type VaultKeyRecord, type VaultKeyStore } from "@repo/domain";
+import type { VaultKeyRecord, VaultKeyStore } from "@repo/domain";
 import { sealSecret, type VaultPublicKey } from "@repo/vault/seal";
 import { BadRequestError, HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
 
@@ -27,7 +27,7 @@ export class VaultKeysUseCase {
   constructor(
     private readonly store: VaultKeyStore,
     private readonly publicKey: VaultPublicKey | undefined,
-    /** Os ids dos provedores que a pessoa pode ligar, os do catalogo publicado (spec #434) e os que ela acrescentou (ADR 0098): nomes aceitos, alem dos servicos. */
+    /** Os ids dos provedores da pessoa, os do catalogo e as APIs personalizadas dela: cada um e um nome aceito, alem dos servicos. */
     private readonly providerIds: (userId: string) => Promise<readonly string[]> = async () => [],
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -69,11 +69,9 @@ export class VaultKeysUseCase {
       lastFour: value.length >= VAULT_LAST_FOUR_MIN_LENGTH ? value.slice(-4) : null,
       now,
       limit: { max: VAULT_SAVES_PER_HOUR, windowMs: HOUR_MS },
-    }).catch((error: unknown) => {
-      // O provedor da pessoa foi removido entre a conferencia do nome e a gravacao.
-      throw error instanceof CustomProviderNotFoundError ? unknownName() : error;
     });
     if (!result.saved) {
+      if ("gone" in result) throw unknownName();
       const retryAfterSeconds = Math.max(1, Math.ceil((result.retryAt.getTime() - now.getTime()) / 1000));
       throw new TooManyRequestsError("Muitas chaves salvas na última hora. Tente de novo mais tarde.", { retryAfterSeconds });
     }

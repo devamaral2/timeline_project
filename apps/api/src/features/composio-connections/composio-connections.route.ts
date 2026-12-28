@@ -103,13 +103,14 @@ export function refreshComposioToolkitGuideRoute(useCase: RefreshComposioToolkit
   };
 }
 
-/** `POST /api/ai/connections`: abre o Connect Link do servico e devolve o endereco. */
+/** `POST /api/ai/connections`: o Connect Link do servico, os dados que ele pede ou, com `credentials`, a conta ligada. */
 export function startComposioConnectionRoute(useCase: StartComposioConnectionUseCase): ApiRoute {
   return {
     ...startComposioConnectionOperation,
     handler: ({ body, actor }): Promise<StartComposioConnectionResult> => {
       const parsed = startComposioConnectionInputSchema.safeParse(body);
-      if (!parsed.success) throw new BadRequestError("Informe o serviço e um callbackUrl http(s)");
+      // Mensagem fixa: a do validador cita nomes de campo que vieram no corpo.
+      if (!parsed.success) throw new BadRequestError("Informe o serviço, um callbackUrl http(s) e os campos que ele pede");
       return useCase.execute(actor.userId, parsed.data);
     },
   };

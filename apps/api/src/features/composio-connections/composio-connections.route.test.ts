@@ -1,7 +1,7 @@
 import type { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsStore, type TempAgentsStore } from "@repo/agents/store/testing";
-import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from "@repo/connections";
-import type { ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
+import type { ComposioAccount, ComposioToolkitDetails, ConnectionStart, ConnectionsGateway } from "@repo/connections";
+import type { ComposioKeyFormDto, ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
@@ -28,6 +28,10 @@ const session = as("auth-user-1");
 
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };
+const exaForm: ComposioKeyFormDto = {
+  fields: [{ name: "generic_api_key", label: "Chave de API", description: "Your Exa API key", required: true, secret: true, defaultValue: null }],
+  helpUrl: "https://dashboard.exa.ai/api-keys",
+};
 
 const gmailDetail: ComposioToolkitDetails = {
   ...gmail,
@@ -39,6 +43,25 @@ const gmailDetail: ComposioToolkitDetails = {
     composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
     serviceAppUrl: "https://mail.google.com/",
   },
+  managedLogin: true,
+  keyForm: null,
+};
+
+const exaDetail: ComposioToolkitDetails = {
+  slug: "exa",
+  name: "Exa",
+  logo: null,
+  description: null,
+  categories: ["Search"],
+  authSchemes: ["API_KEY"],
+  toolsCount: 9,
+  docs: {
+    composioMcpUrl: "https://docs.composio.dev/docs/mcp",
+    composioToolkitUrl: "https://docs.composio.dev/toolkits/exa",
+    serviceAppUrl: null,
+  },
+  managedLogin: false,
+  keyForm: exaForm,
 };
 
 const githubDetail: ComposioToolkitDetails = {
@@ -51,6 +74,8 @@ const githubDetail: ComposioToolkitDetails = {
     composioToolkitUrl: "https://docs.composio.dev/toolkits/github",
     serviceAppUrl: "https://github.com/",
   },
+  managedLogin: true,
+  keyForm: null,
 };
 
 class FakeComposio implements ConnectionsGateway {
@@ -64,6 +89,7 @@ class FakeComposio implements ConnectionsGateway {
   ];
   searches: Array<{ query: string; limit: number }> = [];
   started: Array<{ userId: string; toolkit: string; callbackUrl?: string }> = [];
+  connected: Array<{ userId: string; toolkit: string; credentials: Readonly<Record<string, string>> }> = [];
   deleted: string[] = [];
   toolsByToolkit = new Map<string, ComposioToolDto[]>([
     ["gmail", [
@@ -114,7 +140,7 @@ class FakeComposio implements ConnectionsGateway {
   }
   getToolkit(slug: string) {
     const normalized = slug.trim().toLowerCase();
-    return Promise.resolve([gmailDetail, githubDetail].find((toolkit) => toolkit.slug === normalized) ?? null);
+    return Promise.resolve([gmailDetail, githubDetail, exaDetail].find((toolkit) => toolkit.slug === normalized) ?? null);
   }
   listTools(slug: string) {
     return Promise.resolve(this.toolsByToolkit.get(slug.trim().toLowerCase()) ?? []);
@@ -122,9 +148,13 @@ class FakeComposio implements ConnectionsGateway {
   listAccounts() {
     return Promise.resolve(this.accounts);
   }
-  startConnection(userId: string, toolkit: string, callbackUrl?: string) {
+  startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<ConnectionStart> {
     this.started.push({ userId, toolkit, callbackUrl });
-    return Promise.resolve(`https://connect.composio.dev/link/${toolkit}`);
+    return Promise.resolve(toolkit === "exa" ? { kind: "key", form: exaForm } : { kind: "login", redirectUrl: `https://connect.composio.dev/link/${toolkit}` });
+  }
+  connectWithKey(userId: string, toolkit: string, credentials: Readonly<Record<string, string>>) {
+    this.connected.push({ userId, toolkit, credentials });
+    return Promise.resolve();
   }
   deleteAccount(accountId: string) {
     this.deleted.push(accountId);
@@ -205,7 +235,7 @@ test("POST /api/ai/connections opens the Connect Link for the signed-in user wit
   });
 
   expect(response.statusCode).toBe(200);
-  expect(JSON.parse(response.body)).toEqual({ redirectUrl: "https://connect.composio.dev/link/gmail" });
+  expect(JSON.parse(response.body)).toEqual({ kind: "login", redirectUrl: "https://connect.composio.dev/link/gmail" });
   expect(composio.started).toEqual([{ userId: "auth-user-1", toolkit: "gmail", callbackUrl: "https://app.braid.local:8443/u1/conexoes" }]);
   await app.close();
 });
@@ -218,6 +248,39 @@ test("POST /api/ai/connections without a callback lets Composio show its own end
 
   expect(response.statusCode).toBe(200);
   expect(composio.started).toEqual([{ userId: "auth-user-1", toolkit: "github", callbackUrl: undefined }]);
+  await app.close();
+});
+
+test("POST /api/ai/connections says what to ask for when the service has no login, and connects with what the person typed", async () => {
+  const composio = new FakeComposio();
+  const app = appWith(composio);
+
+  const start = await app.inject({ method: "POST", url: "/api/ai/connections", headers: session, payload: { toolkit: "exa" } });
+  const save = await app.inject({ method: "POST", url: "/api/ai/connections", headers: session, payload: { toolkit: "Exa", credentials: { generic_api_key: "exa-de-mentira-0123" } } });
+  const detail = await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/exa", headers: session });
+
+  expect(JSON.parse(start.body)).toEqual({ kind: "key", form: exaForm });
+  expect(save.statusCode).toBe(200);
+  expect(JSON.parse(save.body)).toEqual({ kind: "connected" });
+  expect(composio.connected).toEqual([{ userId: "auth-user-1", toolkit: "exa", credentials: { generic_api_key: "exa-de-mentira-0123" } }]);
+  // Os detalhes trazem o mesmo formulario.
+  expect(JSON.parse(detail.body).keyForm).toEqual(exaForm);
+  await app.close();
+});
+
+test.each([
+  ["no field", {}],
+  ["a field name out of format", { "exa-de-mentira-0123 ": "x" }],
+  ["a value that is not text", { generic_api_key: 7 }],
+])("POST /api/ai/connections refuses credentials with %s, without repeating them", async (_case, credentials) => {
+  const composio = new FakeComposio();
+  const app = appWith(composio);
+
+  const response = await app.inject({ method: "POST", url: "/api/ai/connections", headers: session, payload: { toolkit: "exa", credentials } });
+
+  expect(response.statusCode).toBe(400);
+  expect(response.body).not.toContain("exa-de-mentira");
+  expect([composio.started, composio.connected]).toEqual([[], []]);
   await app.close();
 });
 
@@ -262,6 +325,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     authSchemes: ["OAUTH2"],
     toolsCount: 14,
     docs: gmailDetail.docs,
+    keyForm: null,
     accounts: [
     { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
     { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
@@ -317,6 +381,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     authSchemes: ["OAUTH2"],
     toolsCount: 28,
     docs: githubDetail.docs,
+    keyForm: null,
     accounts: [
     { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
     ],

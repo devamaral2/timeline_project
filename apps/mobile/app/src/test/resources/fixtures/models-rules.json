@@ -175,7 +175,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -187,7 +188,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -199,7 +201,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -211,7 +214,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -223,7 +227,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -235,7 +240,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -466,7 +472,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -478,7 +485,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -490,7 +498,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -502,7 +511,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -514,7 +524,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -526,7 +537,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -764,7 +776,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -776,7 +789,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -788,7 +802,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -800,7 +815,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -812,7 +828,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -824,7 +841,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -836,7 +854,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -1037,7 +1056,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -1049,7 +1069,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -1061,7 +1082,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -1073,7 +1095,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -1085,7 +1108,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -1097,7 +1121,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -1286,7 +1311,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -1298,7 +1324,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -1310,7 +1337,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -1322,7 +1350,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -1334,7 +1363,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -1346,7 +1376,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -1536,7 +1567,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -1548,7 +1580,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -1560,7 +1593,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -1572,7 +1606,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -1584,7 +1619,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -1596,7 +1632,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -1608,7 +1645,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -1949,7 +1987,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -1961,7 +2000,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -1973,7 +2013,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -1985,7 +2026,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -1997,7 +2039,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -2009,7 +2052,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -2021,7 +2065,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -2033,7 +2078,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -2045,7 +2091,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -2057,7 +2104,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -2069,7 +2117,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -2444,7 +2493,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -2456,7 +2506,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -2468,7 +2519,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -2480,7 +2532,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -2492,7 +2545,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -2504,7 +2558,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -2516,7 +2571,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -2528,7 +2584,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -2540,7 +2597,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -2552,7 +2610,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -2564,7 +2623,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -2946,7 +3006,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -2958,7 +3019,8 @@
           "plan": "opencode-go",
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -2970,7 +3032,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -2982,7 +3045,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -2994,7 +3058,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -3006,7 +3071,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -3018,7 +3084,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -3030,7 +3097,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -3042,7 +3110,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -3054,7 +3123,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -3066,7 +3136,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -3451,7 +3522,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -3463,7 +3535,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -3475,7 +3548,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -3487,7 +3561,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -3499,7 +3574,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -3511,7 +3587,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -3523,7 +3600,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -3535,7 +3613,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -3547,7 +3626,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -3559,7 +3639,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -3571,7 +3652,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -3946,7 +4028,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -3958,7 +4041,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -3970,7 +4054,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -3982,7 +4067,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -3994,7 +4080,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -4006,7 +4093,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -4018,7 +4106,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -4030,7 +4119,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -4042,7 +4132,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -4054,7 +4145,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -4066,7 +4158,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -4448,7 +4541,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -4460,7 +4554,8 @@
           "plan": "opencode-go",
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -4472,7 +4567,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -4484,7 +4580,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -4496,7 +4593,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -4508,7 +4606,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -4520,7 +4619,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -4532,7 +4632,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -4544,7 +4645,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -4556,7 +4658,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -4568,7 +4671,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -4953,7 +5057,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -4965,7 +5070,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -4977,7 +5083,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -4989,7 +5096,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -5001,7 +5109,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -5013,7 +5122,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -5025,7 +5135,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -5037,7 +5148,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -5049,7 +5161,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -5061,7 +5174,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -5073,7 +5187,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -5448,7 +5563,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -5460,7 +5576,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -5472,7 +5589,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -5484,7 +5602,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -5496,7 +5615,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -5508,7 +5628,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -5520,7 +5641,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -5532,7 +5654,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -5544,7 +5667,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -5556,7 +5680,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -5568,7 +5693,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -5950,7 +6076,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -5962,7 +6089,8 @@
           "plan": "opencode-go",
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -5974,7 +6102,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -5986,7 +6115,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -5998,7 +6128,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -6010,7 +6141,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -6022,7 +6154,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -6034,7 +6167,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -6046,7 +6180,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -6058,7 +6193,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -6070,7 +6206,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -6443,7 +6580,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -6455,7 +6593,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -6467,7 +6606,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -6479,7 +6619,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -6491,7 +6632,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -6503,7 +6645,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -6515,7 +6658,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -6527,7 +6671,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -6539,7 +6684,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -6551,7 +6697,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -6563,7 +6710,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -6932,7 +7080,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -6944,7 +7093,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -6956,7 +7106,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -6968,7 +7119,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -6980,7 +7132,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -6992,7 +7145,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -7004,7 +7158,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -7016,7 +7171,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -7028,7 +7184,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -7040,7 +7197,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -7052,7 +7210,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7428,7 +7587,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -7440,7 +7600,8 @@
           "plan": "opencode-go",
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openrouter",
@@ -7452,7 +7613,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "groq",
@@ -7464,7 +7626,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -7476,7 +7639,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "xai",
@@ -7488,7 +7652,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "google",
@@ -7500,7 +7665,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "cerebras",
@@ -7512,7 +7678,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "mistral",
@@ -7524,7 +7691,8 @@
           "plan": null,
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "deepseek",
@@ -7536,7 +7704,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "together",
@@ -7548,7 +7717,8 @@
           "plan": null,
           "local": false,
           "connected": false,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7685,7 +7855,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7738,7 +7909,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "opencode",
@@ -7750,7 +7922,8 @@
           "plan": "opencode-go",
           "local": false,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7812,7 +7985,8 @@
           "plan": "opencode-go",
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -7824,7 +7998,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7876,7 +8051,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7908,7 +8084,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         },
         {
           "id": "openai",
@@ -7920,7 +8097,8 @@
           "plan": null,
           "local": true,
           "connected": true,
-          "tool": false
+          "tool": false,
+          "custom": false
         }
       ],
       "badges": [
@@ -7938,6 +8116,2278 @@
             "icon": "computer",
             "mono": false,
             "alert": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom",
+      "locals": [],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom",
+      "locals": [
+        "anthropic"
+      ],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          },
+          {
+            "text": "Claude (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom",
+      "locals": [
+        "opencode",
+        "openai"
+      ],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "of": "do OpenCode Zen",
+          "who": "o OpenCode",
+          "by": "Pelo OpenCode Zen",
+          "api": null,
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "OpenCode (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          },
+          {
+            "text": "Codex (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom-connected",
+      "locals": [],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "cu11",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "cu11",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom-connected",
+      "locals": [
+        "anthropic"
+      ],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "cu11",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          },
+          {
+            "text": "Claude (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "cu11",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "custom-connected",
+      "locals": [
+        "opencode",
+        "openai"
+      ],
+      "providers": [
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "defaultModel": "modelo-grande",
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "cu11",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null,
+          "custom": {
+            "baseUrl": "https://models.exemplo.com/v1",
+            "api": "openai-completions",
+            "authHeader": true,
+            "models": [
+              {
+                "id": "modelo-grande",
+                "name": "Modelo Grande",
+                "reasoning": true,
+                "images": false,
+                "contextWindow": 200000,
+                "maxTokens": 32000
+              },
+              {
+                "id": "modelo-pequeno",
+                "name": "modelo-pequeno",
+                "reasoning": false,
+                "images": true,
+                "contextWindow": 128000,
+                "maxTokens": 16384
+              }
+            ]
+          }
+        },
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "of": "do OpenCode Zen",
+          "who": "o OpenCode",
+          "by": "Pelo OpenCode Zen",
+          "api": null,
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "custom-modelos-0123456789ab",
+          "name": "Modelos de Teste",
+          "of": "de Modelos de Teste",
+          "who": "o serviço",
+          "by": "Por Modelos de Teste",
+          "api": "custom-modelos-0123456789ab",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": true
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "OpenCode (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          },
+          {
+            "text": "Codex (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "cu11",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
           }
         ]
       ]
@@ -10895,7 +13345,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "openrouter",
@@ -10907,7 +13358,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "groq",
@@ -10919,7 +13371,8 @@
         "plan": null,
         "local": false,
         "connected": false,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "openai",
@@ -10931,7 +13384,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "cerebras",
@@ -10943,7 +13397,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "mistral",
@@ -10955,7 +13410,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": false
+        "tool": false,
+        "custom": false
       },
       {
         "id": "exa",
@@ -10967,7 +13423,8 @@
         "plan": null,
         "local": false,
         "connected": true,
-        "tool": true
+        "tool": true,
+        "custom": false
       },
       {
         "id": "firecrawl",
@@ -10979,7 +13436,8 @@
         "plan": null,
         "local": false,
         "connected": false,
-        "tool": true
+        "tool": true,
+        "custom": false
       },
       {
         "id": "github",
@@ -10991,7 +13449,8 @@
         "plan": null,
         "local": false,
         "connected": false,
-        "tool": true
+        "tool": true,
+        "custom": false
       },
       {
         "id": "ai-memory",
@@ -11003,7 +13462,8 @@
         "plan": null,
         "local": false,
         "connected": false,
-        "tool": true
+        "tool": true,
+        "custom": false
       }
     ],
     "badges": [
@@ -13446,6 +15906,1950 @@
         },
         "id": "openai",
         "name": "OpenAI"
+      },
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": null,
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Você paga pelo uso",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": null,
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Conferindo a chave...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": null,
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "A API não respondeu como esperado. Confira o endereço e, em Editar, o formato e o primeiro modelo; ou cole outra chave.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": null,
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": null,
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Você paga pelo uso",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2. Conferindo a chave nova...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "O serviço não respondeu à chave nova. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "A chave nova foi recusada. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": null,
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Chave salva",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": null,
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Chave salva. Conferindo a chave nova...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": null,
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "O serviço não respondeu à chave nova. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": null,
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "A chave nova foi recusada. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": null,
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Chave salva",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2. Conferindo a chave nova...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "O serviço não respondeu à chave nova. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "A chave nova foi recusada. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2. Conferindo a chave nova...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "O serviço não respondeu à chave nova. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "A chave nova foi recusada. A anterior continua valendo.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Termina em a1b2",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": null,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Conferindo a chave...",
+        "alert": false
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "checking",
+          "checkFailed": true,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": null
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
+      },
+      "result": {
+        "text": "Recusada pelo serviço. Cole outra.",
+        "alert": true
+      }
+    },
+    {
+      "way": "key",
+      "tool": false,
+      "provider": {
+        "id": "custom-modelos-0123456789ab",
+        "name": "Modelos de Teste",
+        "custom": {
+          "baseUrl": "https://models.exemplo.com/v1",
+          "api": "openai-completions",
+          "authHeader": true,
+          "models": [
+            {
+              "id": "modelo-grande",
+              "name": "Modelo Grande",
+              "reasoning": true,
+              "images": false,
+              "contextWindow": 200000,
+              "maxTokens": 32000
+            },
+            {
+              "id": "modelo-pequeno",
+              "name": "modelo-pequeno",
+              "reasoning": false,
+              "images": true,
+              "contextWindow": 128000,
+              "maxTokens": 16384
+            }
+          ]
+        },
+        "defaultModel": "modelo-grande",
+        "connected": false,
+        "current": {
+          "lastFour": "a1b2",
+          "status": "rejected",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "candidate": {
+          "lastFour": "n3w0",
+          "status": "valid",
+          "checkFailed": false,
+          "savedAt": "2026-12-21T12:00:00.000Z",
+          "checkedAt": "2026-12-21T12:00:03.000Z"
+        },
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "efforts": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "efforts": []
+          }
+        ]
       },
       "result": {
         "text": "Recusada pelo serviço. Cole outra.",
@@ -18182,434 +22586,6 @@
         "kind": "warning",
         "title": "Claude Opus 5.5 (empresa) está sem chave",
         "text": "Salve de novo a chave da Anthropic em Provedores ou troque o modelo."
-      }
-    },
-    {
-      "name": "ready-custom, unread",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": null,
-      "named": false,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, unread, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": null,
-      "named": true,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, off",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "off"
-      },
-      "named": false,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, off, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "off"
-      },
-      "named": true,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, some",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 3,
-        "limit": 20,
-        "remaining": 17
-      },
-      "named": false,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, some, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 3,
-        "limit": 20,
-        "remaining": 17
-      },
-      "named": true,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, spent",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 20,
-        "limit": 20,
-        "remaining": 0
-      },
-      "named": false,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, spent, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 20,
-        "limit": 20,
-        "remaining": 0
-      },
-      "named": true,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, unlimited",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "unlimited",
-        "model": "modelo-gratis"
-      },
-      "named": false,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "ready-custom, unlimited, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "ready"
-      },
-      "free": {
-        "status": "unlimited",
-        "model": "modelo-gratis"
-      },
-      "named": true,
-      "result": {
-        "kind": "model",
-        "name": "glimmer",
-        "detail": "Por um provedor seu, de Conexões"
-      }
-    },
-    {
-      "name": "missing-key-custom, unread",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": null,
-      "named": false,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, unread, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": null,
-      "named": true,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, off",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "off"
-      },
-      "named": false,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, off, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "off"
-      },
-      "named": true,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, some",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 3,
-        "limit": 20,
-        "remaining": 17
-      },
-      "named": false,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, some, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 3,
-        "limit": 20,
-        "remaining": 17
-      },
-      "named": true,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, spent",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 20,
-        "limit": 20,
-        "remaining": 0
-      },
-      "named": false,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, spent, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "limited",
-        "model": "modelo-gratis",
-        "used": 20,
-        "limit": 20,
-        "remaining": 0
-      },
-      "named": true,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, unlimited",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "unlimited",
-        "model": "modelo-gratis"
-      },
-      "named": false,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
-      }
-    },
-    {
-      "name": "missing-key-custom, unlimited, com as empresas",
-      "chosen": {
-        "default": {
-          "provider": "custom-01",
-          "model": "glimmer",
-          "effort": "medium"
-        },
-        "status": "missing_key"
-      },
-      "free": {
-        "status": "unlimited",
-        "model": "modelo-gratis"
-      },
-      "named": true,
-      "result": {
-        "kind": "warning",
-        "title": "glimmer está sem chave",
-        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
       }
     },
     {

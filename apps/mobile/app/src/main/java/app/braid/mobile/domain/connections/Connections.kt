@@ -132,6 +132,8 @@ data class ToolkitDetail(
     val authSchemes: List<String>,
     val toolsCount: Int?,
     val docs: ToolkitDocLinks,
+    /** O que pedir para ligar a conta de um serviço sem login; nulo quando ele tem login no Composio. */
+    val keyForm: ServiceKeyForm?,
     val accounts: List<Connection>,
     val chatSupport: ChatSupport,
     val tools: List<ToolkitTool>,
@@ -175,8 +177,14 @@ interface ConnectionsRepository {
     /** Solicita regeneração do guia inicial (`POST /api/ai/connections/toolkits/{slug}/guide/refresh`). */
     suspend fun refreshGuide(slug: String): GuideState
 
-    /** Abre o Connect Link do serviço (`POST /api/ai/connections`, sem `callbackUrl`) e devolve o endereço onde a pessoa autoriza. */
-    suspend fun start(toolkit: String): String
+    /** Pede o próximo passo de "Conectar" (`POST /api/ai/connections`, sem `callbackUrl`): o Connect Link ou a chave do serviço. */
+    suspend fun start(toolkit: String): ConnectionStart
+
+    /** Liga a conta de um serviço sem login com os dados que ele pede (o mesmo `POST`, com `credentials`); só o Composio os guarda. */
+    suspend fun connectWithKey(
+        toolkit: String,
+        credentials: Map<String, String>,
+    )
 
     /** Desconecta a conta (`DELETE /api/ai/connections/{id}`). */
     suspend fun disconnect(id: String)

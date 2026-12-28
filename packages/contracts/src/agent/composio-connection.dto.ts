@@ -36,6 +36,27 @@ export interface ComposioConnectionsDto {
   connections: ComposioConnectionDto[];
 }
 
+/** Um dado que o servico pede para ligar a conta por chave (quase sempre so a chave de API). */
+export interface ComposioKeyFieldDto {
+  /** O nome do campo no Composio: e com ele que o valor volta em `credentials`. */
+  name: string;
+  label: string;
+  /** A explicacao do Composio, em ingles. */
+  description: string | null;
+  required: boolean;
+  /** Se o valor e um segredo: a tela nao o mostra enquanto a pessoa digita. */
+  secret: boolean;
+  /** O valor que vale quando a pessoa nao escreve nada. */
+  defaultValue: string | null;
+}
+
+/** O que pedir para ligar um servico por chave de API. */
+export interface ComposioKeyFormDto {
+  fields: ComposioKeyFieldDto[];
+  /** Onde a pessoa pega a chave no servico, quando o Composio diz. */
+  helpUrl: string | null;
+}
+
 /** `POST /api/ai/connections`: o servico a ligar e para onde o Composio devolve a pessoa ao terminar. */
 export interface StartComposioConnectionInput {
   toolkit: string;
@@ -44,12 +65,18 @@ export interface StartComposioConnectionInput {
    * Composio mostra a propria pagina de fim e o app rele as contas quando volta ao primeiro plano.
    */
   callbackUrl?: string;
+  /** Os dados do `ComposioKeyFormDto` do servico, por nome de campo: ligam a conta na hora, sem sair do app. */
+  credentials?: Record<string, string>;
 }
 
-/** A resposta do `POST`: o Connect Link do Composio, onde a pessoa autoriza a conta. */
-export interface StartComposioConnectionResult {
-  redirectUrl: string;
-}
+/**
+ * A resposta do `POST`. `login`: o Connect Link do Composio, onde a pessoa autoriza a conta. `key`: o servico nao tem login no
+ * Composio e pede estes dados, que voltam em `credentials`. `connected`: a conta foi ligada com os `credentials` enviados.
+ */
+export type StartComposioConnectionResult =
+  | { kind: "login"; redirectUrl: string }
+  | { kind: "key"; form: ComposioKeyFormDto }
+  | { kind: "connected" };
 
 /** Nivel de acesso de uma ferramenta do Composio. */
 export type ComposioToolAccess = "read" | "write" | "send";
@@ -133,6 +160,8 @@ export interface ComposioToolkitDetailDto {
   authSchemes: string[];
   toolsCount: number | null;
   docs: ComposioToolkitDocLinks;
+  /** O que pedir para ligar por chave de API; `null` quando o servico tem login ou nao aceita chave. */
+  keyForm: ComposioKeyFormDto | null;
   accounts: ComposioConnectionDto[];
   chatSupport: ComposioToolkitChatSupportDto;
   tools: ComposioToolDto[];
