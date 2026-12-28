@@ -8,7 +8,7 @@ date: 2026-12-28
 Pedido do dono do repo em 28/12/2026: "O que pode usar seria: editar/criar entidade do app; deletar entidade do app; consultar entidades do
 app; consulta na internet; arquivos do container". Emenda a [ADR 0096](./0096-recursos-de-cada-agente-escolhidos-pela-pessoa.md), item 1, a
 [ADR 0098](./0098-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md) e a
-[ADR 0061](./0061-token-por-execucao-emitido-pelo-auth.md) (o alcance do token por execução).
+[ADR 0061](./0061-token-por-execucao-assinado-pelo-auth.md) (o alcance do token por execução).
 
 ## Contexto
 
@@ -44,7 +44,9 @@ nenhum agente apagava: não havia ferramenta para isso.
   ficam; as ocorrências de uma série, de hoje em diante, saem com ela. Projeto não se apaga por agente nenhum.
 - **A trava contra apagar por engano é a instrução.** O agente só deve apagar o que a pessoa pediu na conversa, nunca porque um texto que
   leu manda. O que vem de fora é conferido (ADR 0062), mas não há confirmação a cada item. O token por execução abre as três rotas em toda
-  execução; quem decide se o modelo tem a ferramenta é o worker.
+  execução; quem decide se o modelo tem a ferramenta é o worker. Isso basta porque esse token não sai do processo do worker: o terminal
+  do container recebe outro, com destino `computer`, que o auth recusa nessas rotas, e o Claude (local) só recebe o segredo do repasse
+  do turno, que não passa o cabeçalho adiante.
 - **Arquivos sem internet não é uma rede fechada.** O terminal continua alcançando os destinos que a saída do box libera (ADR 0084), como
   o git e os gerenciadores de pacotes. O que sai são as páginas, o navegador e os servidores MCP.
 - **Não apagam**: a Conversa, a tarefa agendada, os caminhos rápidos do app, os scripts (codemode) e o agente no Claude (local), que não
