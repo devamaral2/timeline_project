@@ -1,11 +1,14 @@
 "use client";
 
-import { ChevronDown, Monitor, X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import type { MachineRequestAction } from "@repo/contracts";
+import { ChevronDown, Monitor, Trash2, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "@/lib/machines/model-texts";
-import { type ComputerModel, computerNote, isCatalogGroup, narrowToQuery } from "@/lib/machines/models";
+import { type ComputerGroup, type ComputerModel, computerNote, isCatalogGroup, narrowToQuery } from "@/lib/machines/models";
+import type { WantedModel } from "@/lib/machines/use-computers";
 import { rowBadges, type Service } from "@/lib/providers/services";
+import { OllamaSearch, searchesOllama } from "./ollama-search";
 import styles from "./providers-screen.module.css";
 
 export interface ComputerModelsRowProps {
@@ -18,16 +21,24 @@ export interface ComputerModelsRowProps {
   sending: ReadonlySet<string>;
   /** A falha do último pedido da pessoa, por modelo. */
   errors: Readonly<Record<string, string>>;
+  /** Há um computador ligado que roda modelos; sem ele a linha oferece a instalação. */
+  online: boolean;
+  /** Os computadores em que dá para baixar um modelo do Ollama. */
+  targets: readonly ComputerGroup[];
   onToggle: () => void;
-  onRequest: (model: ComputerModel, action: "download" | "stop") => void;
+  onRequest: (model: ComputerModel, action: MachineRequestAction) => void;
+  onInstall: () => void;
+  onDownload: (machineId: string | null, model: WantedModel) => void;
 }
 
 /**
- * "Modelos no computador" (spec #524, ticket #532): o que cada computador tem, o estado de cada modelo e os pedidos de baixar e
- * parar. O modelo pronto se escolhe no seletor da conversa. Sem computador, a linha lista o catálogo.
+ * "Modelos no computador" (spec #524, ticket #532; ADR 0098): os sugeridos e os que cada computador tem, com o que cada um pede e em
+ * que ponto está, os pedidos de baixar, parar e excluir, e a busca de outros no Ollama. O modelo pronto se escolhe no seletor da
+ * conversa. Sem computador, a linha lista os sugeridos e "Baixar" instala o programa que os roda.
  */
-export function ComputerModelsRow({ service, open, query, sending, errors, onToggle, onRequest }: ComputerModelsRowProps) {
+export function ComputerModelsRow({ service, open, query, sending, errors, online, targets, onToggle, onRequest, onInstall, onDownload }: ComputerModelsRowProps) {
   const id = useId();
+  const [ollama, setOllama] = useState("");
   const item = useRef<HTMLLIElement>(null);
   const computer = service.computer;
 
@@ -67,8 +78,15 @@ export function ComputerModelsRow({ service, open, query, sending, errors, onTog
         <ul id={id} className={styles.ways}>
           <li className={styles.way}>
             <p className={styles.computerNote}>{computerNote(computer.groups, computer.machines)}</p>
+            {online ? null : (
+              <div className={styles.installOffer}>
+                {computer.machines > 0 ? <span className={styles.computerNote}>{TEXTS.installOffer}</span> : null}
+                <button type="button" className={styles.outline} data-install onClick={onInstall}>{TEXTS.install}</button>
+              </div>
+            )}
+            {query ? null : <OllamaSearch query={ollama} onQuery={setOllama} targets={targets} sending={sending} errors={errors} onDownload={onDownload} />}
           </li>
-          {groups.map((group) => (
+          {(query || !searchesOllama(ollama) ? groups : []).map((group) => (
             <li key={group.machineId} className={styles.way} data-computer={group.machineId}>
               {isCatalogGroup(group) ? null : (
                 <p className={styles.machineStatus} data-online={group.online || undefined}>
@@ -95,7 +113,7 @@ function ModelItem({ model, sending, error, onRequest }: {
   error: string | undefined;
   onRequest: ComputerModelsRowProps["onRequest"];
 }) {
-  const { action } = model;
+  const { action, discard } = model;
   return (
     <li className={styles.model} data-model={model.key} tabIndex={-1}>
       <span className={styles.modelPlate} data-ready={model.ready || undefined}>
@@ -108,8 +126,10 @@ function ModelItem({ model, sending, error, onRequest }: {
       </span>
       <span className={styles.modelTexts}>
         <span className={styles.name}>{model.name}</span>
+        {model.description ? <span className={styles.modelDescription}>{model.description}</span> : null}
+        <span className={styles.modelStatus}>{model.needs}</span>
         <span className={styles.modelState} aria-live={model.percent === null ? "polite" : "off"}>
-          <span className={styles.modelStatus}>{model.status}</span>
+          {model.status ? <span className={styles.modelFit}>{model.status}</span> : null}
           {model.pending ? <span className={styles.modelNote}>{model.pending}</span> : null}
           {model.failure ? <span className={styles.modelFailure} data-failure>{model.failure}</span> : null}
         </span>
@@ -139,6 +159,18 @@ function ModelItem({ model, sending, error, onRequest }: {
             <X aria-hidden />
           </button>
         )
+      ) : null}
+      {discard ? (
+        <button
+          type="button"
+          className={styles.clear}
+          data-model-discard={model.key}
+          aria-label={discard.label}
+          aria-disabled={sending || undefined}
+          onClick={() => { if (!sending) onRequest(model, "delete"); }}
+        >
+          <Trash2 aria-hidden />
+        </button>
       ) : null}
     </li>
   );

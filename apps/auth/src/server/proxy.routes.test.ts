@@ -103,6 +103,7 @@ async function startProxyServer(input: {
   apiServiceUrl: string;
   authorize?: (request: AccessRequest) => Promise<void>;
   deviceKey?: DeviceKeyIdentity | null;
+  onMachineRevoked?: (userId: string, machineId: string) => void;
   /** O segredo de link que vale, e o dono dele. */
   shareToken?: string;
   authorizeShared?: () => Promise<void>;
@@ -157,6 +158,11 @@ async function startProxyServer(input: {
         },
         signingKeyService: {
           publicKeyFor: async (kid: string) => (kid === key.kid ? key.publicJwk : null),
+        },
+        machinePairing: {
+          async revokeMachine(userId, machineId) {
+            input.onMachineRevoked?.(userId, machineId);
+          },
         },
         deviceKeyAuthenticator: {
           async execute(value) {

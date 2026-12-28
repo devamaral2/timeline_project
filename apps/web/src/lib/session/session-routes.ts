@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { mcpPublicUrl } from "@/lib/access-keys/mcp-url";
+import { gatewayPublicUrl, mcpPublicUrl } from "@/lib/access-keys/mcp-url";
 import * as authService from "./auth-service";
 import { sessionChange } from "./session-guard";
 import {
@@ -131,6 +131,17 @@ export const postAccessKey = sessionChange((request, body) =>
     (data) => privately(NextResponse.json(data, { status: 201 })),
   ),
 );
+
+/** O codigo que poe o programa dos modelos locais de um computador na conta (ADR 0098) e o endereco com que ele fala. */
+export const postLocalModelsPairing = sessionChange(async (request) => {
+  const gateway = gatewayPublicUrl();
+  if (!gateway) return failure(503);
+  return withAccessToken(
+    request,
+    (accessToken) => authService.createMachinePairing(accessToken, request.headers),
+    (data) => privately(NextResponse.json({ ...data, gateway }, { status: 201 })),
+  );
+});
 
 /** O id vai na query: uma rota dinamica aqui seria engolida pelo rewrite de `/api/*` (next.config). */
 export const deleteAccessKey = sessionChange(async (request) => {

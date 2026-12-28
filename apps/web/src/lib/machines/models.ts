@@ -1,12 +1,12 @@
-import type { MachineCatalogModelDto, MachineDto, MachineModelDto } from "@repo/contracts";
+import { type MachineCatalogModelDto, type MachineDto, type MachineModelDto, type MachineRequestAction, ollamaModelRef } from "@repo/contracts";
 import { matchesTerms, searchTerms } from "@/lib/model-picker/rules";
 import { seenText } from "./machines";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 
 /**
- * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532). Funções puras,
- * sem React, para o Android as reproduzir pelas fixtures. O web lê o que o app do computador relatou e pede, de longe, baixar ou
- * parar; o modelo pronto se escolhe no seletor da conversa (ADR 0093).
+ * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532; ADR 0098). Funções puras,
+ * sem React, para o Android as reproduzir pelas fixtures. O web lê o que o computador relatou e pede, de longe, baixar, parar ou
+ * excluir; o modelo pronto se escolhe no seletor da conversa (ADR 0093).
  */
 
 /** O id da linha "Modelos no computador" entre os serviços da página. */
@@ -17,9 +17,9 @@ export function formatGb(bytes: number): string {
   return (bytes / 1e9).toFixed(1).replace(".", ",");
 }
 
-/** O botão de um modelo: baixar, parar o que baixa ou cancelar o pedido que o computador ainda não leu. */
+/** Um botão de um modelo: baixar, parar o que baixa, cancelar o pedido que o computador ainda não leu ou excluir. */
 export interface ModelAction {
-  kind: "download" | "stop";
+  kind: MachineRequestAction;
   /** O nome acessível do botão. */
   label: string;
   /** O texto que ele mostra. */
@@ -36,13 +36,20 @@ export interface ComputerModel {
   name: string;
   company: string;
   companyId: string;
+  bytes: number;
+  /** Uma frase sobre para que serve; `null` no que veio do Ollama. */
+  description: string | null;
+  /** "2,6 GB no disco, 8 GB de RAM recomendados". */
+  needs: string;
   state: MachineModelDto["state"];
   ready: boolean;
   /** Só enquanto baixa: 0 a 99. */
   percent: number | null;
-  /** "2,6 GB, roda bem", "Baixando 1,3 de 2,6 GB, 50%", "2,6 GB, pronto". */
-  status: string;
+  /** Se roda bem, quanto já baixou ou que está pronto; `null` enquanto nenhum computador mediu o modelo. */
+  status: string | null;
   action: ModelAction | null;
+  /** Excluir o arquivo do computador ou, no que veio do Ollama e não está no disco, tirá-lo da lista. */
+  discard: ModelAction | null;
   /** O pedido de longe que o computador ainda não leu, em palavras. */
   pending: string | null;
   /** Por que o último pedido não andou e o que fazer. */
@@ -65,13 +72,17 @@ const percentOf = (model: MachineModelDto): number | null =>
     : null;
 
 function pendingText(model: MachineModelDto, online: boolean): string | null {
-  if (!model.request) return null;
-  if (model.request.action === "download") return online ? TEXTS.requestDownloadOn : TEXTS.requestDownloadOff;
-  return online ? TEXTS.requestStopOn : TEXTS.requestStopOff;
+  switch (model.request?.action) {
+    case undefined: return null;
+    case "download": return online ? TEXTS.requestDownloadOn : TEXTS.requestDownloadOff;
+    case "stop": return online ? TEXTS.requestStopOn : TEXTS.requestStopOff;
+    case "delete": return online ? TEXTS.requestDeleteOn : TEXTS.requestDeleteOff;
+  }
 }
 
 function actionOf(model: MachineModelDto, machine: string | null): ModelAction | null {
   const size = formatGb(model.bytes);
+  if (model.request?.action === "delete") return null;
   // Parar um download que o computador relata espera ele ler; cancelado antes de começar, dá para pedir de novo já.
   if (model.request?.action === "stop" && model.state === "downloading") return null;
   if (model.request?.action === "download") return { kind: "stop", label: TEXTS.cancelLabel(model.name, machine), text: TEXTS.cancelRequest };
@@ -80,13 +91,20 @@ function actionOf(model: MachineModelDto, machine: string | null): ModelAction |
   return null;
 }
 
-function statusOf(model: MachineModelDto): string {
-  const size = formatGb(model.bytes);
-  if (model.state === "ready") return TEXTS.statusReady(size);
+function discardOf(model: MachineModelDto, machine: string | null): ModelAction | null {
+  if (model.request?.action === "delete") return null;
+  if (model.state === "ready") return { kind: "delete", label: TEXTS.deleteLabel(model.name, machine), text: TEXTS.deleteModel };
+  // O sugerido fica sempre na lista; o do Ollama só está nela porque a pessoa o pediu.
+  if (model.state !== "available" || model.request?.action === "download" || !ollamaModelRef(model.id)) return null;
+  return { kind: "delete", label: TEXTS.dropLabel(model.name, machine), text: TEXTS.deleteModel };
+}
+
+function statusOf(model: MachineModelDto): string | null {
+  if (model.state === "ready") return TEXTS.statusReady;
   if (model.state === "downloading") {
-    return TEXTS.statusDownloading(formatGb(model.downloadedBytes ?? 0), size, percentOf(model) ?? 0);
+    return TEXTS.statusDownloading(formatGb(model.downloadedBytes ?? 0), formatGb(model.bytes), percentOf(model) ?? 0);
   }
-  return TEXTS.statusAvailable(size, TEXTS.fit[model.fit]);
+  return model.fit && TEXTS.fit[model.fit];
 }
 
 /** Os computadores com modelos, os ligados primeiro (cada grupo na ordem da API). Computador sem modelo não é grupo. */
@@ -109,11 +127,15 @@ export function computerGroups(machines: readonly MachineDto[], now: Date): Comp
         name: model.name,
         company: model.company,
         companyId: model.companyId,
+        bytes: model.bytes,
+        description: model.description,
+        needs: TEXTS.needs(formatGb(model.bytes), model.ramGb),
         state: model.state,
         ready: model.state === "ready",
         percent: percentOf(model),
         status: statusOf(model),
         action: actionOf(model, several ? machine.name : null),
+        discard: discardOf(model, several ? machine.name : null),
         pending,
         failure: model.failure && !pending ? TEXTS.failure[model.failure] : null,
       };
@@ -130,13 +152,20 @@ export function listedGroups(groups: readonly ComputerGroup[], catalog: readonly
   if (groups.length > 0 || catalog.length === 0) return [...groups];
   return [{
     machineId: CATALOG_MACHINE, machineName: "", online: false, status: "",
-    models: catalog.map((model): ComputerModel => ({
+    models: catalog.map(({ ramGb, ...model }): ComputerModel => ({
       ...model, key: `|${model.id}`, machineId: CATALOG_MACHINE, machineName: "", state: "available", ready: false, percent: null,
-      status: TEXTS.gb(formatGb(model.bytes)),
+      needs: TEXTS.needs(formatGb(model.bytes), ramGb), status: null,
       action: { kind: "download", label: TEXTS.downloadLabel(model.name, formatGb(model.bytes), null), text: TEXTS.download },
-      pending: null, failure: null,
+      discard: null, pending: null, failure: null,
     })),
   }];
+}
+
+/** Os computadores em que dá para baixar um modelo novo: os ligados ou, sem nenhum, os que ainda leem o pedido quando ligarem. */
+export function downloadTargets(groups: readonly ComputerGroup[]): ComputerGroup[] {
+  const real = groups.filter((group) => !isCatalogGroup(group));
+  const online = real.filter((group) => group.online);
+  return online.length > 0 ? online : real;
 }
 
 /** Um selo da linha: o nome do modelo pronto, "2 prontos" ou "Baixando 42%". */

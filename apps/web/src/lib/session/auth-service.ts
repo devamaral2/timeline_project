@@ -1,4 +1,5 @@
 import type { AccessKeySummary, CreatedAccessKey } from "@repo/contracts/access-key";
+import { MACHINE_PAIRINGS_PATH, type MachinePairingDto } from "@repo/contracts/device-key";
 import type { SessionTokens } from "./session-cookies";
 
 const AUTH_REQUEST_TIMEOUT_MS = 5_000;
@@ -156,6 +157,10 @@ export function createShareLink(accessToken: string, from: Headers): Promise<Aut
 
 export function revokeShareLink(accessToken: string, from: Headers): Promise<AuthResult<void>> {
   return callAuth("/auth/share-link", { method: "DELETE", headers: bearer(accessToken) }, async () => undefined, from);
+}
+
+export function createMachinePairing(accessToken: string, from: Headers): Promise<AuthResult<MachinePairingDto>> {
+  return callAuth(MACHINE_PAIRINGS_PATH, { method: "POST", headers: bearer(accessToken) }, (response) => response.json(), from);
 }
 
 const ACCESS_KEYS = "/auth/access-keys";

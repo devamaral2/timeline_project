@@ -5,6 +5,7 @@ import {
   MCP_PATH,
 } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH } from "@repo/contracts/computer-screen";
+import { LOCAL_MODELS_ROUTE_PREFIX } from "@repo/contracts/device-key";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -18,13 +19,14 @@ import { SECURITY_POLICY } from "../config/security-policy";
 import type { Clock } from "../common/clock";
 import type { AuthLogger } from "../common/logger";
 import type { RuntimeEnv } from "../config/env";
-import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
+import { type DeviceKeyIdentity, keyAllowsPath } from "../domain/device-keys/device-key";
 import type { BadgeIdentity, BadgeSigner } from "../features/gateway-badge/issue-badge.usecase";
 import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forward";
 import { gatewayUrlOf } from "../http/api-proxy/gateway-path";
 import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
 import { AccessDeniedError, AuthenticationFailedError } from "../common/errors";
 import type { RunRevocations } from "../features/run-token/run-revocations";
+import type { ManageMachinePairingUseCase } from "../features/machine-pairing/usecases/machine-pairing.usecases";
 import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
 import { looksLikeAccessKey } from "../domain/access-keys/access-key";
 import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
@@ -42,6 +44,8 @@ export interface ApiProxyDependencies {
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
+  /** Tira a entrada do programa dos modelos quando a pessoa remove o computador (ADR 0098). */
+  readonly machinePairing: Pick<ManageMachinePairingUseCase, "revokeMachine">;
   /** As execucoes cujo token nao vale mais (ADR 0087). */
   readonly runRevocations: Pick<RunRevocations, "revoke" | "revokes">;
   readonly logger: Pick<AuthLogger, "error">;
@@ -61,6 +65,12 @@ export const DEPLOY_REPORT_PROXY_PATH = "/api/deploy-report/*";
 export const DEPLOY_LOG_PROXY_PATH = "/api/deploy-report/runs/:runId/steps/:stepId/log";
 /** O relato do chat local do desktop (ADR 0032): sessão do usuário, com o teto de corpo próprio; vence o proxy geral. */
 export const LOCAL_CHAT_REPORT_PROXY_PATH = "/api/requests/local/:sessionId";
+/** O relato da conversa pelo programa dos modelos, com o mesmo teto do relato do desktop. */
+export const LOCAL_MODELS_SESSION_PROXY_PATH = `/${LOCAL_MODELS_ROUTE_PREFIX}/:machineId/sessions/:sessionId`;
+/** As rotas do programa dos modelos (ADR 0098), só para a chave presa àquele computador. */
+export const LOCAL_MODELS_PROXY_PATH = `/${LOCAL_MODELS_ROUTE_PREFIX}/*`;
+/** O computador da pessoa: o relato do app, com o teto próprio, e a remoção, que também tira a entrada do programa. */
+export const MACHINE_PROXY_PATH = "/api/ai/machines/:machineId";
 /** A porta da Leitura diária, com o teto maior que o das rotas comuns. */
 export const DAILY_READING_PROXY_PATH = "/api/tasks/daily-reading";
 /** A porta da entrega do serviço local de transcrição. */
@@ -244,6 +254,11 @@ async function sessionForward(deps: ApiProxyDependencies, identity: BadgeIdentit
     }));
   }
 
+  // Remover o computador e tambem tirar a entrada do programa dele: com a chave viva, o proximo relato o traria de volta.
+  const removed = request.method === "DELETE" ? /^\/api\/ai\/machines\/([^/]+)$/.exec(pathname)?.[1] : undefined;
+  // A API decodifica o segmento uma vez; o caminho ja passou por `gatewayUrlOf`, entao decodificar nao lanca.
+  if (removed) await deps.machinePairing.revokeMachine(identity.userId, decodeURIComponent(removed), request.authContext);
+
   // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
   const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
 
@@ -292,21 +307,15 @@ const bearerDoor = (deps: ApiProxyDependencies) => {
 const deviceDoor = (deps: ApiProxyDependencies) =>
   door(
     async (request): Promise<BadgeIdentity> => {
-      gatewayUrlOf(request.url, deps.env.apiServiceUrl);
+      const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
       const accessKey = accessKeyOf(request);
       if (accessKey) return accessKeyCaller(deps, accessKey, request);
       const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
+      // A chave vale só no prefixo da permissão dela (e do computador dela), conferido no caminho que a API vai receber.
+      if (!keyAllowsPath(key, pathname)) throw new AccessDeniedError("device key does not open this route");
       return { userId: key.userId, credential: "device-key", permission: key.permission };
     },
-    async (identity, request, reply) => {
-      if (identity.credential === "access-key") return accessKeyForward(deps, identity, request, reply);
-      const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-      // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber.
-      if (!permissionAllowsPath(identity.permission as DeviceKeyIdentity["permission"], pathname)) {
-        throw new AccessDeniedError("device key does not open this route");
-      }
-      await forward(deps, identity, request, reply);
-    },
+    (identity, request, reply) => (identity.credential === "access-key" ? accessKeyForward : forward)(deps, identity, request, reply),
   );
 
 /**
@@ -367,6 +376,24 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       path: DEVICE_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxRequestBodyBytes,
       ...device,
+    },
+    {
+      method: "ALL",
+      path: LOCAL_MODELS_SESSION_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxLocalChatReportBodyBytes,
+      ...device,
+    },
+    {
+      method: "ALL",
+      path: LOCAL_MODELS_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxMachineReportBodyBytes,
+      ...device,
+    },
+    {
+      method: "ALL",
+      path: MACHINE_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxMachineReportBodyBytes,
+      ...bearer,
     },
     ...toolWriteRoutes(bearer),
     {

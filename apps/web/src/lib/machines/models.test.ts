@@ -2,7 +2,7 @@ import type { MachineDto, MachineModelDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
 import { machineFixture, machineModelFixture } from "@/test/fake-api/machines";
 import {
-  computerBadges, computerGroups, computerNote, computerPickerGroup, favoriteComputerRows, formatGb, modelsSearchWords, narrowToQuery, searchCount,
+  computerBadges, computerGroups, computerNote, computerPickerGroup, downloadTargets, favoriteComputerRows, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
 } from "./models";
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
@@ -27,14 +27,14 @@ describe("o tamanho", () => {
 });
 
 describe("cada modelo no computador", () => {
-  test("a baixar e cabe: tamanho, se roda bem ou fica lento, e o botão Baixar", () => {
+  test("a baixar e cabe: o disco, a RAM, se roda bem ou fica lento, e o botão Baixar", () => {
     const [good, slow] = only([desk([model(), model({ id: "grande", name: "gpt-oss-20b", fit: "slow", bytes: 12_100_000_000 })])]).models;
-    expect(good).toMatchObject({ status: "2,6 GB, roda bem", state: "available", action: { kind: "download", label: "Baixar o Bonsai 2 9B, 2,6 GB" }, percent: null, pending: null, failure: null });
-    expect(slow).toMatchObject({ status: "12,1 GB, fica lento", action: { kind: "download", label: "Baixar o gpt-oss-20b, 12,1 GB" } });
+    expect(good).toMatchObject({ needs: "2,6 GB no disco, 8 GB de RAM recomendados", status: "Roda bem neste computador", state: "available", action: { kind: "download", label: "Baixar o Bonsai 2 9B, 2,6 GB" }, discard: null, percent: null, pending: null, failure: null });
+    expect(slow).toMatchObject({ status: "Fica lento neste computador", action: { kind: "download", label: "Baixar o gpt-oss-20b, 12,1 GB" } });
   });
 
-  test("não cabe: o tamanho e o aviso, sem botão", () => {
-    expect(only([desk([model({ fit: "no" })])]).models[0]).toMatchObject({ status: "2,6 GB, não cabe", action: null });
+  test("não cabe: o aviso, sem botão", () => {
+    expect(only([desk([model({ fit: "no" })])]).models[0]).toMatchObject({ status: "Não cabe neste computador", action: null, discard: null });
   });
 
   test("baixando: quanto já veio, a porcentagem e o botão de parar", () => {
@@ -47,8 +47,39 @@ describe("cada modelo no computador", () => {
     expect(only([desk([model({ state: "downloading", downloadedBytes: 0 })])]).models[0]?.percent).toBe(0);
   });
 
-  test("pronto: o tamanho e 'pronto', sem botão: não há como escolher o modelo no web", () => {
-    expect(only([desk([model({ state: "ready" })])]).models[0]).toMatchObject({ status: "2,6 GB, pronto", ready: true, action: null, percent: null });
+  test("pronto: diz que se usa na conversa, e o único botão é o de excluir", () => {
+    expect(only([desk([model({ state: "ready" })])]).models[0]).toMatchObject({
+      status: "Pronto para usar na conversa", ready: true, action: null, discard: { kind: "delete", label: "Excluir o Bonsai 2 9B" }, percent: null,
+    });
+  });
+
+  test("a descrição é a do modelo sugerido; o que veio do Ollama não tem", () => {
+    expect(only([desk([model({ description: "Uso geral." }), model({ id: "ollama~qwen3~8b" })])]).models.map((entry) => entry.description)).toEqual(["Uso geral.", null]);
+  });
+
+  test("pedido de excluir enviado: avisa, e não há outro botão até o computador responder", () => {
+    const request = { id: 5, action: "delete" as const, requestedAt: seen(0) };
+    expect(only([desk([model({ state: "ready", request })])]).models[0]).toMatchObject({
+      pending: "Pedido para excluir enviado. O computador o lê em até 1 minuto.", action: null, discard: null,
+    });
+    expect(only([desk([model({ state: "ready", request })], { online: false })]).models[0]?.pending).toMatch(/^Pedido para excluir enviado\. O computador está desligado/);
+  });
+
+  test("o modelo que estava respondendo não foi excluído, e dá para pedir de novo", () => {
+    expect(only([desk([model({ state: "ready", failure: "in_use" })])]).models[0]).toMatchObject({
+      failure: "O modelo está respondendo agora e não foi excluído. Espere a resposta terminar e peça de novo.", discard: { kind: "delete" },
+    });
+  });
+
+  test("o modelo do Ollama que não baixou se baixa de novo ou sai da lista; o sugerido não sai", () => {
+    const [ollama, suggested] = only([desk([model({ id: "ollama~qwen3~8b", name: "qwen3 8b", failure: "failed" }), model({ failure: "failed" })])]).models;
+    expect(ollama).toMatchObject({ action: { kind: "download" }, discard: { kind: "delete", label: "Tirar o qwen3 8b da lista" } });
+    expect(suggested).toMatchObject({ action: { kind: "download" }, discard: null });
+  });
+
+  test("um modelo pedido que o computador ainda não mediu não diz se cabe", () => {
+    const request = { id: 3, action: "download" as const, requestedAt: seen(0) };
+    expect(only([desk([model({ id: "ollama~qwen3~8b", fit: null, request })])]).models[0]).toMatchObject({ status: null, action: { kind: "stop" }, discard: null });
   });
 
   test("pedido de baixar enviado: diz que foi enviado, e o botão passa a cancelar o pedido", () => {
@@ -106,14 +137,24 @@ describe("os computadores", () => {
   });
 });
 
+describe("onde dá para baixar um modelo novo", () => {
+  const names = (machines: MachineDto[]) => downloadTargets(listedGroups(computerGroups(machines, NOW), [])).map((group) => group.machineName);
+  test("nos computadores ligados; sem nenhum, nos desligados, que leem o pedido depois; sem computador, em nenhum", () => {
+    expect(names([laptop([model()], { online: false }), desk([model()])])).toEqual(["mesa-linux"]);
+    expect(names([laptop([model()], { online: false })])).toEqual(["notebook"]);
+    expect(names([])).toEqual([]);
+    expect(downloadTargets(listedGroups([], [{ id: "a", name: "A", company: "A", companyId: "a", description: "A.", bytes: 1, ramGb: 8 }]))).toEqual([]);
+  });
+});
+
 describe("a linha 'Modelos no computador'", () => {
-  test("sem computador diz como instalar o app", () => {
-    expect(computerNote([], 0)).toBe("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.");
+  test("sem computador diz onde rodam e que o Candeia instala o programa", () => {
+    expect(computerNote([], 0)).toBe("Rodam no seu computador e não cobram por pedido. Na primeira vez, o Candeia instala nele um programa pequeno que roda os modelos.");
     expect(computerBadges([]).map((badge) => badge.text)).toEqual(["Baixe e rode no seu computador"]);
   });
 
   test("com o app aberto mas sem modelos informados, a nota pede para abrir e atualizar o app", () => {
-    expect(computerNote([], 1)).toBe("O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso.");
+    expect(computerNote([], 1)).toBe("O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso.");
   });
 
   test("com computador, a nota diz onde rodam e que não cobram por pedido", () => {
@@ -179,7 +220,7 @@ describe("o grupo 'No seu computador' do seletor", () => {
     expect(group?.explanation).toContain("a mensagem vai até ele");
     expect(group?.rows.map((row) => [row.machineId, row.selectable, row.reason])).toEqual([
       [desk([]).id, true, null],
-      [laptop([]).id, false, "Desligado: abra o app Candeia nele para usar este modelo."],
+      [laptop([]).id, false, "Desligado: ligue o computador para usar este modelo."],
     ]);
   });
 
@@ -206,11 +247,11 @@ describe("o grupo 'No seu computador' do seletor", () => {
     ]);
   });
 
-  test("sem computador com modelos, mostra o catálogo e manda instalar o app; sem nada, não há aba", () => {
-    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520 }];
+  test("sem computador com modelos, mostra o catálogo e manda baixar em Provedores; sem nada, não há aba", () => {
+    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve.", bytes: 1_212_103_520, ramGb: 8 }];
     const group = computerPickerGroup([desk([])], catalog, true);
     expect(group?.rows).toEqual([expect.objectContaining({ key: "|bonsai-2-4b", machineId: "", detail: "1,2 GB, para baixar", selectable: false })]);
-    expect(group?.explanation).toContain("Instale o app Candeia");
+    expect(group?.explanation).toContain("Baixe um em Provedores");
     expect(computerPickerGroup([], [])).toBeNull();
     expect(computerPickerGroup([desk([model({ fit: "no" })])], catalog)).toBeNull();
   });

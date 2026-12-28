@@ -9,8 +9,8 @@
 
 export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-/** Quem a rota aceita: a sessão encaminhada pelo gateway ou a chave de dispositivo (transcrição ou relato de deploy). */
-export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key";
+/** Quem a rota aceita: a sessão encaminhada pelo gateway ou a chave de dispositivo (transcrição, relato de deploy ou programa dos modelos). */
+export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key" | "local-models-device-key";
 
 /** `json-or-empty` é a reserva do serviço local: 200 com pedido ou 204 sem corpo quando a fila está vazia. */
 export type ApiResponseFormat = "json" | "empty" | "json-or-empty" | "event-stream";
@@ -79,6 +79,12 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/machines/{machineId}/orders", successStatuses: [200], responseFormat: "event-stream", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/machines/{machineId}/orders/{orderId}/accept", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/ai/machines/{machineId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/ollama-models", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/ollama-models/tags", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "PUT", path: "/api/local-models/{machineId}", successStatuses: [200], responseFormat: "json", authentication: "local-models-device-key" },
+  { method: "GET", path: "/api/local-models/{machineId}/orders", successStatuses: [200], responseFormat: "event-stream", authentication: "local-models-device-key" },
+  { method: "POST", path: "/api/local-models/{machineId}/orders/{orderId}/accept", successStatuses: [200], responseFormat: "json", authentication: "local-models-device-key" },
+  { method: "PUT", path: "/api/local-models/{machineId}/sessions/{sessionId}", successStatuses: [200], responseFormat: "json", authentication: "local-models-device-key" },
   { method: "GET", path: "/api/ai/agents", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/agents", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/ai/agents/{agentId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

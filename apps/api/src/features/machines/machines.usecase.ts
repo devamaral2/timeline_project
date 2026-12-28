@@ -4,6 +4,7 @@ import { localModelCatalogItems } from "@repo/contracts/local-models";
 import { machineModelRequestSchema, machineReportSchema } from "@repo/contracts/schemas";
 import { listMachines, MachineError, MachineNotFoundError, type MachineStore, removeMachine, reportMachine, requestMachineModel } from "@repo/domain";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
+import type { OllamaModelsUseCase } from "../ollama-models/ollama-models.usecase";
 
 /**
  * As maquinas da pessoa (spec #501, ticket #526) e o que se pede a elas de longe (spec #524, ticket #532). A forma do relato e
@@ -13,6 +14,8 @@ import { BadRequestError, HttpError, NotFoundError } from "../../common/http-err
 export class MachinesUseCase {
   constructor(
     private readonly store: MachineStore,
+    /** O que o computador baixa: um modelo sugerido ou um do Ollama. */
+    private readonly downloads: Pick<OllamaModelsUseCase, "download">,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -29,13 +32,15 @@ export class MachinesUseCase {
     return this.answer(() => reportMachine(this.store, userId, machineId, report.data, this.clock()));
   }
 
-  /** A pessoa pede, de longe, baixar ou parar um modelo que o proprio computador relatou. */
+  /** A pessoa pede, de longe, baixar um modelo sugerido ou do Ollama, parar o download ou apagar o arquivo. */
   async request(userId: string, machineId: string, modelId: string, body: unknown): Promise<MachineRequestResult> {
     if (!MACHINE_ID_PATTERN.test(machineId)) throw new BadRequestError("O id do computador não é válido.");
     if (!MACHINE_MODEL_ID_PATTERN.test(modelId)) throw new BadRequestError("O id do modelo não é válido.");
     const request = machineModelRequestSchema.safeParse(body);
     if (!request.success) throw new BadRequestError("Pedido ao computador inválido.");
-    return { machine: await this.answer(() => requestMachineModel(this.store, userId, machineId, modelId, request.data.action, this.clock())) };
+    const { action } = request.data;
+    const spec = action === "download" ? await this.downloads.download(modelId) : null;
+    return { machine: await this.answer(() => requestMachineModel(this.store, userId, machineId, modelId, action, spec, this.clock())) };
   }
 
   async remove(userId: string, machineId: string): Promise<void> {
@@ -48,7 +53,7 @@ export class MachinesUseCase {
       return await run();
     } catch (error) {
       if (error instanceof MachineNotFoundError) throw new NotFoundError(error.message);
-      // O modelo que o computador nao relatou e como o computador que nao existe: nao ha o que pedir.
+      // O modelo que o computador nao tem nem se pediu e como o computador que nao existe: nao ha o que pedir.
       if (error instanceof MachineError) throw new HttpError(error.code === "model_not_on_machine" ? 404 : 409, error.message, { code: error.code });
       throw error;
     }

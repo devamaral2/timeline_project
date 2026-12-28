@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/authed-fetch";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, type FakeResult, createFakeApi } from "@/test/fake-api";
 import { machineFixture, machineModelFixture, machinesArea } from "@/test/fake-api/machines";
+import { ollamaModelsArea } from "@/test/fake-api/ollama-models";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed, settleKey } from "@/test/fake-api/providers";
 import { CLAUDE_CODE_PROVIDER, modelOptionsFixture, PROVIDERS_FIXTURE, requestsArea } from "@/test/fake-api/requests";
 import { ProvidersScreen } from "./providers-screen";
@@ -17,6 +18,8 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 let api: FakeApi;
+/** O código que o web pede para instalar o programa dos modelos. */
+const pairing = vi.fn(async () => ({ code: "codigo", expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), gateway: "https://api.example.com" }));
 
 const CATALOG = [
   providerFixture("anthropic", "Anthropic"), providerFixture("google", "Google"), providerFixture("groq", "Groq"),
@@ -43,9 +46,11 @@ async function open({ seed, modelOptions, machines = [], model = "on", answer }:
       requestsArea({ model, ...(modelOptions ? { modelOptions } : {}) }),
       providersArea({ providers: CATALOG, ...seed }),
       machinesArea(machines),
+      ollamaModelsArea(),
     ],
   });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === "/api/session/local-models-pairing") return pairing();
     const other = answer?.(init?.method ?? "GET", path);
     if (other === "offline") throw new TypeError("offline");
     if (other) throw new ApiError(other.status, "recusado", other.code);
@@ -364,7 +369,7 @@ test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra
   await open();
 
   const section = screen.getByRole("region", { name: "Computadores" });
-  expect(section).toHaveTextContent("Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta");
+  expect(section).toHaveTextContent("Nenhum computador por aqui. Adicione este, para rodar modelos nele");
   expect(within(section).queryByRole("list")).not.toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
   press(/^Anthropic/);
@@ -530,24 +535,168 @@ const catalog = () => [
   machineModelFixture(),
   machineModelFixture({ ...GEMMA }),
   machineModelFixture({ id: "qwen", name: "Qwen3.5-9B", company: "Alibaba", companyId: "qwen", bytes: 5_700_000_000, state: "ready" }),
-  machineModelFixture({ id: "gpt-oss-20b", name: "gpt-oss-20b", company: "OpenAI", companyId: "openai", bytes: 12_100_000_000, fit: "slow" }),
+  machineModelFixture({ id: "gpt-oss-20b", name: "gpt-oss-20b", company: "OpenAI", companyId: "openai", bytes: 12_100_000_000, ramGb: 16, fit: "slow" }),
   machineModelFixture({ id: "enorme", name: "Modelo enorme", company: "Acme", companyId: "acme", bytes: 19_400_000_000, fit: "no" }),
 ];
 const models = (name = "mesa-linux") => within(screen.getByRole("list", { name: `Modelos no ${name}` }));
 const computerRow = () => screen.getByRole("button", { name: /^Modelos no computador/ });
 const openComputerRow = () => fireEvent.click(computerRow());
 
-test("sem computador, a linha Modelos no computador lista o catálogo, e Baixar diz que falta o app", async () => {
+const machinesInStore = () => api.store.table<{ id: string; machines: MachineDto[] }>("machines").get("machines")!.machines;
+const COMMAND = `curl -fsSL ${window.location.origin}/local-models/install.sh | sh -s -- ${window.location.origin} https://api.example.com codigo`;
+
+test("sem computador, a linha lista os sugeridos com descrição, disco e RAM, e Baixar instala o programa e depois baixa sozinho", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();
 
   expect(services("Para ligar")).toContain("computer-models");
   expect(computerRow()).toHaveAccessibleName("Modelos no computador Baixe e rode no seu computador");
   press(/^Modelos no computador/);
-  expect(screen.getByText("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.")).toBeInTheDocument();
+  expect(screen.getByText(/Na primeira vez, o Candeia instala nele um programa pequeno/)).toBeInTheDocument();
   const list = within(screen.getByRole("list", { name: "Modelos para baixar" }));
-  expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Bonsai 2 9B2,6 GBBaixar", "Bonsai 2 4B1,2 GBBaixar"]);
+  expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "Bonsai 2 9BConversa e tarefas gerais.2,6 GB no disco, 8 GB de RAM recomendadosBaixar",
+    "Bonsai 2 4BO mais leve da lista.1,2 GB no disco, 8 GB de RAM recomendadosBaixar",
+  ]);
+
   press("Baixar o Bonsai 2 4B, 1,2 GB");
-  expect(list.getByRole("alert")).toHaveTextContent("Para baixar, abra o app Candeia no seu computador com a mesma conta.");
+  const dialog = screen.getByRole("dialog", { name: "Rodar modelos neste computador" });
+  expect(await within(dialog).findByText(COMMAND)).toBeInTheDocument();
+  expect(dialog).toHaveTextContent("Por enquanto, só em Linux de 64 bits.");
+  expect(dialog).toHaveTextContent("O comando serve uma vez, por 15 minutos.");
+  expect(dialog).toHaveTextContent("O download do Bonsai 2 4B começa sozinho quando o computador entrar.");
+  expect(writes()).toEqual([]);
+
+  // O programa entrou na conta e relatou os modelos.
+  machinesInStore().push(machineFixture({ name: "oficina (modelos)", models: [machineModelFixture({ id: "bonsai-2-4b", name: "Bonsai 2 4B" })] }));
+  await act(() => vi.advanceTimersByTimeAsync(2100));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001/models/bonsai-2-4b/request", body: { action: "download" } })]);
+  expect(await models("oficina (modelos)").findByText(/^Pedido enviado/)).toBeInTheDocument();
+});
+
+test("a janela de instalar fecha com Esc, e o comando que venceu ou falhou se gera de novo", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  await open();
+  openComputerRow();
+
+  pairing.mockRejectedValueOnce(new TypeError("offline"));
+  press("Instalar neste computador");
+  const dialog = () => screen.getByRole("dialog");
+  expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Não foi possível gerar o comando.");
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Gerar outro comando" }));
+  expect(await within(dialog()).findByText(COMMAND)).toBeInTheDocument();
+
+  await act(() => vi.advanceTimersByTimeAsync(15 * 60_000));
+  expect(within(dialog()).queryByText(COMMAND)).not.toBeInTheDocument();
+  expect(dialog()).toHaveTextContent("O comando venceu.");
+
+  fireEvent.keyDown(dialog(), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Instalar neste computador" })).toHaveFocus());
+});
+
+test("um computador que já estava ligado não fecha a janela de adicionar outro", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  await open({ machines: [machineFixture({ models: [machineModelFixture()] })] });
+
+  press("Adicionar este computador");
+  await within(screen.getByRole("dialog")).findByText(COMMAND);
+  await act(() => vi.advanceTimersByTimeAsync(4100));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  machinesInStore().push(machineFixture({ id: "00000000-0000-4000-8000-000000000009", name: "outro", models: [machineModelFixture()] }));
+  await act(() => vi.advanceTimersByTimeAsync(2100));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(notice()).toBe("outro entrou na sua conta.");
+  expect(writes()).toEqual([]);
+});
+
+test("excluir um modelo pronto pede confirmação, diz quanto libera e só então pede ao computador", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+  openComputerRow();
+
+  press("Excluir o Qwen3.5-9B");
+  const dialog = screen.getByRole("alertdialog", { name: "Excluir o Qwen3.5-9B?" });
+  expect(dialog).toHaveTextContent("Libera 5,7 GB no disco do mesa-linux.");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  expect(writes()).toEqual([]);
+
+  press("Excluir o Qwen3.5-9B");
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir o modelo" }));
+  expect(await models().findByText("Pedido para excluir enviado. O computador o lê em até 1 minuto.")).toBeInTheDocument();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001/models/qwen/request", body: { action: "delete" } })]);
+  expect(notice()).toBe("Pedido enviado: excluir o Qwen3.5-9B.");
+});
+
+const ollamaField = () => screen.getByRole("searchbox", { name: "Procurar outros modelos no Ollama" });
+const searchOllama = async (words: string) => {
+  type(ollamaField(), words);
+  return within(await screen.findByRole("list", { name: "Modelos do Ollama" }));
+};
+
+test("procurar no Ollama por palavra mostra as famílias, as versões com disco e RAM, e baixa a escolhida", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+  openComputerRow();
+
+  type(ollamaField(), "q");
+  expect(screen.getByRole("list", { name: "Modelos no mesa-linux" })).toBeInTheDocument();
+  const found = await searchOllama("qwen");
+  expect(screen.queryByRole("list", { name: "Modelos no mesa-linux" })).not.toBeInTheDocument();
+  expect(found.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "qwen3Qwen3 is the latest generation of large language models.Versões 4b, 8b. 32 mi downloads", "ana/qwen-pt912 downloads",
+  ]);
+
+  fireEvent.click(found.getByRole("button", { name: /^qwen3/ }));
+  const versions = within(await screen.findByRole("list", { name: "Versões do qwen3" }));
+  expect(versions.getAllByRole("listitem")).toHaveLength(6);
+  press("Mostrar as outras 2 versões");
+  expect(versions.getAllByRole("listitem")).toHaveLength(8);
+  expect(versions.getAllByRole("listitem")[1]).toHaveTextContent("5,2 GB no disco, 12 GB de RAM recomendados");
+  press("Baixar o qwen3 8b, 5,2 GB");
+
+  expect(await versions.findByText("Pedido enviado. O computador o lê em até 1 minuto.")).toBeInTheDocument();
+  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001/models/ollama~qwen3~8b/request", body: { action: "download" } })]);
+  expect(versions.queryByRole("button", { name: "Baixar o qwen3 8b, 5,2 GB" })).not.toBeInTheDocument();
+
+  press("Limpar a busca no Ollama");
+  expect(models().getByText("qwen3 8b")).toBeInTheDocument();
+});
+
+test("a busca no Ollama sem resultado, sem versão e sem resposta diz o que houve", async () => {
+  let down = false;
+  await open({ answer: (_method, path) => (down && path.startsWith("/api/ai/ollama-models?") ? { status: 503, code: "ollama_unavailable" } : undefined) });
+  openComputerRow();
+
+  type(ollamaField(), "zzz");
+  expect(await screen.findByText("O Ollama não tem modelo com essas palavras.")).toBeInTheDocument();
+  const found = await searchOllama("ana");
+  fireEvent.click(found.getByRole("button", { name: /^ana/ }));
+  expect(await screen.findByText("Este modelo não tem versão que rode no computador.")).toBeInTheDocument();
+  down = true;
+  type(ollamaField(), "qwen");
+  expect(await screen.findByRole("alert")).toHaveTextContent("A busca no Ollama não respondeu. Tente de novo em instantes.");
+});
+
+test("com dois computadores ligados a pessoa escolhe em qual baixar; sem nenhum, baixar instala o programa", async () => {
+  const laptop = machineFixture({ id: "00000000-0000-4000-8000-000000000002", name: "notebook", models: [machineModelFixture()] });
+  const { unmount } = await open({ machines: [machineFixture({ models: [machineModelFixture()] }), laptop] });
+  openComputerRow();
+  const openVersions = async () => fireEvent.click((await searchOllama("qwen")).getByRole("button", { name: /^qwen3/ }));
+  await openVersions();
+  fireEvent.change(screen.getByRole("combobox", { name: "Baixar no" }), { target: { value: laptop.id } });
+  fireEvent.click(await screen.findByRole("button", { name: "Baixar o qwen3 4b, 2,5 GB" }));
+  await waitFor(() => expect(writes()).toEqual([expect.objectContaining({ pathname: `/api/ai/machines/${laptop.id}/models/ollama~qwen3~4b/request` })]));
+  unmount();
+
+  await open();
+  openComputerRow();
+  await openVersions();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Baixar o qwen3 4b, 2,5 GB" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Abra um terminal neste computador");
   expect(writes()).toEqual([]);
 });
 
@@ -558,15 +707,15 @@ test("cada modelo mostra o tamanho, se roda bem, fica lento ou não cabe, e só 
   expect(screen.getByText("Rodam no mesa-linux e não cobram por pedido.")).toBeInTheDocument();
   expect(screen.getByText("mesa-linux, ligado")).toBeInTheDocument();
   const list = models();
-  expect(list.getByText("2,6 GB, roda bem")).toBeInTheDocument();
-  expect(list.getByText("12,1 GB, fica lento")).toBeInTheDocument();
-  expect(list.getByText("19,4 GB, não cabe")).toBeInTheDocument();
-  expect(list.getByText("5,7 GB, pronto")).toBeInTheDocument();
+  expect(list.getByText("2,6 GB no disco, 8 GB de RAM recomendados").closest("li")).toHaveTextContent("Roda bem neste computador");
+  expect(list.getByText("Fica lento neste computador").closest("li")).toHaveTextContent("12,1 GB no disco, 16 GB de RAM recomendados");
+  expect(list.getByText("Não cabe neste computador").closest("li")).toHaveTextContent("Modelo enorme");
+  expect(list.getByText("Pronto para usar na conversa").closest("li")).toHaveTextContent("Qwen3.5-9B");
   expect(list.getByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).toBeInTheDocument();
   expect(list.getByRole("button", { name: "Baixar o gpt-oss-20b, 12,1 GB" })).toBeInTheDocument();
   expect(list.queryByRole("button", { name: /Modelo enorme/ })).not.toBeInTheDocument();
-  expect(list.queryByRole("button", { name: /Qwen3/ })).not.toBeInTheDocument();
-  // Escolher o modelo é no app do computador: o web não tem "Usar".
+  expect(list.getAllByRole("button", { name: /Qwen3/ }).map((button) => button.getAttribute("aria-label"))).toEqual(["Excluir o Qwen3.5-9B"]);
+  // Escolher o modelo é no seletor da conversa: aqui não há "Usar".
   expect(screen.queryByRole("button", { name: /^Usar/ })).not.toBeInTheDocument();
 });
 
@@ -676,7 +825,7 @@ test("a busca acha os modelos: lista só os que casam, abre a linha e a contagem
 
   expect(services("Resultados")).toEqual(["computer-models"]);
   expect(models().getAllByRole("listitem")).toHaveLength(1);
-  expect(models().getByText("4,6 GB, roda bem")).toBeInTheDocument();
+  expect(models().getByText("4,6 GB no disco, 8 GB de RAM recomendados")).toBeInTheDocument();
   expect(screen.getByText("1", { selector: "[aria-hidden]" })).toBeInTheDocument();
 
   type(screen.getByRole("searchbox", { name: "Buscar serviço" }), "baixar");

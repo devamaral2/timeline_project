@@ -9,6 +9,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
 import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listOllamaTags, ollamaModelsRoutes, searchOllamaModels } from "./ollama-models";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -69,6 +70,7 @@ const declaredRoutes: string[] = [
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
+  ...Object.values(ollamaModelsRoutes),
   ...Object.values(externalWritesRoutes),
 ];
 
@@ -95,6 +97,11 @@ const otherClientRoutes: string[] = [
   // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
   "GET /api/ai/machines/{machineId}/orders",
   "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
+  // O mesmo trio e o relato dos turnos, pelo programa dos modelos que o web instala, com a chave do computador (ADR 0098).
+  "PUT /api/local-models/{machineId}",
+  "GET /api/local-models/{machineId}/orders",
+  "POST /api/local-models/{machineId}/orders/{orderId}/accept",
+  "PUT /api/local-models/{machineId}/sessions/{sessionId}",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -305,6 +312,10 @@ const cases: Case[] = [
     approveExternalWrite: () => approveExternalWrite("ID"),
     rejectExternalWrite: () => rejectExternalWrite("ID"),
     allowExternalWrite: () => allowExternalWrite("ID"),
+  }),
+  ...casesOf("modelos do Ollama", ollamaModelsRoutes, {
+    searchOllamaModels: () => searchOllamaModels("qwen"),
+    listOllamaTags: () => listOllamaTags("qwen3"),
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),

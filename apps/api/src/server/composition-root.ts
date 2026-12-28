@@ -144,6 +144,10 @@ import { claudeLocalProblem } from "../features/person-agents/claude-local-probl
 import {
   acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
 } from "../features/machines/machines.route";
+import { programAcceptRoute, programOrdersRoute, programReportRoute, programTurnRoute } from "../features/machines/local-models-program.route";
+import { listOllamaTagsRoute, searchOllamaModelsRoute } from "../features/ollama-models/ollama-models.route";
+import { OllamaModelsUseCase } from "../features/ollama-models/ollama-models.usecase";
+import { HttpOllamaLibraryGateway, type OllamaLibraryGateway } from "../infrastructure/ollama/ollama-library.gateway";
 import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
@@ -288,6 +292,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
+  /** A biblioteca do Ollama; os testes entregam uma de mentira. */
+  ollamaLibrary?: OllamaLibraryGateway;
   /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
   skillRepository?: SkillRepository;
 }
@@ -427,7 +433,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const customProviders = new CustomProvidersUseCase(customProviderStore);
-    const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
+    // A API so le a biblioteca do Ollama (ADR 0098): quem baixa e o computador da pessoa.
+    const ollamaModels = new OllamaModelsUseCase(options.ollamaLibrary ?? new HttpOllamaLibraryGateway());
+    const machines = new MachinesUseCase(new SqliteMachineStore(database), ollamaModels, options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
     const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
     const personAgentStore = new SqlitePersonAgentStore(database);
@@ -593,6 +601,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       streamMachineOrdersRoute(machineTurns),
       acceptMachineOrderRoute(machineTurns),
       removeMachineRoute(machines),
+      searchOllamaModelsRoute(ollamaModels),
+      listOllamaTagsRoute(ollamaModels),
+      programReportRoute(machines),
+      programOrdersRoute(machineTurns),
+      programAcceptRoute(machineTurns),
+      programTurnRoute(machineTurns),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),
       updatePersonAgentRoute(personAgents),

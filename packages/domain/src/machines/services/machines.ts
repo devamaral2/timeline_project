@@ -8,33 +8,46 @@
  * O pedido de longe e um desejo gravado, um por modelo, e se resolve assim (ADR 0090):
  * - o app o le na resposta de cada relato e o recebe de novo ate confirmar;
  * - confirmar e mandar `handledRequestId`, o maior numero que ele tratou: o estado de cada modelo no mesmo relato e o resultado
- *   (baixando, pronto, parado, ou parado com a `failure` que o recusou);
+ *   (baixando, pronto, parado, apagado, ou com a `failure` que o recusou);
  * - pedir baixar e parar em seguida troca o desejo pelo ultimo, com numero novo, e um relato velho (numero menor) nao o resolve;
  * - sem o app lendo por `MACHINE_REQUEST_VALID_SECONDS`, o pedido vence: nem se entrega, nem se mostra.
  */
 import {
-  MAX_MACHINES, type MachineDto, type MachineModelDto, type MachineReport, type MachineRequestAction,
-  type MachineRequestToFulfil, machineOnline, requestValid, MACHINE_REQUEST_VALID_SECONDS,
+  MAX_MACHINE_MODELS, MAX_MACHINES, type MachineDto, type MachineModelDto, type MachineModelReport, type MachineModelSpec, type MachineReport,
+  type MachineRequestAction, type MachineRequestToFulfil, machineOnline, recommendedRamGb, requestValid, MACHINE_REQUEST_VALID_SECONDS,
 } from "@repo/contracts";
+import { localModelDescription } from "@repo/contracts/local-models";
 import { MachineError, MachineNotFoundError } from "../errors/machine.errors";
 import type { MachineStore, RequestDecision, StoredMachine, StoredMachineWithRequests, StoredRequest } from "../ports/machine-store";
 
 const valid = (request: StoredRequest, now: Date) => requestValid(request.requestedAt, now);
 
+/** O modelo que se pediu para baixar e que o computador ainda nao leu: a tela ja o mostra, sem dizer se cabe. */
+const askedModel = ({ id, name, company, companyId, bytes }: MachineModelSpec): Omit<MachineModelReport, "fit"> & { fit: null } => ({
+  id, name, company, companyId, bytes, fit: null, state: "available", downloadedBytes: null, failure: null,
+});
+
 const view = ({ lastSeenAt, requests, models, ...machine }: StoredMachineWithRequests, now: Date): MachineDto => {
   const live = new Map(requests.filter((request) => valid(request, now)).map((request) => [request.modelId, request]));
+  const told = new Set(models.map((model) => model.id));
+  const asked = [...live.values()].flatMap(({ model, modelId }) => (model && !told.has(modelId) ? [askedModel(model)] : []));
   return {
     ...machine,
-    models: models.map((model): MachineModelDto => {
+    models: [...models, ...asked].slice(0, MAX_MACHINE_MODELS).map((model): MachineModelDto => {
       const request = live.get(model.id);
-      return { ...model, request: request ? { id: request.id, action: request.action, requestedAt: request.requestedAt.toISOString() } : null };
+      return {
+        ...model,
+        description: localModelDescription(model.id),
+        ramGb: recommendedRamGb(model.bytes),
+        request: request ? { id: request.id, action: request.action, requestedAt: request.requestedAt.toISOString() } : null,
+      };
     }),
     online: machineOnline(lastSeenAt, now),
     lastSeenAt: lastSeenAt.toISOString(),
   };
 };
 
-const toFulfil = (request: StoredRequest): MachineRequestToFulfil => ({ id: request.id, modelId: request.modelId, action: request.action });
+const toFulfil = ({ id, modelId, action, model }: StoredRequest): MachineRequestToFulfil => ({ id, modelId, action, model });
 
 export async function listMachines(store: MachineStore, userId: string, now: Date): Promise<MachineDto[]> {
   return (await store.list(userId)).map((machine) => view(machine, now));
@@ -65,34 +78,41 @@ export async function removeMachine(store: MachineStore, userId: string, id: str
   if (!(await store.remove(userId, id))) throw new MachineNotFoundError();
 }
 
+/** Quantos modelos a maquina tem na lista: os que relatou e os que ainda espera para baixar. */
+const listed = ({ models, requests }: StoredMachineWithRequests, now: Date): number =>
+  new Set([...models.map((model) => model.id), ...requests.flatMap((request) => (request.model && valid(request, now) ? [request.modelId] : []))]).size;
+
 /**
  * Se o pedido grava um desejo novo, ja esta valendo ou nao tem o que fazer, contra o ultimo relato da maquina e o desejo pendente
- * (um vencido nao conta). So baixar o que ainda nao baixa e parar o que baixa, ou o que se pediu para baixar e o app pode ja ter lido.
+ * (um vencido nao conta). So baixar o que ainda nao baixa, parar o que baixa (ou o que se pediu para baixar e o app pode ja ter lido) e
+ * apagar o que a maquina tem.
  */
-function decide(model: StoredMachine["models"][number], action: MachineRequestAction, pending: StoredRequest | null): RequestDecision {
-  if (action === "stop") {
-    if (pending?.action === "stop") return { kind: "keep" };
-    return pending?.action === "download" || model.state === "downloading" ? { kind: "write", action: "stop" } : { kind: "keep" };
-  }
-  if (model.state === "ready" || pending?.action === "download") return { kind: "keep" };
-  if (model.state === "downloading") return pending ? { kind: "write", action: "download" } : { kind: "keep" };
-  if (model.fit === "no") throw new MachineError("model_does_not_fit");
-  return { kind: "write", action: "download" };
+function decide(model: MachineModelReport | undefined, action: MachineRequestAction, spec: MachineModelSpec | null, pending: StoredRequest | null): RequestDecision {
+  if (pending?.action === action) return { kind: "keep" };
+  const write: RequestDecision = { kind: "write", action, model: action === "download" ? spec : null };
+  if (action === "stop") return pending?.action === "download" || model?.state === "downloading" ? write : { kind: "keep" };
+  if (action === "delete") return write;
+  if (model?.state === "ready" || model?.state === "downloading") return pending ? write : { kind: "keep" };
+  if (model?.fit === "no") throw new MachineError("model_does_not_fit");
+  return write;
 }
 
 /**
- * A pessoa pede, de longe, que a maquina baixe um modelo ou pare o download. So vale o modelo que a maquina relatou (`MachineError`
- * `model_not_on_machine`) e baixar so se ele cabe (`model_does_not_fit`). Repetir o mesmo pedido devolve o mesmo, sem numero novo.
+ * A pessoa pede, de longe, que a maquina baixe um modelo, pare o download ou apague o arquivo. Para baixar, `spec` diz qual arquivo;
+ * parar e apagar so valem no modelo que a maquina relatou ou que ja se pediu para baixar (`model_not_on_machine`). Baixar o que ela
+ * mediu e nao cabe e recusado (`model_does_not_fit`). Repetir o mesmo pedido devolve o mesmo, sem numero novo.
  */
 export async function requestMachineModel(
-  store: MachineStore, userId: string, machineId: string, modelId: string, action: MachineRequestAction, now: Date,
+  store: MachineStore, userId: string, machineId: string, modelId: string, action: MachineRequestAction, spec: MachineModelSpec | null, now: Date,
 ): Promise<MachineDto> {
-  const outcome = await store.request(userId, machineId, modelId, now, (machine, pending) => {
+  const outcome = await store.request(userId, machineId, modelId, now, (machine, stored) => {
     const model = machine.models.find((entry) => entry.id === modelId);
-    if (!model) throw new MachineError("model_not_on_machine");
-    return decide(model, action, pending && valid(pending, now) ? pending : null);
+    const pending = stored && valid(stored, now) ? stored : null;
+    if (action === "download" ? !spec : !model && !pending) throw new MachineError("model_not_on_machine");
+    // O relato leva um numero limitado de modelos: um novo alem dele faria a maquina inteira ser recusada.
+    if (!model && !pending && listed(machine, now) >= MAX_MACHINE_MODELS) throw new MachineError("model_limit_reached");
+    return decide(model, action, spec, pending);
   });
   if (!outcome.found) throw new MachineNotFoundError();
   return view(outcome.machine, now);
 }
-

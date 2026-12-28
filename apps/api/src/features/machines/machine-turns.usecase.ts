@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import {
   MACHINE_ID_PATTERN, MACHINE_ORDER_FAILURE_TEXTS, MACHINE_ORDERS_WAIT_SECONDS, type LocalChatReport, type MachineOrder, type MachineOrderAcceptance,
-  type MachineTurnAccepted,
+  type LocalChatReportResult, type MachineTurnAccepted,
 } from "@repo/contracts";
 import { localModelCatalogItems } from "@repo/contracts/local-models";
-import { machineTurnInputSchema } from "@repo/contracts/schemas";
+import { localChatReportSchema, machineTurnInputSchema } from "@repo/contracts/schemas";
 import {
   MachineError, MachineNotFoundError, MachineTurnError, machineForTurn, orderPurgeBefore, orderValidFrom, orderView, type MachineOrderStore, type MachineStore,
   type StoredOrder,
@@ -160,6 +160,20 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
     // A ordem que nao vai rodar fecha o turno que ela abriu, com o motivo: quem ja o fechou (a parada) nao muda.
     if (outcome.order?.kind === "turn" && outcome.reason !== "unknown") await this.closeUnrun(userId, outcome.order, outcome.reason);
     return { accepted: false, reason: outcome.reason };
+  }
+
+  /**
+   * `PUT /api/local-models/:machineId/sessions/:sessionId`: o programa dos modelos relata a resposta (ADR 0098). Ele so escreve nos turnos
+   * que a pessoa pediu a este computador e que ele aceitou, na conversa deles: nao cria conversa nem mexe na de outro computador.
+   */
+  async reportTurn(userId: string, machineId: string, sessionId: string, body: unknown): Promise<LocalChatReportResult> {
+    const parsed = localChatReportSchema.safeParse(body);
+    if (!parsed.success || parsed.data.program !== "local-model" || parsed.data.machineId !== machineId) throw new BadRequestError("Relato da conversa inválido.");
+    for (const turn of parsed.data.turns) {
+      const order = await this.orders.findTurn(userId, turn.id);
+      if (order?.machineId !== machineId || order.sessionId !== sessionId || order.state !== "accepted") throw new NotFoundError("Turn not found");
+    }
+    return this.chats.report({ userId, sessionId, report: redactLocalChatReport(parsed.data) });
   }
 
   /**

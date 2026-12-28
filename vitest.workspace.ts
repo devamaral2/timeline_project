@@ -182,6 +182,16 @@ export default defineWorkspace([
     },
   },
   {
+    // O programa que roda os modelos locais para o web (ADR 0098): processos e servidores de verdade, todos locais.
+    resolve: { alias: packageAliases },
+    test: {
+      name: "local-models",
+      root: "./apps/local-models",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
     resolve: { alias: packageAliases },
     test: {
       name: "extension",

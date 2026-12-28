@@ -268,6 +268,25 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  apps/local-models:
+    dependencies:
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+    devDependencies:
+      '@repo/normalization':
+        specifier: workspace:*
+        version: link:../../packages/normalization
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      esbuild:
+        specifier: ^0.25.0
+        version: 0.25.12
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   apps/mcp:
     dependencies:
       '@modelcontextprotocol/sdk':
@@ -369,6 +388,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@repo/local-models':
+        specifier: workspace:*
+        version: link:../local-models
       '@repo/normalization':
         specifier: workspace:*
         version: link:../../packages/normalization

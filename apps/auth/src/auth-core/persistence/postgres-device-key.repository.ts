@@ -51,15 +51,15 @@ export class PostgresDeviceKeyRepository {
 
   /** Valida a chave a cada pedido: revogar ou desativar o dono vale na hora. */
   async authenticate(input: { keyHash: string; now: Date }): Promise<DeviceKeyIdentity | null> {
-    const result = await this.db.query<{ id: string; user_id: string; permission: DevicePermission }>(
+    const result = await this.db.query<{ id: string; user_id: string; permission: DevicePermission; machine_id: string | null }>(
       `UPDATE device_keys AS dk SET last_used_at=$2
          FROM users u
         WHERE dk.key_hash=$1 AND dk.kind='device' AND dk.revoked_at IS NULL AND u.id=dk.user_id AND u.status='active'
-        RETURNING id, user_id, permission`,
+        RETURNING id, user_id, permission, machine_id`,
       [input.keyHash, input.now],
     );
     const row = result.rows[0];
-    return row ? { keyId: row.id, userId: row.user_id, permission: row.permission } : null;
+    return row ? { keyId: row.id, userId: row.user_id, permission: row.permission, ...(row.machine_id ? { machineId: row.machine_id } : {}) } : null;
   }
 }
 

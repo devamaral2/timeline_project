@@ -152,6 +152,9 @@ describe("os modelos do relato", () => {
     for (const failure of ["no_space", "needs_program", "does_not_fit", "failed"]) expect(withModel({ failure })).toBe(true);
     expect(withModel({ failure: "disk exploded" })).toBe(false);
     expect(withModel({ state: "ready", failure: "no_space" })).toBe(false);
+    // So apagar falha num modelo baixado: ele esta respondendo.
+    expect(withModel({ state: "ready", failure: "in_use" })).toBe(true);
+    expect(withModel({ failure: "in_use" })).toBe(false);
     expect(withModel({ state: "downloading", downloadedBytes: 1, failure: "failed" })).toBe(false);
   });
 

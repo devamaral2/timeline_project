@@ -5,6 +5,8 @@ node_modules/
 test-results/
 dist/
 .turbo/
+# O programa dos modelos locais, copiado de apps/local-models pelo build do web.
+/apps/web/public/local-models/
 .idea/
 .env
 .env.local

@@ -1,25 +1,25 @@
 "use client";
 
-import type { MachineCatalogModelDto, MachineDto } from "@repo/contracts";
+import type { MachineDto } from "@repo/contracts";
 import { Monitor } from "lucide-react";
 import { machineRow } from "@/lib/machines/machines";
 import { MACHINE_TEXTS as TEXTS } from "@/lib/machines/texts";
+import type { MachinesState } from "@/lib/machines/use-computers";
 import styles from "./providers-screen.module.css";
-
-/** O que a página sabe dos computadores: ainda lendo, não deu para ler, ou a lista (que pode ser vazia). */
-export type MachinesState = { status: "loading" } | { status: "error" } | { status: "ready"; machines: readonly MachineDto[]; catalog: readonly MachineCatalogModelDto[] };
 
 /**
  * "Computadores" (ticket #526): os computadores da pessoa, com se estão ligados e o que cada um tem de cada programa, e o botão
  * de remover (a confirmação é da página). Falhar aqui não derruba a página: só esta seção mostra o erro.
  */
-export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
+export function MachinesSection({ state, now, removing, onRemove, onRetry, onAdd }: {
   state: MachinesState;
   now: Date;
   /** O computador cuja remoção está pendente: o botão dele fica marcado. */
   removing: string | null;
   onRemove: (machine: MachineDto) => void;
   onRetry: () => void;
+  /** Pôr o programa dos modelos num computador novo. */
+  onAdd: () => void;
 }) {
   return (
     <section className={styles.section} aria-label={TEXTS.title}>
@@ -67,6 +67,7 @@ export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
           })}
         </ul>
       ) : null}
+      {state.status === "ready" ? <button type="button" className={styles.outline} data-add-machine onClick={onAdd}>{TEXTS.add}</button> : null}
     </section>
   );
 }

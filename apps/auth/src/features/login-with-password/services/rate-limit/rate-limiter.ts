@@ -6,7 +6,8 @@ export type RateLimitScope =
   | "access_key_attempt"
   | "token_refresh"
   | "invite"
-  | "share_link";
+  | "share_link"
+  | "machine_pairing";
 export const RATE_LIMITER = "RATE_LIMITER";
 
 export interface RateLimitHit {

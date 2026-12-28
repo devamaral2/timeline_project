@@ -18,16 +18,18 @@ describe("fixtures do contrato do app do computador", () => {
 
   it("a resposta de exemplo é a que a API devolve, com os pedidos pendentes e os mesmos pedidos nos modelos", () => {
     const result = machineReportResultSchema.parse(read("machine-report-result.json"));
-    expect(result.requests).toEqual([
-      { id: 7, modelId: "qwen-3-4b", action: "download" },
-      { id: 8, modelId: "gemma-4-e4b", action: "stop" },
+    expect(result.requests.map(({ id, modelId, action, model }) => [id, modelId, action, model?.source.kind ?? null])).toEqual([
+      [7, "qwen-3-4b", "download", "huggingface"],
+      [8, "gemma-4-e4b", "stop", null],
+      [9, "ollama~qwen3~8b", "download", "ollama"],
+      [10, "gemma-4-e2b", "delete", null],
     ]);
     for (const pending of result.requests) {
       const model = result.machine.models.find((entry) => entry.id === pending.modelId);
       expect(model?.request).toMatchObject({ id: pending.id, action: pending.action });
     }
-    expect(result.machine.models.map((model) => model.id)).toEqual(
-      (read("machine-report.json") as { models: { id: string }[] }).models.map((model) => model.id),
-    );
+    // Os que o computador relatou e, no fim, o que se pediu para baixar e ele ainda nao conhece.
+    const told = (read("machine-report.json") as { models: { id: string }[] }).models.map((model) => model.id);
+    expect(result.machine.models.map((model) => model.id)).toEqual([...told, "ollama~qwen3~8b"]);
   });
 });

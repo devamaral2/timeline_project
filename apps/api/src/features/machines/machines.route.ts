@@ -1,4 +1,5 @@
 import type { MachineOrderAcceptance, MachineReportResult, MachineRequestResult, MachinesDto, MachineTurnAccepted } from "@repo/contracts";
+import { MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 import { LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 import { LOCAL_CHAT_LIMITS } from "@repo/contracts/schemas";
 import type { ApiRoute, ApiRouteOperation, ApiStreamRoute } from "../../http/api-route";
@@ -8,8 +9,9 @@ import type { MachinesUseCase } from "./machines.usecase";
 const session = { authentication: "gateway-session", sessionOnly: true } as const;
 
 export const listMachinesOperation = { method: "GET", path: "/api/ai/machines", status: 200, ...session } as const satisfies ApiRouteOperation;
-/** O relato cabe em poucos KB: o teto geral da API e do auth basta, e `machineReportSchema` limita cada campo. */
-export const reportMachineOperation = { method: "PUT", path: "/api/ai/machines/:machineId", status: 200, ...session } as const satisfies ApiRouteOperation;
+export const reportMachineOperation = {
+  method: "PUT", path: "/api/ai/machines/:machineId", status: 200, bodyLimit: MACHINE_REPORT_BODY_LIMIT_BYTES, ...session,
+} as const satisfies ApiRouteOperation;
 export const removeMachineOperation = { method: "DELETE", path: "/api/ai/machines/:machineId", status: 204, ...session } as const satisfies ApiRouteOperation;
 
 /** `GET /api/ai/machines`: os computadores da pessoa, com se estao ligados e o ultimo sinal. */
@@ -22,7 +24,7 @@ export function reportMachineRoute(machines: MachinesUseCase): ApiRoute<MachineR
   return { ...reportMachineOperation, handler: ({ actor, params, body }) => machines.report(actor.userId, params.machineId ?? "", body) };
 }
 
-/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: a pessoa pede de longe baixar ou parar; o corpo e so `{action}`. */
+/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: a pessoa pede de longe baixar, parar ou apagar; o corpo e so `{action}`. */
 export const requestMachineModelOperation = { method: "PUT", path: "/api/ai/machines/:machineId/models/:modelId/request", status: 200, ...session } as const satisfies ApiRouteOperation;
 
 /** `PUT /api/ai/machines/:machineId/models/:modelId/request`: grava o desejo, que o app le no proximo relato; repetir devolve o mesmo. */
