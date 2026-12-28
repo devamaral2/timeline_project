@@ -130,6 +130,21 @@ describe("uma API personalizada no pi", () => {
     expect(service.sent[0]?.headers.get("x-api-key")).toBe(apiKeyHeader);
   });
 
+  it.each([
+    ["a resposta de um modelo", 200, "ok", "accepted"],
+    ["uma pagina no lugar da resposta", 200, "<html>ola</html>", "unusable"],
+    ["um endereco ou modelo que nao existe", 404, "{}", "unusable"],
+    ["um pedido que o servico nao entende", 400, "{}", "unusable"],
+    ["a conta sem credito", 402, "{}", "accepted"],
+    ["o limite de pedidos", 429, "{}", "unreachable"],
+    ["o servico fora do ar", 503, "{}", "unreachable"],
+  ])("na conferencia, %s (%i) e %s", async (_what, status, body, expected) => {
+    const answer = sse({ id: "1", object: "chat.completion.chunk", choices: [{ index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: "length" }] });
+    const service = body === "ok" ? fakeService(status, answer, "text/event-stream") : fakeService(status, body);
+
+    expect(await checkProviderKey(tadeu().id, KEY, { custom: tadeu(), fetch: service.fetch })).toBe(expected);
+  });
+
   it("sem o cadastro, o id nao leva a lugar nenhum", async () => {
     const service = fakeService(200);
 

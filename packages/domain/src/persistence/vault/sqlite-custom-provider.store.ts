@@ -40,11 +40,19 @@ export class SqliteCustomProviderStore implements CustomProviderStore {
     });
   }
 
-  async update(userId: string, id: string, { name, api, authHeader, models }: CustomProviderChange): Promise<boolean> {
-    const changed = await this.db.execute(sql`
-      UPDATE custom_providers SET name = ${name}, api = ${api}, auth_header = ${authHeader ? 1 : 0}, models = ${sql.json(models)}, updated_at = ${this.clock()}
-      WHERE user_id = ${userId} AND id = ${id}`);
-    return changed.rowCount > 0;
+  update(userId: string, id: string, { name, api, authHeader, models }: CustomProviderChange): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const now = this.clock();
+      const changed = await tx.execute(sql`
+        UPDATE custom_providers SET name = ${name}, api = ${api}, auth_header = ${authHeader ? 1 : 0}, models = ${sql.json(models)}, updated_at = ${now}
+        WHERE user_id = ${userId} AND id = ${id}`);
+      if (changed.rowCount === 0) return false;
+      // A chave que o cadastro antigo nao deixou aceitar volta a fila: quem corrigiu o modelo nao a cola de novo.
+      await tx.execute(sql`
+        UPDATE vault_keys SET status = 'checking', attempts = 0, next_check_at = ${now}, checked_at = NULL
+        WHERE user_id = ${userId} AND name = ${id} AND slot = 'candidate'`);
+      return true;
+    });
   }
 
   remove(userId: string, id: string): Promise<boolean> {

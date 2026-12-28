@@ -123,7 +123,8 @@ describe("os provedores no worker", () => {
     const service: typeof globalThis.fetch = async (input, init) => {
       const request = new Request(input, init);
       sent.push({ url: request.url, authorization: request.headers.get("authorization") });
-      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+      const chunk = { id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: "length" }] };
+      return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } });
     };
 
     await checkDueVaultKeys({

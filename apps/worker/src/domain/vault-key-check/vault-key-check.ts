@@ -56,6 +56,8 @@ export async function checkDueVaultKeys({ store, keyring, checker, logger, onAcc
         return;
       }
       if (result === "refused") return store.refuse(key.id, clock());
+      // A tela ja pode dizer: quem corrige o cadastro da API personalizada devolve a chave a fila (`SqliteCustomProviderStore`).
+      if (result === "unusable") return store.postpone(key.id, null);
       const delay = key.attempts < MAX_VAULT_CHECK_ATTEMPTS ? VAULT_CHECK_RETRY_DELAYS_MS[key.attempts - 1] : undefined;
       return store.postpone(key.id, delay === undefined ? null : new Date(clock().getTime() + delay));
     }),

@@ -10,7 +10,11 @@ import { offeredProviders, type OfferedProvider } from "./offered-providers";
 import { type Api, loadPi, type Model } from "./pi";
 import { createPublicFetch } from "./public-fetch";
 
-export type ProviderKeyCheck = "accepted" | "refused" | "unreachable";
+/**
+ * `unusable`, so de uma API personalizada: o servico respondeu, e a resposta mostra que o cadastro (endereco, formato ou modelo)
+ * nao serve. Tentar de novo nao muda nada; quem muda e a pessoa.
+ */
+export type ProviderKeyCheck = "accepted" | "refused" | "unreachable" | "unusable";
 
 export interface CheckProviderKeyOptions {
   /** O cadastro da pessoa, quando o provedor e uma API personalizada dela (ADR 0098). A conferencia usa o primeiro modelo. */
@@ -76,6 +80,20 @@ function resultOf(providerId: string, status: number, message: string): Provider
   return "unreachable";
 }
 
+/** As respostas 4xx que falam do momento, e nao do pedido: prazo e limite de pedidos. */
+const PASSING = new Set([408, 425, 429]);
+
+/**
+ * O endereco e os modelos de uma API personalizada sao os que a pessoa escreveu: um 404, um 400 ou uma pagina com 200 no lugar
+ * da resposta de um modelo e um cadastro errado. So a resposta que o pi consegue ler prova que tudo serve.
+ */
+function customResultOf(status: number, failed: boolean): ProviderKeyCheck {
+  if (status === 402) return "accepted";
+  if (status === 401 || status === 403) return "refused";
+  if (status >= 200 && status < 300) return failed ? "unusable" : "accepted";
+  return status >= 400 && status < 500 && !PASSING.has(status) ? "unusable" : "unreachable";
+}
+
 /**
  * Nunca lanca, e nada do que o provedor respondeu sai daqui: ele pode devolver a chave na mensagem de erro. Um provedor
  * fora do catalogo nao e chamado.
@@ -111,7 +129,8 @@ export async function checkProviderKey(
         ...openCodeRequest(providerId, pi.ai.uuidv7()), ...customProviderRequest(custom, apiKey),
       },
     );
-    return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");
+    if (status === undefined) return "unreachable";
+    return custom ? customResultOf(status, answer.stopReason === "error") : resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
     return "unreachable";
   }

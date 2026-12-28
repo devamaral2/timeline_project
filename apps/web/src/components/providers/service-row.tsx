@@ -1,13 +1,16 @@
 "use client";
 
 import type { ProviderDto } from "@repo/contracts/providers";
-import { Check, ChevronDown, Copy, KeyRound, Monitor, TriangleAlert, UserRound } from "lucide-react";
+import { Check, ChevronDown, Copy, KeyRound, Monitor, Plug, TriangleAlert, UserRound } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { type LocalWay, wayText } from "@/lib/machines/machines";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
+import { customApiAddress, type CustomApiDraft, customApiSummary } from "@/lib/providers/custom";
+import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
 import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
+import { CustomApiForm } from "./custom-api-form";
 import { KeyForm } from "./key-form";
 import styles from "./providers-screen.module.css";
 
@@ -29,6 +32,17 @@ export interface ServiceRowProps {
   onToggle: () => void;
   onSave: (provider: ProviderDto, value: string) => Promise<string | undefined>;
   onRemove: (provider: ProviderDto, way: KeyWay) => void;
+  /** Só numa API personalizada (ADR 0098). */
+  api?: CustomApiActions | undefined;
+}
+
+export interface CustomApiActions {
+  editing: boolean;
+  /** Por que a chave enviada junto com o cadastro não foi salva. */
+  keyNotice?: string | undefined;
+  onEdit: (editing: boolean) => void;
+  onSave: (draft: CustomApiDraft) => Promise<string | undefined>;
+  onRemove: () => void;
 }
 
 export function ServiceRow(props: ServiceRowProps) {
@@ -88,8 +102,28 @@ export function ServiceRow(props: ServiceRowProps) {
           {props.localWays.map((way) => <LocalWayItem key={way.machineId} way={way} now={props.now} />)}
           {service.plan ? <KeyWayItem {...props} way="plan" provider={service.plan} /> : null}
           {service.api ? <KeyWayItem {...props} way="key" provider={service.api} /> : null}
+          {service.api?.custom && props.api ? <CustomApiItem provider={service.api} canSaveKey={props.canSave} {...props.api} /> : null}
         </ul>
       ) : null}
+    </li>
+  );
+}
+
+/** O cadastro de uma API personalizada: o endereço, o formato e os modelos, com "Editar" e "Remover API". */
+function CustomApiItem({ provider, canSaveKey, editing, onEdit, onSave, onRemove }: CustomApiActions & { provider: ProviderDto; canSaveKey: boolean }) {
+  if (!provider.custom) return null;
+  return (
+    <li className={styles.way}>
+      {editing ? <CustomApiForm provider={provider} canSaveKey={canSaveKey} onSubmit={onSave} onCancel={() => onEdit(false)} /> : (
+        <WayLine icon={<Plug aria-hidden />} title={customApiAddress(provider.custom)} status={customApiSummary(provider.custom)}>
+          <button type="button" className={styles.ghost} data-edit-api={provider.id} aria-label={CUSTOM_API_TEXTS.editLabel(provider.name)} onClick={() => onEdit(true)}>
+            {CUSTOM_API_TEXTS.edit}
+          </button>
+          <button type="button" className={styles.ghost} data-remove-api={provider.id} aria-label={CUSTOM_API_TEXTS.removeLabel(provider.name)} onClick={onRemove}>
+            {CUSTOM_API_TEXTS.remove}
+          </button>
+        </WayLine>
+      )}
     </li>
   );
 }
@@ -142,7 +176,7 @@ function WayLine({ icon, title, status, alert = false, children }: {
   );
 }
 
-function KeyWayItem({ service, way, provider, sent, canSave, onSave, onRemove }: ServiceRowProps & {
+function KeyWayItem({ service, way, provider, sent, canSave, onSave, onRemove, api }: ServiceRowProps & {
   way: KeyWay;
   provider: ProviderDto;
 }) {
@@ -165,6 +199,7 @@ function KeyWayItem({ service, way, provider, sent, canSave, onSave, onRemove }:
         provider={provider}
         sent={sent === provider.id}
         canSave={canSave}
+        notice={api?.keyNotice}
         onSave={(value) => onSave(provider, value)}
       />
     </li>

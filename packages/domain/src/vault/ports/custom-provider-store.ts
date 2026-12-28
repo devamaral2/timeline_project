@@ -15,7 +15,7 @@ export interface CustomProviderStore {
   get(userId: string, id: string): Promise<CustomProviderRecord | undefined>;
   /** `false`: a pessoa ja tem `max`, e nada foi gravado. */
   create(userId: string, provider: CustomProviderRecord, max: number): Promise<boolean>;
-  /** Troca tudo menos o endereco; `false` quando a pessoa nao tem esta. */
+  /** Troca tudo menos o endereco, e a chave ainda nao aceita volta a ser conferida; `false` quando a pessoa nao tem esta. */
   update(userId: string, id: string, change: CustomProviderChange): Promise<boolean>;
   /** Apaga o cadastro e as chaves dele no vault, juntos; `false` quando a pessoa nao tem esta. */
   remove(userId: string, id: string): Promise<boolean>;

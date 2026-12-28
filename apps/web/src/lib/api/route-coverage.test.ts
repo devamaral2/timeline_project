@@ -22,7 +22,10 @@ import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vaul
 import { chooseRepository, externalRepositoriesRoutes, listChosenRepositories, removeRepository } from "./external-repositories";
 import { listExternalPermissions, externalPermissionsRoutes, removeExternalPermission } from "./external-permissions";
 import { allowExternalWrite, approveExternalWrite, externalWritesRoutes, listExternalWrites, rejectExternalWrite } from "./external-writes";
-import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
+import {
+  clearRouterModel, createCustomProvider, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, removeCustomProvider, setDefaultModel, setRouterModel,
+  updateCustomProvider,
+} from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -270,6 +273,9 @@ const cases: Case[] = [
   }),
   ...casesOf("provedores", providersRoutes, {
     listProviders: () => listProviders(),
+    createCustomProvider: () => createCustomProvider(anyBody()),
+    updateCustomProvider: () => updateCustomProvider("ID", anyBody()),
+    removeCustomProvider: () => removeCustomProvider("ID"),
     getFreeUsage: () => getFreeUsage(),
     getDefaultModel: () => getDefaultModel(),
     setDefaultModel: () => setDefaultModel({ provider: "groq", model: "ID", effort: "low" }),

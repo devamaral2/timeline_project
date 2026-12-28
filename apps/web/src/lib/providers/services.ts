@@ -8,6 +8,7 @@ import { SERVICE_PROGRAM } from "@/lib/machines/machines";
 import { COMPUTER_MODELS_ID, type ComputerGroup, computerBadges, computerConnected, modelsSearchWords } from "@/lib/machines/models";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
+import { CUSTOM_API_TEXTS } from "./custom-texts";
 import { PROVIDERS_TEXTS as TEXTS } from "./texts";
 
 /**
@@ -95,6 +96,8 @@ export interface Service extends ServiceNames {
   computer?: ComputerModelsInput | undefined;
   /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
   tool?: boolean | undefined;
+  /** Uma API personalizada (ADR 0098): a pessoa a cadastrou, e a edita e remove aqui. */
+  custom?: boolean | undefined;
 }
 
 /** O que a página sabe dos modelos dos computadores. */
@@ -125,7 +128,7 @@ export function serviceList(providers: readonly ProviderDto[], locals: readonly 
     const name = api?.name ?? id;
     const tool = TOOL_NAMES[id];
     const names = tool ? { ...tool, by: "" } : (NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` });
-    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan), ...(tool ? { tool: true } : {}) }];
+    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan), ...(tool ? { tool: true } : {}), ...(api?.custom ? { custom: true } : {}) }];
   });
   // "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
   if (!computer) return services;
@@ -198,7 +201,7 @@ export function wayStatus(way: KeyWay, provider: ProviderDto, tool = false): { t
   if (current?.status === "rejected") return next === "checking" ? say(TEXTS.checking) : say(TEXTS.rejected, true);
   if (!current) {
     if (next === "rejected") return say(TEXTS.rejected, true);
-    if (next === "no_answer") return say(TEXTS.noAnswer, true);
+    if (next === "no_answer") return say(provider.custom ? CUSTOM_API_TEXTS.noAnswer : TEXTS.noAnswer, true);
     if (next === "checking") return say(TEXTS.checking);
     return say(way === "plan" ? TEXTS.planEmpty : tool ? TEXTS.toolEmpty : TEXTS.keyEmpty);
   }

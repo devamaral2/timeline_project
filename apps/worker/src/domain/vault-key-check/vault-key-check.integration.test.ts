@@ -81,6 +81,17 @@ describe("a rodada da conferencia", () => {
     expect(fake.values).toHaveLength(MAX_VAULT_CHECK_ATTEMPTS);
   });
 
+  test("um cadastro que nao serve nao e tentado de novo: a tela diz na hora", async () => {
+    await save("ana");
+    const fake = checker("unusable");
+    await round(fake);
+    later(3_600_000);
+    await round(fake);
+
+    expect(fake.values).toHaveLength(1);
+    expect(await listed()).toMatchObject({ slot: "candidate", status: "checking", awaitingCheck: false });
+  });
+
   test("uma nova tentativa que o servico aceita torna a chave valida", async () => {
     await save("ana");
     const fake = checker("unreachable", "accepted");

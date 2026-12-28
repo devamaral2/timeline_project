@@ -1,7 +1,10 @@
 import type { VaultKeyName } from "@repo/contracts/vault";
 
-/** `unreachable`: o servico nao disse nem sim nem nao (rede, prazo, limite de pedidos, erro dele). Vale tentar de novo. */
-export type VaultCheckResult = "accepted" | "refused" | "unreachable";
+/**
+ * `unreachable`: o servico nao disse nem sim nem nao (rede, prazo, limite de pedidos, erro dele). Vale tentar de novo.
+ * `unusable`: a API personalizada (ADR 0098) respondeu, mas o cadastro dela nao serve. Repetir nao muda nada.
+ */
+export type VaultCheckResult = "accepted" | "refused" | "unreachable" | "unusable";
 
 export interface VaultKeyChecker {
   /** Nunca lanca, e nada do que o servico respondeu sai daqui: um provedor pode devolver a chave na mensagem de erro. */

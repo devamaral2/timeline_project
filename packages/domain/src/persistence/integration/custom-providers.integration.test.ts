@@ -69,6 +69,22 @@ describe("SqliteCustomProviderStore", () => {
     }
   });
 
+  test("corrigir o cadastro devolve a fila a chave que nao foi aceita, sem tocar na que ja vale", async () => {
+    await store.create("ana", provider("api"), 5);
+    const { id: _id, baseUrl: _baseUrl, ...change } = provider("api");
+    const claim = () => vault.claimDue({ now: new Date("2099-01-01"), leaseUntil: new Date("2099-01-02"), limit: 5 });
+    await saveKey("ana", "custom-api");
+    await vault.accept((await claim())[0]!.id, new Date());
+    await saveKey("ana", "custom-api");
+    await vault.postpone((await claim())[0]!.id, null);
+    expect(await vault.list("ana")).toMatchObject([{ slot: "candidate", awaitingCheck: false }, { slot: "current", status: "valid" }]);
+
+    expect(await store.update("ana", "custom-api", change)).toBe(true);
+
+    expect(await vault.list("ana")).toMatchObject([{ slot: "candidate", status: "checking", awaitingCheck: true }, { slot: "current", status: "valid" }]);
+    expect(await claim()).toMatchObject([{ name: "custom-api", attempts: 1 }]);
+  });
+
   test("remover apaga as chaves dela, so as desta pessoa e desta API", async () => {
     await store.create("ana", provider("api"), 5);
     for (const [userId, name] of [["ana", "custom-api"], ["ana", "openai"], ["bia", "openai"]] as const) await saveKey(userId, name);
