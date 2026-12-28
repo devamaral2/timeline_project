@@ -99,10 +99,12 @@ const gateway: ConnectionsGateway = {
   getToolkit: async () => ({
     slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mails.", categories: [], authSchemes: ["OAUTH2"], toolsCount: 0,
     docs: { composioMcpUrl: "https://docs.composio.dev/docs/mcp", composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail", serviceAppUrl: "https://mail.google.com/" },
+    managedLogin: true, keyForm: null,
   }),
   listTools: async () => [],
   listAccounts: async () => [],
-  startConnection: async () => "https://connect.composio.dev/link",
+  startConnection: async () => ({ kind: "login", redirectUrl: "https://connect.composio.dev/link" }),
+  connectWithKey: async () => undefined,
   deleteAccount: async () => undefined,
 };
 

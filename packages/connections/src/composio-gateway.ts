@@ -1,15 +1,45 @@
-import type { ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
-import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway, ExternalToolExecutor } from "./gateway";
+import type { ComposioKeyFormDto, ComposioToolDto, ComposioToolkitDto } from "@repo/contracts";
+import {
+  type ComposioAccount,
+  type ComposioToolkitDetails,
+  ConnectionRejectedError,
+  type ConnectionStart,
+  type ConnectionsGateway,
+  type ExternalToolExecutor,
+} from "./gateway";
 import { composioHttpStatus } from "./http-status";
 import {
   classifyToolAccess,
   extractToolParams,
   isToolEnabledInChat,
+  sanitizeHttpUrl,
   sortComposioTools,
   toolkitDocLinksOf,
 } from "./tool-metadata";
 
 type Composio = import("@composio/core", { with: { "resolution-mode": "import" } }).Composio;
+
+/** Um campo que o servico pede, como o `toolkits.get` do SDK o descreve. */
+interface RawAuthField {
+  name: string;
+  displayName?: string | null;
+  description?: string | null;
+  required?: boolean;
+  default?: string | null;
+  isSecret?: boolean;
+  userVisible?: boolean;
+}
+
+interface RawAuthFieldGroup {
+  required?: RawAuthField[] | null;
+  optional?: RawAuthField[] | null;
+}
+
+interface RawAuthConfigDetail {
+  mode?: string | null;
+  authHintUrl?: string | null;
+  fields?: { authConfigCreation?: RawAuthFieldGroup | null; connectedAccountInitiation?: RawAuthFieldGroup | null } | null;
+}
 
 interface RawToolkit {
   slug: string;
@@ -23,7 +53,7 @@ interface RawToolkit {
     categories?: Array<{ slug?: string | null; name?: string | null }> | null;
   } | null;
   composioManagedAuthSchemes?: string[] | null;
-  authConfigDetails?: Array<{ mode?: string | null }> | null;
+  authConfigDetails?: RawAuthConfigDetail[] | null;
 }
 
 /** Uma ferramenta como o `tools.list` da API REST devolve (snake_case, sem a transformacao do SDK). */
@@ -53,6 +83,38 @@ function toToolkit(raw: RawToolkit): ComposioToolkitDto {
   return { slug: raw.slug, name: raw.name, logo: raw.meta?.logo || null, description: raw.meta?.description || null };
 }
 
+const API_KEY_SCHEME = "API_KEY";
+/** Os nomes que o Composio da ao campo da chave em si; os outros campos (subdominio, regiao) saem com o nome dele. */
+const API_KEY_FIELDS: ReadonlySet<string> = new Set(["api_key", "generic_api_key"]);
+/** Os esquemas em que a pessoa autoriza numa pagina, pelo Connect Link. */
+const LOGIN_SCHEMES: ReadonlySet<string> = new Set(["OAUTH1", "OAUTH2", "DCR_OAUTH", "COMPOSIO_LINK"]);
+
+/**
+ * O que pedir para ligar o servico por chave de API. `null`: ele nao aceita chave, ou a configuracao dele no Composio pede
+ * dados que so quem tem o app do servico conhece.
+ */
+function toKeyForm(raw: RawToolkit): ComposioKeyFormDto | null {
+  const detail = raw.authConfigDetails?.find((each) => each.mode?.trim().toUpperCase() === API_KEY_SCHEME);
+  if (!detail || (detail.fields?.authConfigCreation?.required?.length ?? 0) > 0) return null;
+  const group = detail.fields?.connectedAccountInitiation;
+  const fields = [
+    ...(group?.required ?? []).map((field) => ({ field, required: true })),
+    ...(group?.optional ?? []).map((field) => ({ field, required: false })),
+  ]
+    // O que o Composio nao mostra a quem liga a conta tem um valor padrao que ele mesmo aplica.
+    .filter(({ field }) => field.userVisible !== false)
+    .map(({ field, required }) => ({
+      name: field.name,
+      label: API_KEY_FIELDS.has(field.name) ? "Chave de API" : field.displayName?.trim() || field.name,
+      description: field.description?.trim() || null,
+      required: required && !field.default,
+      // Sem a marca do Composio, o campo da chave e segredo e os outros aparecem enquanto a pessoa digita.
+      secret: field.isSecret ?? API_KEY_FIELDS.has(field.name),
+      defaultValue: field.default?.trim() || null,
+    }));
+  return fields.length > 0 ? { fields, helpUrl: sanitizeHttpUrl(detail.authHintUrl) } : null;
+}
+
 function toToolkitDetails(raw: RawToolkit, fallbackSlug: string): ComposioToolkitDetails {
   const slug = raw.slug || fallbackSlug;
   const categories = (raw.meta?.categories ?? [])
@@ -72,6 +134,8 @@ function toToolkitDetails(raw: RawToolkit, fallbackSlug: string): ComposioToolki
     authSchemes,
     toolsCount: typeof raw.meta?.toolsCount === "number" ? raw.meta.toolsCount : null,
     docs: toolkitDocLinksOf(slug, raw.meta?.appUrl),
+    managedLogin: (raw.composioManagedAuthSchemes ?? []).some((scheme) => LOGIN_SCHEMES.has(scheme.trim().toUpperCase())),
+    keyForm: toKeyForm(raw),
   };
 }
 
@@ -94,6 +158,13 @@ function createLazyComposioClient(apiKey: string): () => Promise<Composio> {
     sdk ??= import("@composio/core").then(({ Composio }) => new Composio({ apiKey, allowTracking: false, disableVersionCheck: true }));
     return sdk;
   };
+}
+
+type AuthConfig = Awaited<ReturnType<Composio["authConfigs"]["list"]>>["items"][number];
+
+/** A configuracao ligada, ou a primeira quando nenhuma esta. */
+function inUse(configs: readonly AuthConfig[]): AuthConfig | undefined {
+  return configs.find((config) => config.status === "ENABLED") ?? configs[0];
 }
 
 export interface ComposioConnectionsGatewayOptions {
@@ -258,29 +329,73 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     return accounts;
   }
 
-  async startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<string> {
+  async startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<ConnectionStart> {
     const composio = await this.composio();
-    const authConfigId = await this.authConfigFor(toolkit);
+    const [details, existing] = await Promise.all([this.getToolkit(toolkit), composio.authConfigs.list({ toolkit })]);
+    // O login vem primeiro: o do Composio ou o de um app que a propria pessoa cadastrou no painel dele.
+    const login = inUse(existing.items.filter((config) => !config.authScheme || LOGIN_SCHEMES.has(config.authScheme)));
+    if (!login && !details?.managedLogin && details?.keyForm) return { kind: "key", form: details.keyForm };
+    const chosen = login ?? (details?.managedLogin ? undefined : inUse(existing.items));
+    const authConfigId = chosen ? await this.withToolRouter(chosen) : await this.createManagedConfig(toolkit);
     // `allowMultiple`: reconectar uma conta vencida abre outra; a antiga sai pelo "Desconectar".
     const request = await composio.connectedAccounts.link(userId, authConfigId, { ...(callbackUrl ? { callbackUrl } : {}), allowMultiple: true });
     if (!request.redirectUrl) throw new Error(`O Composio nao devolveu o Connect Link de ${toolkit}`);
-    return request.redirectUrl;
+    return { kind: "login", redirectUrl: request.redirectUrl };
   }
 
-  /**
-   * A configuracao de autenticacao do servico no projeto; sem nenhuma, cria a gerenciada pelo Composio (como `toolkits.authorize`).
-   * Sempre com o Tool Router ligado: sem ele, as sessoes do Composio (e o MCP delas) nao enxergam as contas conectadas aqui.
-   */
-  private async authConfigFor(toolkit: string): Promise<string> {
+  async connectWithKey(userId: string, toolkit: string, credentials: Readonly<Record<string, string>>): Promise<void> {
     const composio = await this.composio();
-    const existing = await composio.authConfigs.list({ toolkit });
-    const enabled = existing.items.find((config) => config.status === "ENABLED") ?? existing.items[0];
-    if (enabled) {
-      if (enabled.isEnabledForToolRouter !== true) {
-        await composio.authConfigs.update(enabled.id, { type: enabled.isComposioManaged === false ? "custom" : "default", isEnabledForToolRouter: true });
-      }
-      return enabled.id;
+    const details = await this.getToolkit(toolkit);
+    if (!details?.keyForm) throw new ConnectionRejectedError(`${toolkit} nao se liga por chave de API`);
+    // So os campos que o servico declara, para nenhum nome a mais mexer no estado da conta.
+    const values: Record<string, string> = {};
+    for (const field of details.keyForm.fields) {
+      const value = (Object.hasOwn(credentials, field.name) ? credentials[field.name]?.trim() : "") || field.defaultValue;
+      if (value) values[field.name] = value;
+      else if (field.required) throw new ConnectionRejectedError(`falta o campo ${field.name} de ${toolkit}`);
     }
+    // Esta ida ao Composio confere a chave da pessoa: dai em diante, uma recusa e dos dados do servico.
+    const existing = await composio.authConfigs.list({ toolkit });
+    const chosen = existing.items.find((config) => config.authScheme === API_KEY_SCHEME && config.status === "ENABLED");
+    const authConfigId = chosen ? await this.withToolRouter(chosen) : await this.createKeyConfig(toolkit);
+    const account = await composio.connectedAccounts
+      .initiate(userId, authConfigId, { allowMultiple: true, config: { authScheme: API_KEY_SCHEME, val: { ...values, status: "ACTIVE" } } })
+      .catch((error: unknown) => {
+        const status = composioHttpStatus(error);
+        if (status === undefined || status < 400 || status >= 500 || status === 408 || status === 429) throw error;
+        throw new ConnectionRejectedError(`o Composio recusou a conta de ${toolkit} (${status}): ${error instanceof Error ? error.message : String(error)}`);
+      });
+    if (account.status === "ACTIVE") return;
+    // A conta que nasceu sem funcionar nao fica na lista.
+    await composio.connectedAccounts.delete(account.id);
+    throw new ConnectionRejectedError(`a conta de ${toolkit} ficou ${account.status}`);
+  }
+
+  /** Com o Tool Router ligado: sem ele, as sessoes do Composio (e o MCP delas) nao enxergam as contas conectadas aqui. */
+  private async withToolRouter(config: AuthConfig): Promise<string> {
+    if (config.isEnabledForToolRouter !== true) {
+      const composio = await this.composio();
+      await composio.authConfigs.update(config.id, { type: config.isComposioManaged === false ? "custom" : "default", isEnabledForToolRouter: true });
+    }
+    return config.id;
+  }
+
+  /** A configuracao por chave de API do servico: quem traz a chave e cada conta, nao ela. */
+  private async createKeyConfig(toolkit: string): Promise<string> {
+    const composio = await this.composio();
+    const created = await composio.authConfigs.create(toolkit, {
+      type: "use_custom_auth",
+      authScheme: API_KEY_SCHEME,
+      name: `${toolkit} (Braid)`,
+      credentials: {},
+      isEnabledForToolRouter: true,
+    });
+    return created.id;
+  }
+
+  /** A configuracao com o login do proprio Composio (como `toolkits.authorize`). */
+  private async createManagedConfig(toolkit: string): Promise<string> {
+    const composio = await this.composio();
     const created = await composio.authConfigs.create(toolkit, {
       type: "use_composio_managed_auth",
       name: `${toolkit} (Braid)`,

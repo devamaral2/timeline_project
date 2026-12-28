@@ -162,7 +162,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         aliveFile: options.aliveFile,
         onRunStopped: options.onRunStopped,
       }),
-      createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, logger: options.logger }),
+      createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, keyring: options.vaultKeyring, logger: options.logger }),
       // O que a pessoa aprovou num cartao (ADR 0095): fora da fila de jobs, porque nao passa pelo modelo.
       createApprovedWrites({
         requests: new SqliteWriteRequestStore(options.appDatabase), store: options.store, openKeys, servers: options.generalAgent?.mcp?.specs ?? new Map(), logger: options.logger,

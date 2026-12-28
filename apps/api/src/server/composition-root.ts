@@ -412,16 +412,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
     const createProject = new CreateProjectUseCase(projectRepository);
     // O vault (ADR 0066): a API so cifra, com a chave publica lida uma vez. A conferencia e do worker, que le o `app.db`.
+    const publicKey = vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger);
     const vault = new VaultKeysUseCase(
       new SqliteVaultKeyStore(database),
-      vaultPublicKey(serverEnv.VAULT_PUBLIC_KEY, options.logger),
+      publicKey,
       async (userId) => (await modelSources.catalog(userId))?.map((provider) => provider.id) ?? [],
     );
     // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
     const externalRepositories = new ExternalRepositoriesUseCase(writePermissions, repositoryVisibility);
     const defaultModel = new DefaultModelUseCase(modelSources, modelPreferences);
     // Conexoes do Composio: com a chave de cada pessoa, que so o worker abre.
-    const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
+    const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys, publicKey });
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const customProviders = new CustomProvidersUseCase(customProviderStore);

@@ -1,5 +1,6 @@
 import type {
   ComposioConnectionStatus,
+  ComposioKeyFormDto,
   ComposioToolDto,
   ComposioToolkitDocLinks,
   ComposioToolkitDto,
@@ -24,6 +25,21 @@ export interface ComposioToolkitDetails {
   authSchemes: string[];
   toolsCount: number | null;
   docs: ComposioToolkitDocLinks;
+  /** Se o Composio tem um login proprio para o servico: sem ele, a conta so se liga por chave ou por um app da propria pessoa. */
+  managedLogin: boolean;
+  /** O que pedir para ligar por chave de API; `null` quando o servico nao aceita. */
+  keyForm: ComposioKeyFormDto | null;
+}
+
+/** Como a conta de um servico se liga: pelo Connect Link (`login`) ou com os dados de `form` (`key`). */
+export type ConnectionStart = { kind: "login"; redirectUrl: string } | { kind: "key"; form: ComposioKeyFormDto };
+
+/** O Composio nao aceitou os dados de uma conta por chave. A chave do Composio da pessoa segue valendo. */
+export class ConnectionRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConnectionRejectedError";
+  }
 }
 
 /**
@@ -41,8 +57,10 @@ export interface ConnectionsGateway {
   listTools(slug: string): Promise<ComposioToolDto[]>;
   /** As contas do projeto da chave, ligadas pelo app ou no painel do Composio. */
   listAccounts(): Promise<ComposioAccount[]>;
-  /** Abre o Connect Link do servico para o usuario e devolve o endereco. */
-  startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<string>;
+  /** Abre o Connect Link do servico para o usuario; o servico sem login no Composio devolve o que pedir no lugar. */
+  startConnection(userId: string, toolkit: string, callbackUrl?: string): Promise<ConnectionStart>;
+  /** Liga a conta com os dados do `keyForm`, guardados no projeto do Composio. Recusados: `ConnectionRejectedError`. */
+  connectWithKey(userId: string, toolkit: string, credentials: Readonly<Record<string, string>>): Promise<void>;
   deleteAccount(accountId: string): Promise<void>;
 }
 

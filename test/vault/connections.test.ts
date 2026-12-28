@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { ComposioConnectionsDto, ComposioToolkitDetailDto, ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioConnectionsDto, ComposioToolkitDetailDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
+import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { sql } from "@repo/sqlite";
@@ -20,11 +21,12 @@ import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worke
 const ANA_KEY = "ck_ana_de_mentira_0123456789";
 const BIA_KEY = "ck_bia_de_mentira_9876543210";
 const OLD_KEY = "ck_instalacao_de_mentira_abcdefgh";
+const EXA_KEY = "exa_de_mentira_1122334455";
 const pair = generateVaultKeyPair(1);
 
 /** O projeto do Composio de cada chave: as contas e o catalogo dele. */
 const PROJECTS: Record<string, { account: string; toolkits: string[] }> = {
-  [ANA_KEY]: { account: "ca_ana", toolkits: ["gmail", "notion"] },
+  [ANA_KEY]: { account: "ca_ana", toolkits: ["gmail", "notion", "exa"] },
   [BIA_KEY]: { account: "ca_bia", toolkits: ["github"] },
   [OLD_KEY]: { account: "ca_antiga", toolkits: ["slack"] },
 };
@@ -32,20 +34,26 @@ const PROJECTS: Record<string, { account: string; toolkits: string[] }> = {
 let server: Server;
 let seam: ApiWorkerSeam;
 let vault: SqliteVaultKeyStore;
-const calls: { key: string; path: string; search: URLSearchParams }[] = [];
+const calls: { key: string; method: string; path: string; search: URLSearchParams; body: string }[] = [];
+/** O que o Composio responde a criacao de uma conta por chave; o teste a segura para olhar a caixa de pedidos no meio. */
+let createAccount: () => Promise<{ status: number; payload: unknown }>;
 const refused = new Set<string>();
 const logs: string[] = [];
 
 const meta = (slug: string) => ({ logo: "", description: `Serviço ${slug}`, categories: [], tools_count: 1, triggers_count: 0, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z", available_versions: [] });
+const keyField = { name: "generic_api_key", displayName: "Exa API Key", description: "Your Exa API key", type: "string", required: true, is_secret: true };
+/** O `exa` so se liga por chave: o Composio nao tem login para ele. */
 const toolkit = (slug: string) => ({
   name: slug.toUpperCase(),
   slug,
   meta: meta(slug),
   is_local_toolkit: false,
-  auth_schemes: ["OAUTH2"],
-  composio_managed_auth_schemes: ["OAUTH2"],
+  auth_schemes: [slug === "exa" ? "API_KEY" : "OAUTH2"],
+  composio_managed_auth_schemes: slug === "exa" ? [] : ["OAUTH2"],
   no_auth: false,
-  auth_config_details: [],
+  auth_config_details: slug === "exa"
+    ? [{ name: "exa_key", mode: "API_KEY", fields: { auth_config_creation: { required: [], optional: [] }, connected_account_initiation: { required: [keyField], optional: [] } } }]
+    : [],
   enabled: true,
 });
 
@@ -64,11 +72,12 @@ const account = (id: string, slug: string) => ({
 });
 
 beforeAll(async () => {
-  server = createServer((request, response) => {
+  server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://x");
     const key = String(request.headers["x-api-key"]);
-    calls.push({ key, path: url.pathname, search: url.searchParams });
-    request.resume();
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    calls.push({ key, method: request.method ?? "", path: url.pathname, search: url.searchParams, body });
     const send = (status: number, payload: unknown) => {
       response.writeHead(status, { "content-type": "application/json", "x-should-retry": "false" });
       response.end(JSON.stringify(payload));
@@ -76,6 +85,14 @@ beforeAll(async () => {
     const project = PROJECTS[key];
     if (!project || refused.has(key)) return send(401, { error: { message: `Invalid API key: ${key}`, code: 10401, status: 401, slug: "x", request_id: "r" } });
     const page = (items: unknown[]) => ({ items, next_cursor: null, total_pages: 1, total_items: items.length, current_page: 1 });
+    if (request.method === "POST" && url.pathname.endsWith("/connected_accounts")) {
+      const { status, payload } = await createAccount();
+      return send(status, payload);
+    }
+    if (request.method === "POST" && url.pathname.endsWith("/auth_configs")) {
+      return send(201, { toolkit: { slug: "exa" }, auth_config: { id: "ac_exa", auth_scheme: "API_KEY", is_composio_managed: false } });
+    }
+    if (url.pathname.endsWith("/auth_configs")) return send(200, page([]));
     if (url.pathname.endsWith("/connected_accounts")) return send(200, page([account(project.account, project.toolkits[0] ?? "")]));
     if (url.pathname.endsWith("/tools")) {
       const slug = url.searchParams.get("toolkit_slug") ?? "";
@@ -114,6 +131,7 @@ beforeAll(async () => {
 beforeEach(() => {
   calls.length = 0;
   refused.clear();
+  createAccount = async () => ({ status: 201, payload: { id: "ca_exa", connectionData: { authScheme: "API_KEY", val: { status: "ACTIVE" } } } });
 });
 
 afterAll(async () => {
@@ -133,7 +151,7 @@ describe("as Conexoes com a chave de cada pessoa", () => {
     expect(bia.json.connections.map((each) => each.id)).toEqual(["ca_bia"]);
 
     const [anaCatalog, biaCatalog] = [await get<ComposioToolkitDto[]>("ana", "/toolkits"), await get<ComposioToolkitDto[]>("bia", "/toolkits")];
-    expect(anaCatalog.json.map((each) => each.slug)).toEqual(["gmail", "notion"]);
+    expect(anaCatalog.json.map((each) => each.slug)).toEqual(["gmail", "notion", "exa"]);
     expect(biaCatalog.json.map((each) => each.slug)).toEqual(["github"]);
 
     // Cada pedido foi ao Composio com a chave de quem pediu, e pede todas as contas do projeto dela, tambem as ligadas fora do app.
@@ -192,9 +210,55 @@ describe("as Conexoes com a chave de cada pessoa", () => {
     expect(logs.join("\n")).not.toContain(BIA_KEY);
   });
 
+  it("o servico sem login pede a chave no app, e ela so chega ao Composio: na caixa de pedidos, cifrada", async () => {
+    const start = await seam.call<StartComposioConnectionResult>("ana", "POST", "/api/ai/connections", { toolkit: "exa" });
+    expect(start.json).toEqual({
+      kind: "key",
+      form: { fields: [{ name: "generic_api_key", label: "Chave de API", description: "Your Exa API key", required: true, secret: true, defaultValue: null }], helpUrl: null },
+    });
+
+    // O pedido fica parado no Composio, com a linha ainda na caixa: e agora que ela poderia mostrar a chave.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const answer = createAccount;
+    createAccount = async () => { await held; return answer(); };
+    const agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
+    const saving = seam.call<StartComposioConnectionResult>("ana", "POST", "/api/ai/connections", { toolkit: "exa", credentials: { generic_api_key: EXA_KEY } });
+    const creation = () => calls.find((call) => call.method === "POST" && call.path.endsWith("/connected_accounts"));
+    await vi.waitFor(() => expect(creation()).toBeDefined(), { timeout: 10_000 });
+    const [row, ...others] = await agents.database.all(sql`SELECT * FROM composio_requests`);
+    release();
+    expect(others).toEqual([]);
+    expect(JSON.stringify(row)).toContain("connectWithKey");
+    expect(JSON.stringify(row)).not.toContain(EXA_KEY);
+    expect(JSON.stringify(row)).not.toContain(Buffer.from(EXA_KEY).toString("base64").slice(0, 20));
+
+    const saved = await saving;
+    expect(saved.status).toBe(200);
+    expect(saved.json).toEqual({ kind: "connected" });
+    expect(creation()?.key).toBe(ANA_KEY);
+    expect(JSON.parse(creation()?.body ?? "{}")).toMatchObject({
+      auth_config: { id: "ac_exa" },
+      connection: { user_id: "ana", state: { authScheme: "API_KEY", val: { status: "ACTIVE", generic_api_key: EXA_KEY } } },
+    });
+    expect(await agents.database.all(sql`SELECT * FROM composio_requests`)).toEqual([]);
+    await agents.database.close();
+  });
+
+  it("os dados que o Composio recusa viram 422, sem marcar a chave do Composio nem repetir a do servico", async () => {
+    createAccount = async () => ({ status: 401, payload: { error: { message: `Invalid key ${EXA_KEY}`, code: 1, status: 401, slug: "x", request_id: "r" } } });
+    const response = await seam.call<{ error: string }>("ana", "POST", "/api/ai/connections", { toolkit: "exa", credentials: { generic_api_key: EXA_KEY } });
+
+    expect(response.status).toBe(422);
+    expect(JSON.stringify(response.json)).not.toContain(EXA_KEY);
+    expect(logs.join("\n")).toContain("recusou a conta de exa");
+    expect(logs.join("\n")).not.toContain(EXA_KEY);
+    expect((await vault.list("ana")).find((each) => each.name === "composio" && each.slot === "current")?.status).toBe("valid");
+  });
+
   it("nenhum pedido fica na caixa e nenhum banco guarda chave", async () => {
     await get("ana", "");
-    const agents = new (await import("@repo/agents/store")).AgentsStore((await import("@repo/agents/store")).openUpToDateAgentsDatabase(seam.agentsPath));
+    const agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
     const rows = await agents.database.all(sql`SELECT * FROM composio_requests`);
     expect(rows).toEqual([]);
     for (const table of ["agent_runs", "agent_run_events"]) {

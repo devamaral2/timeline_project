@@ -718,12 +718,34 @@ export const composioConnectionsSchema = z.object({
   configured: z.boolean(), connections: z.array(composioConnectionSchema),
 }).strict();
 
+/** Os valores de `credentials`, por nome de campo do Composio (`generic_api_key`, `subdomain`, `your-domain`). */
+const composioCredentialsSchema = z.record(z.string().regex(/^[\w.-]{1,100}$/), z.string().max(4000))
+  .refine((fields) => Object.keys(fields).length >= 1 && Object.keys(fields).length <= 20, "credentials precisa ter de 1 a 20 campos");
+
 export const startComposioConnectionInputSchema = z.object({
   toolkit: z.string().trim().min(1).max(100).regex(/^[a-z0-9_-]+$/i),
   callbackUrl: z.string().url().max(2000).refine((value) => /^https?:\/\//i.test(value), "callbackUrl precisa ser http(s)").optional(),
+  credentials: composioCredentialsSchema.optional(),
 }).strict();
 
-export const startComposioConnectionResultSchema = z.object({ redirectUrl: z.string() }).strict();
+export const composioKeyFieldSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  description: z.string().nullable(),
+  required: z.boolean(),
+  secret: z.boolean(),
+  defaultValue: z.string().nullable(),
+}).strict();
+
+export const composioKeyFormSchema = z.object({
+  fields: z.array(composioKeyFieldSchema).min(1), helpUrl: z.string().nullable(),
+}).strict();
+
+export const startComposioConnectionResultSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("login"), redirectUrl: z.string() }).strict(),
+  z.object({ kind: z.literal("key"), form: composioKeyFormSchema }).strict(),
+  z.object({ kind: z.literal("connected") }).strict(),
+]);
 
 export const composioToolAccessSchema = z.enum(["read", "write", "send"]);
 
@@ -793,6 +815,7 @@ export const composioToolkitDetailSchema = z.object({
   authSchemes: z.array(z.string()),
   toolsCount: z.number().int().nullable(),
   docs: composioToolkitDocLinksSchema,
+  keyForm: composioKeyFormSchema.nullable(),
   accounts: z.array(composioConnectionSchema),
   chatSupport: composioToolkitChatSupportSchema,
   tools: z.array(composioToolSchema),

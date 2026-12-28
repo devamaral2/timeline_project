@@ -7,12 +7,21 @@ export {
 export {
   type ComposioAccount,
   type ComposioToolkitDetails,
+  ConnectionRejectedError,
+  type ConnectionStart,
   type ConnectionsGateway,
   type ExternalToolExecutor,
   VISIBLE_STATUSES,
 } from "./gateway";
 export { composioHttpStatus } from "./http-status";
-export { type ConnectionsRequest, type ConnectionsResponse, remoteConnectionsGateway, runConnectionsRequest } from "./remote";
+export {
+  type ConnectionsRequest,
+  type ConnectionsResponse,
+  remoteConnectionsGateway,
+  runConnectionsRequest,
+  type SealedCredentials,
+  sealedCredentialsName,
+} from "./remote";
 export {
   CHAT_ENABLED_TOOL_SLUGS,
   COMPOSIO_MCP_DOC_URL,

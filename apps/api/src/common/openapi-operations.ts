@@ -571,11 +571,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
 
   "POST /api/ai/connections": {
     tag: "Conexões",
-    summary: "Abre o Connect Link de um serviço",
-    description: "Usa a configuração de autenticação do serviço no projeto Composio (cria a gerenciada pelo Composio se não houver) e devolve o endereço em que a pessoa autoriza a conta. Ao terminar, o Composio volta ao `callbackUrl` com `status=success` ou `status=failed`; sem `callbackUrl` (o Android), mostra a própria página de fim.",
+    summary: "Liga uma conta de um serviço",
+    description: "O campo `kind` da resposta diz o próximo passo. `login`: `redirectUrl` é o endereço em que a pessoa autoriza a conta, pela configuração de autenticação do serviço no projeto Composio (cria a gerenciada pelo Composio se não houver); ao terminar, o Composio volta ao `callbackUrl` com `status=success` ou `status=failed` e, sem `callbackUrl` (o Android), mostra a própria página de fim. `key`: o serviço não tem login no Composio (Exa, Firecrawl) e `form` diz os dados a pedir. `connected`: a chamada trouxe esses dados em `credentials`, e a conta foi criada com eles no projeto do Composio da pessoa. O app não guarda os dados: eles vão ao worker cifrados e saem da caixa de pedidos com a resposta.",
     body: "StartComposioConnectionInput",
-    success: { status: 200, description: "O Connect Link.", schema: "StartComposioConnectionResult" },
-    errors: { 400: invalid, 404: "Composio não configurado neste ambiente." },
+    success: { status: 200, description: "O próximo passo, ou a conta ligada.", schema: "StartComposioConnectionResult" },
+    errors: {
+      400: invalid,
+      409: "Falta a chave do Composio da pessoa.",
+      422: "O Composio não aceitou os dados de `credentials`.",
+      503: "O par do vault não está configurado: não dá para enviar `credentials`.",
+    },
   },
 
   "DELETE /api/ai/connections/{connectionId}": {
