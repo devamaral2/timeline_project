@@ -115,6 +115,9 @@ data class Service(
     /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
     val tool: Boolean = false,
 ) {
+    /** Uma API personalizada (ADR 0098): a pessoa a cadastrou, e a edita e remove aqui. */
+    val custom: Boolean get() = api?.custom != null
+
     val providers: List<Provider> get() = listOfNotNull(api, plan)
 }
 
@@ -268,7 +271,8 @@ fun wayStatus(
     if (current == null) {
         return when (next) {
             CandidateState.Rejected -> WayStatus(ProvidersTexts.REJECTED, alert = true)
-            CandidateState.NoAnswer -> WayStatus(ProvidersTexts.NO_ANSWER, alert = true)
+            CandidateState.NoAnswer ->
+                WayStatus(if (provider.custom != null) CustomApiTexts.NO_ANSWER else ProvidersTexts.NO_ANSWER, alert = true)
             CandidateState.Checking -> WayStatus(ProvidersTexts.CHECKING)
             null ->
                 WayStatus(

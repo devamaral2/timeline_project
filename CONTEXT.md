@@ -331,7 +331,7 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 ### Acesso
 
 **Provedores**:
-A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca uma **Chave de provedor**, e também a remove (ADR 0094). A **Chave do Composio** não fica aqui. O **Modelo padrão** e os agentes ficam em **Agentes**.
+A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), as **APIs personalizadas**, os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca uma **Chave de provedor**, e também a remove (ADR 0094). A **Chave do Composio** não fica aqui. O **Modelo padrão** e os agentes ficam em **Agentes**.
 _Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio)
 
 **Chave de acesso**:
@@ -363,12 +363,16 @@ A permissão de **uma operação num repositório**, que a pessoa dá pelo cart�
 _Avoid_: liberar o repositório, lista branca, regra personalizada
 
 **Chave de provedor**:
-A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI…) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
+A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela num provedor de modelos (OpenRouter, Anthropic, OpenAI… ou uma **API personalizada**) ou num serviço (Exa, Firecrawl, GitHub, ai-memory). Sem ela, aquele serviço não está disponível para a pessoa: a chave da instalação não a substitui, nem para o dono. É uma chave que o app gasta lá fora, e não uma que dá entrada no app: não é a **Chave de acesso** (a que a pessoa cria para um programa de fora usar o app em nome dela) nem a **Chave de dispositivo** (a de um serviço fora da VPS).
 _Avoid_: API key, segredo, credencial, token
 
 **Catálogo de provedores**:
-Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi, e a pessoa não informa endereço.
+Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi, e a pessoa não informa endereço. O que ela vê é este catálogo mais as **APIs personalizadas** dela.
 _Avoid_: lista de modelos (é a de um provedor), integrações
+
+**API personalizada**:
+Um provedor de modelos fora do **Catálogo de provedores**, que a pessoa cadastra em **Provedores** (ADR 0098): nome, endereço, formato (o da OpenAI ou o da Anthropic) e os modelos. O worker a atende pelo pi, com a **Chave de provedor** salva no **Vault** sob o id dela. É de uma pessoa só. O endereço não muda depois de criado, porque a chave foi salva para ele. O primeiro modelo confere a chave e é o padrão. No código, `custom provider` (`custom_providers`).
+_Avoid_: provedor customizado, integração, servidor próprio, Modelos no computador (são os que rodam na máquina da pessoa)
 
 **Modelo padrão**:
 O provedor, o modelo e o esforço que a pessoa escolheu para tudo o que o app faz em nome dela; no chat, ela pode trocar o modelo de uma conversa sem mudar o padrão. A primeira **Chave de provedor** ligada o define quando ainda não há escolha. Sem a chave dele, a execução falha com o erro próprio: o app não troca de provedor sozinho. Vale para o turno de **Conversa**, a tarefa agendada, a frase de voz, a edição por IA, o cálculo de alimento, a formatação de transcrição e o guia das Conexões, sempre com a chave da própria pessoa no **Vault**: nada vem do ambiente da instalação, e o código não tem modelo fixo (ADR 0067). Uma função só, `decideModel`, decide o modelo de cada chamada.

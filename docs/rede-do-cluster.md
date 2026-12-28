@@ -26,7 +26,7 @@ Docker). Na VPS, `bash ops/production/network-policies.sh | kubectl apply -f -` 
 | `worker` | `auth` | 3002 | o MCP do app, com o token da execução |
 | `worker` | `auth` | 3700 | o token da execução e o computador (porta interna) |
 | `worker` | `box` | 3800 | as ferramentas do computador |
-| `worker` | `internet` | 443 | modelos, MCPs, Composio e a memória (`memory.braidapp.site`) |
+| `worker` | `internet` | 443 | modelos (também as APIs personalizadas da pessoa, ADR 0098), MCPs, Composio e a memória (`memory.braidapp.site`) |
 | `worker` | `dns` | 53 | |
 | `auth` | `api` | 3001 | o pedido com o crachá, e a tela |
 | `auth` | `mcp` | 3003 | o `/mcp` público |

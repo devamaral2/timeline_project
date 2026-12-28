@@ -1,0 +1,141 @@
+{
+  "section": "APIs personalizadas",
+  "intro": "Um serviço que não está na lista, com o endereço, os modelos e a chave que você escreve.",
+  "add": "Adicionar API",
+  "newTitle": "Nova API",
+  "nameField": "Nome",
+  "namePlaceholder": "Como ela aparece ao escolher um modelo",
+  "urlField": "Endereço",
+  "urlPlaceholder": "https://api.exemplo.com/v1",
+  "urlHelpOpenai": "O endereço base, sem o /chat/completions nem o /responses do fim.",
+  "urlHelpAnthropic": "O endereço base, sem o /v1/messages do fim.",
+  "urlFixed": "O endereço não muda, porque a chave salva é dele. Para usar outro, remova a API e adicione de novo.",
+  "formatField": "Formato da API",
+  "formatCompletions": "OpenAI, Chat Completions",
+  "formatResponses": "OpenAI, Responses",
+  "formatAnthropic": "Anthropic, Messages",
+  "bearerAlways": "A chave vai no cabeçalho Authorization: Bearer.",
+  "bearer": "Mandar a chave também em Authorization: Bearer",
+  "modelsField": "Modelos",
+  "modelsHelp": "O primeiro confere a chave e é o padrão desta API.",
+  "modelId": "Id do modelo",
+  "modelIdPlaceholder": "Como o serviço o escreve",
+  "modelName": "Nome (opcional)",
+  "modelNamePlaceholder": "Como você quer vê-lo",
+  "modelTitle": [
+    {
+      "args": [
+        2
+      ],
+      "result": "Modelo 2"
+    }
+  ],
+  "moreOptions": "Mais opções",
+  "contextWindow": "Contexto, em tokens",
+  "maxTokens": "Resposta máxima, em tokens",
+  "reasoning": "Aceita níveis de raciocínio",
+  "images": "Lê imagens",
+  "addModel": "Adicionar modelo",
+  "removeModel": [
+    {
+      "args": [
+        2
+      ],
+      "result": "Remover o modelo 2"
+    }
+  ],
+  "keyField": "Chave de API",
+  "keyHelp": "Fica cifrada no Vault e só vai para o endereço desta API. Dá para salvar depois.",
+  "rowKeyHelp": "Fica cifrada no Vault e só vai para o endereço desta API.",
+  "create": "Adicionar",
+  "save": "Salvar",
+  "saving": "Salvando...",
+  "cancel": "Cancelar",
+  "added": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "API Teste adicionada."
+    }
+  ],
+  "saved": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "API Teste salva."
+    }
+  ],
+  "nameMissing": "Dê um nome à API.",
+  "urlInvalid": "O endereço precisa começar com https:// e ser de um site público, sem porta, senha nem parâmetros.",
+  "modelIdMissing": "Escreva o id do modelo.",
+  "modelIdInvalid": "O id do modelo não leva espaços nem acentos.",
+  "modelIdRepeated": "Este id já está na lista.",
+  "tokensInvalid": [
+    {
+      "args": [
+        "4.000",
+        "10.000.000"
+      ],
+      "result": "Escreva um número de 4.000 a 10.000.000."
+    }
+  ],
+  "limit": "Você chegou ao limite de APIs personalizadas. Remova uma para adicionar outra.",
+  "saveFailed": "Não foi possível salvar a API. Confira a internet e tente de novo.",
+  "gone": "Esta API não existe mais. Atualize a página.",
+  "modelCount": [
+    {
+      "args": [
+        1
+      ],
+      "result": "1 modelo"
+    },
+    {
+      "args": [
+        3
+      ],
+      "result": "3 modelos"
+    }
+  ],
+  "edit": "Editar",
+  "editLabel": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "Editar a API Teste"
+    }
+  ],
+  "remove": "Remover API",
+  "removeLabel": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "Remover a API Teste"
+    }
+  ],
+  "removeQuestion": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "Remover a API Teste?"
+    }
+  ],
+  "removeNote": "O cadastro e a chave são apagados. Se o modelo padrão ou um agente usa um modelo dela, escolha outro em Agentes.",
+  "confirmRemove": "Remover a API",
+  "removing": "Removendo...",
+  "removed": [
+    {
+      "args": [
+        "Teste"
+      ],
+      "result": "API Teste removida."
+    }
+  ],
+  "removeFailed": "Não foi possível remover a API. Ela continua salva: tente de novo.",
+  "noAnswer": "A API não respondeu como esperado. Confira o endereço e, em Editar, o formato e o primeiro modelo; ou cole outra chave.",
+  "noAnswerNext": "A API não respondeu como esperado. Confira o cadastro ou cole outra chave."
+}

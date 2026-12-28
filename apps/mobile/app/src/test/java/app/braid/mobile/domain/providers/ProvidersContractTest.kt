@@ -73,6 +73,7 @@ class ProvidersContractTest {
                 assertEquals(name, row.textOrNull("plan"), service.plan?.id)
                 assertEquals(name, row.flag("local"), service.local)
                 assertEquals("$name ${service.id}", row.flag("connected"), service.connected)
+                assertEquals("$name ${service.id}", row.flag("custom"), service.custom)
             }
             val badges =
                 case.getValue("badges").jsonArray.map { row ->

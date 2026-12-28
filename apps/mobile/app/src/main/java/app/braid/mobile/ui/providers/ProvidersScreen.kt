@@ -34,13 +34,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,6 +69,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.machines.MachineTexts
+import app.braid.mobile.domain.providers.CustomApiTexts
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.Service
 import app.braid.mobile.ui.picker.rememberPickerReducedMotion
@@ -111,8 +116,23 @@ fun ProvidersScreen(
                 onFocused = viewModel::focused,
                 onRequestModel = viewModel::requestModel,
                 onModelFocused = viewModel::modelFocused,
+                onEditApi = viewModel::editApi,
+                onAskRemoveApi = viewModel::askRemoveApi,
+                onApiFocused = viewModel::apiFocused,
             )
         }
+    val apiActions =
+        remember(viewModel) {
+            CustomApiFormActions(
+                onChange = viewModel::changeApi,
+                onTypeKey = viewModel::typeApiKey,
+                onSave = viewModel::saveApi,
+                onCancel = viewModel::cancelApi,
+            )
+        }
+
+    @Composable
+    fun apiFields(form: CustomApiForm) = CustomApiFields(form, state.catalog?.ready == true, apiActions)
 
     @Composable
     fun row(service: Service) {
@@ -129,6 +149,13 @@ fun ProvidersScreen(
             computer =
                 service.computer?.let {
                     ComputerRowState(state.query.trim(), state.sending, state.modelErrors, state.modelFocus)
+                },
+            custom =
+                if (service.custom) {
+                    val form = state.apiForm?.takeIf { it.id == service.id }
+                    CustomApiRowState(state.apiFocus, form?.let { { apiFields(it) } })
+                } else {
+                    null
                 },
             takesFocus = state.focusRow == service.id,
             reduced = reduced,
@@ -172,7 +199,7 @@ fun ProvidersScreen(
                                     ProvidersButton(ProvidersTexts.RETRY, ButtonTone.Outline, onClick = viewModel::retry)
                                 }
                                 !state.loaded -> Notice(ProvidersTexts.LOADING)
-                                else -> Overview(state, viewModel) { row(it) }
+                                else -> Overview(state, viewModel, apiFields = { apiFields(it) }) { row(it) }
                             }
                         }
                     }
@@ -185,6 +212,24 @@ fun ProvidersScreen(
 
     state.removal?.let { removal ->
         RemoveKeyDialog(removal, reduced, onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
+    }
+    state.apiRemoval?.let { removal ->
+        ConfirmRemoveDialog(
+            texts =
+                ConfirmRemoveTexts(
+                    title = CustomApiTexts.removeQuestion(removal.name),
+                    warning = CustomApiTexts.REMOVE_WARNING,
+                    confirm = CustomApiTexts.CONFIRM_REMOVE,
+                    busy = CustomApiTexts.REMOVING,
+                    failed = CustomApiTexts.REMOVE_FAILED,
+                    cancel = ProvidersTexts.CANCEL,
+                ),
+            busy = removal.busy,
+            failed = removal.failed,
+            reduced = reduced,
+            onConfirm = viewModel::removeApi,
+            onCancel = viewModel::cancelRemoveApi,
+        )
     }
     state.machineRemoval?.let { removal ->
         ConfirmRemoveDialog(
@@ -236,6 +281,7 @@ private fun Results(
 private fun Overview(
     state: ProvidersUiState,
     viewModel: ProvidersViewModel,
+    apiFields: @Composable (CustomApiForm) -> Unit,
     row: @Composable (Service) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -254,6 +300,9 @@ private fun Overview(
     val linked = state.linked
     if (linked.isNotEmpty()) Section(ProvidersTexts.CONNECTED, linked, row)
     Section(ProvidersTexts.TO_CONNECT, state.toConnect, row)
+    Section(CustomApiTexts.SECTION, state.customApis, row)
+    val adding = state.apiForm?.takeIf { it.creating }
+    if (adding != null) apiFields(adding) else AddCustomApi(state.apiFocus == CustomApiFocus.Add, viewModel)
     val tools = state.tools
     if (tools.isNotEmpty()) Section(ProvidersTexts.TOOLS, tools, row)
 
@@ -263,6 +312,36 @@ private fun Overview(
         onRetry = viewModel::retryMachines,
         onFocused = viewModel::machineFocused,
     )
+}
+
+/** O que são as APIs personalizadas (ADR 0098) e o botão que abre o cadastro de uma. */
+@Composable
+private fun AddCustomApi(
+    takesFocus: Boolean,
+    viewModel: ProvidersViewModel,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(takesFocus) {
+        if (!takesFocus) return@LaunchedEffect
+        withFrameNanos {}
+        focus.requestFocus()
+        viewModel.apiFocused()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            CustomApiTexts.INTRO,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+        ProvidersButton(
+            CustomApiTexts.ADD,
+            ButtonTone.Outline,
+            onClick = viewModel::addApi,
+            modifier = Modifier.focusRequester(focus),
+            icon = BraidIcons.plus,
+        )
+    }
 }
 
 @Composable

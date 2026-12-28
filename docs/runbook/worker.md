@@ -35,6 +35,15 @@ model (`checkProviderKey` in `@repo/agents`), with an explicit key and an auth c
 `main.ts` hands that check to the `domain` context. Which providers are left out is `NOT_OFFERED` in
 `packages/agents/src/offered-providers.ts`; a pi upgrade that changes the list fails `offered-providers.test.ts`.
 
+**Custom APIs ([ADR 0098](../adr/0098-apis-personalizadas-de-modelos-cadastradas-pela-pessoa.md)).** A person can register a model
+service outside that list (`custom_providers` in `app.db`, `/api/ai/custom-providers`). The snapshot in `agents.db` does not have
+it: the API and the worker add the person's own ones when they read the catalog (`personCatalog`). The worker builds the pi
+provider from the row of the run's user (`custom-provider-pi.ts`) and every request goes through `createPublicFetch`: HTTPS on 443,
+a public address resolved and pinned per connection, no redirects. The key is the vault row whose name is the registration's id, and
+the check uses the first model. A definite answer that pi cannot use (a 404, a 400, a page instead of a model reply) is `unusable`:
+no retry, and saving the registration again puts the key back in the queue. An address of the internal network, `http` or another
+port never works, also on a developer's machine.
+
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
 

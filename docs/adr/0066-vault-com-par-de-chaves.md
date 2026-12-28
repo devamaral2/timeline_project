@@ -44,7 +44,8 @@ Com um par de chaves, ele não consegue.
    do GCM, os **4 últimos caracteres em claro**, a situação (conferindo, válida, recusada) e as datas. Os 4 caracteres são
    para a pessoa saber qual chave está salva; uma chave com menos de 20 caracteres não mostra nenhum. O nome vem de uma
    lista no código (os provedores de modelos, `composio`, `exa`, `firecrawl`, `github` e `ai-memory`), e cada nome tem um
-   endereço fixo: a pessoa não informa endereço de serviço.
+   endereço fixo: a pessoa não informa endereço de serviço. A exceção é a chave de uma API personalizada, com o endereço que a
+   pessoa cadastrou e que não muda depois ([ADR 0098](./0098-apis-personalizadas-de-modelos-cadastradas-pela-pessoa.md)).
 7. **A chave só entra.** Listar, salvar e apagar exigem sessão; chave de acesso, chave de dispositivo, token de execução e
    link da agenda não entram. A pessoa é a que o auth conferiu, nunca um campo do pedido. Nenhuma resposta traz a chave.
 8. **A conferência é do worker.** A API cifra assim que recebe, grava e enfileira; o worker abre e faz a chamada mais barata

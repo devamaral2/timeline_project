@@ -3,7 +3,9 @@ package app.braid.mobile.ui.providers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +25,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 
 private val ButtonCorner = RoundedCornerShape(8.dp)
@@ -39,6 +43,7 @@ internal fun ProvidersButton(
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
+    icon: List<SvgPart>? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val fill =
@@ -65,7 +70,10 @@ internal fun ProvidersButton(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = content, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) SvgIcon(icon, size = 16.dp, color = content)
+            Text(label, color = content, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

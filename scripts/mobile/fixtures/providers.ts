@@ -13,6 +13,7 @@ import type { FreeUsageDto, ModelCompanyDto, ModelSelection } from "../../../pac
 import type { DefaultModelDto, ProviderDto } from "../../../packages/contracts/src/providers";
 import { defaultModelSchema, providersSchema, routerModelSchema } from "../../../packages/contracts/src/schemas";
 import { VAULT_KEY_NAMES, type VaultEntryDto, type VaultKeyDto } from "../../../packages/contracts/src/vault";
+import { customApiRow } from "./custom-apis";
 
 const SAVED_AT = "2026-12-21T12:00:00.000Z";
 const SAVED_LATER = "2026-12-21T12:05:00.000Z";
@@ -96,6 +97,9 @@ const CATALOGS: [string, ProviderDto[]][] = [
   ["plan-empty", PLAN_EMPTY],
   ["only-plan", [FULL.find((entry) => entry.id === "opencode-go") as ProviderDto]],
   ["empty", []],
+  /** Uma API personalizada (ADR 0098), sem chave e com a chave aceita. */
+  ["custom", [customApiRow(), ...MIXED]],
+  ["custom-connected", [customApiRow({ connected: true, current: key("valid", "cu11") }), ...MIXED]],
 ];
 
 const asDto = (entries: ProviderDto[]) => providersSchema.parse({ published: true, ready: true, providers: entries }).providers;
@@ -111,6 +115,7 @@ const serviceRow = (service: Service) => ({
   local: service.local,
   connected: service.connected,
   tool: Boolean(service.tool),
+  custom: Boolean(service.custom),
 });
 
 /** A lista do vault como a página a lê: as ferramentas entram no catálogo; as chaves dos provedores vêm do catálogo. */
@@ -312,6 +317,9 @@ export function providersFixtures() {
       wayStatus: ([["key", false], ["plan", false], ["key", true]] as [KeyWay, boolean][]).flatMap(([way, tool]) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
         const entry = provider({ id: "openai", name: "OpenAI", current: inUse, candidate });
         return { way, tool, provider: entry, result: wayStatus(way, entry, tool) };
+      }))).concat(CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
+        const entry = customApiRow({ current: inUse, candidate });
+        return { way: "key" as KeyWay, tool: false, provider: entry, result: wayStatus("key", entry) };
       }))),
       pending: CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => ({
         providers: current(inUse, candidate),
