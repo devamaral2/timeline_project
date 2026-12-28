@@ -6,7 +6,7 @@ date: 2026-12-24
 # Os computadores da pessoa são relatados pelo app e guardados por pessoa
 
 Ticket #526, spec #501. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md) (a conversa com os modelos do computador também se pede pelo web)
-e pela [ADR 0098](./0098-pasta-do-computador-aberta-de-longe-como-projeto.md) (a pessoa navega pelas pastas do computador de longe; o relato segue sem caminho nenhum).
+e pela [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md) (a pessoa navega pelas pastas do computador de longe; o relato segue sem caminho nenhum).
 Emendada pela [ADR 0101](./0101-candeia-e-o-unico-programa-do-computador-e-fica-aberto.md): o app inicia com o computador e relata também com a janela fechada.
 Usa o desenho do relato do [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e
 acompanha o [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes da máquina).

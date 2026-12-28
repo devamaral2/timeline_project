@@ -14,7 +14,7 @@ import retrofit2.http.Path
 import java.time.Duration
 
 /**
- * `/api/ai/machines/{machineId}/folders` e `.../folders/open`, as mesmas rotas que o web usa (ADR 0098). Só a sessão entra. A
+ * `/api/ai/machines/{machineId}/folders` e `.../folders/open`, as mesmas rotas que o web usa (ADR 0102). Só a sessão entra. A
  * API espera o app do computador responder, até [MACHINE_FOLDERS_WAIT_SECONDS] s por pergunta: o prazo de leitura daqui é maior que isso
  * ([MACHINE_FOLDERS_READ_TIMEOUT]) e nunca o padrão do cliente. Sem `Idempotency-Key`: o web também não manda, e as duas
  * rotas são POST de leitura e de ligação que se repetem sem efeito.

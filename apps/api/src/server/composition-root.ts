@@ -287,7 +287,7 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
-  /** Quanto se espera o computador responder um pedido de pasta (ADR 0098); so o teste muda. */
+  /** Quanto se espera o computador responder um pedido de pasta (ADR 0102); so o teste muda. */
   machineFoldersWaitMs?: number;
   /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
   skillRepository?: SkillRepository;
@@ -489,7 +489,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       ...options.machineOrders,
       folders: folderRequests,
     });
-    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0098), sem gravar nada.
+    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0102), sem gravar nada.
     const machineFolders = new MachineFoldersUseCase(new SqliteMachineStore(database), folderRequests, machineTurns.waiters, projectQuery, projectRepository, options.clock);
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.

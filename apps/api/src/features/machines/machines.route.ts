@@ -85,7 +85,7 @@ export function acceptMachineOrderRoute(turns: MachineTurnsUseCase): ApiRoute<Ma
   };
 }
 
-/** `POST /api/ai/machines/:machineId/folders`: as pastas dentro de uma do computador ligado (ADR 0098). E POST porque o caminho vai no corpo, fora dos logs de acesso. */
+/** `POST /api/ai/machines/:machineId/folders`: as pastas dentro de uma do computador ligado (ADR 0102). E POST porque o caminho vai no corpo, fora dos logs de acesso. */
 export const listMachineFoldersOperation = { method: "POST", path: "/api/ai/machines/:machineId/folders", status: 200, ...session } as const satisfies ApiRouteOperation;
 
 export function listMachineFoldersRoute(folders: MachineFoldersUseCase): ApiRoute<MachineFoldersDto> {

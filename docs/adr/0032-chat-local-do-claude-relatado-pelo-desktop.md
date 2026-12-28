@@ -10,7 +10,7 @@ date: 2026-12-07
 > Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o relato do `local-model` exige `machineId` (a máquina que tem o histórico) e a leitura traz `localMachine` e, só
 > com o turno aberto, `draft` (o texto parcial); o web pode pedir o turno e cancelá-lo pelo computador.
 
-> Emendada pela [ADR 0098](./0098-pasta-do-computador-aberta-de-longe-como-projeto.md): a pessoa liga um projeto a uma pasta também pelo web e pelo Android. O caminho
+> Emendada pela [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md): a pessoa liga um projeto a uma pasta também pelo web e pelo Android. O caminho
 > relativo à pasta pessoal passa pela API, sem ser gravado.
 
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a

@@ -70,7 +70,7 @@ export interface MachineStopOrder {
   sessionId: string;
 }
 
-/** O que cada frame do long poll traz. As de pasta (ADR 0098) nao passam pelo "aceitar" e se respondem pelo id delas. */
+/** O que cada frame do long poll traz. As de pasta (ADR 0102) nao passam pelo "aceitar" e se respondem pelo id delas. */
 export type MachineOrder = MachineTurnOrder | MachineStopOrder | MachineFolderOrder;
 
 /** Por que o "sim" nao veio: `expired` passou da validade, `cancelled` a pessoa parou antes, `unknown` nao existe (ou nao e deste computador). */

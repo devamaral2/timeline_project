@@ -1,5 +1,5 @@
 /**
- * Fixtures da tela "Abrir pasta" (ADR 0098): as respostas de `POST /api/ai/machines/{id}/folders` e `.../folders/open`, validadas pelos
+ * Fixtures da tela "Abrir pasta" (ADR 0102): as respostas de `POST /api/ai/machines/{id}/folders` e `.../folders/open`, validadas pelos
  * schemas do contrato, os corpos das recusas como a API os manda (`{ error, code }`), os textos da tela do web
  * (`lib/machines/folder-texts.ts`) e as regras puras de `lib/machines/folders.ts`, para o Android dizer e decidir o mesmo.
  * O visitante só leitura do web (`FOLDER_TEXTS.visitor`) não existe no app e fica de fora.

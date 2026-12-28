@@ -92,7 +92,7 @@ const otherClientRoutes: string[] = [
   // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
   "GET /api/ai/machines/{machineId}/orders",
   "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
-  // E responde às leituras de pasta que a pessoa pediu de longe (ADR 0098).
+  // E responde às leituras de pasta que a pessoa pediu de longe (ADR 0102).
   "POST /api/ai/machines/{machineId}/folders/{requestId}/answer",
 ];
 

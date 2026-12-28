@@ -3,7 +3,7 @@ import { ApiRequestError } from "@/lib/api/client-request";
 import { FOLDER_TEXTS as TEXTS } from "./folder-texts";
 
 /**
- * As regras da tela "Abrir pasta" (ADR 0098): o caminho é relativo à pasta pessoal do computador, com `""` para ela mesma. Funções
+ * As regras da tela "Abrir pasta" (ADR 0102): o caminho é relativo à pasta pessoal do computador, com `""` para ela mesma. Funções
  * puras, sem React, para o Android as reproduzir pelas fixtures.
  */
 

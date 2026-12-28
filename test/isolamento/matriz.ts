@@ -307,7 +307,7 @@ export const API: Matriz = {
   "POST /api/ai/machines/:machineId/orders/:orderId/accept": linha(
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/orders/${ids.ordem}/accept` })),
   ),
-  // As pastas do computador (ADR 0098): o app da Ana nao esta ouvindo no teste, entao a dona recebe 409 sem resposta; o computador dela e 404 para o Bruno.
+  // As pastas do computador (ADR 0102): o app da Ana nao esta ouvindo no teste, entao a dona recebe 409 sem resposta; o computador dela e 404 para o Bruno.
   "POST /api/ai/machines/:machineId/folders": linha(
     um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders`, corpo: { path: "" } }), { dono: [409] }),
   ),

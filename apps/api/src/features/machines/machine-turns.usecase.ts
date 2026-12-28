@@ -28,7 +28,7 @@ export interface MachineTurnsOptions {
   /** O que o poll espera por ordem, em ms; so o teste muda. */
   waitMs?: number;
   recheckMs?: number;
-  /** Os pedidos de pasta que o mesmo poll entrega (ADR 0098). */
+  /** Os pedidos de pasta que o mesmo poll entrega (ADR 0102). */
   folders?: MachineFolderRequests;
 }
 

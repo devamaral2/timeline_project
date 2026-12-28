@@ -25,7 +25,7 @@ type FoldersState = { kind: "loading" } | { kind: "error"; message: string } | {
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 /**
- * "Abrir pasta" (Configurações > Abrir pasta, ADR 0098): a pessoa escolhe um computador ligado, navega pelas pastas da pasta pessoal
+ * "Abrir pasta" (Configurações > Abrir pasta, ADR 0102): a pessoa escolhe um computador ligado, navega pelas pastas da pasta pessoal
  * dele e abre uma, que vira um projeto ligado a ela naquele computador. Quem lê o disco é o app do computador; aqui só se pede.
  */
 export function FoldersScreen({ userId }: { userId: string }) {

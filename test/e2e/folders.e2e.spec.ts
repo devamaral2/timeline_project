@@ -5,7 +5,7 @@ import { signedInTest } from "./signed-in-test";
 import { fromApp, webUrl } from "./web-url";
 
 /**
- * Configurações > Abrir pasta (ADR 0098), de ponta a ponta: a tela, o gateway, a API e o long poll das ordens. O app do computador é
+ * Configurações > Abrir pasta (ADR 0102), de ponta a ponta: a tela, o gateway, a API e o long poll das ordens. O app do computador é
  * de mentira: relata a máquina e responde aos pedidos como o `candeia` faz, sobre um disco em memória.
  */
 const { test } = signedInTest(__filename);

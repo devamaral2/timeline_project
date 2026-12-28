@@ -8,7 +8,7 @@ import { as } from "../testing/auth-badges";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
 
 /**
- * As pastas do computador vistas e abertas de longe (ADR 0098) pela API de verdade: o pedido sai pelo long poll do app, a resposta
+ * As pastas do computador vistas e abertas de longe (ADR 0102) pela API de verdade: o pedido sai pelo long poll do app, a resposta
  * volta a quem espera, o projeto nasce ou e reaproveitado, e nada do que passou fica no banco. O app e simulado pelas rotas que ele chama.
  */
 

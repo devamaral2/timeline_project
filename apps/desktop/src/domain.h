@@ -520,7 +520,7 @@ struct MachineOrder {
     QString message;   // turn orders
     QString projectId; // turn orders and `link_folder`
     bool resume = false; // turn orders: the conversation already has turns here, in this computer's history
-    // The folder requests (ADR 0098), which are answered (`answerMachineFolder`) instead of accepted: their id is a text, `id` stays 0.
+    // The folder requests (ADR 0102), which are answered (`answerMachineFolder`) instead of accepted: their id is a text, `id` stays 0.
     QString requestId;
     QString path;         // relative to the person's home folder; "" is the home itself
     bool replace = false; // `link_folder`: the person already said the project's other folder may be changed
@@ -537,7 +537,7 @@ struct MachineOrderAcceptance {
     static MachineOrderAcceptance fromJson(const QJsonObject &object);
 };
 
-// What this computer answers to a folder request (the API's strict `MachineFolderAnswer`, ADR 0098). Only names of folders inside the
+// What this computer answers to a folder request (the API's strict `MachineFolderAnswer`, ADR 0102). Only names of folders inside the
 // home folder, never where the home is.
 struct MachineFolderAnswer {
     struct Folder {

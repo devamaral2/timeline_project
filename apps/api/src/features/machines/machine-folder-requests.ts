@@ -11,7 +11,7 @@ interface Waiting {
 }
 
 /**
- * Os pedidos de pasta que esperam o computador (ADR 0098), so na memoria do processo: o nome de uma pasta da pessoa nunca vai ao banco.
+ * Os pedidos de pasta que esperam o computador (ADR 0102), so na memoria do processo: o nome de uma pasta da pessoa nunca vai ao banco.
  * O pedido vive enquanto quem pediu espera; depois disso o poll nao o entrega mais e a resposta que chegar atrasada nao acha ninguem.
  */
 export class MachineFolderRequests {

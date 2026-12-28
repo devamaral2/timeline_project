@@ -3,7 +3,7 @@ package app.braid.mobile.domain.machinefolders
 import app.braid.mobile.domain.project.Project
 
 /*
- * Abrir, de longe, uma pasta do computador da pessoa (ADR 0098): ela navega pelas pastas de um computador ligado e abre
+ * Abrir, de longe, uma pasta do computador da pessoa (ADR 0102): ela navega pelas pastas de um computador ligado e abre
  * uma, que vira um projeto ligado a ela naquele computador. O caminho é sempre relativo à pasta pessoal (`""` é ela mesma).
  * Quem lê o disco é o app do computador; a API só repassa o pedido e espera a resposta (até 15 s).
  */

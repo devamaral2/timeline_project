@@ -13,7 +13,7 @@ import type { MachineOrderWaiters } from "./machine-order-waiters";
 const refusal = (code: MachineFolderErrorCode) => new HttpError(409, MACHINE_FOLDER_ERROR_MESSAGES[code], { code });
 
 /**
- * As pastas do computador da pessoa, vistas e abertas de longe (ADR 0098). A API nao le disco nenhum: pede ao app pelo long poll das
+ * As pastas do computador da pessoa, vistas e abertas de longe (ADR 0102). A API nao le disco nenhum: pede ao app pelo long poll das
  * ordens, espera a resposta e a devolve. Quem decide o que se ve e se abre e o app, que confere o caminho de novo no disco dele; a
  * API guarda so o projeto, nunca o caminho.
  */

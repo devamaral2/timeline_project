@@ -40,7 +40,7 @@ export function sendMachineTurn(machineId: string, input: MachineTurnInput): Pro
 }
 
 /**
- * As pastas dentro de uma do computador ligado (ADR 0098), com o caminho relativo à pasta pessoal dele (`""` é ela mesma). Quem lê o
+ * As pastas dentro de uma do computador ligado (ADR 0102), com o caminho relativo à pasta pessoal dele (`""` é ela mesma). Quem lê o
  * disco é o app do computador, e a resposta demora o que ele demorar, até 15 s. Os 409 trazem o `code` (`machine_no_answer`, `folder_not_found`...).
  */
 export function listMachineFolders(machineId: string, path: string): Promise<MachineFoldersDto> {

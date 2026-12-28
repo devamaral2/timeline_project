@@ -40,7 +40,7 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o projeto. Tente n
  * aparência (apenas enquanto edita), a descrição, as tarefas, os artefatos e o Registro. Cada lista abre com 10, da
  * mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
  *
- * Chega-se aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`) e pela tela "Abrir pasta" (ADR 0098).
+ * Chega-se aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`) e pela tela "Abrir pasta" (ADR 0102).
  */
 export function ProjectDetailScreen({ userId, projectId, from }: { userId: string; projectId: string; from?: string }) {
   const readOnly = useReadOnly();

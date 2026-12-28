@@ -93,7 +93,7 @@ data class FoldersActions(
 
 /**
  * "Abrir pasta" (Configurações > Abrir pasta): escolhe o computador, navega pelas pastas dele e abre uma como projeto, como no
- * web (ADR 0098). O voltar do sistema sobe uma pasta e, na pasta pessoal, sai da tela; a seta do topo sempre sai.
+ * web (ADR 0102). O voltar do sistema sobe uma pasta e, na pasta pessoal, sai da tela; a seta do topo sempre sai.
  */
 @Composable
 fun FoldersScreen(

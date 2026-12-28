@@ -1,7 +1,7 @@
 package app.braid.mobile.domain.machinefolders
 
 /**
- * Os textos da tela "Abrir pasta" (ADR 0098), os de `lib/machines/folder-texts.ts` do web; o `MachineFoldersContractTest` os
+ * Os textos da tela "Abrir pasta" (ADR 0102), os de `lib/machines/folder-texts.ts` do web; o `MachineFoldersContractTest` os
  * confere um por um. O visitante só leitura do web não existe no app. [ERROR_MESSAGES] é o `MACHINE_FOLDER_ERROR_MESSAGES` do contrato.
  */
 object FolderTexts {

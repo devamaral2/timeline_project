@@ -1,4 +1,4 @@
-/** Os textos da tela "Abrir pasta" (ADR 0098). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
+/** Os textos da tela "Abrir pasta" (ADR 0102). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
 export const FOLDER_TEXTS = {
   eyebrow: "Computador",
   title: "Abrir pasta",

@@ -277,7 +277,7 @@ O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na 
 _Avoid_: pasta (como sinônimo de Projeto), workspace, repositório, vínculo com repositório
 
 **Abrir pasta**:
-Transformar uma pasta de um computador da pessoa em **Projeto**, com a **Ligação com a pasta** feita nele (ADR 0098). No app desktop é o novo chat ou o painel do projeto; no web e no Android é a tela "Abrir pasta" das Configurações, que navega pela pasta pessoal de uma **Máquina da pessoa** ligada. O caminho é sempre relativo à pasta pessoal, pasta oculta não aparece, e a API só repassa: não grava nome de pasta nenhum.
+Transformar uma pasta de um computador da pessoa em **Projeto**, com a **Ligação com a pasta** feita nele (ADR 0102). No app desktop é o novo chat ou o painel do projeto; no web e no Android é a tela "Abrir pasta" das Configurações, que navega pela pasta pessoal de uma **Máquina da pessoa** ligada. O caminho é sempre relativo à pasta pessoal, pasta oculta não aparece, e a API só repassa: não grava nome de pasta nenhum.
 _Avoid_: importar pasta, clonar, adicionar repositório (o **Repositório escolhido** é do GitHub)
 
 **Cartão do Claude**:
@@ -313,7 +313,7 @@ O computador onde a pessoa roda o app `candeia`, com os programas de agente inst
 _Avoid_: dispositivo, host, nó, Computador (é o ambiente na nuvem), computador local (como termo de código)
 
 **Ordem ao computador**:
-O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos de pasta de **Abrir pasta** (`folders`, `link_folder`; ADR 0098), que não são gravados nem aceitos: o app os responde.
+O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos de pasta de **Abrir pasta** (`folders`, `link_folder`; ADR 0102), que não são gravados nem aceitos: o app os responde.
 _Avoid_: evento, comando, job (a ordem não é job: o worker não a vê)
 
 **Candeia sem janela**:

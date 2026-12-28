@@ -124,7 +124,7 @@ export function machinesArea(seed: readonly MachineDto[] = [], disk: FakeDisk = 
         },
       },
       {
-        // As pastas do computador (ADR 0098): a API falsa faz também o papel do app que as lê.
+        // As pastas do computador (ADR 0102): a API falsa faz também o papel do app que as lê.
         method: "POST", path: "/api/ai/machines/:machineId/folders", input: machineFoldersInputSchema, output: machineFoldersSchema,
         handle: (request, store) => {
           const { path } = request.body as MachineFoldersInput;

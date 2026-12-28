@@ -91,7 +91,7 @@ data class FoldersUiState(
 }
 
 /**
- * A tela "Abrir pasta" (Configurações > Abrir pasta), como o `FoldersScreen.tsx` do web (ADR 0098): a pessoa escolhe um
+ * A tela "Abrir pasta" (Configurações > Abrir pasta), como o `FoldersScreen.tsx` do web (ADR 0102): a pessoa escolhe um
  * computador ligado, navega pelas pastas da pasta pessoal dele e abre uma, que vira um projeto ligado a ela. Quem lê o disco é o
  * app do computador, e a API pode levar 15 s para responder: uma resposta atrasada nunca passa por cima da pasta atual.
  */

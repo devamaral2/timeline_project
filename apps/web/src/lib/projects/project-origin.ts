@@ -1,5 +1,5 @@
 /**
- * De onde os detalhes do projeto foram abertos: os detalhes de uma tarefa ou de um artefato, ou a tela "Abrir pasta" (ADR 0098), e é
+ * De onde os detalhes do projeto foram abertos: os detalhes de uma tarefa ou de um artefato, ou a tela "Abrir pasta" (ADR 0102), e é
  * para lá que o voltar leva; o caminho vai na consulta (`?de=`).
  */
 export function projectDetailHref(userId: string, projectId: string, from: string): string {

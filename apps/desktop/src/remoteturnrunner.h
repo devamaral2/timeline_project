@@ -64,7 +64,7 @@ public:
 signals:
     // A turn of the web ended here (tests wait for it).
     void turnEnded(const QString &turnId, const QString &status);
-    // A folder request came in the poll (ADR 0098, `RemoteFolders` answers it). It has no "yes" to ask, and comes in every poll until it
+    // A folder request came in the poll (ADR 0102, `RemoteFolders` answers it). It has no "yes" to ask, and comes in every poll until it
     // is answered, so the same one is emitted again.
     void folderRequested(const MachineOrder &order);
 

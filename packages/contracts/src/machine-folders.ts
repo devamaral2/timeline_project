@@ -1,5 +1,5 @@
 /**
- * Abrir, de longe, uma pasta do computador da pessoa (ADR 0098): ela navega pelas pastas de um computador ligado, no web ou no Android,
+ * Abrir, de longe, uma pasta do computador da pessoa (ADR 0102): ela navega pelas pastas de um computador ligado, no web ou no Android,
  * e abre uma, que vira um projeto ligado a ela naquele computador (a **Ligacao com a pasta**). A API so repassa: o pedido vai ao app
  * pelo long poll das ordens (ADR 0093) e a resposta volta por `POST .../folders/:requestId/answer`; nada disto e gravado no servidor.
  *

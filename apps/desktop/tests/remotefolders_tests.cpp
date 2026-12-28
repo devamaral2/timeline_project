@@ -78,7 +78,7 @@ QJsonObject refusal(const QString &reason) {
 
 } // namespace
 
-// What the person sees and opens of this computer from the web or the phone (ADR 0098): folders of the home, by name, never a hidden one nor
+// What the person sees and opens of this computer from the web or the phone (ADR 0102): folders of the home, by name, never a hidden one nor
 // one outside it, and the folder link is the only thing that is written.
 class RemoteFoldersTests : public QObject {
     Q_OBJECT

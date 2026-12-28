@@ -485,7 +485,7 @@ private slots:
         QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
     }
 
-    // ADR 0098: a folder request comes in the same stream with a text id, and what answers it is the contract's own example.
+    // ADR 0102: a folder request comes in the same stream with a text id, and what answers it is the contract's own example.
     void aFolderRequestIsReadAndAnsweredWithTheContractsOwnBodies() {
         HttpStub server;
         server.setHandler([](const HttpStub::Request &request) {

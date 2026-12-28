@@ -510,7 +510,7 @@ static QList<MachineOrder> ordersOfStream(const QByteArray &stream) {
         if (!line.startsWith("data:"))
             continue;
         const QJsonObject object = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
-        // The id of a turn or stop is a number; the one of a folder request (ADR 0098) is a text.
+        // The id of a turn or stop is a number; the one of a folder request (ADR 0102) is a text.
         if ((object.value("id").isDouble() || !object.value("id").toString().isEmpty()) && !object.value("kind").toString().isEmpty())
             orders << MachineOrder::fromJson(object);
     }

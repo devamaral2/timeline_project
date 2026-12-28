@@ -7,7 +7,7 @@ date: 2026-12-28
 
 Pedido do dono do repo em 28/12/2026: "prefiro que o candeia dê acesso aos modelos locais e às pastas, fica mais fácil para o usuário e
 podemos colocar ele para iniciar com a aplicação". Emenda a [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) (o computador
-está ligado também sem janela) e a [ADR 0098](./0098-pasta-do-computador-aberta-de-longe-como-projeto.md).
+está ligado também sem janela) e a [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md).
 
 ## Contexto
 

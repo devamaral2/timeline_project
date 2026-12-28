@@ -745,7 +745,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/ai/machines/{machineId}/folders": {
     tag: "Computadores da pessoa",
     summary: "Lê as pastas dentro de uma pasta do computador",
-    description: "A API pede ao app do computador, pelo long poll das ordens, e espera até 15 s pela resposta (ADR 0098); nada é gravado. `path` é relativo à pasta pessoal de quem usa o computador (vazio é ela mesma) e nunca leva `/` no começo, `..` nem pasta oculta. Vêm até 300 pastas, por nome, cada uma com se tem um repositório git e o projeto ligado a ela naquele computador; `truncated` diz que há mais. Só sessão.",
+    description: "A API pede ao app do computador, pelo long poll das ordens, e espera até 15 s pela resposta (ADR 0102); nada é gravado. `path` é relativo à pasta pessoal de quem usa o computador (vazio é ela mesma) e nunca leva `/` no começo, `..` nem pasta oculta. Vêm até 300 pastas, por nome, cada uma com se tem um repositório git e o projeto ligado a ela naquele computador; `truncated` diz que há mais. Só sessão.",
     body: "MachineFoldersInput",
     success: { status: 200, description: "A pasta e as que há dentro dela.", schema: "MachineFolders" },
     errors: {
@@ -758,7 +758,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/ai/machines/{machineId}/folders/open": {
     tag: "Computadores da pessoa",
     summary: "Abre uma pasta do computador como projeto",
-    description: "A pasta vira o projeto de nome `name`: o que já existe (sem distinguir maiúsculas) é reaproveitado, um novo é criado, e o app liga o projeto à pasta naquele computador (ADR 0098). O caminho não é gravado no servidor. Se o projeto já tem outra pasta naquele computador, a resposta é `project_has_folder` até a pessoa confirmar com `replace: true`. Repetir é seguro. Só sessão.",
+    description: "A pasta vira o projeto de nome `name`: o que já existe (sem distinguir maiúsculas) é reaproveitado, um novo é criado, e o app liga o projeto à pasta naquele computador (ADR 0102). O caminho não é gravado no servidor. Se o projeto já tem outra pasta naquele computador, a resposta é `project_has_folder` até a pessoa confirmar com `replace: true`. Repetir é seguro. Só sessão.",
     body: "OpenMachineFolderInput",
     success: { status: 200, description: "O projeto ligado à pasta.", schema: "OpenedMachineFolder" },
     errors: {
@@ -771,7 +771,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/ai/machines/{machineId}/folders/{requestId}/answer": {
     tag: "Computadores da pessoa",
     summary: "O app responde um pedido de pasta",
-    description: "Só do app do computador, com a sessão da pessoa (ADR 0098): `requestId` é o `id` da ordem `folders` ou `link_folder` que o long poll trouxe. O corpo é fechado e só leva nomes de pasta, nunca um caminho. Só sessão.",
+    description: "Só do app do computador, com a sessão da pessoa (ADR 0102): `requestId` é o `id` da ordem `folders` ou `link_folder` que o long poll trouxe. O corpo é fechado e só leva nomes de pasta, nunca um caminho. Só sessão.",
     body: "MachineFolderAnswer",
     success: { status: 204, description: "Entregue a quem esperava." },
     errors: { 400: invalid, 404: "Ninguém espera mais por essa resposta." },

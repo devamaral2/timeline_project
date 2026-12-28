@@ -75,7 +75,7 @@ export function fakeProjectById(store: FakeStore, id: string): ProjectDto | unde
   return found ? withMeta(store, found) : undefined;
 }
 
-/** O projeto com o nome, sem distinguir maiúsculas; sem ele, um novo. É o que "abrir pasta" faz na API (ADR 0098). */
+/** O projeto com o nome, sem distinguir maiúsculas; sem ele, um novo. É o que "abrir pasta" faz na API (ADR 0102). */
 export function fakeProjectNamed(store: FakeStore, name: string): { project: ProjectDto; created: boolean } {
   const found = [FAKE_PERSONAL_PROJECT, ...others(store)].find((project) => project.name.toLowerCase() === name.toLowerCase());
   if (found) return { project: found, created: false };

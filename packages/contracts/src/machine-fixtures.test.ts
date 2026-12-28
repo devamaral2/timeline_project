@@ -16,7 +16,7 @@ describe("fixtures do contrato do app do computador", () => {
     expect(report.handledRequestId).toBe(6);
   });
 
-  it("as respostas de exemplo a um pedido de pasta (ADR 0098) são corpos que a API aceita", () => {
+  it("as respostas de exemplo a um pedido de pasta (ADR 0102) são corpos que a API aceita", () => {
     const answers = read("machine-folder-answers.json") as Record<string, unknown>;
     expect(Object.values(answers).map((answer) => machineFolderAnswerSchema.parse(answer).result)).toEqual(["folders", "linked", "refused"]);
   });

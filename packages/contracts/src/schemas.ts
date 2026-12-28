@@ -1350,7 +1350,7 @@ export const machineTurnInputSchema = z
   .strict();
 export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
 
-/** As pastas do computador (ADR 0098): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
+/** As pastas do computador (ADR 0102): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
 const machineFolderPathSchema = z.string().max(MAX_MACHINE_FOLDER_PATH).refine(machineFolderPathValid, { message: "a path inside the home folder" });
 const machineFolderNameSchema = z.string().max(MAX_MACHINE_FOLDER_NAME).regex(MACHINE_FOLDER_NAME_PATTERN);
 export const machineFoldersInputSchema = z.object({ path: machineFolderPathSchema }).strict();

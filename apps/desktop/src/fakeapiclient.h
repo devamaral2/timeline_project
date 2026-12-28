@@ -165,7 +165,7 @@ public:
     void setOrderWait(int milliseconds) { m_orderWaitMs = milliseconds; }
     void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
     void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
-    // ADR 0098: the web asking for the folders of this computer (or to link one). It is in every poll until it is answered or, as when the
+    // ADR 0102: the web asking for the folders of this computer (or to link one). It is in every poll until it is answered or, as when the
     // person stops waiting, `forgetFolderRequest`; an answer to one nobody waits for is a 404. `folderAnswer` is what the web got.
     void pushFolderRequest(const MachineOrder &order) { m_folderRequests << order; }
     void forgetFolderRequest(const QString &requestId);
