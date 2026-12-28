@@ -31,9 +31,9 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `biome`, `typecheck`, `scripts` (todo `*.test.mjs` e `*.test.sh`), `agentes` (`agents:validate`), `mobile` (ktlint, lint e testes) `desktop` (C++ e Qt) e `unit` |
+| 1 | `biome`, `typecheck` e `agentes` (`agents:validate`) |
 | 2 | `build` |
-| 3 | `integration` e `e2e` |
+| 3 | `integration`, `e2e`, `unit`, `desktop` (C++ e Qt), `mobile` (ktlint, lint e testes) e `scripts` (todo `*.test.mjs` e `*.test.sh`) |
 
 As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. Os testes que chamam modelos pagos
 (`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.

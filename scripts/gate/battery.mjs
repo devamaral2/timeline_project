@@ -2,9 +2,10 @@
 // (scripts/pipeline/plan.mjs), que ja tem a ordem e os comandos, e acrescenta o que ele deixa de fora por so testar a
 // `main` depois do merge: os testes dos scripts, a validacao dos agentes, o mobile sempre e o desktop.
 //
-// O pipeline roda sozinho e em serie; aqui os grupos sao tres, cada um com tudo o que pode andar junto, e quem limita quantas
-// etapas rodam ao mesmo tempo e a fila (slot.sh). O `build` fica sozinho porque grava os `dist/`: o typecheck, antes dele,
-// grava os mesmos, e o e2e, depois, sobe a aplicacao a partir deles. Os testes unitarios e de integracao leem o fonte.
+// O pipeline roda sozinho e em serie; aqui os grupos sao tres. O `build` fica sozinho porque grava os `dist/`: o typecheck,
+// antes dele, grava os mesmos, e o e2e, depois, sobe a aplicacao a partir deles. Os dois costumam sair do cache em segundos,
+// entao as suites vao todas para o ultimo grupo, sem uma esperar o fim da outra: quem limita quantas rodam ao mesmo tempo e a
+// fila (slot.sh). Dentro do grupo, a ordem e da mais longa para a mais curta, que e a ordem de chegada a fila.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -24,19 +25,18 @@ export function batteryGroups({ workers, desktop }) {
       .map((each) => [each.name, each]),
   );
   return [
+    [step.biome, step.typecheck, { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] }],
+    [step.build],
     [
-      step.biome,
-      step.typecheck,
-      // Descobre sozinha os testes de script, inclusive os da etapa `ops` do pipeline.
-      { name: "scripts", command: "pnpm", args: ["run", "--silent", "scripts:test"] },
-      { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] },
+      step.integration,
+      step.e2e,
+      step.unit,
+      ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "--memory", "6144", "bash", DESKTOP] }] : []),
       // Uma vaga so para o lint e os testes: cada um pediria a sua, e o segundo voltaria para o fim da fila.
       { ...step.mobile, args: [SLOT, step.mobile.command, ...step.mobile.args] },
-      ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "--memory", "6144", "bash", DESKTOP] }] : []),
-      step.unit,
+      // Descobre sozinha os testes de script, inclusive os da etapa `ops` do pipeline. Nao passa pela fila.
+      { name: "scripts", command: "pnpm", args: ["run", "--silent", "scripts:test"] },
     ],
-    [step.build],
-    [step.integration, step.e2e],
   ];
 }
 

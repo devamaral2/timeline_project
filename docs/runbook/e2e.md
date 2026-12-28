@@ -96,7 +96,13 @@ pnpm run test:e2e:ai -g "near UTC midnight"                            # um cen�
 pnpm run test:e2e:ai --project=desktop test/e2e/agenda.e2e.spec.ts -g "months"   # perfil + arquivo + título
 ```
 
-Cada execução faz `turbo build` e sobe `next dev`: uma por vez na máquina, nunca vitest/playwright em paralelo.
+Cada execução faz `turbo build` (do cache, quando nada mudou; o web leva uns 16 s para compilar) e sobe o web compilado, como em
+produção: uma por vez na máquina, nunca vitest/playwright em paralelo. O endereço é `localhost` porque a sessão usa cookie
+`secure`, que o Playwright só manda por HTTP a esse nome.
+
+`BRAID_E2E_WEB=dev pnpm run test:e2e:ai ...` sobe o `next dev`. É mais lento, mas mostra no console os avisos do React que a
+versão compilada não emite (`key` repetida ou ausente, elemento aninhado errado) e as mensagens de erro inteiras. Use com o
+`pages-sweep`, que falha com qualquer `console.error`, ao criar uma tela ou mexer na estrutura de uma.
 
 ## Ordem aleatória
 

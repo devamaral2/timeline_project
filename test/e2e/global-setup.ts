@@ -1,8 +1,8 @@
 import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
@@ -74,6 +74,24 @@ function throwawayVaultPair(): { publicKey: string; privateKey: string } {
   return { publicKey: `v1:${publicKey.toString("base64url")}`, privateKey: `v1:${privateKey.toString("base64url")}` };
 }
 
+/** O que o `next start` nao le: o cache da compilacao, a copia para o container e a pasta do `next dev` da worktree. */
+const NOT_SERVED = new Set(["cache", "standalone", "dev"]);
+
+/**
+ * Uma copia do web compilado, so desta rodada: o endereco do auth fica gravado na compilacao (o rewrite de `/api`), e o daqui
+ * tem porta sorteada. Falha se o rewrite mudar de forma: calado, o teste falaria com o auth de outro lugar.
+ */
+async function copyWebBuild(target: string, authUrl: string): Promise<void> {
+  const built = resolve(root, "apps/web/.next");
+  await cp(built, target, { recursive: true, filter: (path) => !NOT_SERVED.has(relative(built, path).split(sep)[0]) });
+  const manifestPath = join(target, "routes-manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { rewrites: Record<string, { source: string; destination: string }[]> };
+  const api = Object.values(manifest.rewrites).flat().filter((rewrite) => rewrite.source === "/api/:path*");
+  if (api.length !== 1) throw new Error(`O web compilado devia ter um rewrite de /api/:path* e tem ${api.length}`);
+  api[0].destination = `${authUrl}/api/:path*`;
+  await writeFile(manifestPath, JSON.stringify(manifest));
+}
+
 async function stop(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null) return;
   child.kill("SIGTERM");
@@ -88,6 +106,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const nextBuildId = randomUUID().replaceAll("-", "");
   const nextBuildPath = resolve(root, `apps/web/.next-e2e-${nextBuildId}`);
   const processes: ChildProcess[] = [];
+  // O web roda compilado, como em producao. `BRAID_E2E_WEB=dev` usa o `next dev`: mais lento, e com os avisos do React no console.
+  const devWeb = process.env.BRAID_E2E_WEB === "dev";
   // A API e o auth guardam tudo em arquivos SQLite (ADR 0024 e 0025): um diretorio temporario por execucao.
   const dataDir = await mkdtemp(join(tmpdir(), "e2e-data-"));
   const authDatabasePath = join(dataDir, "auth.sqlite");
@@ -103,7 +123,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // A tela do computador: a API fala com um roteador de boxes que o cenario de `computer-screen` sobe nesta porta.
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
-    const webUrl = `http://127.0.0.1:${webPort}`;
+    // `localhost`, e nao 127.0.0.1: compilado, o web grava a sessao em cookie `secure`, que o Playwright so manda por HTTP a ele.
+    const webUrl = `http://localhost:${webPort}`;
     const vault = throwawayVaultPair();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
@@ -153,7 +174,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       E2E_NEXT_BUILD_ID: nextBuildId,
     };
 
-    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
+    const webFilter = devWeb ? [] : ["--filter=@repo/web"];
+    // Com o ambiente de fora: as portas sorteadas entram na chave do cache do turbo, e nada seria reaproveitado.
+    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme", ...webFilter], process.env);
     // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
       command(["run", "db:migrate"], env),
@@ -179,7 +202,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     });
     processes.push(worker.child);
     await workerReady(worker);
-    const web = start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" });
+    if (!devWeb) await copyWebBuild(nextBuildPath, authUrl);
+    const web = devWeb
+      ? start(["pnpm", "--filter", "@repo/web", "run", "dev"], { ...env, NODE_ENV: "development" })
+      : start(["pnpm", "--filter", "@repo/web", "exec", "next", "start", "-p", String(webPort)], { ...env, NODE_ENV: "production" });
     processes.push(web.child);
     await ready(webUrl, web);
 

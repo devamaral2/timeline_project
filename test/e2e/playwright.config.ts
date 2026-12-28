@@ -78,7 +78,7 @@ export default defineConfig({
   testMatch: "**/*.e2e.spec.ts",
   // Files run concurrently; tests sharing a file user run sequentially (a menos que BRAID_E2E_SHUFFLE ligue `fullyParallel`).
   fullyParallel: shuffleSeed !== undefined,
-  // Com 4 workers a suite usa uns 8 nucleos (navegadores, servicos e o Next compilando); por isso ocupa 2 vagas da fila.
+  // Com 4 workers a suite usa uns 8 nucleos (navegadores e servicos); por isso ocupa 2 vagas da fila.
   workers: Number(process.env.BRAID_E2E_WORKERS) || Math.min(4, Math.max(1, Math.floor(availableParallelism() / 4))),
   timeout: 45_000,
   expect: { timeout: 10_000 },

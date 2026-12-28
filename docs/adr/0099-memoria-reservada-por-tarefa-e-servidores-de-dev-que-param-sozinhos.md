@@ -28,8 +28,9 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
    máquina e o teto dos agentes. A rápida reserva e não espera: é o ciclo de trabalho do agente.
 2. **O e2e roda com 4 workers e ocupa 2 das 3 vagas.** Ele usa uns 8 núcleos assim; dois ao mesmo tempo estourariam os 16 e
    dariam falha por tempo.
-3. **A bateria tem três grupos em vez de quatro:** o que lê o fonte, o `build` sozinho (grava os `dist/` que o typecheck
-   também grava e o e2e lê), e integração com e2e. O pipeline local continua com os quatro dele.
+3. **A bateria tem três grupos em vez de quatro:** o que é rápido (biome, typecheck, agentes), o `build` sozinho (grava os
+   `dist/` que o typecheck também grava e o e2e lê), e todas as suítes juntas, limitadas pela fila. O pipeline local continua
+   com os quatro dele.
 4. **O servidor de dev para depois de 30 minutos sem conexão** nas portas do web e do auth. Aba aberta conta como uso.
 5. **Os servidores têm slice próprio, com teto** de 4 GB por app e 25% da memória somados. O teto dos agentes desce de 66%
    para 55%, porque os servidores saíram dele.
@@ -40,13 +41,19 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
    "todo trabalho termina com `pnpm gate`" do ADR 0088: com quatro baterias ao mesmo tempo, uma etapa chegou a esperar 9
    minutos por vaga.
 
+8. **O e2e roda sobre o web compilado**, e não mais no `next dev`, que compilava cada tela no primeiro acesso, no meio do
+   teste. Sozinho, foi de 3,4 para 2,1 minutos. O cookie `secure` não pede exceção: o Playwright o manda por HTTP a
+   `localhost`. O que se perde são os avisos do React só de desenvolvimento, que o `pages-sweep` pegava no console;
+   `BRAID_E2E_WEB=dev` volta ao modo antigo. O que se ganha é testar a CSP e os cookies de produção.
+
 ## Alternativas rejeitadas
+
+- **Unitários com 8 workers.** 150 s em vez dos 175 s da mediana, ocupando duas vagas e 7 GB: atrasaria as outras etapas.
 
 - **Quatro vagas pesadas.** Falta CPU, não vaga: um e2e com 4 workers usa sozinho metade dos núcleos.
 - **Parar o app quando não há agente na pasta.** O T3 Code deixa processos de agente vivos depois do turno, e o app nunca
   pararia.
 - **Medir a tarefa em vez de declarar.** A medida só existe depois que a tarefa já entrou.
-- **E2e sobre o build de produção.** Gastaria menos memória, mas pede uma exceção no cookie `secure` só para o teste.
 
 ## Consequências
 
