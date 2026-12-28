@@ -1,4 +1,5 @@
 import { request as httpRequest } from "node:http";
+import { RUN_DELETE_ALLOWED, RUN_DELETE_HEADER } from "@repo/contracts/access-key";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedPerson, signIn, type SeededPerson } from "../../testing/access-key-fixtures";
 import { forwardedBadge } from "../../testing/badges";
@@ -55,6 +56,18 @@ function call(method: string, path: string, token: string, headers: Record<strin
   });
 }
 
+/** Uma chave de acesso da pessoa, criada pela sessao dela. */
+async function accessKeyOf(person: SeededPerson): Promise<string> {
+  const { accessToken } = await signIn(app, person);
+  const response = await fetch(`${app.url}/auth/access-keys`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Claude Code" }),
+  });
+  expect(response.status).toBe(201);
+  return ((await response.json()) as { key: string }).key;
+}
+
 const own = { "idempotency-key": "run-1:call-1" };
 
 describe("o token por execucao nas rotas da API", () => {
@@ -100,8 +113,9 @@ describe("o token por execucao nas rotas da API", () => {
   });
 
   it.each([
-    ["DELETE", "/api/tasks/t-1"],
-    ["DELETE", "/api/artifacts/a-1"],
+    ["DELETE", "/api/tasks"],
+    ["DELETE", "/api/requests/scheduled/s-1"],
+    ["DELETE", "/api/ai/agents/ag-1"],
     ["GET", "/api/agent-runs"],
     ["POST", "/api/requests"],
     // Ativar, rodar e editar uma tarefa agendada sao da pessoa (ADR 0081).
@@ -113,11 +127,29 @@ describe("o token por execucao nas rotas da API", () => {
     ["POST", "/api/transcription-worker/next"],
     ["GET", "/auth/me"],
     ["GET", "/auth/access-keys"],
-  ])("fora da lista da chave de acesso e recusado: %s %s", async (method, path) => {
+  ])("fora da lista do token e recusado: %s %s", async (method, path) => {
     const response = await call(method, path, await runToken(), own);
 
     expect([401, 403]).toContain(response.status);
     expect(upstream.requests).toHaveLength(0);
+  });
+
+  it("apaga uma tarefa, um artefato ou uma serie (ADR 0102), so com a chave de idempotencia da execucao; a chave de acesso nunca apaga", async () => {
+    const paths = ["/api/tasks/t-1", "/api/artifacts/a-1", "/api/recurrences/r-1"];
+    const remove = (path: string, token: string, headers: Record<string, string> = {}) =>
+      fetch(`${app.url}${path}`, { method: "DELETE", headers: { authorization: `Bearer ${token}`, ...headers } }).then(({ status }) => status);
+    const reader = await seedPerson(app.core.database, "leitora", ["viewer"]);
+    const key = await accessKeyOf(ana);
+
+    for (const path of paths) {
+      expect(await remove(path, await runToken()), path).toBe(403);
+      expect(await remove(path, await runToken({ userId: reader.id }), own), path).toBe(403);
+      expect(await remove(path, key, own), path).toBe(403);
+    }
+    expect(upstream.requests).toHaveLength(0);
+
+    for (const path of paths) expect(await remove(path, await runToken(), own), path).toBe(200);
+    expect(upstream.requests.map(({ method, path }) => [method, path])).toEqual(paths.map((path) => ["DELETE", path]));
   });
 
   it("o papel da pessoa continua valendo: quem so le nao escreve", async () => {
@@ -178,6 +210,16 @@ describe("o token por execucao no /mcp", () => {
     // O MCP recebe o cracha dele (audiencia `mcp`), com a pessoa e a execucao do token; o da API nao o abre.
     expect(await forwardedBadge(mcp.requests[0], app.core.signingKeyService, "mcp")).toMatchObject({ userId: ana.id, credential: "run-token", runId: "run-1" });
     expect(await forwardedBadge(mcp.requests[0], app.core.signingKeyService, "api")).toBeUndefined();
+  });
+
+  it("o pedido de mostrar as ferramentas de apagar so passa com o token da execucao, e so com o valor certo", async () => {
+    const key = await accessKeyOf(ana);
+
+    await call("POST", "/mcp", key, { ...own, [RUN_DELETE_HEADER]: RUN_DELETE_ALLOWED });
+    await call("POST", "/mcp", await runToken(), { ...own, [RUN_DELETE_HEADER]: "sim" });
+    await call("POST", "/mcp", await runToken(), { ...own, [RUN_DELETE_HEADER]: RUN_DELETE_ALLOWED });
+
+    expect(mcp.requests.map(({ headers }) => headers[RUN_DELETE_HEADER])).toEqual([undefined, undefined, RUN_DELETE_ALLOWED]);
   });
 
   it("o token da sessao continua sem entrar", async () => {

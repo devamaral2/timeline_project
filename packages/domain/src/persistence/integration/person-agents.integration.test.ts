@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { featuresOf } from "@repo/contracts";
+import { defaultFeaturesOf } from "@repo/contracts";
 import { sql } from "@repo/sqlite";
 import { createPersonAgent, readPersonAgents, removePersonAgent, updatePersonAgent } from "../../person-agents/services/person-agents";
 import { createSqliteTestContext, type SqliteTestContext } from "../../testing";
@@ -46,11 +46,11 @@ describe("o que o agente pode usar", () => {
 
   it("mudar outro campo nao mexe no ajuste; mudar o acesso guarda o que estava desligado; null religa tudo", async () => {
     const { id } = await find("carla", "Revisor");
-    const limited = featuresOf("organizador").filter((feature) => feature !== "app.projects");
+    const limited = defaultFeaturesOf("organizador").filter((feature) => feature !== "app.projects");
     await updatePersonAgent(store(), "carla", id, { features: limited, programs: [] });
 
     expect(await updatePersonAgent(store(), "carla", id, { how: "Seja breve." })).toMatchObject({ features: limited, programs: [] });
-    expect((await updatePersonAgent(store(), "carla", id, { access: "coder" })).features).toEqual(featuresOf("coder").filter((feature) => feature !== "app.projects"));
+    expect((await updatePersonAgent(store(), "carla", id, { access: "coder" })).features).toEqual(defaultFeaturesOf("coder").filter((feature) => feature !== "app.projects"));
     expect(await updatePersonAgent(store(), "carla", id, { features: null, programs: null })).toMatchObject({ features: null, programs: null });
   });
 

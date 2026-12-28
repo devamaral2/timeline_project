@@ -1,6 +1,6 @@
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
-import { type AgentFeatureId, featuresOf } from "@repo/contracts";
+import { type AgentFeatureId, defaultFeaturesOf } from "@repo/contracts";
 import { CHOSEN_REPOSITORY_OPERATION } from "@repo/contracts/external-writes";
 import { readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
 import { SqlitePersonAgentStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
@@ -192,7 +192,7 @@ describe("a tarefa que um agente da pessoa criou usa o GitHub so se ele o usa (A
     if (started.outcome !== "started") throw new Error("deveria rodar");
     return started.run.id;
   }
-  const withoutGithub = featuresOf("coder").filter((feature: AgentFeatureId) => feature !== "mcp.github");
+  const withoutGithub = defaultFeaturesOf("coder").filter((feature: AgentFeatureId) => feature !== "mcp.github");
 
   test.each([
     ["a Conversa, que nao e um agente dela", undefined, undefined, true],

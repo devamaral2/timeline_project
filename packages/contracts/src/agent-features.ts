@@ -4,6 +4,8 @@
  *
  * `null` no lugar da lista é tudo o que o nível oferece, inclusive o que o app ganhar depois. Uma lista é só o que está nela: um
  * recurso novo do app nasce desligado no agente que a pessoa já ajustou.
+ *
+ * A pessoa escolhe por cinco permissões (ADR 0102), que são uma leitura do nível e desta lista: ligar ou desligar uma muda os dois.
  */
 import type { AgentRole } from "./agent-runs/updates";
 
@@ -25,6 +27,16 @@ export interface AgentFeatureCover {
   command?: "email" | "compact";
 }
 
+/** O que a pessoa liga ou desliga em "O que pode usar", na ordem da ficha (ADR 0102). */
+export const AGENT_PERMISSIONS = [
+  { id: "write", label: "Criar e editar itens do app", hint: "Tarefas, artefatos, séries e projetos. Para editar, precisa também de Consultar" },
+  { id: "delete", label: "Apagar itens do app", hint: "Tarefas, artefatos e séries. Não dá para desfazer; precisa também de Consultar" },
+  { id: "read", label: "Consultar itens do app", hint: "Vê o que está guardado" },
+  { id: "internet", label: "Consultar a internet", hint: "Pesquisa e lê páginas" },
+  { id: "files", label: "Arquivos do container", hint: "Lê e muda arquivos e roda comandos no computador do agente" },
+] as const;
+export type AgentPermission = (typeof AGENT_PERMISSIONS)[number]["id"];
+
 interface AgentFeatureSpec {
   id: string;
   group: AgentFeatureGroup;
@@ -33,6 +45,12 @@ interface AgentFeatureSpec {
   label: string;
   hint: string;
   covers: AgentFeatureCover;
+  /** As permissões que ele pede: sem uma delas, desliga. O que não pede nenhuma fica só com o próprio interruptor. */
+  needs?: readonly AgentPermission[];
+  /** Nunca vem ligado por padrão: `null` não o inclui, e só a pessoa o liga. */
+  optIn?: true;
+  /** A permissão é o interruptor dele: não se repete entre os recursos da ficha. */
+  asPermission?: true;
 }
 
 /** `apply_changes` grava tarefas, artefatos, séries e projetos numa chamada só: some se qualquer um dos quatro estiver desligado. */
@@ -41,19 +59,23 @@ const BATCH = "apply_changes";
 /** Na ordem da ficha. */
 export const AGENT_FEATURES = [
   {
-    id: "app.read", group: "app", from: "organizador", label: "Ver o que está guardado", hint: "Tarefas, artefatos, séries e projetos",
-    covers: { tools: ["list_agenda_tasks", "list_tracked_tasks", "list_artifacts", "list_recurrences", "list_projects", "get_task", "get_artifact", "get_recurrence"] },
+    id: "app.read", group: "app", from: "organizador", label: "Consultar itens do app", hint: "Tarefas, artefatos, séries e projetos",
+    covers: { tools: ["list_agenda_tasks", "list_tracked_tasks", "list_artifacts", "list_recurrences", "list_projects", "get_task", "get_artifact", "get_recurrence"] }, needs: ["read"], asPermission: true,
   },
-  { id: "app.tasks", group: "app", from: "organizador", label: "Criar e editar tarefas", hint: "Também conclui e muda o horário", covers: { tools: ["create_task", "update_task", BATCH] } },
+  { id: "app.tasks", group: "app", from: "organizador", label: "Criar e editar tarefas", hint: "Também conclui e muda o horário", covers: { tools: ["create_task", "update_task", BATCH] }, needs: ["write"] },
   {
     id: "app.artifacts", group: "app", from: "organizador", label: "Criar e editar artefatos", hint: "Notas, sono, treino e conversas resumidas",
-    covers: { tools: ["create_artifact", "update_artifact", "save_whatsapp_summary", "save_sleep_night", "save_workout", BATCH] },
+    covers: { tools: ["create_artifact", "update_artifact", "save_whatsapp_summary", "save_sleep_night", "save_workout", BATCH] }, needs: ["write"],
   },
-  { id: "app.recurrences", group: "app", from: "organizador", label: "Criar e editar séries", hint: "O que se repete na agenda", covers: { tools: ["create_recurrence", "update_recurrence", BATCH] } },
-  { id: "app.projects", group: "app", from: "organizador", label: "Criar projetos", hint: "Um projeto novo quando o pedido pede", covers: { tools: ["create_project", BATCH] } },
+  { id: "app.recurrences", group: "app", from: "organizador", label: "Criar e editar séries", hint: "O que se repete na agenda", covers: { tools: ["create_recurrence", "update_recurrence", BATCH] }, needs: ["write"] },
+  { id: "app.projects", group: "app", from: "organizador", label: "Criar projetos", hint: "Um projeto novo quando o pedido pede", covers: { tools: ["create_project", BATCH] }, needs: ["write"] },
   {
     id: "app.types", group: "app", from: "organizador", label: "Tipos de artefato seus", hint: "Cria, muda e registra nos seus tipos",
-    covers: { tools: ["list_custom_types", "create_custom_type", "update_custom_type", "save_custom_record"] },
+    covers: { tools: ["list_custom_types", "create_custom_type", "update_custom_type", "save_custom_record"] }, needs: ["write"],
+  },
+  {
+    id: "app.delete", group: "app", from: "organizador", label: "Apagar itens do app", hint: "Tarefas, artefatos e séries",
+    covers: { tools: ["delete_task", "delete_artifact", "delete_recurrence"] }, needs: ["delete"], optIn: true, asPermission: true,
   },
   { id: "app.schedule", group: "app", from: "organizador", label: "Agendar tarefas do agente", hint: "Você ainda confirma cada uma", covers: { tools: ["create_scheduled_task"] } },
   { id: "app.places", group: "app", from: "organizador", label: "Buscar lugares no mapa", hint: "Endereços para uma tarefa", covers: { tools: ["search_places"] } },
@@ -63,24 +85,24 @@ export const AGENT_FEATURES = [
   },
   { id: "app.ask", group: "app", from: "organizador", label: "Fazer perguntas", hint: "Para e pergunta quando falta algo", covers: { tools: ["ask_user"] } },
 
-  { id: "web.read", group: "internet", from: "researcher", label: "Ler páginas", hint: "Abre um endereço e lê o texto", covers: { tools: ["web_read", "web_search"] } },
-  { id: "web.helper", group: "internet", from: "researcher", label: "Chamar o Subagente", hint: "Divide uma pesquisa grande; precisa de Ler páginas", covers: { tools: ["run_sub_agent"] } },
+  { id: "web.read", group: "internet", from: "researcher", label: "Ler páginas", hint: "Abre um endereço e lê o texto", covers: { tools: ["web_read", "web_search"] }, needs: ["internet"] },
+  { id: "web.helper", group: "internet", from: "researcher", label: "Chamar o Subagente", hint: "Divide uma pesquisa grande; precisa de Ler páginas", covers: { tools: ["run_sub_agent"] }, needs: ["internet"] },
 
-  { id: "computer.read", group: "computer", from: "coder", label: "Ler arquivos", hint: "Abre e procura nos arquivos do projeto", covers: { tools: ["read", "grep", "find", "ls"] } },
-  { id: "computer.write", group: "computer", from: "coder", label: "Mudar arquivos", hint: "Cria e edita arquivos do projeto", covers: { tools: ["write", "edit"] } },
-  { id: "computer.terminal", group: "computer", from: "coder", label: "Terminal", hint: "Roda programas no computador", covers: { tools: ["bash"] } },
-  { id: "computer.browser", group: "computer", from: "coder", label: "Navegador", hint: "Abre e usa sites", covers: { toolPrefix: "browser_" } },
-  { id: "computer.desktop", group: "computer", from: "coder", label: "Tela inteira", hint: "Usa janelas e programas com mouse e teclado", covers: { toolPrefix: "desktop_" } },
+  { id: "computer.read", group: "computer", from: "coder", label: "Ler arquivos", hint: "Abre e procura nos arquivos do projeto", covers: { tools: ["read", "grep", "find", "ls"] }, needs: ["files"] },
+  { id: "computer.write", group: "computer", from: "coder", label: "Mudar arquivos", hint: "Cria e edita arquivos do projeto", covers: { tools: ["write", "edit"] }, needs: ["files"] },
+  { id: "computer.terminal", group: "computer", from: "coder", label: "Terminal", hint: "Roda programas no computador", covers: { tools: ["bash"] }, needs: ["files"] },
+  { id: "computer.browser", group: "computer", from: "coder", label: "Navegador", hint: "Abre e usa sites", covers: { toolPrefix: "browser_" }, needs: ["files", "internet"] },
+  { id: "computer.desktop", group: "computer", from: "coder", label: "Tela inteira", hint: "Usa janelas e programas com mouse e teclado", covers: { toolPrefix: "desktop_" }, needs: ["files"] },
 
   { id: "tools.codemode", group: "tools", from: "researcher", label: "Scripts com as ferramentas", hint: "Junta várias chamadas num passo, também as dos MCPs", covers: { tools: ["codemode"] } },
 
-  { id: "mcp.exa", group: "mcp", from: "researcher", label: "Exa", hint: "Busca na internet", covers: { mcpServer: "exa" } },
-  { id: "mcp.context7", group: "mcp", from: "researcher", label: "Context7", hint: "Documentação de bibliotecas", covers: { mcpServer: "context7" } },
-  { id: "mcp.firecrawl", group: "mcp", from: "researcher", label: "Firecrawl", hint: "Lê e percorre sites inteiros", covers: { mcpServer: "firecrawl" } },
-  { id: "mcp.github", group: "mcp", from: "coder", label: "GitHub", hint: "Repositórios, issues e pull requests", covers: { mcpServer: "github" } },
-  { id: "mcp.ai-memory", group: "mcp", from: "coder", label: "ai-memory", hint: "Consulta a memória, sem gravar", covers: { mcpServer: "ai-memory" } },
+  { id: "mcp.exa", group: "mcp", from: "researcher", label: "Exa", hint: "Busca na internet", covers: { mcpServer: "exa" }, needs: ["internet"] },
+  { id: "mcp.context7", group: "mcp", from: "researcher", label: "Context7", hint: "Documentação de bibliotecas", covers: { mcpServer: "context7" }, needs: ["internet"] },
+  { id: "mcp.firecrawl", group: "mcp", from: "researcher", label: "Firecrawl", hint: "Lê e percorre sites inteiros", covers: { mcpServer: "firecrawl" }, needs: ["internet"] },
+  { id: "mcp.github", group: "mcp", from: "coder", label: "GitHub", hint: "Repositórios, issues e pull requests", covers: { mcpServer: "github" }, needs: ["internet"] },
+  { id: "mcp.ai-memory", group: "mcp", from: "coder", label: "ai-memory", hint: "Consulta a memória, sem gravar", covers: { mcpServer: "ai-memory" }, needs: ["internet"] },
 
-  { id: "skill.web-research", group: "skills", from: "researcher", label: "Pesquisa na internet", hint: "Como pesquisar e conferir as fontes", covers: { skill: "web-research" } },
+  { id: "skill.web-research", group: "skills", from: "researcher", label: "Pesquisa na internet", hint: "Como pesquisar e conferir as fontes", covers: { skill: "web-research" }, needs: ["internet"] },
   { id: "skill.grilling", group: "skills", from: "organizador", label: "Questionar um plano", hint: "Faz perguntas até o plano ficar claro", covers: { skill: "grilling" } },
   { id: "skill.to-questionnaire", group: "skills", from: "organizador", label: "Montar um questionário", hint: "Perguntas para outra pessoa responder; só quando você pedir", covers: { skill: "to-questionnaire" } },
   { id: "skill.agent-desktop", group: "skills", from: "coder", label: "Usar programas na tela", hint: "Da Vercel; precisa de Tela inteira", covers: { skill: "agent-desktop" } },
@@ -121,22 +143,34 @@ export function agentFeatureLabel(id: AgentFeatureId): string {
 
 const LEVELS: readonly AgentRole[] = ["organizador", "researcher", "coder"];
 
+const SPECS: readonly (Omit<AgentFeatureSpec, "id"> & { id: AgentFeatureId })[] = AGENT_FEATURES;
+
 /** O que um nível de acesso oferece, na ordem da ficha. */
 export function featuresOf(access: AgentRole): AgentFeatureId[] {
-  return AGENT_FEATURES.filter((feature) => LEVELS.indexOf(feature.from) <= LEVELS.indexOf(access)).map((feature) => feature.id);
+  return SPECS.filter((feature) => LEVELS.indexOf(feature.from) <= LEVELS.indexOf(access)).map((feature) => feature.id);
 }
 
-/** A lista como fica guardada: só o que o nível oferece, sem repetir, na ordem da ficha. Tudo ligado é `null`. */
+/** O que vem ligado quando a pessoa não escolheu nada: tudo o que o nível oferece, menos o que só ela liga (`optIn`). */
+export function defaultFeaturesOf(access: AgentRole): AgentFeatureId[] {
+  const optIn = SPECS.filter((feature) => feature.optIn).map((feature) => feature.id);
+  return featuresOf(access).filter((id) => !optIn.includes(id));
+}
+
+/** Os recursos que a ficha mostra um a um: os que não são, sozinhos, uma permissão inteira. */
+export const switchesOf = (access: AgentRole): AgentFeatureId[] =>
+  featuresOf(access).filter((id) => !SPECS.some((feature) => feature.id === id && feature.asPermission));
+
+/** A lista como fica guardada: só o que o nível oferece, sem repetir, na ordem da ficha. Exatamente o que vem ligado é `null`. */
 export function storedFeatures(access: AgentRole, features: readonly AgentFeatureId[] | null): AgentFeatureId[] | null {
   if (features === null) return null;
-  const offered = featuresOf(access);
-  const kept = offered.filter((id) => features.includes(id));
-  return kept.length === offered.length ? null : kept;
+  const kept = featuresOf(access).filter((id) => features.includes(id));
+  const usual = defaultFeaturesOf(access);
+  return kept.length === usual.length && kept.every((id, index) => id === usual[index]) ? null : kept;
 }
 
 /** O que está ligado, com `null` já aberto. */
 export const enabledFeatures = (access: AgentRole, features: readonly AgentFeatureId[] | null): AgentFeatureId[] =>
-  featuresOf(access).filter((id) => features === null || features.includes(id));
+  features === null ? defaultFeaturesOf(access) : featuresOf(access).filter((id) => features.includes(id));
 
 /** Se o agente usa um servidor de `apps/worker/config/mcp.json`: o nível o oferece e a pessoa não o desligou. */
 export const allowsMcpServer = (access: AgentRole, features: readonly AgentFeatureId[] | null, server: string): boolean =>
@@ -147,6 +181,45 @@ export function featuresAfterAccess(from: AgentRole, to: AgentRole, features: re
   if (features === null) return null;
   const before = featuresOf(from);
   return storedFeatures(to, featuresOf(to).filter((id) => !before.includes(id) || features.includes(id)));
+}
+
+/** O que as cinco permissões leem e mudam num agente. */
+export interface AgentReach {
+  access: AgentRole;
+  features: AgentFeatureId[] | null;
+}
+
+/**
+ * As permissões ligadas: aquelas de que algum recurso ligado precisa. Uma skill é só texto e não conta: a de pesquisa, sozinha, não
+ * abre a internet.
+ */
+export function permissionsOf({ access, features }: AgentReach): AgentPermission[] {
+  const on = enabledFeatures(access, features);
+  const needed = SPECS.filter(({ id, covers }) => covers.skill === undefined && on.includes(id)).flatMap(({ needs }) => needs ?? []);
+  return AGENT_PERMISSIONS.map(({ id }) => id).filter((id) => needed.includes(id));
+}
+
+/** O nível que as permissões pedem: arquivos só no computador do agente, internet a partir do pesquisador. */
+function levelOf(permissions: readonly AgentPermission[]): AgentRole {
+  if (permissions.includes("files")) return "coder";
+  return permissions.includes("internet") ? "researcher" : "organizador";
+}
+
+/**
+ * Liga ou desliga uma permissão. Ligar traz tudo o que ela libera; desligar tira tudo o que precisa dela. O resto fica como a
+ * pessoa deixou, e o que só o nível novo oferece chega ligado.
+ */
+export function withPermission(reach: AgentReach, permission: AgentPermission, on: boolean): AgentReach {
+  const others = permissionsOf(reach).filter((id) => id !== permission);
+  const permissions = on ? [...others, permission] : others;
+  const access = levelOf(permissions);
+  const before = featuresOf(reach.access);
+  const current = enabledFeatures(reach.access, reach.features);
+  const kept = SPECS.filter(({ id, needs = [] }) => {
+    if (!needs.every((need) => permissions.includes(need))) return false;
+    return needs.includes(permission) || current.includes(id) || !before.includes(id);
+  });
+  return { access, features: storedFeatures(access, kept.map(({ id }) => id)) };
 }
 
 /** Os programas do terminal que a ficha sugere. A pessoa escreve o nome de qualquer outro. */

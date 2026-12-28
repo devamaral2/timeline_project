@@ -46,16 +46,6 @@
 .field[aria-invalid="true"]:focus, .area[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--destructive); }
 
 .fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.options { margin-top: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; }
-.option { display: flex; min-height: 60px; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
-.option + .option { border-top: 1px solid var(--border); }
-.option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-:global(.dark) .option input { color-scheme: dark; }
-.optionTexts { display: flex; flex-direction: column; }
-.optionName { font-size: 16px; font-weight: 500; line-height: 22px; }
-.option input:checked + .optionTexts .optionName { font-weight: 600; }
-.optionHint { color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
-
 .warning { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--muted); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 
 .model { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 10px; margin-top: 8px; padding: 0 12px 0 14px; border: 1px solid var(--input); border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -86,7 +76,7 @@
 .confirm .error { padding: 0; }
 
 .close:active, .template:active, .iconButton:active, .icons button:active, .model:active, .remove:active, .primary:active, .destructive:active, .ghost:active { transform: scale(.97); }
-.close:focus-visible, .template:focus-visible, .iconButton:focus-visible, .icons button:focus-visible, .model:focus-visible, .remove:focus-visible, .primary:focus-visible, .destructive:focus-visible, .ghost:focus-visible, .option input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.close:focus-visible, .template:focus-visible, .iconButton:focus-visible, .icons button:focus-visible, .model:focus-visible, .remove:focus-visible, .primary:focus-visible, .destructive:focus-visible, .ghost:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 @media (min-width: 768px) {
   .overlay { align-items: center; }

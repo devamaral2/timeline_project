@@ -29,7 +29,7 @@ import { createCustomArtifactCapability } from "../../apps/worker/src/agents/cus
 import { createConversationActionsCapability } from "../../apps/worker/src/agents/chat-turn/conversation-actions/conversation-actions";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
-import { startMcpBadgeProxy, testAuthKeys } from "../../apps/mcp/src/testing/badges";
+import { runTokenForTest, startMcpBadgeProxy, testAuthKeys } from "../../apps/mcp/src/testing/badges";
 
 /**
  * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o
@@ -50,8 +50,10 @@ beforeAll(async () => {
   // So o auth chega ao MCP: o de mentira carimba o cracha do pedido do cliente do worker.
   proxy = await startMcpBadgeProxy(`http://127.0.0.1:${(mcp.address() as AddressInfo).port}`);
   const app = await createAppCapability({ url: `${proxy.url}/mcp`, token: KEY, runId: "run-1" });
-  appToolNames = (app.tools ?? []).map((tool) => tool.name);
-  appWriteTools = app.writeTools ?? new Set();
+  // As de apagar so aparecem a uma execucao que as pede (ADR 0102): o token e so para o cracha e o MCP lerem quem e.
+  const deleting = await createAppCapability({ url: `${proxy.url}/mcp`, token: runTokenForTest(), runId: "run-1", mayDelete: true });
+  appToolNames = [...new Set([...(app.tools ?? []), ...(deleting.tools ?? [])].map((tool) => tool.name))];
+  appWriteTools = deleting.writeTools ?? new Set();
 });
 afterAll(async () => {
   await proxy.close();
@@ -113,7 +115,7 @@ describe("o invariante de nomes de tool de cada papel", () => {
     expect([...appWriteTools]).toEqual(expect.arrayContaining(["create_task", "update_task", "create_artifact", "apply_changes"]));
     expect([...appWriteTools]).not.toEqual(expect.arrayContaining(["list_artifacts"]));
     expect(appToolNames.filter((name) => !appWriteTools.has(name))).toEqual(expect.arrayContaining(["list_artifacts", "list_tracked_tasks", "get_task"]));
-    for (const name of appToolNames.filter((tool) => /^(create|update|apply|set|send)_/.test(tool))) expect(appWriteTools.has(name), name).toBe(true);
+    for (const name of appToolNames.filter((tool) => /^(create|update|delete|apply|set|send)_/.test(tool))) expect(appWriteTools.has(name), name).toBe(true);
   });
 
   it("o detector pega o nome repetido (o teste nao passa por nao olhar)", () => {

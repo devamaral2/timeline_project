@@ -270,6 +270,7 @@ async function openIssuedApp(
   options: MountRoleOptions,
   applied: AgentRole,
   issued: { issuer: RunTokenIssuer; url: string },
+  mayDelete: boolean,
 ): Promise<{ capability: AgentCapability; credential: RunCredential }> {
   const { environment: env, run, signal } = options;
   const credential = openRunCredential(
@@ -284,6 +285,7 @@ async function openIssuedApp(
       fetch: fetchWithRunCredential(credential),
       onUnauthorized: () => credential.renew(),
       runId: run.id,
+      mayDelete,
       connectTimeoutMs: env.appConnectTimeoutMs,
       onTouched: (entities) => options.recordTouched(entities),
     });
@@ -336,7 +338,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // As tools que o app tem antes do corte: e por elas que se tira a repetida dos `extras`.
     let appTools: ReadonlySet<string> = new Set();
     if (names.includes(APP_CAPABILITY) && issued) {
-      const { capability, credential } = await openIssuedApp(options, role.applied, issued);
+      const { capability, credential } = await openIssuedApp(options, role.applied, issued, features.allowsTool("delete_task"));
       refused = credential.refused;
       opened.push(capability);
       // O que o app devolve (paginas salvas pela extensao, transcricoes, notas) pode ter vindo de terceiros: passa pela conferencia.

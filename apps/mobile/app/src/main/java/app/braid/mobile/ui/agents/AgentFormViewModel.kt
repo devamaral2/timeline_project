@@ -7,6 +7,7 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentDraft
 import app.braid.mobile.domain.agents.AgentField
+import app.braid.mobile.domain.agents.AgentPermission
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.AvailableSkill
@@ -36,10 +37,10 @@ import app.braid.mobile.domain.agents.refusalOf
 import app.braid.mobile.domain.agents.skillErrorText
 import app.braid.mobile.domain.agents.trimmed
 import app.braid.mobile.domain.agents.updateInput
-import app.braid.mobile.domain.agents.withAccess
 import app.braid.mobile.domain.agents.withAnyProgram
 import app.braid.mobile.domain.agents.withInstalled
 import app.braid.mobile.domain.agents.withItems
+import app.braid.mobile.domain.agents.withPermission
 import app.braid.mobile.domain.agents.withProgram
 import app.braid.mobile.domain.agents.withTemplate
 import app.braid.mobile.domain.agents.withTypedProgram
@@ -278,7 +279,10 @@ class AgentFormViewModel
 
         fun setHow(value: String) = edit(AgentField.How) { it.copy(how = value) }
 
-        fun setAccess(access: AgentAccess) = edit { withAccess(it, access) }
+        fun setPermission(
+            permission: AgentPermission,
+            on: Boolean,
+        ) = edit { withPermission(it, permission, on) }
 
         fun toggleGroup(group: FeatureGroup) =
             change { it.copy(openGroups = if (group in it.openGroups) it.openGroups - group else it.openGroups + group) }

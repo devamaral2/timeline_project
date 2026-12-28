@@ -1,5 +1,5 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { type AgentFeatureId, featuresOf } from "@repo/contracts";
+import { type AgentFeatureId, defaultFeaturesOf } from "@repo/contracts";
 import { readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
 import { SqlitePersonAgentStore } from "@repo/domain/persistence";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
@@ -23,7 +23,7 @@ const people = () => new SqlitePersonAgentStore(host.app.database);
 /** O agente que o Roteador de mentira escolhe sem chave nenhuma. */
 const reviewer = async () => (await readPersonAgents(people(), USER)).agents.find((agent) => agent.name === "Revisor")?.id as string;
 const turnOff = async (...off: AgentFeatureId[]) =>
-  updatePersonAgent(people(), USER, await reviewer(), { features: featuresOf("organizador").filter((id) => !off.includes(id)) });
+  updatePersonAgent(people(), USER, await reviewer(), { features: defaultFeaturesOf("organizador").filter((id) => !off.includes(id)) });
 
 const newConversation = async () => (await host.store.conversations.create({ userId: USER, title: "Conversa" })).conversation.id;
 const meta = async (id: string) => (await host.store.conversations.get(id, USER))?.meta ?? {};

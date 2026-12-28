@@ -216,11 +216,14 @@ class AgentFormFixturesTest {
     }
 
     @Test
-    fun `access levels, icons, explanations, refusals and limits are the ones of the web`() {
+    fun `permissions, icons, explanations, refusals and limits are the ones of the web`() {
         assertEquals(
-            cases("accessOptions").map { Triple(it.text("access"), it.text("label"), it.text("hint")) },
-            AgentAccess.entries.map { Triple(it.code, it.label, it.hint) },
+            cases("permissions").map { listOf(it.text("id"), it.text("label"), it.text("hint")) to it.list("features")?.toSet() },
+            AgentPermission.entries.map { listOf(it.code, it.label, it.hint) to it.features },
         )
+        assertEquals(fixture.list("optInFeatures")?.toSet(), OPT_IN_FEATURES)
+        assertEquals(fixture.list("permissionOnlyFeatures")?.toSet(), PERMISSION_ONLY_FEATURES)
+        assertEquals(fixture.list("accessLevels"), AgentAccess.entries.map { it.code })
         assertEquals(cases("icons").map { it.text("icon") to it.text("label") }, AGENT_ICON_LABELS.toList())
         for ((icon, _) in AGENT_ICON_LABELS) assertTrue(icon, icon in AGENT_ICONS)
         assertEquals(
@@ -335,8 +338,12 @@ class AgentFormFixturesTest {
             assertEquals(draft(case.getValue("chosenPrograms")), withAnyProgram(from, false))
             assertEquals(draft(case.getValue("withGit")), withProgram(from, "git", true))
             assertEquals(draft(case.getValue("withoutGit")), withProgram(from, "git", false))
-            for (access in AgentAccess.entries) {
-                assertEquals(draft(case.getValue("access").jsonObject.getValue(access.code)), withAccess(from, access))
+            assertEquals(case.list("permissions"), permissionsOf(from).map { it.code })
+            val byPermission = case.getValue("withPermission").jsonObject
+            for (permission in AgentPermission.entries) {
+                val turned = byPermission.getValue(permission.code).jsonObject
+                assertEquals(permission.code, draft(turned.getValue("on")), withPermission(from, permission, on = true))
+                assertEquals(permission.code, draft(turned.getValue("off")), withPermission(from, permission, on = false))
             }
             assertEquals(
                 case

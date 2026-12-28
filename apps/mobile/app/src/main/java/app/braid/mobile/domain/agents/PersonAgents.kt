@@ -13,15 +13,13 @@ enum class PersonAgentKind(
     Helper("helper"),
 }
 
-/** O que um agente pode usar, na ordem da ficha (`ACCESS_OPTIONS` do web). */
+/** O nível de acesso de um agente, do menor ao maior. A pessoa não o escolhe: ele sai das permissões dela ([AgentPermission]). */
 enum class AgentAccess(
     val code: String,
-    val label: String,
-    val hint: String,
 ) {
-    AppOnly("organizador", "Só o app", "Suas tarefas e artefatos"),
-    AppAndWeb("researcher", "App e internet", "Também pesquisa e lê páginas"),
-    AppWebAndCode("coder", "App, internet e código", "Também mexe em arquivos e roda comandos"),
+    AppOnly("organizador"),
+    AppAndWeb("researcher"),
+    AppWebAndCode("coder"),
 }
 
 /** Um agente da pessoa (spec #509). */

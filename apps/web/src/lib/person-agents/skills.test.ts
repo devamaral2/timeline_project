@@ -14,7 +14,7 @@ test("a skill nova entra ligada no agente aberto; a atualizada e a que ele não 
 
 test("o aviso diz o que aconteceu com a skill", () => {
   expect(installNotice("organizador", { skill: skill(), skippedFiles: 0 }, "new")).toBe("pdf instalada e ligada neste agente. Salve o agente para valer.");
-  expect(installNotice("organizador", { skill: skill(true), skippedFiles: 0 }, "new")).toContain("só aparece em agentes que usam código");
+  expect(installNotice("organizador", { skill: skill(true), skippedFiles: 0 }, "new")).toContain("só aparece em agentes que usam os arquivos do container");
   expect(installNotice("organizador", { skill: skill(), skippedFiles: 2 }, "update")).toBe("pdf atualizada. Arquivos deixados de fora por serem imagem ou grandes demais: 2.");
 });
 

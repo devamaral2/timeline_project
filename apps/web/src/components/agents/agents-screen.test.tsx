@@ -112,7 +112,9 @@ test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com
   expect(whenField()).toHaveValue("Contas, gastos e orçamento do mês");
   expect(howField()).toHaveValue("Mostre os valores em reais e avise o que vence primeiro.");
   expect(within(form()).getByRole("button", { name: "Finanças" })).toHaveAttribute("aria-pressed", "true");
-  expect(within(form()).getByRole("radio", { name: "Só o app" })).toBeChecked();
+  expect(permissions()).toEqual({
+    "Criar e editar itens do app": true, "Apagar itens do app": false, "Consultar itens do app": true, "Consultar a internet": false, "Arquivos do container": false,
+  });
   expect(within(form()).getByRole("button", { name: "Trocar o ícone, agora: Carteira" })).toBeInTheDocument();
   press("Criar agente");
 
@@ -182,7 +184,7 @@ test("editar grava só o que a ficha tem, sem mexer no modelo, e a linha muda na
   expect(within(form()).getByRole("heading", { level: 2 })).toHaveTextContent("Editar agente");
   expect(within(form()).queryByText("Comece de um exemplo")).not.toBeInTheDocument();
   write(nameField(), "Crítico");
-  fireEvent.click(within(form()).getByRole("radio", { name: "App e internet" }));
+  fireEvent.click(toggle("Consultar a internet"));
   press("Trocar o ícone, agora: Óculos");
   const grid = within(form()).getByRole("group", { name: "Ícone do agente" });
   expect(within(grid).getAllByRole("button")).toHaveLength(24);
@@ -263,6 +265,32 @@ test("o Verificador mostra só nome, ícone e modelo, e o Subagente não tem qua
 
 const groupButton = (name: string) => within(form()).getByRole("button", { name: new RegExp(`^${name}`) });
 const toggle = (name: string) => within(form()).getByRole("switch", { name });
+/** Os interruptores de "O que pode usar", com os grupos de baixo fechados. */
+const permissions = () =>
+  Object.fromEntries(within(within(form()).getByRole("group", { name: "O que pode usar" })).getAllByRole("switch").map((item) => [document.getElementById(item.getAttribute("aria-labelledby") ?? "")?.textContent, item.getAttribute("aria-checked") === "true"]));
+
+test("cada permissão liga e desliga sozinha: arquivos sem internet, e apagar só quando a pessoa liga", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  expect(permissions()).toMatchObject({ "Apagar itens do app": false, "Consultar a internet": true, "Arquivos do container": true });
+
+  fireEvent.click(toggle("Consultar a internet"));
+  fireEvent.click(toggle("Apagar itens do app"));
+  expect(permissions()).toEqual({
+    "Criar e editar itens do app": true, "Apagar itens do app": true, "Consultar itens do app": true, "Consultar a internet": false, "Arquivos do container": true,
+  });
+  expect(groupButton("Internet")).toHaveTextContent("Nada ligado");
+  expect(groupButton("Computador")).toHaveTextContent("4 de 5");
+  press("Salvar");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  const saved = stored().agents.find((agent) => agent.id === "ag-programmer");
+  expect(saved?.access).toBe("coder");
+  expect(saved?.features).toEqual(expect.arrayContaining(["app.delete", "app.read", "app.tasks", "computer.terminal"]));
+  for (const id of ["web.read", "mcp.exa", "mcp.github", "computer.browser"]) expect(saved?.features).not.toContain(id);
+  tap(agentRow("Programador"));
+  expect(permissions()).toMatchObject({ "Apagar itens do app": true, "Consultar a internet": false });
+});
 
 test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no pedido e volta ao reabrir", async () => {
   await open();

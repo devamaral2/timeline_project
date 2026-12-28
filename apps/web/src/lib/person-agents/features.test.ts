@@ -1,7 +1,7 @@
-import { type AgentFeatureId, featuresOf, type InstalledSkillDto, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "@repo/contracts";
+import { type AgentFeatureId, AGENT_PERMISSIONS, defaultFeaturesOf, type InstalledSkillDto, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "@repo/contracts";
 import { expect, test } from "vitest";
 import {
-  type AgentLimits, ALL_ALLOWED, type FeatureItem, featureGroups, programError, programItems, showsPrograms, withAccess, withAnyProgram, withItems, withProgram, withTypedProgram,
+  type AgentLimits, ALL_ALLOWED, type FeatureItem, featureGroups, permissionItems, programError, programItems, showsPrograms, withAnyProgram, withItems, withPermissionItem, withProgram, withTypedProgram,
 } from "./features";
 
 const limits = (patch: Partial<AgentLimits> = {}): AgentLimits => ({ access: "coder", ...ALL_ALLOWED, ...patch });
@@ -13,8 +13,8 @@ const withFeatures = <Draft extends AgentLimits>(draft: Draft, ids: AgentFeature
 test("mostra só os grupos do acesso e conta o que está ligado", () => {
   expect(counts({ access: "organizador" })).toEqual({ app: "Tudo ligado", skills: "Tudo ligado", commands: "Tudo ligado" });
   expect(Object.keys(counts({ access: "researcher" }))).toEqual(["app", "internet", "tools", "mcp", "skills", "commands"]);
-  expect(counts({ access: "coder", features: ["app.read", "computer.read", "computer.write"] })).toEqual({
-    app: "1 de 10", internet: "Nada ligado", tools: "Nada ligado", mcp: "Nada ligado", skills: "Nada ligado", computer: "2 de 5", commands: "Nada ligado",
+  expect(counts({ access: "coder", features: ["app.read", "app.tasks", "computer.read", "computer.write"] })).toEqual({
+    app: "1 de 9", internet: "Nada ligado", tools: "Nada ligado", mcp: "Nada ligado", skills: "Nada ligado", computer: "2 de 5", commands: "Nada ligado",
   });
   // O GitHub só entra na lista de quem mexe em código.
   expect(featureGroups(limits({ access: "researcher" }), []).find(({ group }) => group === "mcp")?.items.map((item) => item.label)).not.toContain("GitHub");
@@ -22,14 +22,39 @@ test("mostra só os grupos do acesso e conta o que está ligado", () => {
 
 test("desligar um recurso guarda os outros, e religar o último volta a ser tudo", () => {
   const off = withFeatures(limits({ access: "organizador" }), ["app.projects"], false);
-  expect(off.features).toEqual(featuresOf("organizador").filter((id) => id !== "app.projects"));
+  expect(off.features).toEqual(defaultFeaturesOf("organizador").filter((id) => id !== "app.projects"));
   expect(withFeatures(off, ["app.projects"], true).features).toBeNull();
 });
 
-test("trocar o acesso guarda o que estava desligado", () => {
-  const off = withFeatures(limits({ access: "organizador" }), ["app.projects"], false);
-  expect(withAccess(off, "researcher").features).toEqual(featuresOf("researcher").filter((id) => id !== "app.projects"));
-  expect(withAccess(limits(), "organizador").features).toBeNull();
+const lit = (draft: AgentLimits) => permissionItems(draft).filter(({ on }) => on).map(({ id }) => id);
+
+test("as cinco permissões, na ordem da ficha: apagar só liga quem quiser", () => {
+  expect(permissionItems(limits()).map(({ id }) => id)).toEqual(["write", "delete", "read", "internet", "files"]);
+  expect(lit(limits())).toEqual(["write", "read", "internet", "files"]);
+  expect(lit(limits({ access: "researcher" }))).toEqual(["write", "read", "internet"]);
+  expect(lit(limits({ access: "organizador" }))).toEqual(["write", "read"]);
+});
+
+test("a permissão e os interruptores de baixo andam juntos, e o resto do rascunho fica", () => {
+  const off = withFeatures(limits({ access: "organizador", skills: ["s1"] }), ["app.projects"], false);
+  const online = withPermissionItem(off, "internet", true);
+  expect(online).toMatchObject({ access: "researcher", skills: ["s1"] });
+  expect(online.features).toEqual(defaultFeaturesOf("researcher").filter((id) => id !== "app.projects"));
+
+  // Desligar o último recurso apaga a permissão; ligar um a acende, sem tirar o grupo da tela no meio.
+  const last = withFeatures(limits({ access: "researcher", features: ["web.read"] }), ["web.read"], false);
+  expect(lit(last)).toEqual([]);
+  expect(last.access).toBe("researcher");
+  expect(lit(withFeatures(last, ["web.read"], true))).toEqual(["internet"]);
+});
+
+test("consultar e apagar são só permissões: \"Ligar tudo\" nunca liga apagar", () => {
+  const app = featureGroups(limits({ access: "organizador" }), []).find(({ group }) => group === "app")!;
+  expect(app.items.map(({ id }) => id)).not.toContain("app.read");
+  expect(app.items.map(({ id }) => id)).not.toContain("app.delete");
+  const all = withItems(withItems(limits({ access: "organizador" }), app.items, false), app.items, true);
+  expect(lit(all)).toEqual(["write", "read"]);
+  expect(AGENT_PERMISSIONS.every(({ id }) => lit(withPermissionItem(limits(), id, true)).includes(id))).toBe(true);
 });
 
 test("os programas aparecem com o terminal ou a tela ligados", () => {
@@ -72,7 +97,7 @@ test("as skills instaladas entram no grupo depois das do app, desligadas até a 
   const group = (draft: AgentLimits) => featureGroups(draft, installed).find((entry) => entry.group === "skills")!;
   const draft = limits({ access: "organizador" });
 
-  // A que traz programas só aparece para quem usa código.
+  // A que traz programas só aparece para quem usa os arquivos do container.
   expect(group(draft).items.map(({ id, on }) => [id, on])).toEqual([["skill.grilling", true], ["skill.to-questionnaire", true], ["s1", false]]);
   expect(group(limits()).items.map(({ id }) => id).slice(-2)).toEqual(["s1", "s2"]);
   expect(group(draft).count).toBe("2 de 3");

@@ -58,7 +58,7 @@ data class AgentFeature(
 
 val AGENT_FEATURES: List<AgentFeature> =
     listOf(
-        AgentFeature("app.read", FeatureGroup.App, AgentAccess.AppOnly, "Ver o que está guardado", "Tarefas, artefatos, séries e projetos"),
+        AgentFeature("app.read", FeatureGroup.App, AgentAccess.AppOnly, "Consultar itens do app", "Tarefas, artefatos, séries e projetos"),
         AgentFeature("app.tasks", FeatureGroup.App, AgentAccess.AppOnly, "Criar e editar tarefas", "Também conclui e muda o horário"),
         AgentFeature(
             "app.artifacts",
@@ -70,6 +70,7 @@ val AGENT_FEATURES: List<AgentFeature> =
         AgentFeature("app.recurrences", FeatureGroup.App, AgentAccess.AppOnly, "Criar e editar séries", "O que se repete na agenda"),
         AgentFeature("app.projects", FeatureGroup.App, AgentAccess.AppOnly, "Criar projetos", "Um projeto novo quando o pedido pede"),
         AgentFeature("app.types", FeatureGroup.App, AgentAccess.AppOnly, "Tipos de artefato seus", "Cria, muda e registra nos seus tipos"),
+        AgentFeature("app.delete", FeatureGroup.App, AgentAccess.AppOnly, "Apagar itens do app", "Tarefas, artefatos e séries"),
         AgentFeature("app.schedule", FeatureGroup.App, AgentAccess.AppOnly, "Agendar tarefas do agente", "Você ainda confirma cada uma"),
         AgentFeature("app.places", FeatureGroup.App, AgentAccess.AppOnly, "Buscar lugares no mapa", "Endereços para uma tarefa"),
         AgentFeature(
@@ -325,17 +326,20 @@ fun isProgramName(value: String): Boolean = value.length <= MAX_PROGRAM_NAME && 
 
 fun featuresOf(access: AgentAccess): List<String> = AGENT_FEATURES.filter { it.from <= access }.map { it.id }
 
-/** O que está ligado, com `null` (tudo) já aberto. */
+/** O que vem ligado quando a pessoa não escolheu nada: tudo o que o acesso oferece, menos o que só ela liga. */
+private fun defaultFeaturesOf(access: AgentAccess): List<String> = featuresOf(access) - OPT_IN_FEATURES
+
+/** O que está ligado, com `null` já aberto. */
 fun enabledFeatures(
     access: AgentAccess,
     features: List<String>?,
-): List<String> = featuresOf(access).filter { features == null || it in features }
+): List<String> = features?.let { chosen -> featuresOf(access).filter { it in chosen } } ?: defaultFeaturesOf(access)
 
-/** A lista como fica guardada: só o que o acesso oferece, na ordem da ficha. Tudo ligado é `null`. */
-private fun storedFeatures(
+/** A lista como fica guardada: só o que o acesso oferece, na ordem da ficha. Exatamente o que vem ligado é `null`. */
+internal fun storedFeatures(
     access: AgentAccess,
     features: List<String>,
-): List<String>? = enabledFeatures(access, features).takeIf { it.size < featuresOf(access).size }
+): List<String>? = enabledFeatures(access, features).takeIf { it != defaultFeaturesOf(access) }
 
 /** Um interruptor da ficha: um recurso do app ou uma skill que a pessoa instalou. */
 data class FeatureItem(
@@ -373,7 +377,7 @@ fun featureGroups(
     return FeatureGroup.entries.mapNotNull { group ->
         val own =
             AGENT_FEATURES
-                .filter { it.group == group && it.from <= draft.access }
+                .filter { it.group == group && it.from <= draft.access && it.id !in PERMISSION_ONLY_FEATURES }
                 .map { FeatureItem(it.id, it.label, it.hint, it.id in on, installed = false) }
         val skills =
             skillsFor(draft.access, installed)
@@ -410,16 +414,6 @@ fun withItems(
         features = if (ids.isEmpty()) draft.features else storedFeatures(draft.access, if (on) rest + ids else rest),
         skills = if (on) others + skills else others,
     )
-}
-
-/** Trocar o acesso guarda o que a pessoa já desligou; o que só o novo oferece chega ligado. */
-fun withAccess(
-    draft: AgentDraft,
-    access: AgentAccess,
-): AgentDraft {
-    val features = draft.features ?: return draft.copy(access = access)
-    val before = featuresOf(draft.access)
-    return draft.copy(access = access, features = storedFeatures(access, featuresOf(access).filter { it !in before || it in features }))
 }
 
 /** A lista de programas só faz sentido com o terminal, ou com a tela, que também abre programas. */

@@ -10,6 +10,8 @@ Para o arquivo agents e skills devemos poder acessar os arquivos dos mesmos, inc
 Emenda a [ADR 0096](./0096-recursos-de-cada-agente-escolhidos-pela-pessoa.md) (os grupos da ficha) e a
 [ADR 0097](./0097-skills-que-vem-com-o-app-e-skills-que-a-pessoa-instala.md) (como se lê uma skill).
 
+> Emendada pela [ADR 0102](./0102-cinco-permissoes-no-lugar-dos-tres-niveis.md): acima das seções ficam cinco permissões, no lugar dos três níveis.
+
 ## Contexto
 
 A ficha tinha um cartão só, com seis grupos. "Ferramentas e MCP" misturava os servidores de fora com o codemode, e nada dizia em que uma

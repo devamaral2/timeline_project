@@ -11,7 +11,9 @@ continua sendo o papel").
 > Emendada pela [ADR 0097](./0097-skills-que-vem-com-o-app-e-skills-que-a-pessoa-instala.md): além das skills do app, a pessoa instala as
 > dela, e cada agente guarda quais usa. Emendada também pela
 > [ADR 0098](./0098-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md): os grupos
-> da ficha ficam em seções (ferramentas, MCP, skills e comandos), e os MCPs têm grupo próprio.
+> da ficha ficam em seções (ferramentas, MCP, skills e comandos), e os MCPs têm grupo próprio. E pela
+> [ADR 0102](./0102-cinco-permissoes-no-lugar-dos-tres-niveis.md): a pessoa escolhe por cinco permissões, das quais sai o nível, e
+> apagar, que nunca vem ligado, é um recurso.
 
 ## Contexto
 

@@ -4,7 +4,7 @@
  * cortadas.
  */
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
-import { AGENT_FEATURES, type AgentFeatureCover, type AgentFeatureId, agentFeatureLabel, enabledFeatures, featuresOf, isAgentFeatureId } from "@repo/contracts";
+import { AGENT_FEATURES, type AgentFeatureCover, type AgentFeatureId, agentFeatureLabel, defaultFeaturesOf, enabledFeatures, isAgentFeatureId } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 import { programRefusal, refusedPrograms } from "./terminal-programs";
@@ -26,11 +26,14 @@ export interface RunFeatures {
 const covers = ({ tools, toolPrefix }: AgentFeatureCover, name: string): boolean =>
   Boolean(tools?.includes(name) || (toolPrefix && name.startsWith(toolPrefix)));
 
-/** Sem ajuste da pessoa (e na Conversa, que nao e um agente dela): o papel inteiro. */
+const SPECS: readonly { id: string; group: string; covers: AgentFeatureCover; optIn?: boolean }[] = AGENT_FEATURES;
+const isOptIn = (tool: string): boolean => SPECS.some((spec) => spec.optIn === true && covers(spec.covers, tool));
+
+/** Sem ajuste da pessoa (e na Conversa, que nao e um agente dela): o papel inteiro, menos o que so ela liga, como apagar (ADR 0102). */
 const everything = (role: AgentRole): RunFeatures => ({
   role,
   offersRole: undefined,
-  allowsTool: () => true,
+  allowsTool: (name) => !isOptIn(name),
   allowsServer: () => true,
   allowsSkill: () => true,
   narrow: (capability) => capability,
@@ -80,18 +83,17 @@ export function runFeatures(role: AgentRole, agent: Pick<RoutedAgent, "features"
   const features = agent?.features;
   if (!features && !agent?.programs) return everything(role);
   const on = new Set(enabledFeatures(role, features?.filter(isAgentFeatureId) ?? null));
-  const specs: readonly { id: string; group: string; covers: AgentFeatureCover }[] = AGENT_FEATURES;
-  const enabled = specs.filter((spec) => on.has(spec.id as never));
+  const enabled = SPECS.filter((spec) => on.has(spec.id as never));
   const withoutComputer = role === "coder" && !enabled.some((spec) => spec.group === "computer");
   // Uma ferramenta que nenhum recurso cobre fica de fora: quem ajustou o agente so tem o que escolheu.
   const allowsTool = (name: string) => {
-    const owners = specs.filter((spec) => covers(spec.covers, name));
+    const owners = SPECS.filter((spec) => covers(spec.covers, name));
     return owners.length > 0 && owners.every((spec) => on.has(spec.id as never));
   };
   const terminal = role === "coder" && on.has("computer.terminal");
   const programs = role === "coder" && (terminal || on.has("computer.desktop")) ? agent?.programs : undefined;
-  // Uma skill desligada nao falta ao pedido: o agente faz o trabalho sem ela, e nao tem o que avisar.
-  const off = specs.filter((spec) => spec.group !== "skills" && featuresOf(role).includes(spec.id as never) && !on.has(spec.id as never)).map((spec) => spec.id as AgentFeatureId);
+  // Uma skill desligada nao falta ao pedido: o agente faz o trabalho sem ela, e nao tem o que avisar. O que so a pessoa liga, tambem nao.
+  const off = SPECS.filter((spec) => spec.group !== "skills" && defaultFeaturesOf(role).includes(spec.id as never) && !on.has(spec.id as never)).map((spec) => spec.id as AgentFeatureId);
   return {
     role: withoutComputer ? "researcher" : role,
     offersRole: withoutComputer ? role : undefined,

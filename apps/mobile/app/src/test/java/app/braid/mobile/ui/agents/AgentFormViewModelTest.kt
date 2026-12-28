@@ -3,6 +3,7 @@ package app.braid.mobile.ui.agents
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentField
+import app.braid.mobile.domain.agents.AgentPermission
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.PersonAgent
@@ -218,7 +219,7 @@ class AgentFormViewModelTest {
 
             viewModel.setName("Crítico")
             viewModel.setIcon("scale")
-            viewModel.setAccess(AgentAccess.AppAndWeb)
+            viewModel.setPermission(AgentPermission.Internet, on = true)
             viewModel.submit()
             val result = viewModel.until { it.result != null }.result as AgentFormResult.Saved
 
@@ -236,7 +237,9 @@ class AgentFormViewModelTest {
     fun `what the agent may use goes in the change, with the program still being typed`() =
         runTest {
             val viewModel = loaded().editing()
-            viewModel.setAccess(AgentAccess.AppWebAndCode)
+            viewModel.setPermission(AgentPermission.Internet, on = true)
+            viewModel.setPermission(AgentPermission.Files, on = true)
+            viewModel.setPermission(AgentPermission.Read, on = false)
             viewModel.turn(featuresOf(AgentAccess.AppWebAndCode) - "computer.terminal", on = false)
             viewModel.setAnyProgram(false)
             for (name in SUGGESTED_PROGRAMS - "git") viewModel.setProgram(name, on = false)
@@ -522,7 +525,8 @@ class AgentFormViewModelTest {
             first.setName("Jardim")
             first.setIcon("house")
             first.setWhen("Plantas")
-            first.setAccess(AgentAccess.AppWebAndCode)
+            first.setPermission(AgentPermission.Internet, on = true)
+            first.setPermission(AgentPermission.Files, on = true)
             first.turn(listOf("app.projects"), on = false)
             first.turn(listOf("sk-receitas"), on = true)
             first.setAnyProgram(false)

@@ -1,5 +1,5 @@
 import {
-  type AgentFeatureGroup, type AgentRole, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
+  type AgentFeatureGroup, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
 } from "@repo/contracts";
 
 /** Os textos da tela Agentes e da ficha (spec #509). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
@@ -59,7 +59,7 @@ export const AGENT_TEXTS = {
   programInvalid: "Escreva só o nome do programa, sem espaços nem pastas.",
   programLimit: (limit: string) => `São no máximo ${limit} programas.`,
   instructionsTitle: "Instruções",
-  instructionsHint: "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
+  instructionsHint: "O texto que o agente sempre segue. A base é do app e muda com o que ele pode usar; o que você escreve em Como trabalhar entra no fim.",
   openAgentFile: "Abrir o AGENTS.md",
   readSkillFiles: (name: string) => `Ver os arquivos de ${name}`,
   filesLoading: "Abrindo...",
@@ -86,10 +86,10 @@ export const AGENT_TEXTS = {
   updateSkillLabel: (name: string) => `Atualizar ${name}`,
   skillInstalled: "Instalada",
   skillFromApp: "Já vem com o app",
-  skillNeedsComputer: "Traz programas: só serve a quem usa código.",
+  skillNeedsComputer: "Traz programas: só serve a quem usa os arquivos do container.",
   skillOnlyWhenAsked: "Só entra quando você pede pelo nome.",
   installedOn: (name: string) => `${name} instalada e ligada neste agente. Salve o agente para valer.`,
-  installedOff: (name: string) => `${name} instalada. Ela traz programas, então só aparece em agentes que usam código.`,
+  installedOff: (name: string) => `${name} instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container.`,
   updated: (name: string) => `${name} atualizada.`,
   skippedFiles: (count: string) => `Arquivos deixados de fora por serem imagem ou grandes demais: ${count}.`,
   removeSkillLabel: (name: string) => `Remover ${name}`,
@@ -112,13 +112,6 @@ export const AGENT_TEXTS = {
   saveFailed: "Não deu para salvar. Tente de novo.",
   removeFailed: "Não deu para remover. Tente de novo.",
 } as const;
-
-/** Os níveis de acesso, na ordem da ficha. */
-export const ACCESS_OPTIONS: readonly { access: AgentRole; label: string; hint: string }[] = [
-  { access: "organizador", label: "Só o app", hint: "Suas tarefas e artefatos" },
-  { access: "researcher", label: "App e internet", hint: "Também pesquisa e lê páginas" },
-  { access: "coder", label: "App, internet e código", hint: "Também mexe em arquivos e roda comandos" },
-];
 
 /** Os grupos de recursos, na ficha. O nome diz o que há dentro, também para quem só ouve o botão. */
 export const GROUP_LABELS: Record<AgentFeatureGroup, string> = {

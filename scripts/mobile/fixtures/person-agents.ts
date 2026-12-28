@@ -6,7 +6,7 @@ import {
   agentFileText, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
   PERSON_AGENT_ICONS, personAgentName, personAgentNameKey, RESERVED_PERSON_AGENT_NAMES,
 } from "../../../packages/contracts/src/person-agents";
-import { AGENT_FEATURE_GROUPS, AGENT_FEATURES, isProgramName, MAX_PROGRAMS, SUGGESTED_PROGRAMS } from "../../../packages/contracts/src/agent-features";
+import { AGENT_FEATURE_GROUPS, AGENT_FEATURES, AGENT_PERMISSIONS, defaultFeaturesOf, featuresOf, isProgramName, MAX_PROGRAMS, SUGGESTED_PROGRAMS, switchesOf } from "../../../packages/contracts/src/agent-features";
 import { AGENT_MAIN_FILE, MAX_SKILL_SOURCE, SKILL_ERROR_CODES, SKILL_ERROR_MESSAGES, SKILL_MAIN_FILE, SKILL_STATES } from "../../../packages/contracts/src/agent-skills";
 import { availableSkillsSchema, modelOptionsSchema, personAgentSchema, personAgentsSchema, readableFilesSchema, skillInstallationSchema } from "../../../packages/contracts/src/schemas";
 import { DEFAULT_PERSON_AGENTS, PERSON_AGENT_EXAMPLES } from "../../../packages/domain/src/person-agents/types/default-person-agents";
@@ -14,10 +14,10 @@ import {
   agentDraft, type AgentDraft, createInput, draftErrors, limitName, modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "../../../apps/web/src/lib/person-agents/form";
 import {
-  featureGroups, featureSections, programError, programItems, showsPrograms, withAccess, withAnyProgram, withItems, withProgram, withTypedProgram,
+  featureGroups, featureSections, permissionItems, programError, programItems, showsPrograms, withAnyProgram, withItems, withPermissionItem, withProgram, withTypedProgram,
 } from "../../../apps/web/src/lib/person-agents/features";
 import {
-  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, FEATURE_SECTIONS, GROUP_LABELS, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES, SKILL_SOURCES,
+  AGENT_TEXTS, BEHIND_LIMITS, BEHIND_NOTES, FEATURE_SECTIONS, GROUP_LABELS, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES, SKILL_SOURCES,
 } from "../../../apps/web/src/lib/person-agents/texts";
 import { installNotice, skillAction, skillErrorText, skillWarnings, withInstalled } from "../../../apps/web/src/lib/person-agents/skills";
 import type { PickerTargetKind } from "../../../apps/web/src/lib/model-picker/rules";
@@ -153,6 +153,8 @@ const LIMITS: AgentDraft[] = [
   draft({ access: "coder", skills: ["sk-planilhas", "sk-receitas"] }),
   draft({ access: "coder", features: ["app.projects", "computer.desktop"], programs: ["git", "docker"], typedProgram: " terraform " }),
   draft({ access: "coder", programs: [], typedProgram: "git push" }),
+  // Arquivos sem internet, e com apagar: o que os três níveis não sabiam dizer.
+  draft({ access: "coder", features: ["app.read", "app.delete", "computer.read", "computer.terminal", "skill.web-research"] }),
   draft({ access: "coder", programs: ["git"], typedProgram: "git" }),
   draft({ access: "coder", features: [], programs: ["git"], typedProgram: "/bin/sh" }),
   draft({ access: "coder", programs: Array.from({ length: MAX_PROGRAMS }, (_, index) => `p${index}`), typedProgram: "mais" }),
@@ -230,7 +232,12 @@ export function personAgentFixtures(): Record<string, unknown> {
     },
     "person-agent-rules": {
       texts: texts(),
-      accessOptions: ACCESS_OPTIONS,
+      permissions: AGENT_PERMISSIONS.map(({ id, label, hint }) => ({
+        id, label, hint, features: AGENT_FEATURES.filter((feature) => (feature as { needs?: readonly string[] }).needs?.includes(id)).map((feature) => feature.id),
+      })),
+      optInFeatures: featuresOf("coder").filter((id) => !defaultFeaturesOf("coder").includes(id)),
+      permissionOnlyFeatures: featuresOf("coder").filter((id) => !switchesOf("coder").includes(id)),
+      accessLevels: ["organizador", "researcher", "coder"],
       icons: PERSON_AGENT_ICONS.map((icon) => ({ icon, label: ICON_LABELS[icon] })),
       features: AGENT_FEATURES.map(({ id, group, from, label, hint }) => ({ id, group, from, label, hint })),
       featureGroupTexts: AGENT_FEATURE_GROUPS.map((group) => ({ group, label: GROUP_LABELS[group] })),
@@ -255,7 +262,8 @@ export function personAgentFixtures(): Record<string, unknown> {
         chosenPrograms: withAnyProgram(item, false),
         withGit: withProgram(item, "git", true),
         withoutGit: withProgram(item, "git", false),
-        access: Object.fromEntries((["organizador", "researcher", "coder"] as const).map((access) => [access, withAccess(item, access)])),
+        permissions: permissionItems(item).filter(({ on }) => on).map(({ id }) => id),
+        withPermission: Object.fromEntries(AGENT_PERMISSIONS.map(({ id }) => [id, { on: withPermissionItem(item, id, true), off: withPermissionItem(item, id, false) }])),
       })),
       skillSources: SKILL_SOURCES,
       maxSkillSource: MAX_SKILL_SOURCE,

@@ -1,5 +1,6 @@
 import {
-  type AgentLimits, type FeatureGroup, featureSections, programError, programItems, showsPrograms, withAnyProgram, withItems, withProgram, withTypedProgram,
+  type AgentLimits, type FeatureGroup, featureSections, permissionItems, programError, programItems, showsPrograms, withAnyProgram, withItems, withPermissionItem,
+  withProgram, withTypedProgram,
 } from "@/lib/person-agents/features";
 import { AGENT_TEXTS as TEXTS } from "@/lib/person-agents/texts";
 import type { AgentFeatureGroup, InstalledSkillDto } from "@repo/contracts";
@@ -22,6 +23,39 @@ export interface AgentFeaturesProps {
   error: string | undefined;
   onError: (error: string | undefined) => void;
   programRef: RefObject<HTMLInputElement | null>;
+}
+
+interface SwitchProps {
+  label: string;
+  hint: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  /** Um texto que a pessoa não escreveu nem o app: corta na terceira linha. */
+  long?: boolean;
+}
+
+function Switch({ label, hint, on, onChange, long }: SwitchProps) {
+  const id = useId();
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-labelledby={id} aria-describedby={`${id}-hint`} className={styles.item} onClick={() => onChange(!on)}>
+      <span className={styles.texts}>
+        <span id={id} className={styles.itemName}>{label}</span>
+        <span id={`${id}-hint`} className={styles.itemHint} data-long={long || undefined}>{hint}</span>
+      </span>
+      <span className={styles.track} aria-hidden><span className={styles.knob} /></span>
+    </button>
+  );
+}
+
+/** As cinco permissões do agente (ADR 0102): cada uma liga e desliga, de uma vez, os recursos dela. */
+export function AgentPermissions({ limits, onChange }: Pick<AgentFeaturesProps, "limits" | "onChange">) {
+  return (
+    <div className={styles.permissions}>
+      {permissionItems(limits).map(({ id, ...item }) => (
+        <Switch key={id} {...item} onChange={(on) => onChange(withPermissionItem(limits, id, on))} />
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -79,21 +113,7 @@ function Group({ entry, open, onToggle, ...props }: AgentFeaturesProps & { entry
         <div id={`${ids}-items`} role="group" aria-label={label} className={styles.items}>
           {items.map((item) => (
             <div key={item.id} className={styles.row}>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={item.on}
-                aria-labelledby={`${ids}-${item.id}`}
-                aria-describedby={`${ids}-${item.id}-hint`}
-                className={styles.item}
-                onClick={() => onChange(withItems(limits, [item], !item.on))}
-              >
-                <span className={styles.texts}>
-                  <span id={`${ids}-${item.id}`} className={styles.itemName}>{item.label}</span>
-                  <span id={`${ids}-${item.id}-hint`} className={styles.itemHint} data-long={item.installed || undefined}>{item.hint}</span>
-                </span>
-                <span className={styles.track} aria-hidden><span className={styles.knob} /></span>
-              </button>
+              <Switch label={item.label} hint={item.hint} on={item.on} long={item.installed} onChange={(on) => onChange(withItems(limits, [item], on))} />
               {group === "skills" ? (
                 <button type="button" className={styles.files} aria-label={TEXTS.readSkillFiles(item.label)} title={TEXTS.readSkillFiles(item.label)} onClick={() => onReadSkill(item.id, item.label)}>
                   <FolderOpen aria-hidden />

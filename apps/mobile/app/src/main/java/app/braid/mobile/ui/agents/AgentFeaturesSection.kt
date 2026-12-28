@@ -53,17 +53,44 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.agents.AgentDraft
 import app.braid.mobile.domain.agents.AgentField
+import app.braid.mobile.domain.agents.AgentPermission
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.FeatureGroup
 import app.braid.mobile.domain.agents.FeatureGroupState
 import app.braid.mobile.domain.agents.FeatureItem
 import app.braid.mobile.domain.agents.InstalledSkill
 import app.braid.mobile.domain.agents.featureSections
+import app.braid.mobile.domain.agents.permissionsOf
 import app.braid.mobile.domain.agents.programItems
 import app.braid.mobile.domain.agents.showsPrograms
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+
+/** As cinco permissões do agente (ADR 0102): cada uma liga e desliga, de uma vez, os recursos dela. */
+@Composable
+internal fun AgentPermissions(
+    draft: AgentDraft,
+    reduced: Boolean,
+    onChange: (AgentPermission, Boolean) -> Unit,
+) {
+    val outline = MaterialTheme.colorScheme.outline
+    val lit = permissionsOf(draft)
+    Column(
+        Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .border(1.dp, outline, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp),
+    ) {
+        for (permission in AgentPermission.entries) {
+            if (permission.ordinal > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(outline))
+            val item = FeatureItem(permission.code, permission.label, permission.hint, permission in lit, installed = false)
+            FeatureSwitch(item, reduced, Modifier.fillMaxWidth()) { on -> onChange(permission, on) }
+        }
+    }
+}
 
 /**
  * O que o acesso oferece, numa seção por tipo (ADR 0098): as instruções, as ferramentas, os MCPs, as skills e os comandos. Dentro

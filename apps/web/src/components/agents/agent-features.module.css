@@ -5,6 +5,11 @@
 .groups { margin-top: 8px; border: 1px solid var(--border); border-radius: 14px; }
 .group + .group { border-top: 1px solid var(--border); }
 
+.permissions { margin-top: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; }
+.permissions .item { width: 100%; }
+.permissions .item + .item { border-top: 1px solid var(--border); }
+.permissions .itemName { font-size: 16px; line-height: 22px; }
+
 .head { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 10px; padding: 0 14px; border: 0; border-radius: 14px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; line-height: 22px; }
 .count { flex: none; color: var(--muted-foreground); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 20px; }

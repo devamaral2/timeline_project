@@ -1,18 +1,18 @@
 import {
-  AGENT_FEATURE_GROUPS, AGENT_FEATURES, type AgentFeatureGroup, type AgentFeatureId, type AgentRole, enabledFeatures, featuresAfterAccess, featuresOf,
-  type InstalledSkillDto, isProgramName, MAX_PROGRAMS, skillsFor, storedFeatures, SUGGESTED_PROGRAMS,
+  AGENT_FEATURE_GROUPS, AGENT_FEATURES, AGENT_PERMISSIONS, type AgentFeatureGroup, type AgentFeatureId, type AgentPermission, type AgentRole, enabledFeatures,
+  type InstalledSkillDto, isProgramName, MAX_PROGRAMS, permissionsOf, skillsFor, storedFeatures, SUGGESTED_PROGRAMS, switchesOf, withPermission,
 } from "@repo/contracts";
 import { AGENT_TEXTS, FEATURE_SECTIONS, GROUP_LABELS } from "./texts";
 
 /**
- * O que um agente pode usar, na ficha (ADR 0096): os grupos de recursos do acesso dele e os programas do terminal. Funções puras,
+ * O que um agente pode usar, na ficha (ADR 0096): as permissões (ADR 0102), os grupos de recursos e os programas do terminal. Funções puras,
  * sem React, para o Android as reproduzir pelas fixtures.
  */
 
 /** O pedaço do rascunho que estas regras leem e mudam. */
 export interface AgentLimits {
   access: AgentRole;
-  /** `null`: tudo o que o acesso oferece. */
+  /** `null`: tudo o que o acesso oferece, menos o que só a pessoa liga. */
   features: AgentFeatureId[] | null;
   /** Os ids das skills instaladas que ele usa (ADR 0097). */
   skills: string[];
@@ -49,7 +49,7 @@ function countText(on: number, total: number): string {
 
 /** Só os grupos que o acesso oferece, na ordem da ficha. As skills instaladas vêm depois das do app. */
 export function featureGroups({ access, features, skills }: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureGroup[] {
-  const offered = featuresOf(access);
+  const offered = switchesOf(access);
   const on = enabledFeatures(access, features);
   return AGENT_FEATURE_GROUPS.flatMap((group) => {
     const items: FeatureItem[] = AGENT_FEATURES.filter((feature) => feature.group === group && offered.includes(feature.id)).map(({ id, label, hint }) => ({ id, label, hint, on: on.includes(id), installed: false }));
@@ -87,9 +87,22 @@ export function withItems<Draft extends AgentLimits>(draft: Draft, items: readon
   };
 }
 
-/** Trocar o acesso guarda o que a pessoa já desligou. */
-export function withAccess<Draft extends AgentLimits>(draft: Draft, access: AgentRole): Draft {
-  return { ...draft, access, features: featuresAfterAccess(draft.access, access, draft.features) };
+export interface PermissionItem {
+  id: AgentPermission;
+  label: string;
+  hint: string;
+  on: boolean;
+}
+
+/** As cinco permissões, na ordem da ficha. */
+export function permissionItems(limits: Pick<AgentLimits, "access" | "features">): PermissionItem[] {
+  const on = permissionsOf(limits);
+  return AGENT_PERMISSIONS.map(({ id, label, hint }) => ({ id, label, hint, on: on.includes(id) }));
+}
+
+/** Liga ou desliga uma permissão, com os recursos dela. */
+export function withPermissionItem<Draft extends AgentLimits>(draft: Draft, permission: AgentPermission, on: boolean): Draft {
+  return { ...draft, ...withPermission(draft, permission, on) };
 }
 
 /** A lista de programas só faz sentido com o terminal, ou com a tela, que também abre programas. */

@@ -12,15 +12,14 @@ import {
   AGENT_FIELDS, agentDraft, type AgentDraft, type AgentErrors, type AgentField, agentPickerKind, createInput, draftErrors, limitName,
   modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "@/lib/person-agents/form";
-import { withAccess } from "@/lib/person-agents/features";
 import type { ReadingTarget } from "@/lib/person-agents/files";
 import { withInstalled } from "@/lib/person-agents/skills";
-import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
+import { AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
 import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
 import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AgentFeatures } from "./agent-features";
+import { AgentFeatures, AgentPermissions } from "./agent-features";
 import { FileReader } from "./file-reader";
 import { SkillInstaller } from "./skill-installer";
 import styles from "./agent-form.module.css";
@@ -377,24 +376,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
             {draft.kind === "receiver" ? (
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>{TEXTS.access}</legend>
-                <div className={styles.options}>
-                  {ACCESS_OPTIONS.map(({ access, label, hint }) => (
-                    <label key={access} className={styles.option}>
-                      <input
-                        type="radio"
-                        name={`${ids}-access`}
-                        checked={draft.access === access}
-                        onChange={() => change(withAccess(draft, access))}
-                        aria-labelledby={`${ids}-${access}`}
-                        aria-describedby={`${ids}-${access}-hint`}
-                      />
-                      <span className={styles.optionTexts}>
-                        <span id={`${ids}-${access}`} className={styles.optionName}>{label}</span>
-                        <span id={`${ids}-${access}-hint`} className={styles.optionHint}>{hint}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
+                <AgentPermissions limits={draft} onChange={(limits) => change(limits)} />
                 {draft.model?.provider === "claude_code" ? <p className={styles.warning}>{TEXTS.localClaude}</p> : null}
                 <AgentFeatures
                   limits={draft}

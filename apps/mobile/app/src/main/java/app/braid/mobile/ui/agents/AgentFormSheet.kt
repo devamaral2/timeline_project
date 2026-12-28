@@ -98,7 +98,6 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agents.AGENT_ICON_LABELS
-import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
@@ -374,7 +373,8 @@ private fun ColumnScope.FormContent(
 
         Padded {
             if (receiver) {
-                AccessOptions(draft.access, viewModel::setAccess)
+                Label(AgentTexts.ACCESS)
+                AgentPermissions(draft, reduced, viewModel::setPermission)
                 if (draft.model?.provider == ModelProvider.ClaudeCode) LocalClaudeNotice()
                 AgentFeatures(form, state.data?.skills.orEmpty(), viewModel, reduced, programFocus)
             } else {
@@ -626,51 +626,6 @@ internal fun FormField(
             }
         },
     )
-}
-
-@Composable
-private fun AccessOptions(
-    access: AgentAccess,
-    onPick: (AgentAccess) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    Label(AgentTexts.ACCESS)
-    Column(
-        Modifier
-            .padding(top = 8.dp)
-            .fillMaxWidth()
-            .border(1.dp, scheme.outline, shape)
-            .padding(horizontal = 14.dp)
-            .selectableGroup(),
-    ) {
-        for (option in AgentAccess.entries) {
-            val on = option == access
-            if (option.ordinal > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 60.dp)
-                    .selectable(selected = on, role = Role.RadioButton) { onPick(option) }
-                    .semantics(mergeDescendants = true) { selected = on }
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = on, onClick = null)
-                Column {
-                    Text(
-                        option.label,
-                        color = scheme.onBackground,
-                        fontSize = 16.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                    Text(option.hint, color = scheme.onSurfaceVariant, style = SmallText)
-                }
-            }
-        }
-    }
 }
 
 /** O Claude (local) não passa por estas escolhas: a pessoa precisa saber antes de confiar nelas. */

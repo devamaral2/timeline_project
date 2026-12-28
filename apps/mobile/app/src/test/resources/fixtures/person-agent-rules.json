@@ -93,7 +93,7 @@
       }
     ],
     "instructionsTitle": "Instruções",
-    "instructionsHint": "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim.",
+    "instructionsHint": "O texto que o agente sempre segue. A base é do app e muda com o que ele pode usar; o que você escreve em Como trabalhar entra no fim.",
     "openAgentFile": "Abrir o AGENTS.md",
     "readSkillFiles": [
       {
@@ -155,7 +155,7 @@
     ],
     "skillInstalled": "Instalada",
     "skillFromApp": "Já vem com o app",
-    "skillNeedsComputer": "Traz programas: só serve a quem usa código.",
+    "skillNeedsComputer": "Traz programas: só serve a quem usa os arquivos do container.",
     "skillOnlyWhenAsked": "Só entra quando você pede pelo nome.",
     "installedOn": [
       {
@@ -170,7 +170,7 @@
         "args": [
           "pdf"
         ],
-        "result": "pdf instalada. Ela traz programas, então só aparece em agentes que usam código."
+        "result": "pdf instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
       }
     ],
     "updated": [
@@ -263,22 +263,75 @@
     "saveFailed": "Não deu para salvar. Tente de novo.",
     "removeFailed": "Não deu para remover. Tente de novo."
   },
-  "accessOptions": [
+  "permissions": [
     {
-      "access": "organizador",
-      "label": "Só o app",
-      "hint": "Suas tarefas e artefatos"
+      "id": "write",
+      "label": "Criar e editar itens do app",
+      "hint": "Tarefas, artefatos, séries e projetos. Para editar, precisa também de Consultar",
+      "features": [
+        "app.tasks",
+        "app.artifacts",
+        "app.recurrences",
+        "app.projects",
+        "app.types"
+      ]
     },
     {
-      "access": "researcher",
-      "label": "App e internet",
-      "hint": "Também pesquisa e lê páginas"
+      "id": "delete",
+      "label": "Apagar itens do app",
+      "hint": "Tarefas, artefatos e séries. Não dá para desfazer; precisa também de Consultar",
+      "features": [
+        "app.delete"
+      ]
     },
     {
-      "access": "coder",
-      "label": "App, internet e código",
-      "hint": "Também mexe em arquivos e roda comandos"
+      "id": "read",
+      "label": "Consultar itens do app",
+      "hint": "Vê o que está guardado",
+      "features": [
+        "app.read"
+      ]
+    },
+    {
+      "id": "internet",
+      "label": "Consultar a internet",
+      "hint": "Pesquisa e lê páginas",
+      "features": [
+        "web.read",
+        "web.helper",
+        "computer.browser",
+        "mcp.exa",
+        "mcp.context7",
+        "mcp.firecrawl",
+        "mcp.github",
+        "mcp.ai-memory",
+        "skill.web-research"
+      ]
+    },
+    {
+      "id": "files",
+      "label": "Arquivos do container",
+      "hint": "Lê e muda arquivos e roda comandos no computador do agente",
+      "features": [
+        "computer.read",
+        "computer.write",
+        "computer.terminal",
+        "computer.browser",
+        "computer.desktop"
+      ]
     }
+  ],
+  "optInFeatures": [
+    "app.delete"
+  ],
+  "permissionOnlyFeatures": [
+    "app.read",
+    "app.delete"
+  ],
+  "accessLevels": [
+    "organizador",
+    "researcher",
+    "coder"
   ],
   "icons": [
     {
@@ -383,7 +436,7 @@
       "id": "app.read",
       "group": "app",
       "from": "organizador",
-      "label": "Ver o que está guardado",
+      "label": "Consultar itens do app",
       "hint": "Tarefas, artefatos, séries e projetos"
     },
     {
@@ -420,6 +473,13 @@
       "from": "organizador",
       "label": "Tipos de artefato seus",
       "hint": "Cria, muda e registra nos seus tipos"
+    },
+    {
+      "id": "app.delete",
+      "group": "app",
+      "from": "organizador",
+      "label": "Apagar itens do app",
+      "hint": "Tarefas, artefatos e séries"
     },
     {
       "id": "app.schedule",
@@ -986,13 +1046,6 @@
           "count": "Tudo ligado",
           "items": [
             {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
-            {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
               "hint": "Também conclui e muda o horário",
@@ -1418,51 +1471,252 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": null,
-          "skills": [],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "read"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.read",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": null,
-          "skills": [],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": null,
-          "skills": [],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop",
+              "tools.codemode",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": null,
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -1491,15 +1745,8 @@
       "groups": [
         {
           "group": "app",
-          "count": "1 de 10",
+          "count": "Nada ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -2033,97 +2280,268 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": [
-            "app.read"
-          ],
-          "skills": [
-            "sk-receitas",
-            "sk-sumiu"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "read",
+        "internet"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": [
-            "app.read",
-            "web.read"
-          ],
-          "skills": [
-            "sk-receitas",
-            "sk-sumiu"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "app.delete",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": [
-            "app.read",
-            "web.read",
-            "computer.read",
-            "computer.write",
-            "computer.terminal",
-            "computer.browser",
-            "computer.desktop",
-            "mcp.github",
-            "mcp.ai-memory",
-            "skill.agent-desktop",
-            "skill.diagnosing-bugs",
-            "skill.tdd",
-            "skill.code-review",
-            "skill.codebase-design",
-            "skill.domain-modeling",
-            "skill.prototype",
-            "skill.research",
-            "skill.pr",
-            "skill.wizard",
-            "skill.writing-for-agents",
-            "skill.grill-with-docs",
-            "skill.to-spec",
-            "skill.to-tickets",
-            "skill.implement",
-            "skill.implement-spec",
-            "skill.triage",
-            "skill.wayfinder",
-            "skill.improve-codebase-architecture",
-            "skill.retro",
-            "skill.handoff",
-            "skill.teach"
-          ],
-          "skills": [
-            "sk-receitas",
-            "sk-sumiu"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read",
+              "web.helper",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "skill.web-research"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read"
+            ],
+            "skills": [
+              "sk-receitas",
+              "sk-sumiu"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -2151,13 +2569,6 @@
           "group": "app",
           "count": "Tudo ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -2948,60 +3359,392 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": null,
-          "skills": [
-            "sk-planilhas",
-            "sk-receitas"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "read",
+        "internet",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": null,
-          "skills": [
-            "sk-planilhas",
-            "sk-receitas"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": null,
-          "skills": [
-            "sk-planilhas",
-            "sk-receitas"
-          ],
-          "programs": null,
-          "typedProgram": "",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop",
+              "tools.codemode",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": null,
+            "skills": [
+              "sk-planilhas",
+              "sk-receitas"
+            ],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -3030,15 +3773,8 @@
       "groups": [
         {
           "group": "app",
-          "count": "1 de 10",
+          "count": "1 de 9",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": false,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -3792,67 +4528,246 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": [
-            "app.projects"
-          ],
-          "skills": [],
-          "programs": [
-            "git",
-            "docker"
-          ],
-          "typedProgram": " terraform ",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": [
-            "app.projects"
-          ],
-          "skills": [],
-          "programs": [
-            "git",
-            "docker"
-          ],
-          "typedProgram": " terraform ",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "app.delete",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": [
-            "app.projects",
-            "computer.desktop"
-          ],
-          "skills": [],
-          "programs": [
-            "git",
-            "docker"
-          ],
-          "typedProgram": " terraform ",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.projects",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "web.read",
+              "web.helper",
+              "computer.browser",
+              "computer.desktop",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.projects",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.projects"
+            ],
+            "skills": [],
+            "programs": [
+              "git",
+              "docker"
+            ],
+            "typedProgram": " terraform ",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -3877,13 +4792,6 @@
           "group": "app",
           "count": "Tudo ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -4630,51 +5538,1395 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": null,
-          "skills": [],
-          "programs": [],
-          "typedProgram": "git push",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "read",
+        "internet",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": null,
-          "skills": [],
-          "programs": [],
-          "typedProgram": "git push",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": null,
-          "skills": [],
-          "programs": [],
-          "typedProgram": "git push",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop",
+              "tools.codemode",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": null,
+            "skills": [],
+            "programs": [],
+            "typedProgram": "git push",
+            "model": null,
+            "modelChanged": false
+          }
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "groups": [
+        {
+          "group": "app",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "app.tasks",
+              "label": "Criar e editar tarefas",
+              "hint": "Também conclui e muda o horário",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.artifacts",
+              "label": "Criar e editar artefatos",
+              "hint": "Notas, sono, treino e conversas resumidas",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.recurrences",
+              "label": "Criar e editar séries",
+              "hint": "O que se repete na agenda",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.projects",
+              "label": "Criar projetos",
+              "hint": "Um projeto novo quando o pedido pede",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.types",
+              "label": "Tipos de artefato seus",
+              "hint": "Cria, muda e registra nos seus tipos",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.schedule",
+              "label": "Agendar tarefas do agente",
+              "hint": "Você ainda confirma cada uma",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.places",
+              "label": "Buscar lugares no mapa",
+              "hint": "Endereços para uma tarefa",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.conversation",
+              "label": "Organizar a conversa",
+              "hint": "Põe num projeto ou manda para revisão",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.ask",
+              "label": "Fazer perguntas",
+              "hint": "Para e pergunta quando falta algo",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "internet",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "web.read",
+              "label": "Ler páginas",
+              "hint": "Abre um endereço e lê o texto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "web.helper",
+              "label": "Chamar o Subagente",
+              "hint": "Divide uma pesquisa grande; precisa de Ler páginas",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "computer",
+          "count": "2 de 5",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "tools",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "mcp.exa",
+              "label": "Exa",
+              "hint": "Busca na internet",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.context7",
+              "label": "Context7",
+              "hint": "Documentação de bibliotecas",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.firecrawl",
+              "label": "Firecrawl",
+              "hint": "Lê e percorre sites inteiros",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.github",
+              "label": "GitHub",
+              "hint": "Repositórios, issues e pull requests",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.ai-memory",
+              "label": "ai-memory",
+              "hint": "Consulta a memória, sem gravar",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "skills",
+          "count": "1 de 27",
+          "items": [
+            {
+              "id": "skill.web-research",
+              "label": "Pesquisa na internet",
+              "hint": "Como pesquisar e conferir as fontes",
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "skill.grilling",
+              "label": "Questionar um plano",
+              "hint": "Faz perguntas até o plano ficar claro",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-questionnaire",
+              "label": "Montar um questionário",
+              "hint": "Perguntas para outra pessoa responder; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.agent-desktop",
+              "label": "Usar programas na tela",
+              "hint": "Da Vercel; precisa de Tela inteira",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.diagnosing-bugs",
+              "label": "Investigar bugs",
+              "hint": "Acha a causa antes de corrigir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.tdd",
+              "label": "Testes primeiro",
+              "hint": "Escreve o teste e depois o código",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.code-review",
+              "label": "Revisar código",
+              "hint": "Confere as regras do projeto e o pedido",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.codebase-design",
+              "label": "Desenhar módulos",
+              "hint": "Módulos simples de usar e de testar",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.domain-modeling",
+              "label": "Modelar o domínio",
+              "hint": "Termos do projeto e decisões registradas",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.prototype",
+              "label": "Fazer um protótipo",
+              "hint": "Um teste rápido para decidir algo",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.research",
+              "label": "Pesquisa em arquivo",
+              "hint": "Pesquisa em fontes primárias e guarda no projeto",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.pr",
+              "label": "Descrever um PR",
+              "hint": "O texto de um pull request",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.wizard",
+              "label": "Criar um passo a passo",
+              "hint": "Um assistente de terminal para o que só você faz",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.writing-for-agents",
+              "label": "Escrever para agentes",
+              "hint": "Skills, AGENTS.md e CLAUDE.md",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.grill-with-docs",
+              "label": "Questionar e documentar",
+              "hint": "Questiona o plano e registra as decisões; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-spec",
+              "label": "Transformar em spec",
+              "hint": "Escreve a spec da conversa; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-tickets",
+              "label": "Dividir em tickets",
+              "hint": "Quebra uma spec em tarefas; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.implement",
+              "label": "Implementar um ticket",
+              "hint": "Faz o que o ticket pede; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.implement-spec",
+              "label": "Implementar uma spec",
+              "hint": "Faz todos os tickets da spec; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.triage",
+              "label": "Triar issues",
+              "hint": "Organiza issues e PRs de fora; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.wayfinder",
+              "label": "Mapear um trabalho grande",
+              "hint": "Divide em decisões e resolve uma a uma; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.improve-codebase-architecture",
+              "label": "Melhorar a arquitetura",
+              "hint": "Procura o que simplificar no projeto; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.retro",
+              "label": "Fazer a retrospectiva",
+              "hint": "O que melhorar depois de uma sessão; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.handoff",
+              "label": "Passar o trabalho adiante",
+              "hint": "Resume a conversa para outro agente; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.teach",
+              "label": "Ensinar um assunto",
+              "hint": "Aulas guardadas no projeto; só quando você pedir",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "sk-planilhas",
+              "label": "planilhas",
+              "hint": "Lê e escreve planilhas",
+              "on": false,
+              "installed": true
+            },
+            {
+              "id": "sk-receitas",
+              "label": "receitas",
+              "hint": "Monta receitas com o que há em casa",
+              "on": false,
+              "installed": true
+            }
+          ]
+        },
+        {
+          "group": "commands",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "command.email",
+              "label": "/email",
+              "hint": "Liga o Gmail na conversa",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "command.compact",
+              "label": "/compact",
+              "hint": "Resume a conversa até aqui",
+              "on": false,
+              "installed": false
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "title": "Ferramentas",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ]
+        },
+        {
+          "title": "MCP",
+          "groups": [
+            "mcp"
+          ]
+        },
+        {
+          "title": "Skills",
+          "groups": [
+            "skills"
+          ]
+        },
+        {
+          "title": "Comandos",
+          "groups": [
+            "commands"
+          ]
+        }
+      ],
+      "showsPrograms": true,
+      "programError": null,
+      "programItems": [
+        {
+          "name": "git",
+          "on": false
+        },
+        {
+          "name": "gh",
+          "on": false
+        },
+        {
+          "name": "node",
+          "on": false
+        },
+        {
+          "name": "npm",
+          "on": false
+        },
+        {
+          "name": "npx",
+          "on": false
+        },
+        {
+          "name": "pnpm",
+          "on": false
+        },
+        {
+          "name": "python3",
+          "on": false
+        },
+        {
+          "name": "pip",
+          "on": false
+        },
+        {
+          "name": "make",
+          "on": false
+        },
+        {
+          "name": "curl",
+          "on": false
+        },
+        {
+          "name": "cat",
+          "on": false
+        },
+        {
+          "name": "grep",
+          "on": false
+        },
+        {
+          "name": "rg",
+          "on": false
+        },
+        {
+          "name": "find",
+          "on": false
+        },
+        {
+          "name": "sed",
+          "on": false
+        },
+        {
+          "name": "jq",
+          "on": false
+        },
+        {
+          "name": "ls",
+          "on": false
+        },
+        {
+          "name": "mkdir",
+          "on": false
+        },
+        {
+          "name": "cp",
+          "on": false
+        },
+        {
+          "name": "mv",
+          "on": false
+        },
+        {
+          "name": "rm",
+          "on": false
+        }
+      ],
+      "withTypedProgram": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withoutProjects": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withProjects": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.projects",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "allSkills": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research",
+          "skill.grilling",
+          "skill.to-questionnaire",
+          "skill.agent-desktop",
+          "skill.diagnosing-bugs",
+          "skill.tdd",
+          "skill.code-review",
+          "skill.codebase-design",
+          "skill.domain-modeling",
+          "skill.prototype",
+          "skill.research",
+          "skill.pr",
+          "skill.wizard",
+          "skill.writing-for-agents",
+          "skill.grill-with-docs",
+          "skill.to-spec",
+          "skill.to-tickets",
+          "skill.implement",
+          "skill.implement-spec",
+          "skill.triage",
+          "skill.wayfinder",
+          "skill.improve-codebase-architecture",
+          "skill.retro",
+          "skill.handoff",
+          "skill.teach"
+        ],
+        "skills": [
+          "sk-planilhas",
+          "sk-receitas"
+        ],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "noSkills": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "onlyInstalled": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [
+          "sk-receitas"
+        ],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "anyProgram": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "chosenPrograms": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": [
+          "git",
+          "gh",
+          "node",
+          "npm",
+          "npx",
+          "pnpm",
+          "python3",
+          "pip",
+          "make",
+          "curl",
+          "cat",
+          "grep",
+          "rg",
+          "find",
+          "sed",
+          "jq",
+          "ls",
+          "mkdir",
+          "cp",
+          "mv",
+          "rm"
+        ],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withGit": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": [
+          "git"
+        ],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withoutGit": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.delete",
+          "computer.read",
+          "computer.terminal",
+          "skill.web-research"
+        ],
+        "skills": [],
+        "programs": [],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "permissions": [
+        "delete",
+        "read",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.terminal",
+              "computer.browser",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "computer.read",
+              "computer.terminal"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.read",
+              "app.delete"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -4701,13 +6953,6 @@
           "group": "app",
           "count": "Tudo ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -5468,57 +7713,382 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "git",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "read",
+        "internet",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "git",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "git",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop",
+              "tools.codemode",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "git",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -5545,13 +8115,6 @@
           "group": "app",
           "count": "Nada ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": false,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -6264,57 +8827,209 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": [],
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "/bin/sh",
-          "model": null,
-          "modelChanged": false
+      "permissions": [],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": [],
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "/bin/sh",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.delete"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": [],
-          "skills": [],
-          "programs": [
-            "git"
-          ],
-          "typedProgram": "/bin/sh",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [
+              "app.read"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "web.read",
+              "web.helper",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "skill.web-research"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop"
+            ],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "organizador",
+            "features": [],
+            "skills": [],
+            "programs": [
+              "git"
+            ],
+            "typedProgram": "/bin/sh",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     },
@@ -6400,13 +9115,6 @@
           "group": "app",
           "count": "Tudo ligado",
           "items": [
-            {
-              "id": "app.read",
-              "label": "Ver o que está guardado",
-              "hint": "Tarefas, artefatos, séries e projetos",
-              "on": true,
-              "installed": false
-            },
             {
               "id": "app.tasks",
               "label": "Criar e editar tarefas",
@@ -7941,234 +10649,972 @@
         "model": null,
         "modelChanged": false
       },
-      "access": {
-        "organizador": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "organizador",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "p0",
-            "p1",
-            "p2",
-            "p3",
-            "p4",
-            "p5",
-            "p6",
-            "p7",
-            "p8",
-            "p9",
-            "p10",
-            "p11",
-            "p12",
-            "p13",
-            "p14",
-            "p15",
-            "p16",
-            "p17",
-            "p18",
-            "p19",
-            "p20",
-            "p21",
-            "p22",
-            "p23",
-            "p24",
-            "p25",
-            "p26",
-            "p27",
-            "p28",
-            "p29",
-            "p30",
-            "p31",
-            "p32",
-            "p33",
-            "p34",
-            "p35",
-            "p36",
-            "p37",
-            "p38",
-            "p39",
-            "p40",
-            "p41",
-            "p42",
-            "p43",
-            "p44",
-            "p45",
-            "p46",
-            "p47",
-            "p48",
-            "p49",
-            "p50",
-            "p51",
-            "p52",
-            "p53",
-            "p54",
-            "p55",
-            "p56",
-            "p57",
-            "p58",
-            "p59"
-          ],
-          "typedProgram": "mais",
-          "model": null,
-          "modelChanged": false
+      "permissions": [
+        "write",
+        "read",
+        "internet",
+        "files"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "researcher": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "researcher",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "p0",
-            "p1",
-            "p2",
-            "p3",
-            "p4",
-            "p5",
-            "p6",
-            "p7",
-            "p8",
-            "p9",
-            "p10",
-            "p11",
-            "p12",
-            "p13",
-            "p14",
-            "p15",
-            "p16",
-            "p17",
-            "p18",
-            "p19",
-            "p20",
-            "p21",
-            "p22",
-            "p23",
-            "p24",
-            "p25",
-            "p26",
-            "p27",
-            "p28",
-            "p29",
-            "p30",
-            "p31",
-            "p32",
-            "p33",
-            "p34",
-            "p35",
-            "p36",
-            "p37",
-            "p38",
-            "p39",
-            "p40",
-            "p41",
-            "p42",
-            "p43",
-            "p44",
-            "p45",
-            "p46",
-            "p47",
-            "p48",
-            "p49",
-            "p50",
-            "p51",
-            "p52",
-            "p53",
-            "p54",
-            "p55",
-            "p56",
-            "p57",
-            "p58",
-            "p59"
-          ],
-          "typedProgram": "mais",
-          "model": null,
-          "modelChanged": false
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.delete",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          }
         },
-        "coder": {
-          "kind": "receiver",
-          "origin": null,
-          "name": "",
-          "icon": "lightbulb",
-          "when": "",
-          "how": "",
-          "access": "coder",
-          "features": null,
-          "skills": [],
-          "programs": [
-            "p0",
-            "p1",
-            "p2",
-            "p3",
-            "p4",
-            "p5",
-            "p6",
-            "p7",
-            "p8",
-            "p9",
-            "p10",
-            "p11",
-            "p12",
-            "p13",
-            "p14",
-            "p15",
-            "p16",
-            "p17",
-            "p18",
-            "p19",
-            "p20",
-            "p21",
-            "p22",
-            "p23",
-            "p24",
-            "p25",
-            "p26",
-            "p27",
-            "p28",
-            "p29",
-            "p30",
-            "p31",
-            "p32",
-            "p33",
-            "p34",
-            "p35",
-            "p36",
-            "p37",
-            "p38",
-            "p39",
-            "p40",
-            "p41",
-            "p42",
-            "p43",
-            "p44",
-            "p45",
-            "p46",
-            "p47",
-            "p48",
-            "p49",
-            "p50",
-            "p51",
-            "p52",
-            "p53",
-            "p54",
-            "p55",
-            "p56",
-            "p57",
-            "p58",
-            "p59"
-          ],
-          "typedProgram": "mais",
-          "model": null,
-          "modelChanged": false
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "web.read",
+              "web.helper",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "tools.codemode",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "app.schedule",
+              "app.places",
+              "app.conversation",
+              "app.ask",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.desktop",
+              "tools.codemode",
+              "skill.grilling",
+              "skill.to-questionnaire",
+              "skill.agent-desktop",
+              "skill.diagnosing-bugs",
+              "skill.tdd",
+              "skill.code-review",
+              "skill.codebase-design",
+              "skill.domain-modeling",
+              "skill.prototype",
+              "skill.research",
+              "skill.pr",
+              "skill.wizard",
+              "skill.writing-for-agents",
+              "skill.grill-with-docs",
+              "skill.to-spec",
+              "skill.to-tickets",
+              "skill.implement",
+              "skill.implement-spec",
+              "skill.triage",
+              "skill.wayfinder",
+              "skill.improve-codebase-architecture",
+              "skill.retro",
+              "skill.handoff",
+              "skill.teach",
+              "command.email",
+              "command.compact"
+            ],
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": null,
+            "skills": [],
+            "programs": [
+              "p0",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16",
+              "p17",
+              "p18",
+              "p19",
+              "p20",
+              "p21",
+              "p22",
+              "p23",
+              "p24",
+              "p25",
+              "p26",
+              "p27",
+              "p28",
+              "p29",
+              "p30",
+              "p31",
+              "p32",
+              "p33",
+              "p34",
+              "p35",
+              "p36",
+              "p37",
+              "p38",
+              "p39",
+              "p40",
+              "p41",
+              "p42",
+              "p43",
+              "p44",
+              "p45",
+              "p46",
+              "p47",
+              "p48",
+              "p49",
+              "p50",
+              "p51",
+              "p52",
+              "p53",
+              "p54",
+              "p55",
+              "p56",
+              "p57",
+              "p58",
+              "p59"
+            ],
+            "typedProgram": "mais",
+            "model": null,
+            "modelChanged": false
+          }
         }
       }
     }
@@ -8216,7 +11662,7 @@
     {
       "path": "skills/planilhas",
       "warnings": [
-        "Traz programas: só serve a quem usa código.",
+        "Traz programas: só serve a quem usa os arquivos do container.",
         "Só entra quando você pede pelo nome."
       ]
     }
@@ -8321,7 +11767,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "new",
@@ -8422,7 +11868,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "new",
@@ -8625,7 +12071,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "installed",
@@ -8726,7 +12172,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "installed",
@@ -9229,7 +12675,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "app",
@@ -9330,7 +12776,7 @@
         "model": null,
         "modelChanged": false
       },
-      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam código."
+      "notice": "planilhas instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
     },
     {
       "before": "app",

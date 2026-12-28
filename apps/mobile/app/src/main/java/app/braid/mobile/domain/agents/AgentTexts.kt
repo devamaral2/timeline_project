@@ -55,7 +55,8 @@ object AgentTexts {
     const val PROGRAM_INVALID = "Escreva só o nome do programa, sem espaços nem pastas."
     const val INSTRUCTIONS_TITLE = "Instruções"
     const val INSTRUCTIONS_HINT =
-        "O texto que o agente sempre segue. A base é do app e muda com o acesso; o que você escreve em Como trabalhar entra no fim."
+        "O texto que o agente sempre segue. A base é do app e muda com o que ele pode usar; " +
+            "o que você escreve em Como trabalhar entra no fim."
     const val OPEN_AGENT_FILE = "Abrir o AGENTS.md"
     const val FILES_LOADING = "Abrindo..."
     const val FILES_FAILED = "Não deu para abrir os arquivos."
@@ -77,7 +78,7 @@ object AgentTexts {
     const val UPDATE_SKILL = "Atualizar"
     const val SKILL_INSTALLED = "Instalada"
     const val SKILL_FROM_APP = "Já vem com o app"
-    const val SKILL_NEEDS_COMPUTER = "Traz programas: só serve a quem usa código."
+    const val SKILL_NEEDS_COMPUTER = "Traz programas: só serve a quem usa os arquivos do container."
     const val SKILL_ONLY_WHEN_ASKED = "Só entra quando você pede pelo nome."
     const val SKILL_FAILED = "Não deu certo. Tente de novo."
     const val MODEL = "Modelo"
@@ -122,7 +123,7 @@ object AgentTexts {
 
     fun installedOn(name: String) = "$name instalada e ligada neste agente. Salve o agente para valer."
 
-    fun installedOff(name: String) = "$name instalada. Ela traz programas, então só aparece em agentes que usam código."
+    fun installedOff(name: String) = "$name instalada. Ela traz programas, então só aparece em agentes que usam os arquivos do container."
 
     fun updated(name: String) = "$name atualizada."
 
