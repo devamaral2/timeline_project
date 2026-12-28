@@ -786,10 +786,13 @@ describe("a pasta pessoal do terminal", { timeout: BOX_TEST_TIMEOUT_MS }, () => 
 });
 
 describe("o teto de processos no computador do dono", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
-  /** Sobe 600 processos a partir de um so e conta quantos o sistema recusou. */
+  /**
+   * Sobe processos a partir de um so ate o sistema recusar um. O teto soma ao que o usuario tinha na hora: os outros programas dele que
+   * terminam no meio (a bateria ao lado) abrem espaco, dai a folga de 3000 e nao um numero perto do teto.
+   */
   const SPAWN = `node -e 'const { spawn } = require("node:child_process"); let refused = 0; const all = [];
-    for (let i = 0; i < 600; i += 1) { try { const child = spawn("sleep", ["5"], { stdio: "ignore" }); child.on("error", () => refused += 1); all.push(child); } catch { refused += 1; } }
-    setTimeout(() => { console.log("recusados=" + refused); for (const child of all) child.kill("SIGKILL"); }, 500)'`;
+    while (refused === 0 && all.length < 3000) { try { const child = spawn("sleep", ["60"], { stdio: "ignore" }); child.on("error", () => {}); if (child.pid === undefined) refused += 1; else all.push(child); } catch { refused += 1; } }
+    for (const child of all) child.kill("SIGKILL"); console.log("recusados=" + refused)'`;
 
   it("um comando que dispara processos sem parar esbarra no teto", async () => {
     const stateRoot = join(root, ".estado");
