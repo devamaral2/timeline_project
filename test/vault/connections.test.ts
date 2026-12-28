@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { ComposioConnectionsDto, ComposioToolkitDetailDto, ComposioToolkitDto, StartComposioConnectionResult } from "@repo/contracts";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
+import { sealedCredentialsName } from "@repo/connections";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { sql } from "@repo/sqlite";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
@@ -254,6 +255,31 @@ describe("as Conexoes com a chave de cada pessoa", () => {
     expect(logs.join("\n")).toContain("recusou a conta de exa");
     expect(logs.join("\n")).not.toContain(EXA_KEY);
     expect((await vault.list("ana")).find((each) => each.name === "composio" && each.slot === "current")?.status).toBe("valid");
+  });
+
+  it.each([
+    ["de outro servico", { userId: "ana", name: sealedCredentialsName("firecrawl") }],
+    ["de outra pessoa", { userId: "bia", name: sealedCredentialsName("exa") }],
+    ["de uma chave do vault", { userId: "ana", name: "exa" }],
+  ])("o texto cifrado %s trocado na caixa nao abre, e nada sai para o Composio", async (_case, sealedFor) => {
+    const sealed = sealSecret(loadVaultPublicKey(pair.publicKey), sealedFor, JSON.stringify({ generic_api_key: EXA_KEY }));
+    const agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
+    const id = await agents.composioRequests.create("ana", {
+      op: "connectWithKey",
+      toolkit: "exa",
+      sealed: { keyVersion: sealed.keyVersion, enc: Buffer.from(sealed.enc).toString("base64"), ciphertext: Buffer.from(sealed.ciphertext).toString("base64") },
+    });
+    const answer = await vi.waitFor(async () => {
+      const found = await agents.composioRequests.response(id);
+      expect(found).toBeDefined();
+      return found;
+    }, { timeout: 10_000 });
+    await agents.composioRequests.remove(id);
+    await agents.database.close();
+
+    expect(answer?.response).toEqual({ ok: false, reason: "failed" });
+    expect(calls.filter((call) => call.method === "POST")).toEqual([]);
+    expect(logs.join("\n")).not.toContain(EXA_KEY);
   });
 
   it("nenhum pedido fica na caixa e nenhum banco guarda chave", async () => {
