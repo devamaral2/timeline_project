@@ -2,7 +2,7 @@
 
 import type { ProviderDto } from "@repo/contracts/providers";
 import { MAX_CUSTOM_MODEL_TEXT, MAX_CUSTOM_PROVIDER_MODELS, MAX_CUSTOM_PROVIDER_NAME, MAX_CUSTOM_PROVIDER_URL } from "@repo/contracts/providers";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { type FormEvent, type HTMLInputTypeAttribute, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -181,7 +181,7 @@ export function CustomApiForm({ provider, canSaveKey, onSubmit, onCancel }: {
               {check(TEXTS.reasoning, model.reasoning, (reasoning) => changeModel(position, { reasoning }))}
               {check(TEXTS.images, model.images, (images) => changeModel(position, { images }))}
               <details className={styles.more} open={wrong || undefined}>
-                <summary>{TEXTS.moreOptions}</summary>
+                <summary><ChevronDown aria-hidden />{TEXTS.moreOptions}</summary>
                 {text("contextWindow", TEXTS.contextWindow, model.contextWindow, (value) => changeModel(position, { contextWindow: value }), { model: position, numeric: true, maxLength: 9 })}
                 {text("maxTokens", TEXTS.maxTokens, model.maxTokens, (value) => changeModel(position, { maxTokens: value }), { model: position, numeric: true, maxLength: 9 })}
               </details>

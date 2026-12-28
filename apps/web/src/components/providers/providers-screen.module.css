@@ -126,11 +126,13 @@
 .modelHead { display: flex; min-height: 24px; align-items: center; justify-content: space-between; color: var(--muted-foreground); font-size: 14px; font-weight: 600; line-height: 20px; }
 .modelHead .clear { margin: -10px -12px -10px 0; }
 .more > summary { display: flex; min-height: 44px; align-items: center; color: var(--muted-foreground); font-size: 14px; font-weight: 600; cursor: pointer; }
+.more > summary svg { width: 16px; height: 16px; margin-right: 8px; transition: transform var(--duration-slow) ease; }
+.more[open] > summary svg { transform: rotate(180deg); }
 .more > .field + .field { margin-top: 12px; }
 .ghost[data-start] { align-self: flex-start; margin-left: -16px; }
 .page .outline svg, .page .ghost[data-start] svg { width: 16px; height: 16px; margin-right: 8px; }
 .choice input:focus-visible, .more > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .apiForm { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .apiForm { animation: none; } .more > summary svg { transition: none; } }
 
 /* Os computadores da pessoa e o comando de entrar na conta de um programa local. */
 .machinesNote { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; padding: 4px 0 8px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
