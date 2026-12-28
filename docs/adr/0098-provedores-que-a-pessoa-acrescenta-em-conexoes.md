@@ -18,7 +18,7 @@ não tinha como usá-lo no app. A tela Conexões, sem a chave do Composio, só p
 1. **A seção "Outros provedores" fica em Conexões** e não depende do Composio: aparece com ou sem a chave dele, e também quando a leitura
    das contas falha. A pessoa informa o nome, o endereço, a chave e os modelos (o identificador e, se quiser, um nome).
 2. **Só o formato `openai-completions`**, com a chave em `Authorization: Bearer`. Outros formatos entram quando alguém precisar.
-3. **O provedor mora em `custom_providers` (`app.db`)**, por pessoa, com o id `custom-<uuid>`. A chave é do Vault, com esse id como nome:
+3. **O provedor mora em `custom_providers` (`app.db`)**, por pessoa, com o id `custom-` seguido de um ULID em minúsculas. A chave é do Vault, com esse id como nome:
    mesma cifra, mesma rota, mesma conferência no worker. O primeiro modelo da lista é o que confere a chave.
 4. **O endereço não muda depois de salvo.** Trocar o endereço mandaria a chave guardada a outro lugar sem a pessoa colá-la de novo.
    Para outro endereço, ela acrescenta outro provedor. O nome e os modelos mudam.

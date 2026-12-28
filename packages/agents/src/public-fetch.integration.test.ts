@@ -1,6 +1,8 @@
 import { createServer, request as httpRequest, type RequestListener, type Server } from "node:http";
 import type { AddressInfo, LookupFunction } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
+import { checkProviderKey } from "./provider-key-check";
+import { resolveProviderModel } from "./provider-model";
 import { createPublicFetch, type PublicFetchOptions } from "./public-fetch";
 
 const PUBLIC = "93.184.215.14";
@@ -18,6 +20,7 @@ afterEach(() => new Promise<void>((resolve) => {
 async function publicService(handler: RequestListener, options: PublicFetchOptions = {}) {
   let hits = 0;
   const dialed: unknown[] = [];
+  const asked: string[] = [];
   const started = createServer((request, response) => {
     hits += 1;
     handler(request, response);
@@ -28,13 +31,14 @@ async function publicService(handler: RequestListener, options: PublicFetchOptio
   const fetch = createPublicFetch({
     lookup: async () => [PUBLIC],
     request: (url, requestOptions, onResponse) => {
+      asked.push(url.href);
       (requestOptions.lookup as LookupFunction)(url.hostname, { all: true }, (_error, addresses) => dialed.push(addresses));
       const { lookup: _lookup, agent: _agent, ...rest } = requestOptions;
       return httpRequest({ ...rest, host: "127.0.0.1", port, path: url.pathname }, onResponse);
     },
     ...options,
   });
-  return { fetch, dialed, hits: () => hits };
+  return { fetch, asked, dialed, hits: () => hits };
 }
 
 const post = { method: "POST", headers: { authorization: `Bearer ${KEY}` }, body: '{"a":"é"}' };
@@ -108,5 +112,33 @@ describe("o fetch do endereco que a pessoa digitou", () => {
     const response = await fetch("https://models.example.com/v1", { ...post, signal: controller.signal });
     setTimeout(() => controller.abort(), 20);
     await expect(response.text()).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("leva a conferencia da chave e a conversa do pi ao endereco da pessoa, com a chave dela, e traz a resposta aos pedacos", async () => {
+    const custom = { id: "custom-01a", name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer", name: "Glimmer" }] };
+    const received: { authorization: string | undefined; body: Record<string, unknown> }[] = [];
+    const { fetch, asked, dialed } = await publicService((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        received.push({ authorization: request.headers.authorization, body: JSON.parse(Buffer.concat(chunks).toString()) });
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        for (const content of ["ol", "á"]) response.write(`data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta: { content } }] })}\n\n`);
+        response.end(`data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`);
+      });
+    });
+
+    expect(await checkProviderKey(custom.id, KEY, { custom, fetch })).toBe("accepted");
+    const { model, streamFn } = await resolveProviderModel({ provider: custom.id, model: "glimmer" }, { apiKey: KEY, custom, fetch });
+    const context = { messages: [{ role: "user", content: "oi", timestamp: 1 }] } as never;
+    const answer = await (await streamFn(model, context, { maxRetries: 0 })).result();
+
+    expect(answer).toMatchObject({ stopReason: "stop", content: [{ type: "text", text: "olá" }] });
+    expect(asked).toEqual(["https://models.example.com/v1/chat/completions", "https://models.example.com/v1/chat/completions"]);
+    expect(received).toHaveLength(2);
+    for (const request of received) {
+      expect(request).toMatchObject({ authorization: `Bearer ${KEY}`, body: { model: "glimmer", stream: true } });
+    }
+    expect(dialed).toEqual([[{ address: PUBLIC, family: 4 }], [{ address: PUBLIC, family: 4 }]]);
   });
 });
