@@ -1,11 +1,13 @@
 package app.braid.mobile.ui.tasks
 
+import app.braid.mobile.domain.chat.providerName
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskStatus
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 /** Os nove ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
 class AgentStatusIconTest {
@@ -120,8 +122,10 @@ class AgentStatusIconTest {
     @Test
     fun `the provider names are the web's`() {
         val known = listOf(ModelProvider.Anthropic, ModelProvider.OpenAi, ModelProvider.OpenRouter, ModelProvider.ClaudeCode)
-        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (local)"), known.map { it.label })
-        // O catálogo é do servidor: um provedor que o app não nomeia mostra o próprio id.
-        assertEquals("groq", ModelProvider("groq").label)
+        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (local)"), known.map { it.knownLabel })
+        // O catálogo é do servidor: um provedor que o app não nomeia usa o nome da lista ou, fora dela, o próprio id.
+        val groq = ModelProvider("groq")
+        assertNull(groq.knownLabel)
+        assertEquals("groq", providerName(null, groq))
     }
 }
