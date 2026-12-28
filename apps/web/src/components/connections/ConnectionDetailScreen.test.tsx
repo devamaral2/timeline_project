@@ -1,4 +1,4 @@
-import type { ComposioToolDto, ComposioToolkitDetailDto, ComposioToolkitGuideStateDto } from "@repo/contracts";
+import type { ComposioKeyFormDto, ComposioToolDto, ComposioToolkitDetailDto, ComposioToolkitGuideStateDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   getConnectionToolkitDetail: vi.fn(),
   refreshConnectionToolkitGuide: vi.fn(),
   startConnection: vi.fn(),
+  connectWithKey: vi.fn(),
   deleteConnection: vi.fn(),
 }));
 vi.mock("@/lib/api/connections", () => api);
@@ -36,6 +37,7 @@ const baseDetail: ComposioToolkitDetailDto = {
     composioToolkitUrl: "https://docs.composio.dev/toolkits/gmail",
     serviceAppUrl: "https://mail.google.com/",
   },
+  keyForm: null,
   accounts: [
     {
       id: "ca_gmail",
@@ -50,6 +52,13 @@ const baseDetail: ComposioToolkitDetailDto = {
   guide: { status: "unavailable", content: null, toolCount: null, generatedAt: null, error: null, refreshAvailableAt: null },
 };
 
+const exaForm: ComposioKeyFormDto = {
+  fields: [{ name: "generic_api_key", label: "Chave de API", description: "Your Exa API key", required: true, secret: true, defaultValue: null }],
+  helpUrl: "https://dashboard.exa.ai/api-keys",
+};
+const EXA_KEY = "exa-de-mentira-0123";
+const exaDetail: ComposioToolkitDetailDto = { ...baseDetail, slug: "exa", name: "Exa", authSchemes: ["API_KEY"], keyForm: exaForm, accounts: [] };
+
 const assign = vi.fn();
 
 beforeEach(() => {
@@ -63,6 +72,77 @@ afterEach(() => {
   vi.useRealTimers();
   setReadOnly(false);
   vi.unstubAllGlobals();
+});
+
+test("the details of a service that takes a key show the field for it, and saving there connects the account", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue(exaDetail);
+  api.connectWithKey.mockResolvedValue(undefined);
+  render(<ConnectionDetailScreen userId="user-1" slug="exa" />);
+
+  const section = await screen.findByRole("region", { name: "Chave de API" });
+  fireEvent.change(within(section).getByLabelText("Chave de API"), { target: { value: EXA_KEY } });
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...exaDetail, accounts: [{ ...baseDetail.accounts[0], id: "ca_exa", alias: null }] });
+  fireEvent.click(within(section).getByRole("button", { name: "Salvar no Composio" }));
+
+  expect(await screen.findByText("Chave de Exa salva no Composio.")).toBeInTheDocument();
+  expect(api.connectWithKey).toHaveBeenCalledWith("exa", { generic_api_key: EXA_KEY });
+  expect(within(section).getByLabelText("Chave de API")).toHaveValue("");
+  // Com a conta ligada, o campo continua ali e diz o que outra chave faz.
+  expect(await within(section).findByText(/Cada chave salva cria mais uma conta/)).toBeInTheDocument();
+});
+
+test("connecting from the details of a service without a login opens the key dialog instead of the Composio page", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue(exaDetail);
+  api.startConnection.mockResolvedValue({ kind: "key", form: exaForm });
+  api.connectWithKey.mockResolvedValue(undefined);
+  render(<ConnectionDetailScreen userId="user-1" slug="exa" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Conectar no Composio" }));
+  const dialog = await screen.findByRole("dialog", { name: "Conectar Exa" });
+  fireEvent.change(within(dialog).getByLabelText("Chave de API"), { target: { value: EXA_KEY } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Salvar no Composio" }));
+
+  expect(await screen.findByText("Chave de Exa salva no Composio.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(assign).not.toHaveBeenCalled();
+});
+
+test("the key form shows every field the service asks for and sends only the filled ones", async () => {
+  api.getConnectionToolkitDetail.mockResolvedValue({
+    ...exaDetail,
+    keyForm: {
+      helpUrl: "javascript:alert(1)",
+      fields: [
+        ...exaForm.fields,
+        { name: "region", label: "Region", description: null, required: false, secret: false, defaultValue: "us" },
+        { name: "subdomain", label: "Subdomain", description: null, required: false, secret: false, defaultValue: null },
+      ],
+    },
+  });
+  api.connectWithKey.mockResolvedValue(undefined);
+  render(<ConnectionDetailScreen userId="user-1" slug="exa" />);
+
+  const section = await screen.findByRole("region", { name: "Chave de API" });
+  expect(within(section).queryByRole("link")).toBeNull();
+  expect(within(section).getByLabelText("Region (opcional)")).toHaveValue("us");
+  expect(within(section).getByLabelText("Subdomain (opcional)")).toHaveAttribute("type", "text");
+  fireEvent.change(within(section).getByLabelText("Chave de API"), { target: { value: EXA_KEY } });
+  fireEvent.click(within(section).getByRole("button", { name: "Salvar no Composio" }));
+
+  await waitFor(() => expect(api.connectWithKey).toHaveBeenCalledWith("exa", { generic_api_key: EXA_KEY, region: "us" }));
+});
+
+test("a service without a key, or a person who only reads, sees no key field", async () => {
+  const { unmount } = render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+  await screen.findByRole("heading", { name: "Gmail" });
+  expect(screen.queryByRole("region", { name: "Chave de API" })).toBeNull();
+  unmount();
+
+  setReadOnly(true);
+  api.getConnectionToolkitDetail.mockResolvedValue(exaDetail);
+  render(<ConnectionDetailScreen userId="user-1" slug="exa" />);
+  await screen.findByRole("heading", { name: "Exa" });
+  expect(screen.queryByRole("region", { name: "Chave de API" })).toBeNull();
 });
 
 test("renders status, facts table, back link, and official MCP/toolkit/service documentation links", async () => {
@@ -98,7 +178,7 @@ test("shows Connect button when not connected and redirects to Connect Link with
     accounts: [],
     docs: { ...baseDetail.docs, serviceAppUrl: null },
   });
-  api.startConnection.mockResolvedValue({ redirectUrl: "https://connect.composio.dev/link/gmail" });
+  api.startConnection.mockResolvedValue({ kind: "login", redirectUrl: "https://connect.composio.dev/link/gmail" });
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
 
@@ -458,7 +538,7 @@ test("rejects unsafe redirectUrl and unsafe doc URLs, and resets detail when slu
       content: { ...readyGuideContent, officialMcpDocUrl: "javascript:alert(2)" },
     },
   });
-  api.startConnection.mockResolvedValue({ redirectUrl: "javascript:alert(3)" });
+  api.startConnection.mockResolvedValue({ kind: "login", redirectUrl: "javascript:alert(3)" });
 
   const { rerender } = render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
 

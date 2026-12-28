@@ -1,11 +1,12 @@
 "use client";
 
-import type { ComposioConnectionDto, ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioConnectionDto, ComposioKeyFormDto, ComposioToolkitDto } from "@repo/contracts";
 import { Plug, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
+import { SERVICE_KEY_TEXTS } from "@/lib/connections/service-key-texts";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -20,6 +21,7 @@ import {
   ToolkitLogo,
 } from "./connection-shared";
 import styles from "./connections.module.css";
+import { ServiceKeyDialog } from "./service-key-form";
 
 export { returnNotice };
 
@@ -42,6 +44,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  /** O serviço sem login cuja chave o modal está pedindo. */
+  const [asking, setAsking] = useState<{ toolkit: ComposioToolkitDto; form: ComposioKeyFormDto } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   // A vez da leitura das contas; desconectar tambem avanca, para a resposta de uma leitura anterior nao trazer a conta de volta.
@@ -122,12 +126,18 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const activeCount = useMemo(() => connections.filter((connection) => connection.status === "ACTIVE").length, [connections]);
   const expiredConnections = useMemo(() => connections.filter((connection) => connection.status !== "ACTIVE"), [connections]);
 
-  async function connect(slug: string) {
+  async function connect(toolkit: ComposioToolkitDto) {
+    const { slug } = toolkit;
     setBusy(slug);
     setNotice(null);
     try {
-      const { redirectUrl } = await startConnection(slug, `${window.location.origin}/${userId}/conexoes`);
-      const targetUrl = safeHttpUrl(redirectUrl);
+      const next = await startConnection(slug, `${window.location.origin}/${userId}/conexoes`);
+      if (next.kind === "key") {
+        setAsking({ toolkit, form: next.form });
+        setBusy(null);
+        return;
+      }
+      const targetUrl = next.kind === "login" ? safeHttpUrl(next.redirectUrl) : null;
       if (!targetUrl) {
         setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
         setBusy(null);
@@ -161,6 +171,14 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
       setBusy(null);
       setConfirming(null);
     }
+  }
+
+  const closeKeyDialog = useCallback(() => setAsking(null), []);
+
+  function keySaved(toolkit: ComposioToolkitDto) {
+    setAsking(null);
+    setNotice({ ok: true, text: SERVICE_KEY_TEXTS.saved(toolkit.name) });
+    void load();
   }
 
   /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
@@ -198,7 +216,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           </span>
         ) : null}
       </div>
-      <p className={styles.intro}>Contas externas autorizadas para o agente usar quando você pedir. A autorização acontece no Composio; o app nunca vê a sua senha.</p>
+      <p className={styles.intro}>Contas externas autorizadas para o agente usar quando você pedir. O login acontece no Composio, sem o app ver a sua senha; a chave de um serviço sem login também fica guardada lá.</p>
     </div>
   );
 
@@ -218,6 +236,19 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   return (
     <DetailFrame {...frame} lead={lead}>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
+      {asking ? (
+        <ServiceKeyDialog
+          service={asking.toolkit}
+          form={asking.form}
+          hasAccount={connectedSlugs.has(asking.toolkit.slug)}
+          onClose={closeKeyDialog}
+          onSaved={() => keySaved(asking.toolkit)}
+          onKeyMissing={() => {
+            setAsking(null);
+            void load();
+          }}
+        />
+      ) : null}
 
       {firstExpired ? (
         <div className={styles.alertStrip} role="alert">
@@ -230,7 +261,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
               className={styles.action}
               data-danger
               disabled={busy !== null}
-              onClick={() => void connect(firstExpired.toolkit.slug)}
+              onClick={() => void connect(firstExpired.toolkit)}
             >
               {busy === firstExpired.toolkit.slug ? "Abrindo…" : "Reconectar"}
             </button>
@@ -271,7 +302,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
                         className={styles.action}
                         data-primary
                         disabled={busy !== null}
-                        onClick={() => void connect(connection.toolkit.slug)}
+                        onClick={() => void connect(connection.toolkit)}
                       >
                         {busy === connection.toolkit.slug ? "Abrindo…" : "Reconectar"}
                       </button>
@@ -335,7 +366,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
                         className={styles.action}
                         data-primary
                         disabled={busy !== null}
-                        onClick={() => void connect(toolkit.slug)}
+                        onClick={() => void connect(toolkit)}
                       >
                         <Plug {...detailIcon} />
                         {busy === toolkit.slug ? "Abrindo…" : connectedSlugs.has(toolkit.slug) ? "Outra conta" : "Conectar"}

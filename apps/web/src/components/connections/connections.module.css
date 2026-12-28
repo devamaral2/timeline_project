@@ -135,6 +135,11 @@
 .keySetup > a { text-decoration: none; }
 .keySetup button:disabled { opacity: .6; cursor: default; }
 
+/* A chave de um serviço sem login, no modal de "Conectar" e nos detalhes */
+.serviceKey { width: 100%; max-width: 52ch; }
+.serviceKey button:disabled { opacity: .6; cursor: default; }
+.serviceKeyLink { align-self: flex-start; color: var(--brand-accent); font-size: 14px; line-height: 20px; text-underline-offset: 4px; }
+
 /* Com a chave em uso: o final dela, "Trocar" e "Remover" */
 .keyBlock { display: grid; gap: 14px; padding: 10px 0; border-block: 1px solid var(--hairline); }
 .keyRow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; }

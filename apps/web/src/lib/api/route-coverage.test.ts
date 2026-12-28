@@ -11,7 +11,7 @@ import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePers
 import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
-import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
+import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
@@ -185,6 +185,7 @@ const cases: Case[] = [
     getConnectionToolkitDetail: () => getConnectionToolkitDetail("ID"),
     refreshConnectionToolkitGuide: () => refreshConnectionToolkitGuide("ID"),
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
+    connectWithKey: () => connectWithKey("exa", { generic_api_key: "x" }),
     deleteConnection: () => deleteConnection("ID"),
   }),
   ...casesOf("computador", computerRoutes, {
