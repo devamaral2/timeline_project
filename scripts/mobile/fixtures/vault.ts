@@ -83,7 +83,7 @@ const current = (value: VaultKeyDto | null, candidate: VaultKeyDto | null = null
 const provider = (id: string, name: string, inUse: VaultKeyDto | null = null, next: VaultKeyDto | null = null): ProviderDto => ({
   id, name, defaultModel: "", models: [], connected: inUse?.status === "valid", current: inUse, candidate: next,
 });
-const PROVIDERS = [provider("openai", "OpenAI", key("valid", "oa03")), provider("groq", "Groq", key("valid", "gr09")), provider("mistral", "Mistral", null, key("checking", "mi08")), provider("xai", "xAI")];
+const PROVIDERS = [provider("openai", "OpenAI", key("valid", "oa03")), provider("groq", "Groq", key("valid", "gr09")), provider("mistral", "Mistral", null, key("checking", "mi08")), provider("xai", "xAI"), provider("custom-01", "Modelos do Exemplo", key("valid", "cu10"))];
 
 /** Cada mudanca de situacao que a tela do web anuncia, e duas que ela cala. */
 const ANNOUNCEMENTS: [SavedKey[], SavedKey[]][] = [
@@ -154,7 +154,7 @@ export function vaultFixtures() {
     "vault-labels": {
       savedKeys: cases(savedKeys, [[list(MIXED).keys, PROVIDERS], [list().keys, []]]),
       serviceLabel: cases(vaultServiceLabel, [...VAULT_KEY_NAMES, "mistral"].map((name) => [name] as [string])),
-      keyPlace: cases(vaultKeyPlace, [["composio"], ["openai"], ["exa"]]),
+      keyPlace: cases(vaultKeyPlace, [["composio"], ["custom-01"], ["openai"], ["exa"]]),
       keyOwner: cases(keyOwner, [["composio", "Composio"], ["anthropic", "Anthropic"], ["opencode-go", "OpenCode Go"], ["mistral", "Mistral"]]),
       statusLabel: cases((status: VaultKeyDto["status"], checkFailed: boolean) => vaultStatusLabel({ status, checkFailed }), STATUS_PAIRS),
       statusTone: cases(vaultStatusTone, STATUS_PAIRS),

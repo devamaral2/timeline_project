@@ -5,6 +5,7 @@ import {
   type SavedKey,
   savedKeys,
   vaultEntryPending,
+  vaultKeyPlace,
   vaultServiceLabel,
   vaultStatusAnnouncements,
   vaultStatusLabel,
@@ -34,6 +35,10 @@ test("nomes atuais em português e nome novo do contrato aparecendo como veio", 
   expect(vaultServiceLabel("ai-memory")).toBe("ai-memory");
   // A lista de provedores cresce (#434): um nome sem rótulo não some nem quebra a tela.
   expect(vaultServiceLabel("groq")).toBe("groq");
+});
+
+test("a chave do Composio e a de um provedor da pessoa se salvam em Conexões; as demais, em Provedores", () => {
+  expect(["composio", "custom-1", "openai", "groq"].map(vaultKeyPlace)).toEqual(["Conexões", "Conexões", "Provedores", "Provedores"]);
 });
 
 test("situação de uma chave: conferindo, válida, recusada e sem resposta", () => {

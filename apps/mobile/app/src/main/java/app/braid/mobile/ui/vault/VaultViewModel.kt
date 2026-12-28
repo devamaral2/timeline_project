@@ -3,6 +3,9 @@ package app.braid.mobile.ui.vault
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.connections.CustomProvider
+import app.braid.mobile.domain.connections.CustomProvidersRepository
+import app.braid.mobile.domain.connections.asProvider
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
@@ -49,8 +52,8 @@ data class VaultUiState(
 
 /**
  * A tela "Vault" (Configurações > Vault), como o `VaultScreen.tsx` do web: as chaves que a pessoa salvou, dos
- * modelos e das ferramentas, que se removem aqui. Uma chave nunca volta à tela. Salvar e trocar é em Provedores; a do Composio, em
- * Conexões (ADR 0094). Enquanto há
+ * modelos e das ferramentas, que se removem aqui. Uma chave nunca volta à tela. Salvar e trocar é em Provedores; a do Composio e
+ * as dos outros provedores, em Conexões (ADR 0094, ADR 0098). Enquanto há
  * chave "conferindo" e a tela está à vista, a lista é relida a cada segundo; e ao voltar a ela, depois de Provedores.
  */
 @HiltViewModel
@@ -59,6 +62,7 @@ class VaultViewModel
     constructor(
         private val vault: VaultRepository,
         private val providers: ProvidersRepository,
+        private val customProviders: CustomProvidersRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(VaultUiState())
         val state: StateFlow<VaultUiState> = mutableState.asStateFlow()
@@ -147,14 +151,15 @@ class VaultViewModel
         private suspend fun load() {
             val started = ++round
             try {
-                val (overview, catalog) =
+                val (overview, listed) =
                     coroutineScope {
                         val overview = async { vault.list() }
                         val catalog = async { providers.catalog() }
-                        overview.await() to catalog.await()
+                        val custom = async { customProviders.list() }
+                        overview.await() to catalog.await().providers + custom.await().providers.map(CustomProvider::asProvider)
                     }
                 if (started == round) {
-                    val next = savedKeys(overview.entries, catalog.providers)
+                    val next = savedKeys(overview.entries, listed)
                     mutableState.update { state ->
                         val changes = if (loaded) vaultStatusAnnouncements(state.keys, next) else emptyList()
                         state.copy(

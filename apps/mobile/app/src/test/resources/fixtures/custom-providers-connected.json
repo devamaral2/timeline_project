@@ -1,0 +1,29 @@
+{
+  "ready": true,
+  "providers": [
+    {
+      "id": "custom-01",
+      "name": "Modelos do Exemplo",
+      "baseUrl": "https://modelos.exemplo.com/v1",
+      "models": [
+        {
+          "id": "glimmer",
+          "name": "Glimmer"
+        },
+        {
+          "id": "outro",
+          "name": "outro"
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": "a1b2",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-27T12:00:00.000Z",
+        "checkedAt": "2026-12-27T12:00:00.000Z"
+      },
+      "candidate": null
+    }
+  ]
+}

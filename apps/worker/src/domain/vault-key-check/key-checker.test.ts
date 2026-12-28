@@ -27,7 +27,7 @@ describe("a conferencia por HTTP", () => {
   test("cada nome da lista tem um endereco fixo, e a chave vai so no cabecalho", async () => {
     const sent = serve(status(200));
     const checker = createHttpKeyChecker({ aiMemoryUrl: AI_MEMORY });
-    for (const name of VAULT_KEY_NAMES) expect(await checker.check(name, SECRET)).toBe("accepted");
+    for (const name of VAULT_KEY_NAMES) expect(await checker.check(name, SECRET, "ana")).toBe("accepted");
 
     expect(sent.map((request) => `${request.init.method} ${request.url}`)).toEqual([
       "GET https://openrouter.ai/api/v1/key",
@@ -57,34 +57,34 @@ describe("a conferencia por HTTP", () => {
     [400, "unreachable"],
   ])("um status %i e %s", async (code, expected) => {
     serve(status(code));
-    expect(await createHttpKeyChecker().check("openai", SECRET)).toBe(expected);
+    expect(await createHttpKeyChecker().check("openai", SECRET, "ana")).toBe(expected);
   });
 
   test("no Exa, 400 e 402 provam que a chave passou", async () => {
     for (const code of [400, 402]) {
       serve(status(code));
-      expect(await createHttpKeyChecker().check("exa", SECRET)).toBe("accepted");
+      expect(await createHttpKeyChecker().check("exa", SECRET, "ana")).toBe("accepted");
     }
     serve(status(401));
-    expect(await createHttpKeyChecker().check("exa", SECRET)).toBe("refused");
+    expect(await createHttpKeyChecker().check("exa", SECRET, "ana")).toBe("refused");
   });
 
   test("o 403 do limite de pedidos do GitHub nao e recusa", async () => {
     serve(status(403, { "x-ratelimit-remaining": "0" }));
-    expect(await createHttpKeyChecker().check("github", SECRET)).toBe("unreachable");
+    expect(await createHttpKeyChecker().check("github", SECRET, "ana")).toBe("unreachable");
   });
 
   test("uma falha de rede, que pode citar a chave, vira so 'sem resposta'", async () => {
     serve(() => {
       throw new TypeError(`Headers.append: "Bearer ${SECRET}" is an invalid header value.`);
     });
-    expect(await createHttpKeyChecker().check("openai", SECRET)).toBe("unreachable");
+    expect(await createHttpKeyChecker().check("openai", SECRET, "ana")).toBe("unreachable");
   });
 
   test("sem o endereco do ai-memory, ou com um nome fora da lista, nada sai", async () => {
     const sent = serve(status(200));
-    expect(await createHttpKeyChecker().check("ai-memory", SECRET)).toBe("unreachable");
-    expect(await createHttpKeyChecker().check("toString", SECRET)).toBe("unreachable");
+    expect(await createHttpKeyChecker().check("ai-memory", SECRET, "ana")).toBe("unreachable");
+    expect(await createHttpKeyChecker().check("toString", SECRET, "ana")).toBe("unreachable");
     expect(sent).toEqual([]);
   });
 });
@@ -94,24 +94,24 @@ describe("um nome que nao e de servico e o id de um provedor do catalogo", () =>
     serve(status(200));
     const asked: string[] = [];
     const checker = createHttpKeyChecker({
-      providers: async (name, value) => {
-        asked.push(`${name} ${value === SECRET}`);
+      providers: async (name, value, userId) => {
+        asked.push(`${name} ${value === SECRET} ${userId}`);
         return "refused";
       },
     });
 
-    expect(await checker.check("groq", SECRET)).toBe("refused");
-    expect(await checker.check("openai", SECRET)).toBe("accepted");
-    expect(asked).toEqual(["groq true"]);
+    expect(await checker.check("groq", SECRET, "ana")).toBe("refused");
+    expect(await checker.check("openai", SECRET, "ana")).toBe("accepted");
+    expect(asked).toEqual(["groq true ana"]);
   });
 
   test("sem a conferencia dos provedores, ou se ela lanca, e 'sem resposta'", async () => {
-    expect(await createHttpKeyChecker().check("groq", SECRET)).toBe("unreachable");
+    expect(await createHttpKeyChecker().check("groq", SECRET, "ana")).toBe("unreachable");
     const broken = createHttpKeyChecker({
       providers: async () => {
         throw new Error(SECRET);
       },
     });
-    await expect(broken.check("groq", SECRET)).resolves.toBe("unreachable");
+    await expect(broken.check("groq", SECRET, "ana")).resolves.toBe("unreachable");
   });
 });

@@ -15,6 +15,7 @@ export * from "./artifacts/repositories/food-generation";
 export * from "./artifacts/repositories/sqlite-artifact.repository";
 export * from "./artifacts/repositories/sqlite-custom-type.repository";
 export * from "./artifacts/sqlite-workout.catalog";
+export * from "./custom-providers/sqlite-custom-provider.store";
 export * from "./database/app-database";
 export { sqlList } from "./database/schema/sets";
 export * from "./database/tables";

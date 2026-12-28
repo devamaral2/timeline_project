@@ -18,6 +18,7 @@ export const packageAliases = {
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/external-writes": resolve("./packages/contracts/src/external-writes.ts"),
+  "@repo/contracts/custom-providers": resolve("./packages/contracts/src/custom-providers.ts"),
   "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
   "@repo/contracts/data-origin": resolve("./packages/contracts/src/data-origin.ts"),

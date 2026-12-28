@@ -9,6 +9,7 @@ import { RemoveKeyDialog } from "@/components/providers/remove-key-dialog";
 import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { loadModelOptions } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
+import { listCustomProviders } from "@/lib/api/custom-providers";
 import { listProviders } from "@/lib/api/providers";
 import { deleteVaultKey, listVaultKeys } from "@/lib/api/vault";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -35,7 +36,7 @@ const sessionExpired = (error: unknown) => error instanceof ApiError && error.st
 
 /**
  * "Vault" (Configurações > Vault): as chaves que a pessoa salvou, dos modelos e das ferramentas, com "Remover" em cada uma. Uma chave
- * nunca volta à tela: só o serviço, os 4 últimos caracteres e a situação. Salvar e trocar é em Provedores; a do Composio, em Conexões.
+ * nunca volta à tela: só o serviço, os 4 últimos caracteres e a situação. Salvar e trocar é em Provedores; a do Composio e as dos outros provedores, em Conexões.
  */
 export function VaultScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
@@ -51,9 +52,9 @@ export function VaultScreen({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     const mine = ++round.current;
     try {
-      const [vault, catalog] = await Promise.all([listVaultKeys(), listProviders()]);
+      const [vault, catalog, custom] = await Promise.all([listVaultKeys(), listProviders(), listCustomProviders()]);
       if (mine !== round.current) return;
-      const next = savedKeys(vault.keys, catalog.providers);
+      const next = savedKeys(vault.keys, [...catalog.providers, ...custom.providers]);
       const changes = shown.current ? vaultStatusAnnouncements(shown.current, next) : [];
       shown.current = next;
       setKeys(next);

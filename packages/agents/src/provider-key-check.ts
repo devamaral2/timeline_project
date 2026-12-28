@@ -5,11 +5,16 @@
  * A chave entra explicita e o contexto do pi nao le ambiente nem arquivos.
  */
 import { offeredProviders, type OfferedProvider } from "./offered-providers";
+import { customOfferedProvider } from "./custom-provider";
+import type { CustomProviderDefinition } from "./custom-provider-catalog";
 import { type Api, loadPi, type Model } from "./pi";
+import { createPublicFetch } from "./public-fetch";
 
 export type ProviderKeyCheck = "accepted" | "refused" | "unreachable";
 
 export interface CheckProviderKeyOptions {
+  /** O provedor que a pessoa acrescentou (ADR 0098), quando a chave e dele: conferida com o primeiro modelo da lista. */
+  custom?: CustomProviderDefinition | undefined;
   /** So dos testes: o servico de mentira. */
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
@@ -73,7 +78,7 @@ function resultOf(providerId: string, status: number, message: string): Provider
 
 /**
  * Nunca lanca, e nada do que o provedor respondeu sai daqui: ele pode devolver a chave na mensagem de erro. Um provedor
- * fora do catalogo nao e chamado.
+ * fora do catalogo, que tambem nao e o da pessoa, nao e chamado.
  */
 export async function checkProviderKey(
   providerId: string,
@@ -81,7 +86,8 @@ export async function checkProviderKey(
   options: CheckProviderKeyOptions = {},
 ): Promise<ProviderKeyCheck> {
   try {
-    const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
+    const { custom } = options;
+    const [offered, pi] = await Promise.all([custom ? [await customOfferedProvider(custom)] : offeredProviders(), loadPi()]);
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
@@ -89,7 +95,7 @@ export async function checkProviderKey(
     models.setProvider(found.provider);
 
     let status: number | undefined;
-    const send = explicitKeyFetch(options.fetch);
+    const send = explicitKeyFetch(options.fetch ?? (custom ? createPublicFetch() : undefined));
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const response = await send(input, init);
       status = response.status;
@@ -97,7 +103,7 @@ export async function checkProviderKey(
     };
 
     const answer = await models.completeSimple(
-      cheapestModel(found),
+      custom ? (found.models[0] as Model<Api>) : cheapestModel(found),
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
       {
         apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS),

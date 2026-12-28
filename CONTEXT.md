@@ -331,7 +331,7 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 ### Acesso
 
 **Provedores**:
-A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca uma **Chave de provedor**, e também a remove (ADR 0094). A **Chave do Composio** não fica aqui. O **Modelo padrão** e os agentes ficam em **Agentes**.
+A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca a **Chave de provedor** de um serviço do catálogo, e também a remove (ADR 0094). A **Chave do Composio** e os **Outros provedores** não ficam aqui: são de Conexões. O **Modelo padrão** e os agentes ficam em **Agentes**.
 _Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio)
 
 **Chave de acesso**:
@@ -343,7 +343,7 @@ Credencial de vida longa e revogável que um serviço fora da VPS (o serviço lo
 _Avoid_: token de serviço, API key, sessão do serviço
 
 **Vault**:
-Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio**, em Conexões (ADR 0094). No código, a cifra é o `packages/vault`.
+Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio** e os **Outros provedores**, em Conexões (ADR 0094 e 0098). No código, a cifra é o `packages/vault`.
 _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
 
 **Repositório escolhido**:
@@ -367,8 +367,12 @@ A chave de API que uma pessoa cadastra no **Vault** para o app usar a conta dela
 _Avoid_: API key, segredo, credencial, token
 
 **Catálogo de provedores**:
-Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi, e a pessoa não informa endereço.
+Os provedores de modelos que a pessoa pode ligar com a própria chave: os que o pi instalado oferece e que pedem um dado só (spec #434). O worker publica o **retrato** dele no `agents.db` ao subir, e a API só lê. Ligar um provedor é salvar a **Chave de provedor** dele no **Vault**, com o id do provedor como nome; o endereço é o do pi. O provedor com endereço da pessoa não está aqui: é um dos **Outros provedores**.
 _Avoid_: lista de modelos (é a de um provedor), integrações
+
+**Outros provedores**:
+Os provedores de modelos que a pessoa acrescenta em Conexões por fora do **Catálogo de provedores**: um nome, o endereço de um serviço compatível com a API da OpenAI, os modelos e a **Chave de provedor** dele, guardada no **Vault** com o id do provedor como nome (ADR 0098). Não dependem do Composio. O endereço é público, em `https`, e não muda depois de salvo; o nome e os modelos mudam. Aceita a chave, os modelos valem no chat, no **Modelo padrão** e nos agentes. No código, `custom provider`.
+_Avoid_: provedor customizado, modelo local (é o que roda no computador da pessoa)
 
 **Modelo padrão**:
 O provedor, o modelo e o esforço que a pessoa escolheu para tudo o que o app faz em nome dela; no chat, ela pode trocar o modelo de uma conversa sem mudar o padrão. A primeira **Chave de provedor** ligada o define quando ainda não há escolha. Sem a chave dele, a execução falha com o erro próprio: o app não troca de provedor sozinho. Vale para o turno de **Conversa**, a tarefa agendada, a frase de voz, a edição por IA, o cálculo de alimento, a formatação de transcrição e o guia das Conexões, sempre com a chave da própria pessoa no **Vault**: nada vem do ambiente da instalação, e o código não tem modelo fixo (ADR 0067). Uma função só, `decideModel`, decide o modelo de cada chamada.

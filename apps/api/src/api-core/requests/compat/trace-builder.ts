@@ -5,7 +5,7 @@ import type { LocalResponderDto,
 import { COMPACTION_TRIGGER_LABELS, compactionLine, externalWriteTraceEntry } from "@repo/contracts/agent-runs";
 import type { FoldedCompaction, FoldedUpdates, FoldedUsageRound } from "./update-fold";
 import { isFinalRequestStatus, isOpenRequestStatus } from "./status-map";
-import { PROVIDER_NAMES, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
+import { providerText, ROUTE_LABELS, ROUTING_SOURCE_LABELS, toolLabel } from "./texts";
 
 const MAX_TEXT = 4_000;
 /**
@@ -236,7 +236,7 @@ function roundEntry(runId: string, round: FoldedUsageRound): AgentTraceEntryDto 
   if (round.afterCompaction) summaryParts.push("após compactação");
 
   const fields: AgentTraceField[] = [
-    { label: "Provedor", value: PROVIDER_NAMES[round.provider] ?? round.provider },
+    { label: "Provedor", value: providerText(round.provider) },
     { label: "Modelo", value: round.model },
     { label: "Entrada total", value: count(round.inputTokens) },
     { label: "Entrada sem cache", value: count(uncachedInput) },
@@ -322,7 +322,7 @@ function totals(input: TraceInput): AgentTraceField[] {
   const fields: AgentTraceField[] = [];
   if (input.folded.routing?.data.model) fields.push({ label: "Roteador", value: input.folded.routing.data.model });
   if (input.answeredBy?.model) fields.push({ label: "Modelo", value: input.answeredBy.model });
-  if (input.answeredBy) fields.push({ label: "Provedor", value: PROVIDER_NAMES[input.answeredBy.provider] ?? input.answeredBy.provider });
+  if (input.answeredBy) fields.push({ label: "Provedor", value: providerText(input.answeredBy.provider) });
   if (input.folded.steps.length > 0) fields.push({ label: "Agentes", value: String(input.folded.steps.length) });
   if (input.entities.length > 0) fields.push({ label: "Registros", value: String(input.entities.length) });
   if (input.folded.usage.calls > 0) fields.push({ label: "Rodadas", value: String(input.folded.usage.calls) });

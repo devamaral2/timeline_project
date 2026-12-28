@@ -18185,6 +18185,434 @@
       }
     },
     {
+      "name": "ready-custom, unread",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, unread, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, off",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, off, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, some",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, some, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, spent",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, spent, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, unlimited",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "ready-custom, unlimited, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "glimmer",
+        "detail": "Por um provedor seu, de Conexões"
+      }
+    },
+    {
+      "name": "missing-key-custom, unread",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": null,
+      "named": false,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, unread, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": null,
+      "named": true,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, off",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": false,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, off, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": true,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, some",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": false,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, some, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": true,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, spent",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": false,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, spent, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": true,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, unlimited",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": false,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
+      "name": "missing-key-custom, unlimited, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "custom-01",
+          "model": "glimmer",
+          "effort": "medium"
+        },
+        "status": "missing_key"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": true,
+      "result": {
+        "kind": "warning",
+        "title": "glimmer está sem chave",
+        "text": "Salve de novo a chave dele em Conexões ou troque o modelo."
+      }
+    },
+    {
       "name": "missing-key-gone, unread",
       "chosen": {
         "default": {

@@ -12,6 +12,7 @@ import {
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  createCustomProviderInputSchema, customProviderSchema, customProvidersSchema, updateCustomProviderInputSchema,
   availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
@@ -137,6 +138,10 @@ export const documentedSchemas = {
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
   UpdatePersonAgentInput: updatePersonAgentInputSchema,
+  CustomProvider: customProviderSchema,
+  CustomProviders: customProvidersSchema,
+  CreateCustomProviderInput: createCustomProviderInputSchema,
+  UpdateCustomProviderInput: updateCustomProviderInputSchema,
   AvailableSkills: availableSkillsSchema,
   InstallSkillInput: installSkillInputSchema,
   SkillInstallation: skillInstallationSchema,
@@ -623,6 +628,42 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "Os provedores.", schema: "Providers" },
   },
 
+  "GET /api/ai/custom-providers": {
+    tag: "Vault",
+    summary: "Lista os outros provedores da pessoa",
+    description: "Os provedores compatíveis com a API da OpenAI que a pessoa acrescentou em Conexões, com o endereço, os modelos e a chave dela em cada um (`connected` quando há uma em vigor e aceita). Não depende do Composio nem do catálogo publicado. Só sessão.",
+    success: { status: 200, description: "Os provedores da pessoa.", schema: "CustomProviders" },
+  },
+
+  "POST /api/ai/custom-providers": {
+    tag: "Vault",
+    summary: "Acrescenta um provedor com o endereço da pessoa",
+    description: "Guarda o nome, o endereço (`https`, público, sem porta) e os modelos. Nada é chamado aqui: a chave é salva depois, pelo vault, com o `id` devolvido no lugar de `{name}`, e o worker a confere com o primeiro modelo da lista. Só sessão.",
+    body: "CreateCustomProviderInput",
+    success: { status: 201, description: "O provedor, ainda sem chave.", schema: "CustomProvider" },
+    errors: {
+      400: "Corpo inválido ou endereço que não serve (`code: custom_provider_address_invalid`).",
+      409: "Já há um provedor com esse nome (`code: custom_provider_name_taken`) ou a pessoa chegou ao limite (`custom_provider_limit_reached`).",
+    },
+  },
+
+  "PUT /api/ai/custom-providers/{providerId}": {
+    tag: "Vault",
+    summary: "Troca o nome e os modelos de um provedor da pessoa",
+    description: "O endereço não muda: outro endereço é outro provedor, com a chave colada de novo. A chave salva continua valendo. Só sessão.",
+    body: "UpdateCustomProviderInput",
+    success: { status: 200, description: "O provedor como ficou.", schema: "CustomProvider" },
+    errors: { 400: invalid, 404: "O provedor não existe para esta pessoa.", 409: "Já há um provedor com esse nome (`code: custom_provider_name_taken`)." },
+  },
+
+  "DELETE /api/ai/custom-providers/{providerId}": {
+    tag: "Vault",
+    summary: "Remove um provedor da pessoa",
+    description: "Apaga o provedor e a chave dele. Quem o tinha como modelo padrão, da conversa ou de um agente passa a receber o erro de modelo indisponível, sem troca automática. Só sessão.",
+    success: { status: 204, description: "Removido." },
+    errors: { 404: "O provedor não existe para esta pessoa." },
+  },
+
   "GET /api/ai/free-usage": {
     tag: "Vault",
     summary: "Lê o uso grátis da pessoa",
@@ -832,7 +873,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "A chave foi gravada e vai ser conferida.", schema: "VaultEntry" },
     errors: {
       400: invalid,
-      404: "Nome fora da lista de serviços e dos provedores do catálogo.",
+      404: "Nome fora da lista de serviços, dos provedores do catálogo e dos que a pessoa acrescentou.",
       429: "Gravações demais na última hora; `retryAfterSeconds` diz a espera.",
       503: "O vault não está pronto neste ambiente (`code: vault_not_ready`); nada foi gravado.",
     },
