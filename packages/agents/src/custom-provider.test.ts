@@ -111,6 +111,16 @@ describe("uma API personalizada no pi", () => {
     expect(service.sent[0]?.headers.get("user-agent")).toBe("braid/1.0");
   });
 
+  it("pede a resposta maxima do cadastro, tambem acima do teto dos provedores do catalogo", async () => {
+    const service = fakeService(503);
+    const custom = tadeu({ models: [model("grande", { contextWindow: 1_000_000, maxTokens: 200_000 })] });
+    const resolved = await resolveProviderModel({ provider: custom.id, model: "grande" }, { apiKey: KEY, custom, fetch: service.fetch });
+    await (await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxRetries: 0 })).result();
+
+    const body = service.sent[0]?.body as Record<string, unknown>;
+    expect(body.max_tokens ?? body.max_completion_tokens).toBe(200_000);
+  });
+
   it.each([
     ["openai-completions", "/chat/completions", true, `Bearer ${KEY}`, null],
     ["openai-completions", "/chat/completions", false, `Bearer ${KEY}`, null],

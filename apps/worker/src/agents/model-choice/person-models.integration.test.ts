@@ -22,7 +22,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { createChatTurnHandler } from "../chat-turn/chat-turn";
 import type { ChatTurnPayload } from "../chat-turn/destination";
 import { modelDestination } from "../chat-turn/destinations/model";
-import { createRunKeys } from "../run-keys/run-keys";
+import { createRunKeys, type RunKeys } from "../run-keys/run-keys";
 import { createPersonModels, hasUsableProviderKey, modelStateSources } from "./person-models";
 
 /**
@@ -288,6 +288,14 @@ describe("o modelo por pessoa", () => {
     expect(await vault.list(OTHER)).toEqual([]);
     expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toMatch(/^model_retired: /);
     expect(sent).toEqual([]);
+  });
+
+  test("a API personalizada removida entre a decisao e a chamada falha sem mostrar o id dela", async () => {
+    const selection = { provider: "custom-tadeu-0123456789ab", model: "m" };
+    const call = (key?: string) => createPersonModels(sources()).resolve(selection, { userId: OTHER, get: async () => key } as unknown as RunKeys);
+
+    await expect(call()).rejects.toThrow(/^model_key_missing: Falta a chave do provedor API personalizada\./);
+    await expect(call(OTHER_KEY)).rejects.toThrow(/^model_retired: O modelo m \(API personalizada\)/);
   });
 
   test("a API personalizada que recusa a chave no meio da execucao falha com o nome que a pessoa deu", async () => {

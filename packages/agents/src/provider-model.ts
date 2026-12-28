@@ -27,7 +27,8 @@ export interface ResolveProviderModelOptions {
 
 /**
  * O maximo de tokens de uma resposta (raciocinio incluido). Sem ele o pi pede o maximo do modelo, que chega perto de 1 milhao, e
- * o OpenRouter confere o saldo da chave contra o que foi pedido: um "oi" era recusado por falta de credito.
+ * o OpenRouter confere o saldo da chave contra o que foi pedido: um "oi" era recusado por falta de credito. Numa API personalizada
+ * vale a resposta maxima que a pessoa cadastrou.
  */
 export const MAX_REPLY_TOKENS = 64_000;
 
@@ -71,7 +72,7 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
     models.streamSimple(wantedModel as Model<Api>, context, {
       ...streamOptions, apiKey, fetch, ...openCodeRequest(selection.provider, session, streamOptions?.sessionId), ...customProviderRequest(custom, apiKey),
     });
-  return { model: withReplyLimit(model), streamFn };
+  return { model: custom ? model : withReplyLimit(model), streamFn };
 }
 
 /** Toda chamada do uso gratis sai assim: so um provedor que nao coleta dados e nao retem nada a atende. */

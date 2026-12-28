@@ -11,6 +11,7 @@ import {
   personCatalog,
   type ProviderKeyCheck,
   providerKeyStates,
+  providerLabel,
   readModelState,
   type ResolvedModel,
   resolveProviderModel,
@@ -97,7 +98,7 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
     },
     async resolve(selection, keys) {
       const provider = (await sources.catalog(keys.userId))?.find((item) => item.id === selection.provider);
-      const name = provider?.name ?? selection.provider;
+      const name = providerLabel(selection.provider, provider?.name);
       const apiKey = await keys.get(selection.provider, { modelProvider: name });
       // A chave pode ter sido apagada entre a decisao e a chamada.
       if (!apiKey) {
