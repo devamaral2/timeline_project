@@ -64,6 +64,8 @@ export const SEM_DONO: Record<string, string> = {
   "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/turns id": "o UUID que quem pede inventa: a chave de idempotencia do envio e o id do turno",
   "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
+  "POST /api/ai/custom-providers models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
+  "PUT /api/ai/custom-providers/:id models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
   "PUT /api/ai/machines/:machineId handledRequestId": "so um numero: o do ultimo pedido que o app tratou, dentro da propria maquina da dona (contado por maquina)",
 };

@@ -61,6 +61,18 @@ test("mostra só as chaves salvas, das ferramentas e dos provedores, com o final
   expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
 });
 
+test("a chave de uma API personalizada aparece com o nome que a pessoa deu, e se remove aqui", async () => {
+  client.listProviders.mockResolvedValue({ ready: true, published: true, providers: [providerFixture("custom-tadeu-0123456789ab", "Tadeu Models", { current: key({ lastFour: "z9z9" }) })] });
+  render(<VaultScreen userId="user-1" />);
+
+  const row = await rowOf("Tadeu Models");
+  expect(row).toHaveTextContent("termina em z9z9");
+  expect(document.body).not.toHaveTextContent("custom-");
+  fireEvent.click(within(row).getByRole("button", { name: /Tadeu Models/ }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remover a chave" }));
+  await waitFor(() => expect(client.deleteVaultKey).toHaveBeenCalledWith("custom-tadeu-0123456789ab"));
+});
+
 test("a chave do Composio tem o logo dele e, recusada, manda salvar outra em Conexões", async () => {
   client.listVaultKeys.mockResolvedValue(vaultWith({ composio: { current: key({ status: "rejected" }) } }));
   render(<VaultScreen userId="user-1" />);

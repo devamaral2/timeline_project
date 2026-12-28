@@ -95,6 +95,15 @@ test("o artefato que uma IA escreveu mostra o provedor e o modelo", async () => 
   expect(await within(facts).findByText("GPT 6.2 Sol")).toBeInTheDocument();
 });
 
+test("o artefato escrito por uma API personalizada que saiu diz o que ela era, e não o id", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Do chat", model: { provider: "custom-tadeu-0123456789ab", model: "meta-muse-glimmer" } })] }, "on");
+  renderArtifact("art-1");
+
+  const facts = await screen.findByLabelText("Informações");
+  expect(within(facts).getByText("API personalizada")).toBeInTheDocument();
+  expect(within(facts).getByText("meta-muse-glimmer")).toBeInTheDocument();
+});
+
 test("o artefato de uma pessoa não mostra provedor nem modelo", async () => {
   install({ artifacts: [artifactFixture({ id: "art-1", name: "À mão", tags: ["casa"] })] });
   renderArtifact("art-1");

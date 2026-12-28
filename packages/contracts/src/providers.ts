@@ -40,6 +40,8 @@ export type CustomProviderApi = (typeof CUSTOM_PROVIDER_APIS)[number];
 /** O id de uma API personalizada comeca assim: nenhum provedor do pi nem servico do vault usa o prefixo. */
 export const CUSTOM_PROVIDER_ID_PREFIX = "custom-";
 export const isCustomProviderId = (id: string): boolean => id.startsWith(CUSTOM_PROVIDER_ID_PREFIX);
+/** Quem escreveu, quando so se sabe o id de uma API personalizada (a execucao so guarda o id, e a pessoa pode te-la removido). */
+export const CUSTOM_PROVIDER_LABEL = "API personalizada";
 
 export const MAX_CUSTOM_PROVIDERS = 20;
 export const MAX_CUSTOM_PROVIDER_MODELS = 50;

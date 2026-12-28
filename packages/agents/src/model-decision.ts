@@ -3,6 +3,7 @@
  * pessoa e, numa spec seguinte (#436), o uso gratis como terceira opcao. Nao carrega o pi, o banco nem o dominio: a API e
  * o worker usam a mesma copia, e o resultado diz tambem de quem e a credencial.
  */
+import { providerLabel } from "./custom-provider";
 import { DEFAULT_EFFORT, effectiveEffort, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
 
 /** O Claude Code da assinatura (ADR 0037) nao passa pelo pi nem tem chave no vault: nas chamadas do pi, nao e uma escolha. */
@@ -98,7 +99,7 @@ export function decideModel(input: ModelDecisionInput): ModelDecision {
   const source: ModelDecisionSource = input.agent ? "agent" : conversation ? "conversation" : "default";
 
   const provider = providerById(input.catalog, choice.provider);
-  const failed = { ok: false, source, choice, providerName: provider?.name ?? choice.provider } as const;
+  const failed = { ok: false, source, choice, providerName: providerLabel(choice.provider, provider?.name) } as const;
   if (!provider?.models.some((model) => model.id === choice.model)) return { ...failed, reason: "retired" };
   if (!input.connected.includes(provider.id)) {
     return { ...failed, reason: input.refused?.includes(provider.id) ? "refused" : "missing_key" };

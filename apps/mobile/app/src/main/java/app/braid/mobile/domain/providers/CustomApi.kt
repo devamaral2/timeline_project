@@ -9,6 +9,12 @@ import java.util.Locale
  * as de `lib/providers/custom.ts` do web, conferidas pelas fixtures. A chave não faz parte do cadastro: ela vai para o vault.
  */
 
+/** Quem escreveu, quando só se sabe o id de uma API personalizada (`CUSTOM_PROVIDER_LABEL` do contrato). */
+const val CUSTOM_PROVIDER_LABEL = "API personalizada"
+
+/** O id de uma API personalizada começa assim, e o de nenhum outro provedor. */
+fun isCustomProviderId(id: String): Boolean = id.startsWith("custom-")
+
 const val MAX_CUSTOM_API_NAME = 60
 const val MAX_CUSTOM_API_URL = 500
 const val MAX_CUSTOM_MODEL_TEXT = 200

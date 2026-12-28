@@ -1,6 +1,8 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.machines.MachineTurnTexts
+import app.braid.mobile.domain.providers.CUSTOM_PROVIDER_LABEL
+import app.braid.mobile.domain.providers.isCustomProviderId
 import app.braid.mobile.domain.request.FreeUsageTexts
 import app.braid.mobile.domain.request.MODEL_RETIRED_CODE
 import app.braid.mobile.domain.request.ModelConnection
@@ -70,7 +72,7 @@ fun modelName(
     selection: ModelSelection,
 ): String = options?.let { findChoice(it.companies, selection) }?.model?.name ?: selection.model
 
-/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id. */
+/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id ou, numa API personalizada, o que ela é. */
 fun providerName(
     options: ModelOptions?,
     id: ModelProvider,
@@ -79,7 +81,8 @@ fun providerName(
         ?.connectionsOf(id)
         ?.firstOrNull()
         ?.name
-        ?.takeIf { it.isNotEmpty() } ?: id.code
+        ?.takeIf { it.isNotEmpty() }
+        ?: if (isCustomProviderId(id.code)) CUSTOM_PROVIDER_LABEL else id.code
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode

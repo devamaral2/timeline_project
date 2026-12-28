@@ -14,7 +14,7 @@ import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, defaultSelectionState, modelName, providerOffText, resolveSelection, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelName, providerName, providerOffText, resolveSelection, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -501,6 +501,9 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
+      // Fora da lista, o id de um provedor do catalogo da para ler; o de uma API personalizada (ADR 0098), nao.
+      providerName: [modelOptions, null].flatMap((options) =>
+        ["openrouter", "desconhecido", "custom-modelos-0123456789ab"].map((provider) => ({ args: [options, provider], result: providerName(options, provider) }))),
       // O app usa o padrao da pessoa (`unavailableDefault`) quando o servidor o manda, como `getModelOptions` do web.
       effectiveDefault: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => ({ args: [options], result: options.unavailableDefault ?? options.default })),
       defaultSelectionState: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => {

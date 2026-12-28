@@ -4,7 +4,7 @@ import {
 } from "@repo/contracts";
 import {
   ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
-  type ModelStateSources, readModelState, type CatalogHttp,
+  type ModelStateSources, providerLabel, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
@@ -244,7 +244,7 @@ export async function chatSelectionProblem(
   if (!published || found) return choiceProblem(selection, { efforts: found?.efforts ?? [] });
   return {
     code: MODEL_RETIRED_CODE,
-    message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${selection.provider} não está disponível.`,
+    message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${providerLabel(selection.provider)} não está disponível.`,
   };
 }
 
