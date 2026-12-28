@@ -3,12 +3,17 @@ package app.braid.mobile.ui.providers
 import androidx.compose.runtime.Immutable
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.machines.CatalogModel
+import app.braid.mobile.domain.machines.ComputerGroup
+import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.LocalWay
 import app.braid.mobile.domain.machines.Machine
 import app.braid.mobile.domain.machines.ModelState
+import app.braid.mobile.domain.machines.OllamaModel
+import app.braid.mobile.domain.machines.OllamaTags
 import app.braid.mobile.domain.machines.SERVICE_PROGRAM
 import app.braid.mobile.domain.machines.claudeOnHost
 import app.braid.mobile.domain.machines.computerGroups
+import app.braid.mobile.domain.machines.downloadTargets
 import app.braid.mobile.domain.machines.listedGroups
 import app.braid.mobile.domain.machines.localWays
 import app.braid.mobile.domain.machines.searchCount
@@ -53,6 +58,44 @@ data class MachineRemoval(
     val machine: Machine,
     val busy: Boolean = false,
     val failed: Boolean = false,
+)
+
+/** A confirmação de excluir um modelo pronto: o arquivo sai do computador, e o pedido só vai depois do "Excluir o modelo". */
+data class ModelRemoval(
+    val model: ComputerModel,
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+)
+
+/** Uma leitura do Ollama: lendo, o texto de quando não deu, ou a resposta. */
+sealed interface OllamaRead<out T> {
+    data object Loading : OllamaRead<Nothing>
+
+    data class Failed(
+        val text: String,
+    ) : OllamaRead<Nothing>
+
+    data class Ready<T>(
+        val value: T,
+    ) : OllamaRead<T>
+}
+
+/** A família aberta da busca: o nome dela e as versões, que se leem ao abrir. [all]: a pessoa pediu as outras versões. */
+data class OllamaFamily(
+    val name: String,
+    val versions: OllamaRead<OllamaTags> = OllamaRead.Loading,
+    val all: Boolean = false,
+)
+
+/** A busca de outros modelos no Ollama (ADR 0100), dentro da linha "Modelos no computador". */
+data class OllamaSearch(
+    /** O que está no campo; a busca só sai com [app.braid.mobile.domain.machines.MIN_OLLAMA_QUERY] letras ou mais. */
+    val query: String = "",
+    /** Nulo enquanto o texto é curto demais para buscar: a lista dos modelos fica no lugar dos resultados. */
+    val found: OllamaRead<List<OllamaModel>>? = null,
+    val open: OllamaFamily? = null,
+    /** O computador em que a pessoa escolheu baixar; nulo, o primeiro. */
+    val target: String? = null,
 )
 
 /** Onde o foco volta depois da confirmação: no botão de remover de onde se saiu, ou no título da seção quando a linha saiu. */
@@ -192,6 +235,10 @@ data class ProvidersUiState(
     val modelErrors: Map<String, String> = emptyMap(),
     /** O modelo (`computador|modelo`) que recebe o foco depois de um pedido: o botão que tomou o lugar, ou a linha dele. */
     val modelFocus: String? = null,
+    val modelRemoval: ModelRemoval? = null,
+    /** O modelo (`computador|modelo`) cujo botão de excluir recebe o foco: a confirmação foi cancelada. */
+    val discardFocus: String? = null,
+    val ollama: OllamaSearch = OllamaSearch(),
     val query: String = "",
     val open: OpenRow? = null,
     /** Os formulários da linha aberta, por provedor: um por via de chave. */
@@ -225,11 +272,23 @@ data class ProvidersUiState(
     val computersBusy: Boolean
         get() = computers.any { machine -> machine.models.any { it.state == ModelState.Downloading || it.request != null } }
 
+    /** O que a linha "Modelos no computador" lista: os modelos de cada computador ou, sem nenhum relatado, os sugeridos. */
+    val listedComputers: List<ComputerGroup> by lazy { listedGroups(computerGroups(computers, now), computerCatalog) }
+
+    /** Há um computador ligado que roda modelos; sem ele a linha explica onde instalar o programa. */
+    val computerOnline: Boolean get() = computers.any { it.online && it.models.isNotEmpty() }
+
+    /** Os computadores em que dá para baixar um modelo do Ollama. */
+    val targets: List<ComputerGroup> by lazy { downloadTargets(listedComputers) }
+
+    /** Onde o download de um modelo do Ollama vai: o computador que a pessoa escolheu ou, sem escolha, o primeiro. */
+    val ollamaTarget: ComputerGroup? get() = targets.firstOrNull { it.machineId == ollama.target } ?: targets.firstOrNull()
+
     val services: List<Service> by lazy {
         serviceList(
             providers,
             (servicesWithLocalProgram(computers) + listOfNotNull("anthropic".takeIf { onHost })).distinct(),
-            ComputerModelsInput(listedGroups(computerGroups(computers, now), computerCatalog), computers.size),
+            ComputerModelsInput(listedComputers, computers.size),
         )
     }
 

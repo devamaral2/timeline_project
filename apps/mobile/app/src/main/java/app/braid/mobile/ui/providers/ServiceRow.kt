@@ -65,10 +65,12 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.machines.ComputerGroup
 import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.LocalWay
 import app.braid.mobile.domain.machines.MachineProgram
 import app.braid.mobile.domain.machines.MachineTexts
+import app.braid.mobile.domain.machines.OllamaVersion
 import app.braid.mobile.domain.machines.WayState
 import app.braid.mobile.domain.machines.wayText
 import app.braid.mobile.domain.providers.BadgeIcon
@@ -116,6 +118,13 @@ internal data class ServiceRowActions(
     val onEditApi: (String) -> Unit,
     val onAskRemoveApi: (String) -> Unit,
     val onApiFocused: () -> Unit,
+    val onDiscardModel: (ComputerModel) -> Unit,
+    val onDiscardFocused: () -> Unit,
+    val onSearchOllama: (String) -> Unit,
+    val onToggleOllamaFamily: (String) -> Unit,
+    val onShowAllOllamaVersions: () -> Unit,
+    val onChooseOllamaTarget: (String) -> Unit,
+    val onDownloadOllama: (OllamaVersion) -> Unit,
 )
 
 /** O que a linha de uma API personalizada (ADR 0098) precisa além do serviço. */
@@ -136,6 +145,14 @@ internal data class ComputerRowState(
     val errors: Map<String, String>,
     /** O modelo que recebe o foco depois de um pedido. */
     val focus: String?,
+    /** O modelo cuja lixeira recebe o foco: a confirmação de excluir foi cancelada. */
+    val discardFocus: String?,
+    /** Há um computador ligado que roda modelos; sem ele a linha diz onde instalar o programa. */
+    val online: Boolean,
+    /** Os computadores em que dá para baixar um modelo do Ollama, e o escolhido entre eles. */
+    val targets: List<ComputerGroup>,
+    val target: ComputerGroup?,
+    val ollama: OllamaSearch,
 )
 
 /** Um serviço: o logo, o nome e os selos; aberta, as vias de ligar, cada uma com a sua situação. */

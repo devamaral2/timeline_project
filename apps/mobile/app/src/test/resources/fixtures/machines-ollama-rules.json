@@ -1,0 +1,1151 @@
+{
+  "now": "2026-12-24T12:00:00.000Z",
+  "counts": [
+    {
+      "count": 0,
+      "result": "0"
+    },
+    {
+      "count": 7,
+      "result": "7"
+    },
+    {
+      "count": 800,
+      "result": "800"
+    },
+    {
+      "count": 999,
+      "result": "999"
+    },
+    {
+      "count": 1000,
+      "result": "1 mil"
+    },
+    {
+      "count": 1499,
+      "result": "1 mil"
+    },
+    {
+      "count": 1500,
+      "result": "2 mil"
+    },
+    {
+      "count": 35000,
+      "result": "35 mil"
+    },
+    {
+      "count": 999499,
+      "result": "999 mil"
+    },
+    {
+      "count": 999500,
+      "result": "1000 mil"
+    },
+    {
+      "count": 1000000,
+      "result": "1 mi"
+    },
+    {
+      "count": 1240000,
+      "result": "1,2 mi"
+    },
+    {
+      "count": 1250000,
+      "result": "1,3 mi"
+    },
+    {
+      "count": 9960000,
+      "result": "10 mi"
+    },
+    {
+      "count": 10000000,
+      "result": "10 mi"
+    },
+    {
+      "count": 32042829,
+      "result": "32 mi"
+    },
+    {
+      "count": 132000000,
+      "result": "132 mi"
+    }
+  ],
+  "details": [
+    {
+      "name": "qwen3",
+      "result": "Versões 4b, 8b. 32 mi downloads"
+    },
+    {
+      "name": "ana/qwen-pt",
+      "result": "912 downloads"
+    },
+    {
+      "name": "tiny",
+      "result": "Versões 1b"
+    },
+    {
+      "name": "mini",
+      "result": null
+    }
+  ],
+  "versions": [
+    {
+      "name": "none",
+      "machines": [],
+      "result": [
+        {
+          "id": "ollama~qwen3~4b",
+          "tag": "4b",
+          "name": "qwen3 4b",
+          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 4b, 2,5 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "tag": "8b",
+          "name": "qwen3 8b",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "tag": "1.7b",
+          "name": "qwen3 1.7b",
+          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 1.7b, 1,4 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q4_k_m",
+          "tag": "8b-q4_K_M",
+          "name": "qwen3 8b-q4_K_M",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q8_0",
+          "tag": "8b-q8_0",
+          "name": "qwen3 8b-q8_0",
+          "needs": "8,9 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q8_0, 8,9 GB"
+        },
+        {
+          "id": "ollama~qwen3~14b",
+          "tag": "14b",
+          "name": "qwen3 14b",
+          "needs": "9,0 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 14b, 9,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~30b",
+          "tag": "30b",
+          "name": "qwen3 30b",
+          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 30b, 19,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~32b",
+          "tag": "32b",
+          "name": "qwen3 32b",
+          "needs": "20,0 GB no disco, 32 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 32b, 20,0 GB"
+        }
+      ]
+    },
+    {
+      "name": "oficina",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "oficina",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "PrismML",
+              "companyId": "prism-ml",
+              "bytes": 2556640128,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~4b",
+              "name": "qwen3 4b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2500000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~8b",
+              "name": "qwen3 8b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 5200000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 12,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "ollama~qwen3~1.7b",
+              "name": "qwen3 1.7b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 1400000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~llama3.2~3b",
+              "name": "llama3.2 3b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2000000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": "in_use",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~gemma3~1b",
+              "name": "gemma3 1b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 800000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 13,
+                "action": "delete",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "result": [
+        {
+          "id": "ollama~qwen3~4b",
+          "tag": "4b",
+          "name": "qwen3 4b",
+          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 4b, 2,5 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "tag": "8b",
+          "name": "qwen3 8b",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": "Pedido enviado. O computador o lê em até 1 minuto.",
+          "label": "Baixar o qwen3 8b, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "tag": "1.7b",
+          "name": "qwen3 1.7b",
+          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "known": "Pronto para usar na conversa",
+          "label": "Baixar o qwen3 1.7b, 1,4 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q4_k_m",
+          "tag": "8b-q4_K_M",
+          "name": "qwen3 8b-q4_K_M",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q8_0",
+          "tag": "8b-q8_0",
+          "name": "qwen3 8b-q8_0",
+          "needs": "8,9 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q8_0, 8,9 GB"
+        },
+        {
+          "id": "ollama~qwen3~14b",
+          "tag": "14b",
+          "name": "qwen3 14b",
+          "needs": "9,0 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 14b, 9,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~30b",
+          "tag": "30b",
+          "name": "qwen3 30b",
+          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 30b, 19,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~32b",
+          "tag": "32b",
+          "name": "qwen3 32b",
+          "needs": "20,0 GB no disco, 32 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 32b, 20,0 GB"
+        }
+      ]
+    },
+    {
+      "name": "notebook",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "name": "notebook",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "result": [
+        {
+          "id": "ollama~qwen3~4b",
+          "tag": "4b",
+          "name": "qwen3 4b",
+          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 4b, 2,5 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "tag": "8b",
+          "name": "qwen3 8b",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "tag": "1.7b",
+          "name": "qwen3 1.7b",
+          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 1.7b, 1,4 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q4_k_m",
+          "tag": "8b-q4_K_M",
+          "name": "qwen3 8b-q4_K_M",
+          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
+        },
+        {
+          "id": "ollama~qwen3~8b-q8_0",
+          "tag": "8b-q8_0",
+          "name": "qwen3 8b-q8_0",
+          "needs": "8,9 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 8b-q8_0, 8,9 GB"
+        },
+        {
+          "id": "ollama~qwen3~14b",
+          "tag": "14b",
+          "name": "qwen3 14b",
+          "needs": "9,0 GB no disco, 16 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 14b, 9,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~30b",
+          "tag": "30b",
+          "name": "qwen3 30b",
+          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 30b, 19,0 GB"
+        },
+        {
+          "id": "ollama~qwen3~32b",
+          "tag": "32b",
+          "name": "qwen3 32b",
+          "needs": "20,0 GB no disco, 32 GB de RAM recomendados",
+          "known": null,
+          "label": "Baixar o qwen3 32b, 20,0 GB"
+        }
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "name": "none",
+      "machines": [],
+      "targets": []
+    },
+    {
+      "name": "no-models-reported",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "recem-ligado",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "targets": []
+    },
+    {
+      "name": "all-states",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "estação",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            }
+          ],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 5200000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 2600000000,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "slow",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Bom em código e em português.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "bytes": 60000000000,
+              "fit": "no",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 64,
+              "request": null
+            },
+            {
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": "no_space",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "bytes": 4100000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 7,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 7400000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 1100000000,
+              "failure": null,
+              "description": null,
+              "ramGb": 16,
+              "request": {
+                "id": 8,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000004"
+      ]
+    },
+    {
+      "name": "offline-with-ready",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "notebook-velho",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            }
+          ],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000005"
+      ]
+    },
+    {
+      "name": "several",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "notebook-velho",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            }
+          ],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "estação",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            }
+          ],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 5200000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 2600000000,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "slow",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Bom em código e em português.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "bytes": 60000000000,
+              "fit": "no",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 64,
+              "request": null
+            },
+            {
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": "no_space",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "bytes": 4100000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 7,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 7400000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 1100000000,
+              "failure": null,
+              "description": null,
+              "ramGb": 16,
+              "request": {
+                "id": 8,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000004"
+      ]
+    },
+    {
+      "name": "ollama-and-delete",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "oficina",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "PrismML",
+              "companyId": "prism-ml",
+              "bytes": 2556640128,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~4b",
+              "name": "qwen3 4b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2500000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~8b",
+              "name": "qwen3 8b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 5200000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 12,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "ollama~qwen3~1.7b",
+              "name": "qwen3 1.7b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 1400000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~llama3.2~3b",
+              "name": "llama3.2 3b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2000000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": "in_use",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~gemma3~1b",
+              "name": "gemma3 1b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 800000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 13,
+                "action": "delete",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000007"
+      ]
+    },
+    {
+      "name": "ollama-two",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "oficina",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "PrismML",
+              "companyId": "prism-ml",
+              "bytes": 2556640128,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~4b",
+              "name": "qwen3 4b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2500000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~8b",
+              "name": "qwen3 8b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 5200000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 12,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "ollama~qwen3~1.7b",
+              "name": "qwen3 1.7b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 1400000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~llama3.2~3b",
+              "name": "llama3.2 3b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2000000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": "in_use",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~gemma3~1b",
+              "name": "gemma3 1b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 800000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 13,
+                "action": "delete",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "name": "notebook",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000007",
+        "00000000-0000-4000-8000-000000000008"
+      ]
+    },
+    {
+      "name": "ollama-one-off",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "notebook-velho",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            }
+          ],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        }
+      ],
+      "targets": [
+        "00000000-0000-4000-8000-000000000005"
+      ]
+    }
+  ]
+}

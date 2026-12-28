@@ -13,10 +13,14 @@ import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.machines.COMPUTER_MODELS_ID
 import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
+import app.braid.mobile.domain.machines.FIRST_VERSIONS
+import app.braid.mobile.domain.machines.ModelFailure
 import app.braid.mobile.domain.machines.ModelRequestAction
+import app.braid.mobile.domain.machines.OllamaVersion
 import app.braid.mobile.domain.machines.computerGroups
 import app.braid.mobile.domain.machines.isCatalogGroup
 import app.braid.mobile.domain.machines.listedGroups
+import app.braid.mobile.domain.machines.ollamaVersions
 import app.braid.mobile.domain.machines.searchCount
 import app.braid.mobile.domain.providers.rowBadges
 import app.braid.mobile.domain.time.AppClock
@@ -57,6 +61,10 @@ private const val MACHINES = "/api/ai/machines"
 private const val STATION = "00000000-0000-4000-8000-000000000004"
 private const val ASK = "$MACHINES/$STATION/models"
 private const val NOW = "2026-12-24T12:00:00Z"
+private const val OFFICE = "00000000-0000-4000-8000-000000000007"
+private const val NOTEBOOK = "00000000-0000-4000-8000-000000000008"
+private const val OLLAMA = "/api/ai/ollama-models"
+private const val OFFICE_ASK = "$MACHINES/$OFFICE/models"
 
 /**
  * Os modelos do computador em "Provedores" pela rede (spec #524, ticket #533): as respostas são as fixtures
@@ -449,8 +457,351 @@ class ProvidersComputerViewModelTest {
             viewModel.requestModel(model)
             val done = viewModel.state.first { it.modelErrors.isNotEmpty() }
 
-            assertEquals(ComputerModelTexts.REQUEST_NEEDS_APP, done.modelErrors[model.key])
+            assertEquals(ComputerModelTexts.INSTALL_ELSEWHERE, done.modelErrors[model.key])
             assertTrue(done.sending.isEmpty())
+            assertTrue(backend.requests.none { it.method == "PUT" })
+        }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Excluir, tirar da lista e a busca no Ollama (ADR 0100/0100): as fixtures `machines-ollama` são o computador "oficina".
+    // ---------------------------------------------------------------------------------------------------------------
+
+    private fun ollamaPage(
+        part: String = "before",
+        code: Int = 200,
+    ) = answer("machines-ollama", part, code)
+
+    private fun routeOffice(part: String = "before") = backend.route("GET", MACHINES, ollamaPage(part))
+
+    @Test
+    fun `a model with no measure yet shows no status, and the models are ordered ready, then the Ollama ones, then the suggestions`() =
+        runTest {
+            routeOffice()
+            val state = newViewModel().read()
+            val models = computerGroups(state.computers, Instant.parse(NOW)).single().models
+
+            assertEquals(
+                listOf("bonsai-2-9b", "ollama~qwen3~1.7b", "ollama~llama3.2~3b", "ollama~gemma3~1b", "ollama~qwen3~4b", "ollama~qwen3~8b"),
+                models.map { it.id },
+            )
+            assertNull(state.model("ollama~qwen3~4b").status)
+            assertEquals("Conversa e tarefas gerais.", state.model("bonsai-2-9b").description)
+            assertEquals(ComputerModelTexts.STATUS_READY, state.model("bonsai-2-9b").status)
+            assertEquals(ComputerModelTexts.failure(ModelFailure.InUse), state.model("ollama~llama3.2~3b").failure)
+        }
+
+    @Test
+    fun `deleting a ready model asks first, sends nothing on cancel and puts the focus back on the trash`() =
+        runTest {
+            routeOffice()
+            val viewModel = newViewModel()
+            val model = viewModel.read().model("bonsai-2-9b")
+            assertEquals(ModelRequestAction.Delete, model.discard?.kind)
+
+            viewModel.discardModel(model)
+            val asking = viewModel.state.value
+            assertEquals(model, asking.modelRemoval?.model)
+            assertTrue(backend.requests.none { it.method == "PUT" })
+
+            viewModel.cancelRemoveModel()
+            val cancelled = viewModel.state.value
+            assertNull(cancelled.modelRemoval)
+            assertEquals(model.key, cancelled.discardFocus)
+            assertTrue(backend.requests.none { it.method == "PUT" })
+            viewModel.discardFocused()
+            assertNull(viewModel.state.value.discardFocus)
+        }
+
+    @Test
+    fun `confirming the delete sends the action, announces it and the model waits for the computer`() =
+        runTest {
+            routeOffice()
+            backend.route("PUT", "$OFFICE_ASK/bonsai-2-9b/request", ollamaPage("deleted"))
+            val viewModel = newViewModel()
+            val model = viewModel.read().model("bonsai-2-9b")
+
+            viewModel.discardModel(model)
+            viewModel.confirmRemoveModel()
+            val done = viewModel.state.first { it.announcement.isNotEmpty() }
+
+            assertEquals(
+                """{"action":"delete"}""",
+                backend
+                    .requestsTo("PUT", "$OFFICE_ASK/bonsai-2-9b/request")
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
+            assertEquals(ComputerModelTexts.deleteRequested(model.name), done.announcement)
+            viewModel.state.first { it.modelRemoval == null }
+            assertEquals(model.key, viewModel.state.value.modelFocus)
+            assertEquals(
+                ComputerModelTexts.REQUEST_DELETE_ON,
+                viewModel.state.value
+                    .model("bonsai-2-9b")
+                    .pending,
+            )
+        }
+
+    @Test
+    fun `a delete that fails keeps the confirmation open saying it failed`() =
+        runTest {
+            routeOffice()
+            backend.route("PUT", "$OFFICE_ASK/bonsai-2-9b/request", status(500))
+            val viewModel = newViewModel()
+            val model = viewModel.read().model("bonsai-2-9b")
+
+            viewModel.discardModel(model)
+            viewModel.confirmRemoveModel()
+            val failed = viewModel.state.first { it.modelRemoval?.failed == true }
+
+            assertFalse(failed.modelRemoval?.busy ?: true)
+            assertEquals(ComputerModelTexts.REQUEST_FAILED, failed.modelErrors[model.key])
+        }
+
+    @Test
+    fun `a model in use shows why it could not be deleted, and one the list only drops is dropped with no confirmation`() =
+        runTest {
+            routeOffice()
+            backend.route("PUT", "$OFFICE_ASK/ollama~qwen3~4b/request", ollamaPage("dropped"))
+            val viewModel = newViewModel()
+            val state = viewModel.read()
+
+            assertEquals(ComputerModelTexts.failure(ModelFailure.InUse), state.model("ollama~llama3.2~3b").failure)
+
+            val offered = state.model("ollama~qwen3~4b")
+            assertEquals(ModelRequestAction.Delete, offered.discard?.kind)
+            assertEquals(ComputerModelTexts.dropLabel(offered.name, null), offered.discard?.label)
+            viewModel.discardModel(offered)
+            viewModel.state.first { it.announcement.isNotEmpty() }
+
+            assertNull(viewModel.state.value.modelRemoval)
+            assertEquals(
+                """{"action":"delete"}""",
+                backend
+                    .requestsTo("PUT", "$OFFICE_ASK/ollama~qwen3~4b/request")
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
+        }
+
+    @Test
+    fun `a model the Ollama no longer has says so and the list is read again`() =
+        runTest {
+            routeOffice()
+            backend.route("PUT", "$OFFICE_ASK/ollama~qwen3~4b/request", answer("machines-models-errors", "ollamaNotFound", code = 404))
+            val viewModel = newViewModel()
+            val model = viewModel.read().model("ollama~qwen3~4b")
+
+            viewModel.discardModel(model)
+            val failed = viewModel.state.first { model.key in it.modelErrors }
+
+            assertEquals(ComputerModelTexts.ollamaError("ollama_model_not_found"), failed.modelErrors[model.key])
+            awaitReads(2)
+        }
+
+    @Test
+    fun `a limit of models on the computer says so`() =
+        runTest {
+            routeOffice()
+            backend.route("PUT", "$OFFICE_ASK/ollama~qwen3~4b/request", answer("machines-models-errors", "limitReached", code = 409))
+            val viewModel = newViewModel()
+            val model = viewModel.read().model("ollama~qwen3~4b")
+
+            assertEquals(ModelRequestAction.Download, model.action?.kind)
+            viewModel.requestModel(model)
+            val failed = viewModel.state.first { model.key in it.modelErrors }
+
+            assertEquals(ComputerModelTexts.REQUEST_LIMIT, failed.modelErrors[model.key])
+            assertEquals(1, reads())
+        }
+
+    private fun routeSearch(
+        found: String = "search",
+        tags: String = "tags",
+    ) {
+        backend.route("GET", OLLAMA, ollamaPage(found))
+        backend.route("GET", "$OLLAMA/tags", ollamaPage(tags))
+    }
+
+    private fun searches(): List<String?> = backend.requestsTo("GET", OLLAMA).map { it.requestUrl?.queryParameter("q") }
+
+    @Test
+    fun `the search waits for the person to stop typing, asks once and lists what the Ollama found`() =
+        runTest {
+            routeOffice()
+            routeSearch()
+            val viewModel = newViewModel()
+            viewModel.read()
+
+            viewModel.searchOllama("q")
+            assertNull(viewModel.state.value.ollama.found)
+            viewModel.searchOllama("qw")
+            viewModel.searchOllama("qwe")
+            viewModel.searchOllama("qwen")
+            assertEquals(OllamaRead.Loading, viewModel.state.value.ollama.found)
+            val found = viewModel.state.first { it.ollama.found is OllamaRead.Ready }
+
+            assertEquals(listOf<String?>("qwen"), searches())
+            val models = (found.ollama.found as OllamaRead.Ready).value
+            assertEquals(listOf("qwen3", "ana/qwen-pt", "tiny", "mini"), models.map { it.name })
+
+            viewModel.searchOllama("")
+            assertNull(viewModel.state.value.ollama.found)
+            assertEquals(1, searches().size)
+        }
+
+    @Test
+    fun `a search with no result and a search that fails say so`() =
+        runTest {
+            routeOffice()
+            routeSearch(found = "searchEmpty")
+            val viewModel = newViewModel()
+            viewModel.read()
+
+            viewModel.searchOllama("zzzz")
+            val empty = viewModel.state.first { it.ollama.found is OllamaRead.Ready }
+            assertTrue((empty.ollama.found as OllamaRead.Ready).value.isEmpty())
+
+            backend.route("GET", OLLAMA, answer("machines-models-errors", "ollamaUnavailable", code = 502))
+            viewModel.searchOllama("zzzzz")
+            val failed = viewModel.state.first { it.ollama.found is OllamaRead.Failed }
+            assertEquals(ComputerModelTexts.ollamaReadError("ollama_unavailable"), (failed.ollama.found as OllamaRead.Failed).text)
+        }
+
+    @Test
+    fun `opening a family reads its versions, shows the known ones with their state, and the others on request`() =
+        runTest {
+            routeOffice()
+            routeSearch()
+            val viewModel = newViewModel()
+            viewModel.read()
+            viewModel.searchOllama("qwen")
+            viewModel.state.first { it.ollama.found is OllamaRead.Ready }
+
+            viewModel.toggleOllamaFamily("qwen3")
+            val open = viewModel.state.first { it.ollama.open?.versions is OllamaRead.Ready }
+            assertEquals(listOf("qwen3"), backend.requestsTo("GET", "$OLLAMA/tags").map { it.requestUrl?.queryParameter("name") })
+
+            val versions = ollamaVersions((open.ollama.open?.versions as OllamaRead.Ready).value, open.ollamaTarget)
+            assertEquals(8, versions.size)
+            assertEquals(ComputerModelTexts.ollamaMore(2), ComputerModelTexts.ollamaMore(versions.size - FIRST_VERSIONS))
+            // O 1.7b já está pronto e o 8b já tem pedido: a versão diz isso no lugar do botão.
+            assertNotNull(versions.single { it.tag == "1.7b" }.known)
+            assertNotNull(versions.single { it.tag == "8b" }.known)
+            assertNull(versions.single { it.tag == "14b" }.known)
+
+            viewModel.showAllOllamaVersions()
+            assertTrue(
+                viewModel.state.value.ollama.open
+                    ?.all == true,
+            )
+            viewModel.toggleOllamaFamily("qwen3")
+            assertNull(viewModel.state.value.ollama.open)
+        }
+
+    @Test
+    fun `downloading a version sends its id to the computer, and the answer is the list of the computer`() =
+        runTest {
+            routeOffice()
+            routeSearch()
+            backend.route("PUT", "$OFFICE_ASK/ollama~qwen3~8b-q8_0/request", ollamaPage("downloaded"))
+            val viewModel = newViewModel()
+            viewModel.read()
+            viewModel.searchOllama("qwen")
+            viewModel.state.first { it.ollama.found is OllamaRead.Ready }
+            viewModel.toggleOllamaFamily("qwen3")
+            val open = viewModel.state.first { it.ollama.open?.versions is OllamaRead.Ready }
+            val version =
+                ollamaVersions((open.ollama.open?.versions as OllamaRead.Ready).value, open.ollamaTarget).single {
+                    it.tag ==
+                        "8b-q8_0"
+                }
+
+            viewModel.downloadOllama(version)
+            val done = viewModel.state.first { it.announcement.isNotEmpty() }
+
+            assertEquals(
+                """{"action":"download"}""",
+                backend
+                    .requestsTo("PUT", "$OFFICE_ASK/ollama~qwen3~8b-q8_0/request")
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
+            assertEquals(ComputerModelTexts.requested(version.name), done.announcement)
+        }
+
+    @Test
+    fun `with two computers on the person chooses where to download, and the first one is the default`() =
+        runTest {
+            backend.route("GET", MACHINES, ollamaPage("beforeTwo"))
+            routeSearch()
+            backend.route("PUT", "$MACHINES/$NOTEBOOK/models/ollama~qwen3~14b/request", ollamaPage("downloadedOnSecond"))
+            val viewModel = newViewModel()
+            val state = viewModel.read()
+            assertEquals(2, state.targets.size)
+            assertEquals(state.targets.first().machineId, state.ollamaTarget?.machineId)
+
+            viewModel.chooseOllamaTarget(NOTEBOOK)
+            assertEquals(
+                NOTEBOOK,
+                viewModel.state.value.ollamaTarget
+                    ?.machineId,
+            )
+            viewModel.searchOllama("qwen")
+            viewModel.state.first { it.ollama.found is OllamaRead.Ready }
+            viewModel.toggleOllamaFamily("qwen3")
+            val open = viewModel.state.first { it.ollama.open?.versions is OllamaRead.Ready }
+            val version =
+                ollamaVersions(
+                    (open.ollama.open?.versions as OllamaRead.Ready).value,
+                    open.ollamaTarget,
+                ).single { it.tag == "14b" }
+
+            viewModel.downloadOllama(version)
+            viewModel.state.first { it.announcement.isNotEmpty() }
+
+            assertEquals(1, backend.requestsTo("PUT", "$MACHINES/$NOTEBOOK/models/ollama~qwen3~14b/request").size)
+            assertTrue(backend.requestsTo("PUT", "$OFFICE_ASK/ollama~qwen3~14b/request").isEmpty())
+        }
+
+    @Test
+    fun `the refusals of the Ollama on a download are the texts of the web`() =
+        runTest {
+            routeOffice()
+            routeSearch()
+            val viewModel = newViewModel()
+            viewModel.read()
+            val version = OllamaVersion("ollama~qwen3~14b", "14b", "qwen3 14b", "", null, "Baixar")
+
+            for (
+            (part, code, text) in
+            listOf(
+                Triple("ollamaNotSupported", 422, ComputerModelTexts.ollamaError("ollama_model_not_supported")),
+                Triple("ollamaUnavailable", 502, ComputerModelTexts.ollamaError("ollama_unavailable")),
+            )
+            ) {
+                backend.route("PUT", "$OFFICE_ASK/ollama~qwen3~14b/request", answer("machines-models-errors", part, code = code))
+                viewModel.downloadOllama(version)
+                val failed = viewModel.state.first { it.modelErrors["$OFFICE|ollama~qwen3~14b"] == text }
+                assertEquals(text, failed.modelErrors["$OFFICE|ollama~qwen3~14b"])
+            }
+        }
+
+    @Test
+    fun `without a computer a download from the Ollama only says where to install the program`() =
+        runTest {
+            backend.route("GET", MACHINES, fixture("machines-list-empty"))
+            routeSearch()
+            val viewModel = newViewModel()
+            assertTrue(viewModel.read().targets.isEmpty())
+            val version = OllamaVersion("ollama~qwen3~14b", "14b", "qwen3 14b", "", null, "Baixar")
+
+            viewModel.downloadOllama(version)
+
+            assertEquals(ComputerModelTexts.INSTALL_ELSEWHERE, viewModel.state.value.modelErrors["|ollama~qwen3~14b"])
             assertTrue(backend.requests.none { it.method == "PUT" })
         }
 }

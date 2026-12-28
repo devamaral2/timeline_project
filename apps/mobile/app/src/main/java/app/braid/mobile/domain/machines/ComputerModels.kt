@@ -12,8 +12,8 @@ import kotlin.math.min
 /*
  * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #533): as de
  * `lib/machines/models.ts` do web, conferidas pelas fixtures `machines-models-rules`, `machines-models-catalog` e
- * `model-picker-local`. O Android lê o que o app do computador relatou e pede, de longe, baixar ou parar; o modelo pronto de um
- * computador ligado se escolhe no seletor da conversa (ADR 0093).
+ * `model-picker-local`. O Android lê o que o computador relatou e pede, de longe, baixar, parar ou excluir; o modelo pronto de um
+ * computador ligado se escolhe no seletor da conversa (ADR 0093, ADR 0100).
  */
 
 /** O id da linha "Modelos no computador" entre os serviços da página. */
@@ -29,7 +29,7 @@ private const val MAX_PERCENT = 99
 /** `1,3`: gigabytes (10^9 bytes) com vírgula e uma casa, como o `toFixed(1)` do JS (o valor exato do `double`, meio para cima). */
 fun formatGb(bytes: Long): String = BigDecimal(bytes / GB).setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',')
 
-/** O botão de um modelo: baixar, parar o que baixa ou cancelar o pedido que o computador ainda não leu. */
+/** Um botão de um modelo: baixar, parar o que baixa, cancelar o pedido que o computador ainda não leu ou excluir. */
 data class ModelAction(
     val kind: ModelRequestAction,
     /** O nome acessível do botão. */
@@ -48,13 +48,20 @@ data class ComputerModel(
     val name: String,
     val company: String,
     val companyId: String,
+    val bytes: Long,
+    /** Uma frase sobre para que serve; nula no que veio do Ollama. */
+    val description: String?,
+    /** "2,6 GB no disco, 8 GB de RAM recomendados". */
+    val needs: String,
     val state: ModelState,
     val ready: Boolean,
     /** Só enquanto baixa: 0 a 99. */
     val percent: Int?,
-    /** "2,6 GB, roda bem", "Baixando 1,3 de 2,6 GB, 50%", "2,6 GB, pronto". */
-    val status: String,
+    /** Se roda bem, quanto já baixou ou que está pronto; nulo enquanto nenhum computador mediu o modelo. */
+    val status: String?,
     val action: ModelAction?,
+    /** Excluir o arquivo do computador ou, no que veio do Ollama e não está no disco, tirá-lo da lista. */
+    val discard: ModelAction?,
     /** O pedido de longe que o computador ainda não leu, em palavras. */
     val pending: String?,
     /** Por que o último pedido não andou e o que fazer. */
@@ -90,6 +97,8 @@ private fun pendingText(
             if (online) ComputerModelTexts.REQUEST_DOWNLOAD_ON else ComputerModelTexts.REQUEST_DOWNLOAD_OFF
         ModelRequestAction.Stop ->
             if (online) ComputerModelTexts.REQUEST_STOP_ON else ComputerModelTexts.REQUEST_STOP_OFF
+        ModelRequestAction.Delete ->
+            if (online) ComputerModelTexts.REQUEST_DELETE_ON else ComputerModelTexts.REQUEST_DELETE_OFF
     }
 }
 
@@ -101,6 +110,7 @@ private fun actionOf(
     val requested = model.request?.action
     // Parar um download que o computador relata espera ele ler; cancelado antes de começar, dá para pedir de novo já.
     return when {
+        requested == ModelRequestAction.Delete -> null
         requested == ModelRequestAction.Stop && model.state == ModelState.Downloading -> null
         requested == ModelRequestAction.Download ->
             ModelAction(ModelRequestAction.Stop, ComputerModelTexts.cancelLabel(model.name, machine), ComputerModelTexts.CANCEL_REQUEST)
@@ -116,17 +126,44 @@ private fun actionOf(
     }
 }
 
-private fun statusOf(model: MachineModel): String {
-    val size = formatGb(model.bytes)
-    return when (model.state) {
-        ModelState.Ready -> ComputerModelTexts.statusReady(size)
-        ModelState.Downloading ->
-            ComputerModelTexts.statusDownloading(formatGb(model.downloadedBytes ?: 0), size, percentOf(model) ?: 0)
-        ModelState.Available -> ComputerModelTexts.statusAvailable(size, model.fit.text)
+private fun discardOf(
+    model: MachineModel,
+    machine: String?,
+): ModelAction? {
+    if (model.request?.action == ModelRequestAction.Delete) return null
+    if (model.state == ModelState.Ready) {
+        return ModelAction(ModelRequestAction.Delete, ComputerModelTexts.deleteLabel(model.name, machine), ComputerModelTexts.DELETE_MODEL)
     }
+    // O sugerido fica sempre na lista; o do Ollama só está nela porque a pessoa o pediu.
+    if (model.state != ModelState.Available ||
+        model.request?.action == ModelRequestAction.Download ||
+        !isOllamaModelId(model.id)
+    ) {
+        return null
+    }
+    return ModelAction(ModelRequestAction.Delete, ComputerModelTexts.dropLabel(model.name, machine), ComputerModelTexts.DELETE_MODEL)
 }
 
-/** Os computadores com modelos, os ligados primeiro (cada grupo na ordem da API). Computador sem modelo não é grupo. */
+private fun statusOf(model: MachineModel): String? =
+    when (model.state) {
+        ModelState.Ready -> ComputerModelTexts.STATUS_READY
+        ModelState.Downloading ->
+            ComputerModelTexts.statusDownloading(formatGb(model.downloadedBytes ?: 0), formatGb(model.bytes), percentOf(model) ?: 0)
+        ModelState.Available -> model.fit?.text
+    }
+
+/** Primeiro o que a pessoa já tem, depois o que ela pediu do Ollama e, por fim, as sugestões (o `rankOf` do web). */
+private fun rankOf(model: MachineModel): Int =
+    when {
+        model.state == ModelState.Ready -> 0
+        model.description == null -> 1
+        else -> 2
+    }
+
+/**
+ * Os computadores com modelos, os ligados primeiro, e os modelos de cada um (`rankOf`; no empate, a ordem da API). Computador sem
+ * modelo não é grupo.
+ */
 fun computerGroups(
     machines: List<Machine>,
     now: Instant,
@@ -146,7 +183,7 @@ fun computerGroups(
                     ComputerModelTexts.machineOff(seenText(machine.lastSeenAt, now))
                 },
             models =
-                machine.models.map { model ->
+                machine.models.sortedBy(::rankOf).map { model ->
                     val pending = pendingText(model, machine.online)
                     ComputerModel(
                         key = "${machine.id}|${model.id}",
@@ -156,11 +193,15 @@ fun computerGroups(
                         name = model.name,
                         company = model.company,
                         companyId = model.companyId,
+                        bytes = model.bytes,
+                        description = model.description,
+                        needs = ComputerModelTexts.needs(formatGb(model.bytes), model.ramGb),
                         state = model.state,
                         ready = model.state == ModelState.Ready,
                         percent = percentOf(model),
                         status = statusOf(model),
                         action = actionOf(model, if (several) machine.name else null),
+                        discard = discardOf(model, if (several) machine.name else null),
                         pending = pending,
                         failure = model.failure?.takeIf { pending == null }?.let(ComputerModelTexts::failure),
                     )
@@ -202,22 +243,33 @@ fun listedGroups(
                         name = model.name,
                         company = model.company,
                         companyId = model.companyId,
+                        bytes = model.bytes,
+                        description = model.description,
+                        needs = ComputerModelTexts.needs(size, model.ramGb),
                         state = ModelState.Available,
                         ready = false,
                         percent = null,
-                        status = ComputerModelTexts.gb(size),
+                        status = null,
                         action =
                             ModelAction(
                                 ModelRequestAction.Download,
                                 ComputerModelTexts.downloadLabel(model.name, size, null),
                                 ComputerModelTexts.DOWNLOAD,
                             ),
+                        discard = null,
                         pending = null,
                         failure = null,
                     )
                 },
         ),
     )
+}
+
+/** Os computadores em que dá para baixar um modelo novo: os ligados ou, sem nenhum, os que ainda leem o pedido quando ligarem. */
+fun downloadTargets(groups: List<ComputerGroup>): List<ComputerGroup> {
+    val real = groups.filter { !isCatalogGroup(it) }
+    val online = real.filter { it.online }
+    return online.ifEmpty { real }
 }
 
 /** Um selo da linha: o nome do modelo pronto, "2 prontos" ou "Baixando 42%"; [computer] leva o ícone do computador. */

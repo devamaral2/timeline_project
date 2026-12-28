@@ -29,7 +29,7 @@
         }
       ],
       "connected": false,
-      "note": "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
+      "note": "Rodam no seu computador e não cobram por pedido. Na primeira vez, o Candeia instala nele um programa pequeno que roda os modelos.",
       "searchWords": "local baixar",
       "queries": [
         {
@@ -85,7 +85,7 @@
         }
       ],
       "connected": false,
-      "note": "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso.",
+      "note": "O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso.",
       "searchWords": "local baixar",
       "queries": [
         {
@@ -146,6 +146,8 @@
               "state": "ready",
               "downloadedBytes": null,
               "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
               "request": null
             },
             {
@@ -158,6 +160,8 @@
               "state": "downloading",
               "downloadedBytes": 2600000000,
               "failure": null,
+              "description": null,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -170,6 +174,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": "Bom em código e em português.",
+              "ramGb": 8,
               "request": null
             },
             {
@@ -182,6 +188,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 64,
               "request": null
             },
             {
@@ -194,6 +202,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": "no_space",
+              "description": null,
+              "ramGb": 8,
               "request": null
             },
             {
@@ -206,6 +216,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 12,
               "request": {
                 "id": 7,
                 "action": "download",
@@ -222,6 +234,8 @@
               "state": "downloading",
               "downloadedBytes": 1100000000,
               "failure": null,
+              "description": null,
+              "ramGb": 16,
               "request": {
                 "id": 8,
                 "action": "stop",
@@ -238,6 +252,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -264,11 +280,19 @@
               "name": "Gemma 4 E2B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 2600000000,
+              "description": "Conversa e tarefas gerais.",
+              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
-              "status": "2,6 GB, pronto",
+              "status": "Pronto para usar na conversa",
               "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o Gemma 4 E2B",
+                "text": "Excluir"
+              },
               "pending": null,
               "failure": null
             },
@@ -280,6 +304,9 @@
               "name": "Gemma 4 E4B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 5200000000,
+              "description": null,
+              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 50,
@@ -289,26 +316,7 @@
                 "label": "Parar de baixar o Gemma 4 E4B",
                 "text": "Parar"
               },
-              "pending": null,
-              "failure": null
-            },
-            {
-              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
-              "machineId": "00000000-0000-4000-8000-000000000004",
-              "machineName": "estação",
-              "id": "para-baixar",
-              "name": "Qwen 3 4B",
-              "company": "Alibaba",
-              "companyId": "alibaba",
-              "state": "available",
-              "ready": false,
-              "percent": null,
-              "status": "2,5 GB, fica lento",
-              "action": {
-                "kind": "download",
-                "label": "Baixar o Qwen 3 4B, 2,5 GB",
-                "text": "Baixar"
-              },
+              "discard": null,
               "pending": null,
               "failure": null
             },
@@ -320,11 +328,15 @@
               "name": "Llama 4 Scout",
               "company": "Meta",
               "companyId": "meta",
+              "bytes": 60000000000,
+              "description": null,
+              "needs": "60,0 GB no disco, 64 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "60,0 GB, não cabe",
+              "status": "Não cabe na memória livre agora",
               "action": null,
+              "discard": null,
               "pending": null,
               "failure": null
             },
@@ -336,15 +348,19 @@
               "name": "Phi 5 Mini",
               "company": "Microsoft",
               "companyId": "microsoft",
+              "bytes": 2200000000,
+              "description": null,
+              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,2 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Phi 5 Mini, 2,2 GB",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": null,
               "failure": "Sem espaço no disco do computador. Libere espaço nele e peça de novo."
             },
@@ -356,15 +372,19 @@
               "name": "Mistral Small",
               "company": "Mistral",
               "companyId": "mistral",
+              "bytes": 4100000000,
+              "description": null,
+              "needs": "4,1 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "4,1 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "stop",
                 "label": "Cancelar o pedido de baixar o Mistral Small",
                 "text": "Cancelar"
               },
+              "discard": null,
               "pending": "Pedido enviado. O computador o lê em até 1 minuto.",
               "failure": null
             },
@@ -376,11 +396,15 @@
               "name": "Gemma 4 E12B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 7400000000,
+              "description": null,
+              "needs": "7,4 GB no disco, 16 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 14,
               "status": "Baixando 1,1 de 7,4 GB, 14%",
               "action": null,
+              "discard": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
               "failure": null
             },
@@ -392,16 +416,44 @@
               "name": "Phi 5 Mini",
               "company": "Microsoft",
               "companyId": "microsoft",
+              "bytes": 2200000000,
+              "description": null,
+              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,2 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Phi 5 Mini, 2,2 GB",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "description": "Bom em código e em português.",
+              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "Fica lento neste computador",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB",
+                "text": "Baixar"
+              },
+              "discard": null,
+              "pending": null,
               "failure": null
             }
           ]
@@ -418,7 +470,7 @@
       ],
       "connected": true,
       "note": "Rodam no estação e não cobram por pedido.",
-      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",
+      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B Qwen 3 4B",
       "queries": [
         {
           "query": "",
@@ -428,12 +480,12 @@
               "models": [
                 "pronto",
                 "baixando",
-                "para-baixar",
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
                 "pedido-parar",
-                "pedido-cancelado"
+                "pedido-cancelado",
+                "para-baixar"
               ]
             }
           ],
@@ -497,12 +549,12 @@
               "models": [
                 "pronto",
                 "baixando",
-                "para-baixar",
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
                 "pedido-parar",
-                "pedido-cancelado"
+                "pedido-cancelado",
+                "para-baixar"
               ]
             }
           ],
@@ -530,6 +582,8 @@
               "state": "ready",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": null
             },
             {
@@ -542,6 +596,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": null
             }
           ],
@@ -564,11 +620,19 @@
               "name": "Gemma 4 E2B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 2600000000,
+              "description": null,
+              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
-              "status": "2,6 GB, pronto",
+              "status": "Pronto para usar na conversa",
               "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o Gemma 4 E2B",
+                "text": "Excluir"
+              },
               "pending": null,
               "failure": null
             },
@@ -580,15 +644,19 @@
               "name": "Qwen 3 4B",
               "company": "Alibaba",
               "companyId": "alibaba",
+              "bytes": 2500000000,
+              "description": null,
+              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,5 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Qwen 3 4B, 2,5 GB",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": null,
               "failure": null
             }
@@ -702,6 +770,8 @@
               "state": "ready",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": null
             },
             {
@@ -714,6 +784,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": null
             }
           ],
@@ -743,6 +815,8 @@
               "state": "ready",
               "downloadedBytes": null,
               "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
               "request": null
             },
             {
@@ -755,6 +829,8 @@
               "state": "downloading",
               "downloadedBytes": 2600000000,
               "failure": null,
+              "description": null,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -767,6 +843,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": "Bom em código e em português.",
+              "ramGb": 8,
               "request": null
             },
             {
@@ -779,6 +857,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 64,
               "request": null
             },
             {
@@ -791,6 +871,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": "no_space",
+              "description": null,
+              "ramGb": 8,
               "request": null
             },
             {
@@ -803,6 +885,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 12,
               "request": {
                 "id": 7,
                 "action": "download",
@@ -819,6 +903,8 @@
               "state": "downloading",
               "downloadedBytes": 1100000000,
               "failure": null,
+              "description": null,
+              "ramGb": 16,
               "request": {
                 "id": 8,
                 "action": "stop",
@@ -835,6 +921,8 @@
               "state": "available",
               "downloadedBytes": null,
               "failure": null,
+              "description": null,
+              "ramGb": 8,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -877,11 +965,19 @@
               "name": "Gemma 4 E2B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 2600000000,
+              "description": "Conversa e tarefas gerais.",
+              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
-              "status": "2,6 GB, pronto",
+              "status": "Pronto para usar na conversa",
               "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o Gemma 4 E2B do estação",
+                "text": "Excluir"
+              },
               "pending": null,
               "failure": null
             },
@@ -893,6 +989,9 @@
               "name": "Gemma 4 E4B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 5200000000,
+              "description": null,
+              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 50,
@@ -902,26 +1001,7 @@
                 "label": "Parar de baixar o Gemma 4 E4B no estação",
                 "text": "Parar"
               },
-              "pending": null,
-              "failure": null
-            },
-            {
-              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
-              "machineId": "00000000-0000-4000-8000-000000000004",
-              "machineName": "estação",
-              "id": "para-baixar",
-              "name": "Qwen 3 4B",
-              "company": "Alibaba",
-              "companyId": "alibaba",
-              "state": "available",
-              "ready": false,
-              "percent": null,
-              "status": "2,5 GB, fica lento",
-              "action": {
-                "kind": "download",
-                "label": "Baixar o Qwen 3 4B, 2,5 GB, no estação",
-                "text": "Baixar"
-              },
+              "discard": null,
               "pending": null,
               "failure": null
             },
@@ -933,11 +1013,15 @@
               "name": "Llama 4 Scout",
               "company": "Meta",
               "companyId": "meta",
+              "bytes": 60000000000,
+              "description": null,
+              "needs": "60,0 GB no disco, 64 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "60,0 GB, não cabe",
+              "status": "Não cabe na memória livre agora",
               "action": null,
+              "discard": null,
               "pending": null,
               "failure": null
             },
@@ -949,15 +1033,19 @@
               "name": "Phi 5 Mini",
               "company": "Microsoft",
               "companyId": "microsoft",
+              "bytes": 2200000000,
+              "description": null,
+              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,2 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Phi 5 Mini, 2,2 GB, no estação",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": null,
               "failure": "Sem espaço no disco do computador. Libere espaço nele e peça de novo."
             },
@@ -969,15 +1057,19 @@
               "name": "Mistral Small",
               "company": "Mistral",
               "companyId": "mistral",
+              "bytes": 4100000000,
+              "description": null,
+              "needs": "4,1 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "4,1 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "stop",
                 "label": "Cancelar o pedido de baixar o Mistral Small no estação",
                 "text": "Cancelar"
               },
+              "discard": null,
               "pending": "Pedido enviado. O computador o lê em até 1 minuto.",
               "failure": null
             },
@@ -989,11 +1081,15 @@
               "name": "Gemma 4 E12B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 7400000000,
+              "description": null,
+              "needs": "7,4 GB no disco, 16 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 14,
               "status": "Baixando 1,1 de 7,4 GB, 14%",
               "action": null,
+              "discard": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
               "failure": null
             },
@@ -1005,16 +1101,44 @@
               "name": "Phi 5 Mini",
               "company": "Microsoft",
               "companyId": "microsoft",
+              "bytes": 2200000000,
+              "description": null,
+              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,2 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Phi 5 Mini, 2,2 GB, no estação",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "description": "Bom em código e em português.",
+              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "Fica lento neste computador",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB, no estação",
+                "text": "Baixar"
+              },
+              "discard": null,
+              "pending": null,
               "failure": null
             }
           ]
@@ -1033,11 +1157,19 @@
               "name": "Gemma 4 E2B",
               "company": "Google",
               "companyId": "google",
+              "bytes": 2600000000,
+              "description": null,
+              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
-              "status": "2,6 GB, pronto",
+              "status": "Pronto para usar na conversa",
               "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o Gemma 4 E2B do notebook-velho",
+                "text": "Excluir"
+              },
               "pending": null,
               "failure": null
             },
@@ -1049,15 +1181,19 @@
               "name": "Qwen 3 4B",
               "company": "Alibaba",
               "companyId": "alibaba",
+              "bytes": 2500000000,
+              "description": null,
+              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
-              "status": "2,5 GB, roda bem",
+              "status": "Roda bem neste computador",
               "action": {
                 "kind": "download",
                 "label": "Baixar o Qwen 3 4B, 2,5 GB, no notebook-velho",
                 "text": "Baixar"
               },
+              "discard": null,
               "pending": null,
               "failure": null
             }
@@ -1075,7 +1211,7 @@
       ],
       "connected": true,
       "note": "Rodam nos seus computadores e não cobram por pedido.",
-      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",
+      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B Qwen 3 4B",
       "queries": [
         {
           "query": "",
@@ -1085,12 +1221,12 @@
               "models": [
                 "pronto",
                 "baixando",
-                "para-baixar",
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
                 "pedido-parar",
-                "pedido-cancelado"
+                "pedido-cancelado",
+                "para-baixar"
               ]
             },
             {
@@ -1179,12 +1315,12 @@
               "models": [
                 "pronto",
                 "baixando",
-                "para-baixar",
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
                 "pedido-parar",
-                "pedido-cancelado"
+                "pedido-cancelado",
+                "para-baixar"
               ]
             },
             {
@@ -1196,6 +1332,368 @@
             }
           ],
           "count": 10
+        }
+      ]
+    },
+    {
+      "name": "ollama-and-delete",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "oficina",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "PrismML",
+              "companyId": "prism-ml",
+              "bytes": 2556640128,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": "Conversa e tarefas gerais.",
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~4b",
+              "name": "qwen3 4b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2500000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~qwen3~8b",
+              "name": "qwen3 8b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 5200000000,
+              "fit": null,
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 12,
+              "request": {
+                "id": 12,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "ollama~qwen3~1.7b",
+              "name": "qwen3 1.7b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 1400000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~llama3.2~3b",
+              "name": "llama3.2 3b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2000000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": "in_use",
+              "description": null,
+              "ramGb": 8,
+              "request": null
+            },
+            {
+              "id": "ollama~gemma3~1b",
+              "name": "gemma3 1b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 800000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "description": null,
+              "ramGb": 8,
+              "request": {
+                "id": 13,
+                "action": "delete",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "groups": [
+        {
+          "machineId": "00000000-0000-4000-8000-000000000007",
+          "machineName": "oficina",
+          "online": true,
+          "status": "ligado",
+          "models": [
+            {
+              "key": "00000000-0000-4000-8000-000000000007|bonsai-2-9b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "company": "PrismML",
+              "companyId": "prism-ml",
+              "bytes": 2556640128,
+              "description": "Conversa e tarefas gerais.",
+              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "Pronto para usar na conversa",
+              "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o Bonsai 2 9B",
+                "text": "Excluir"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000007|ollama~qwen3~1.7b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "ollama~qwen3~1.7b",
+              "name": "qwen3 1.7b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 1400000000,
+              "description": null,
+              "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "Pronto para usar na conversa",
+              "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o qwen3 1.7b",
+                "text": "Excluir"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000007|ollama~llama3.2~3b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "ollama~llama3.2~3b",
+              "name": "llama3.2 3b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2000000000,
+              "description": null,
+              "needs": "2,0 GB no disco, 8 GB de RAM recomendados",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "Pronto para usar na conversa",
+              "action": null,
+              "discard": {
+                "kind": "delete",
+                "label": "Excluir o llama3.2 3b",
+                "text": "Excluir"
+              },
+              "pending": null,
+              "failure": "O modelo está respondendo agora e não foi excluído. Espere a resposta terminar e peça de novo."
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000007|ollama~gemma3~1b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "ollama~gemma3~1b",
+              "name": "gemma3 1b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 800000000,
+              "description": null,
+              "needs": "0,8 GB no disco, 8 GB de RAM recomendados",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "Pronto para usar na conversa",
+              "action": null,
+              "discard": null,
+              "pending": "Pedido para excluir enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000007|ollama~qwen3~4b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "ollama~qwen3~4b",
+              "name": "qwen3 4b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 2500000000,
+              "description": null,
+              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": null,
+              "action": {
+                "kind": "download",
+                "label": "Baixar o qwen3 4b, 2,5 GB",
+                "text": "Baixar"
+              },
+              "discard": {
+                "kind": "delete",
+                "label": "Tirar o qwen3 4b da lista",
+                "text": "Excluir"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000007|ollama~qwen3~8b",
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "machineName": "oficina",
+              "id": "ollama~qwen3~8b",
+              "name": "qwen3 8b",
+              "company": "Ollama",
+              "companyId": "ollama",
+              "bytes": 5200000000,
+              "description": null,
+              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": null,
+              "action": {
+                "kind": "stop",
+                "label": "Cancelar o pedido de baixar o qwen3 8b",
+                "text": "Cancelar"
+              },
+              "discard": null,
+              "pending": "Pedido enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            }
+          ]
+        }
+      ],
+      "badges": [
+        {
+          "icon": "computer",
+          "text": "4 prontos"
+        }
+      ],
+      "connected": true,
+      "note": "Rodam no oficina e não cobram por pedido.",
+      "searchWords": "local baixar Bonsai 2 9B qwen3 1.7b llama3.2 3b gemma3 1b qwen3 4b qwen3 8b",
+      "queries": [
+        {
+          "query": "",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "bonsai-2-9b",
+                "ollama~qwen3~1.7b",
+                "ollama~llama3.2~3b",
+                "ollama~gemma3~1b",
+                "ollama~qwen3~4b",
+                "ollama~qwen3~8b"
+              ]
+            }
+          ],
+          "count": 6
+        },
+        {
+          "query": "gemma",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "ollama~gemma3~1b"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "bonsai-2-9b",
+                "ollama~qwen3~1.7b",
+                "ollama~llama3.2~3b",
+                "ollama~gemma3~1b",
+                "ollama~qwen3~4b",
+                "ollama~qwen3~8b"
+              ]
+            }
+          ],
+          "count": 6
+        },
+        {
+          "query": "qwen",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "ollama~qwen3~1.7b",
+                "ollama~qwen3~4b",
+                "ollama~qwen3~8b"
+              ]
+            }
+          ],
+          "count": 3
+        },
+        {
+          "query": "llama",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "ollama~llama3.2~3b"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "nada",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000007",
+              "models": [
+                "bonsai-2-9b",
+                "ollama~qwen3~1.7b",
+                "ollama~llama3.2~3b",
+                "ollama~gemma3~1b",
+                "ollama~qwen3~4b",
+                "ollama~qwen3~8b"
+              ]
+            }
+          ],
+          "count": 6
         }
       ]
     }
