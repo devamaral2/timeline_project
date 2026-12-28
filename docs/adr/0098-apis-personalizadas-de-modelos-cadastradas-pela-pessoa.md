@@ -33,11 +33,13 @@ mandar (SSRF), e uma chave salva para um serviço poderia ser levada a outro só
    para onde o nome aponta é o worker, **a cada conexão** (`createPublicFetch`, em `packages/agents`): resolve o nome, recusa endereço
    interno e conecta no endereço que acabou de conferir, para um DNS que muda a resposta não trocar o destino. Não segue
    redirecionamento e tem teto de tamanho e de silêncio. O endereço nunca é chamado pela API.
-6. **O worker monta o provedor do pi na hora**, com o cadastro da pessoa dona da execução. O catálogo que ela vê é o publicado mais as
+6. **O worker monta o provedor do pi na hora**, com o cadastro da pessoa dona da execução. A resposta máxima pedida é a do cadastro,
+   sem o teto de 64 mil tokens dos provedores do catálogo. O catálogo que ela vê é o publicado mais as
    APIs dela, na mesma lista; o de outra pessoa não aparece nem é encontrado.
 7. **A conferência da chave usa o primeiro modelo**, que é também o padrão da API. Um 404, um 400 ou uma resposta que o pi não lê é
    `unusable`: não se tenta de novo, e a tela diz na hora o que conferir. Salvar o cadastro corrigido devolve a chave à fila, sem a
-   pessoa colar outra vez.
+   pessoa colar outra vez, também quando era a chave em uso e o serviço a recusou. O resultado de uma conferência que começou com o
+   cadastro antigo é descartado.
 8. **Roteador e Verificador não usam uma API personalizada**: eles continuam só no OpenRouter.
 9. **O token do login de assinatura da Anthropic (`sk-ant-oat…`) é recusado** aqui: ele só vale no programa dela.
 10. **Paridade**: a mesma tela no Android.

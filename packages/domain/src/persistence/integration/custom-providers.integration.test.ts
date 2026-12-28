@@ -85,6 +85,47 @@ describe("SqliteCustomProviderStore", () => {
     expect(await claim()).toMatchObject([{ name: "custom-api", attempts: 1 }]);
   });
 
+  test("a conferencia que comecou com o cadastro antigo nao grava nada depois da correcao", async () => {
+    await store.create("ana", provider("api"), 5);
+    const { id: _id, baseUrl: _baseUrl, ...change } = provider("api");
+    const claim = () => vault.claimDue({ now: new Date("2099-01-01"), leaseUntil: new Date("2099-01-02"), limit: 5 });
+    await saveKey("ana", "custom-api");
+    const old = (await claim())[0]!;
+
+    expect(await store.update("ana", "custom-api", change)).toBe(true);
+    for (const late of [() => vault.postpone(old.id, null), () => vault.refuse(old.id, new Date()), () => vault.accept(old.id, new Date())]) {
+      await late();
+      expect(await vault.list("ana")).toMatchObject([{ slot: "candidate", status: "checking", awaitingCheck: true }]);
+    }
+
+    const next = (await claim())[0]!;
+    expect(next).toMatchObject({ name: "custom-api", attempts: 1, ciphertext: old.ciphertext });
+    await vault.accept(next.id, new Date());
+    expect(await vault.list("ana")).toMatchObject([{ slot: "current", status: "valid" }]);
+  });
+
+  test("corrigir o cadastro tambem devolve a fila a chave em uso que o servico recusou", async () => {
+    await store.create("ana", provider("api"), 5);
+    const { id: _id, baseUrl: _baseUrl, ...change } = provider("api");
+    const claim = () => vault.claimDue({ now: new Date("2099-01-01"), leaseUntil: new Date("2099-01-02"), limit: 5 });
+    for (const [userId, name] of [["ana", "custom-api"], ["ana", "openai"], ["bia", "custom-api"]] as const) {
+      await saveKey(userId, name);
+      const key = (await claim())[0]!;
+      await vault.accept(key.id, new Date());
+      expect(await vault.refuseCurrent(key.id, new Date())).toBe(true);
+    }
+
+    expect(await store.update("ana", "custom-api", change)).toBe(true);
+
+    const keys = await vault.list("ana");
+    expect(keys.find((key) => key.name === "custom-api")).toMatchObject({ slot: "candidate", status: "checking", awaitingCheck: true, checkedAt: null });
+    expect(keys.find((key) => key.name === "openai")).toMatchObject({ slot: "current", status: "rejected" });
+    expect(await vault.list("bia")).toMatchObject([{ slot: "current", status: "rejected" }]);
+
+    await vault.accept((await claim())[0]!.id, new Date());
+    expect(await vault.findUsable("ana", "custom-api")).toBeDefined();
+  });
+
   test("remover apaga as chaves dela, so as desta pessoa e desta API", async () => {
     await store.create("ana", provider("api"), 5);
     for (const [userId, name] of [["ana", "custom-api"], ["ana", "openai"], ["bia", "openai"]] as const) await saveKey(userId, name);

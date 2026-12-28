@@ -1,5 +1,6 @@
 import { CUSTOM_PROVIDER_APIS, type CustomProviderModel } from "@repo/contracts/providers";
 import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
+import { ulid } from "ulid";
 import type { CustomProviderChange, CustomProviderRecord, CustomProviderStore } from "../../vault/ports/custom-provider-store";
 
 const row = rowDecoder({
@@ -47,10 +48,15 @@ export class SqliteCustomProviderStore implements CustomProviderStore {
         UPDATE custom_providers SET name = ${name}, api = ${api}, auth_header = ${authHeader ? 1 : 0}, models = ${sql.json(models)}, updated_at = ${now}
         WHERE user_id = ${userId} AND id = ${id}`);
       if (changed.rowCount === 0) return false;
-      // A chave que o cadastro antigo nao deixou aceitar volta a fila: quem corrigiu o modelo nao a cola de novo.
+      // A chave que o cadastro antigo nao deixou aceitar volta a fila: quem corrigiu o modelo nao a cola de novo. Vale a que
+      // espera e, sem ela, a que estava em uso e foi recusada. O `id` novo faz a conferencia que ja estava a caminho, com o
+      // cadastro antigo, nao gravar nada.
       await tx.execute(sql`
-        UPDATE vault_keys SET status = 'checking', attempts = 0, next_check_at = ${now}, checked_at = NULL
-        WHERE user_id = ${userId} AND name = ${id} AND slot = 'candidate'`);
+        UPDATE vault_keys SET id = ${ulid()}, slot = 'candidate', status = 'checking', attempts = 0, next_check_at = ${now}, checked_at = NULL
+        WHERE id = (
+          SELECT id FROM vault_keys WHERE user_id = ${userId} AND name = ${id} AND (slot = 'candidate' OR status = 'rejected')
+          ORDER BY slot = 'candidate' DESC LIMIT 1
+        )`);
       return true;
     });
   }
