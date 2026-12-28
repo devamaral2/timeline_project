@@ -11,11 +11,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/user-1/vault",
 }));
 
-const client = vi.hoisted(() => ({ listVaultKeys: vi.fn(), deleteVaultKey: vi.fn(), listProviders: vi.fn(), listCustomProviders: vi.fn() }));
+const client = vi.hoisted(() => ({ listVaultKeys: vi.fn(), deleteVaultKey: vi.fn(), listProviders: vi.fn() }));
 vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<object>()), listVaultKeys: client.listVaultKeys, deleteVaultKey: client.deleteVaultKey }));
 vi.mock("@/lib/agent-chat/model-selection-store", async (original) => ({ ...(await original<object>()), loadModelOptions: vi.fn(async () => undefined) }));
 vi.mock("@/lib/api/providers", async (original) => ({ ...(await original<object>()), listProviders: client.listProviders }));
-vi.mock("@/lib/api/custom-providers", () => ({ listCustomProviders: client.listCustomProviders }));
 
 const { VaultScreen } = await import("./VaultScreen");
 
@@ -36,7 +35,6 @@ beforeEach(() => {
   client.listVaultKeys.mockReset().mockResolvedValue(vaultWith());
   client.deleteVaultKey.mockReset().mockResolvedValue(undefined);
   client.listProviders.mockReset().mockResolvedValue({ ready: true, published: true, providers: [] });
-  client.listCustomProviders.mockReset().mockResolvedValue({ ready: true, providers: [] });
 });
 afterEach(() => setReadOnly(false));
 
@@ -71,17 +69,6 @@ test("a chave do Composio tem o logo dele e, recusada, manda salvar outra em Con
   expect(row).toHaveTextContent("Salve outra em Conexões");
   expect(row.querySelector('[data-mark="composio"]')).not.toBeNull();
   expect(screen.getByRole("link", { name: "Abrir Conexões" })).toHaveAttribute("href", "/user-1/conexoes");
-});
-
-test("a chave de um provedor que a pessoa adicionou aparece com o nome dele e, recusada, leva a Conexões", async () => {
-  client.listCustomProviders.mockResolvedValue({
-    ready: true,
-    providers: [{ id: "custom-1", name: "Exemplo Models", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer", name: "Glimmer" }], connected: false, current: key({ status: "rejected" }), candidate: null }],
-  });
-  render(<VaultScreen userId="user-1" />);
-
-  expect(await rowOf("Exemplo Models")).toHaveTextContent("Salve outra em Conexões");
-  expect(screen.queryByText("custom-1")).toBeNull();
 });
 
 test("remove uma chave depois da confirmação; cancelar não apaga nada", async () => {

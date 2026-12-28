@@ -189,9 +189,7 @@ internal fun ErrorBubble(
     ) {
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
         val code = message.failureCode
-        if (onOpenModels != null && code?.modelSettings == true) {
-            ModelSettingsLink({ onOpenModels(modelSettingsTarget(code.code, message.text)) })
-        }
+        if (onOpenModels != null && code?.modelSettings == true) ModelSettingsLink({ onOpenModels(modelSettingsTarget(code.code)) })
         val sensitive = code == ChatFailureCode.SensitiveData
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ModelProvider } from "@repo/contracts";
-import { providerIdLabel } from "@repo/contracts/custom-providers";
 import { useEffect } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { modelName } from "@/lib/agent-chat/model-selection";
@@ -31,7 +30,7 @@ export function ModelFacts({ provider, model }: ModelFactsProps) {
       <DetailFact label="Provedor">
         <span className={styles.provider}>
           <BrandMark mark={providerMark(provider)} />
-          {PROVIDER_NAMES[provider] ?? providerIdLabel(provider)}
+          {PROVIDER_NAMES[provider] ?? provider}
         </span>
       </DetailFact>
       {model ? <DetailFact label="Modelo"><ModelName provider={provider} model={model} /></DetailFact> : null}

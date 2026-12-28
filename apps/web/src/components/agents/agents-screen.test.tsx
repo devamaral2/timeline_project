@@ -567,32 +567,3 @@ test("com o grátis acabado e sem serviço ligado, o cartão avisa e leva a Prov
   expect(within(card).queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByText(/^Restam/)).not.toBeInTheDocument();
 });
-
-test("sem a chave de um provedor que a pessoa acrescentou, o cartão avisa e leva a Conexões", async () => {
-  await open({
-    model: "off",
-    providers: { providers: [], default: { default: { provider: "custom-01a", model: "glimmer", effort: "medium" }, status: "missing_key" } },
-  });
-
-  const card = await defaultCard();
-  expect(card).toHaveTextContent("Salve de novo a chave dele em Conexões ou troque o modelo.");
-  expect(within(card).getByRole("link", { name: "Conexões" })).toHaveAttribute("href", "/user-1/conexoes");
-});
-
-test("o aviso de salvo diz o nome do provedor que a pessoa acrescentou, e não o id dele", async () => {
-  const glimmer = { provider: "custom-01a", name: "Exemplo", model: "glimmer", efforts: [], fast: false, ultracode: false };
-  await open({
-    modelOptions: {
-      default: { provider: "custom-01a", model: "glimmer", effort: "medium" },
-      companies: [{ id: "custom-01a", name: "Exemplo", models: [{ id: "glimmer", name: "Glimmer", connections: [glimmer] }] }],
-    } as unknown as ModelOptionsDto,
-    providers: { providers: [], default: { default: null, status: "unset" } },
-  });
-
-  tap(within(await defaultCard()).getByRole("button", { name: "Trocar o modelo padrão" }));
-  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
-  fireEvent.click(within(picker).getByRole("button", { name: "Glimmer" }));
-  fireEvent.click(within(picker).getByRole("button", { name: "Fechar" }));
-
-  await waitFor(() => expect(notice()).toBe("Modelo padrão salvo: Glimmer (Exemplo)."));
-});

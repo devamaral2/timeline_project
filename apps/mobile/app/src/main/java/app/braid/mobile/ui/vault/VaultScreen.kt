@@ -79,7 +79,7 @@ data class VaultActions(
     val onAskRemove: (String) -> Unit,
 )
 
-/** "Vault" (Configurações > Vault): as chaves salvas, com "Remover" em cada uma, como no web. Salvar e trocar é em Provedores; a do Composio e as dos outros provedores, em Conexões. */
+/** "Vault" (Configurações > Vault): as chaves salvas, com "Remover" em cada uma, como no web. Salvar e trocar é em Provedores; a do Composio, em Conexões. */
 @Composable
 fun VaultScreen(
     onBack: () -> Unit,

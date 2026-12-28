@@ -17,7 +17,6 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.effectiveEffort
-import app.braid.mobile.domain.request.isCustomProviderId
 import app.braid.mobile.domain.request.modelId
 import app.braid.mobile.domain.vault.VaultEntry
 import app.braid.mobile.domain.vault.VaultKey
@@ -375,15 +374,7 @@ fun currentModel(
     val service = serviceList(providers, emptyList()).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)
     if (chosen.status == DefaultModelStatus.MissingKey) {
-        val text =
-            if (isCustomProviderId(choice.provider)) {
-                ProvidersTexts.NO_CUSTOM_KEY_TEXT
-            } else {
-                ProvidersTexts.noKeyText(
-                    service?.of ?: "desse serviço",
-                )
-            }
-        return CurrentModel.Warning(ProvidersTexts.noKeyTitle(name), text)
+        return CurrentModel.Warning(ProvidersTexts.noKeyTitle(name), ProvidersTexts.noKeyText(service?.of ?: "desse serviço"))
     }
     if (chosen.status == DefaultModelStatus.Retired) {
         return CurrentModel.Warning(ProvidersTexts.retiredTitle(name), ProvidersTexts.RETIRED_TEXT)
@@ -391,9 +382,7 @@ fun currentModel(
     val by =
         when {
             service?.plan?.id == choice.provider -> "Pelo OpenCode Go"
-            service != null -> service.by
-            isCustomProviderId(choice.provider) -> ProvidersTexts.BY_CUSTOM
-            else -> "Por outro serviço"
+            else -> service?.by ?: "Por outro serviço"
         }
     val efforts =
         providers

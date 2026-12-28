@@ -23,7 +23,7 @@ export class DefaultModelUseCase {
     const input = modelSelectionSchema.safeParse(body);
     // Mensagem fixa: a do validador cita nomes de campo que vieram no corpo.
     if (!input.success) throw new BadRequestError('Envie "provider", "model" e "effort".');
-    const catalog = await this.sources.catalog(userId);
+    const catalog = await this.sources.catalog();
     if (!catalog) throw new HttpError(503, "A lista de provedores ainda não foi publicada. Tente de novo em instantes.");
     const states = providerKeyStates(catalog, await this.sources.keys(userId));
     const problem = defaultModelProblem(input.data, { ...states, catalog });

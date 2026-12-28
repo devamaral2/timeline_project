@@ -87,7 +87,7 @@ export class PersonAgentsUseCase {
       if (problem) throw new HttpError(400, problem.message, { code: problem.code ?? MODEL_RETIRED_CODE });
       return;
     }
-    const catalog = await this.sources.catalog(userId);
+    const catalog = await this.sources.catalog();
     if (!catalog) throw new HttpError(503, "A lista de provedores ainda não foi publicada. Tente de novo em instantes.");
     const keys = { ...providerKeyStates(catalog, await this.sources.keys(userId)), catalog };
     const privacy = checker ? routerModelProblem(choice, keys) : undefined;

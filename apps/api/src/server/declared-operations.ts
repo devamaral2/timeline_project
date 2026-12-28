@@ -16,7 +16,6 @@ import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-
 import { getDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
 import { reportLocalChatOperation } from "../features/report-local-chat/report-local-chat.route";
 import { reportDeployRunOperation } from "../features/report-deploy-run/report-deploy-run.route";
-import { createCustomProviderOperation, listCustomProvidersOperation, removeCustomProviderOperation, updateCustomProviderOperation } from "../features/custom-providers/custom-providers.route";
 import { deleteArtifactOperation } from "../features/delete-artifact/delete-artifact.route";
 import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-recurrence.route";
 import { deleteTaskOperation } from "../features/delete-task/delete-task.route";
@@ -150,10 +149,6 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   chooseRepositoryOperation,
   removeRepositoryOperation,
   listProvidersOperation,
-  listCustomProvidersOperation,
-  createCustomProviderOperation,
-  updateCustomProviderOperation,
-  removeCustomProviderOperation,
   getDefaultModelOperation,
   setDefaultModelOperation,
   getRouterModelOperation,

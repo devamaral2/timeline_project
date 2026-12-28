@@ -4,9 +4,8 @@
  */
 
 /**
- * Os nomes dos servicos. A lista e fixa e cada nome tem um endereco fixo no codigo: a pessoa nunca informa o endereco de um servico daqui.
- * O vault aceita tambem o id de cada provedor do catalogo de modelos (`@repo/contracts/providers`), com o endereco do pi, e o de
- * cada provedor que a propria pessoa acrescentou (`@repo/contracts/custom-providers`), o unico com um endereco dela (ADR 0098).
+ * Os nomes dos servicos. A lista e fixa e cada nome tem um endereco fixo no codigo: a pessoa nunca informa endereco de servico.
+ * O vault aceita tambem o id de cada provedor do catalogo de modelos (`@repo/contracts/providers`), com o endereco do pi.
  */
 export const VAULT_KEY_NAMES = ["openrouter", "anthropic", "openai", "composio", "exa", "firecrawl", "github", "ai-memory"] as const;
 export type VaultKeyName = (typeof VAULT_KEY_NAMES)[number];

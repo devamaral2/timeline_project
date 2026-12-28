@@ -1,7 +1,5 @@
 import {
-  type CustomProviderDefinition,
   decideModel,
-  isCustomProviderId,
   MODEL_KEY_MISSING_CODE,
   MODEL_RETIRED_CODE,
   type ModelChoice,
@@ -11,18 +9,14 @@ import {
   ModelUnavailableError,
   providerKeyStates,
   readModelState,
-  providerLabel,
-  providerSettingsPlace,
-  REMOVED_PROVIDER_NAME,
   type ResolvedModel,
   resolveProviderModel,
   type ResolveProviderModelOptions,
   RunFailedError,
-  withCustomProviders,
 } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import { type PersonAgent, readPersonAgents } from "@repo/domain";
-import { SqliteCustomProviderStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { RunKeys } from "../run-keys/run-keys";
 
@@ -39,24 +33,17 @@ export interface PersonModels {
   resolve(selection: ModelSelection, keys: RunKeys): Promise<ResolvedModel>;
 }
 
-/** O estado para decidir o modelo, mais os agentes da pessoa que trabalham por tras e os provedores que ela acrescentou. */
+/** O estado para decidir o modelo, mais os agentes da pessoa que trabalham por tras. */
 export interface PersonModelSources extends ModelStateSources {
-  /** O provedor que esta pessoa acrescentou (ADR 0098), com o endereco; `undefined` quando nao e dela ou ja foi removido. */
-  customProvider(userId: string, id: string): Promise<CustomProviderDefinition | undefined>;
   agents(userId: string): Promise<readonly PersonAgent[]>;
 }
 
 export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, appDatabase: SqliteDatabase): PersonModelSources {
   const vault = new SqliteVaultKeyStore(appDatabase);
   const people = new SqlitePersonAgentStore(appDatabase);
-  const custom = new SqliteCustomProviderStore(appDatabase);
   return {
     agents: async (userId) => (await readPersonAgents(people, userId)).agents,
-    catalog: async (userId) => {
-      const [published, own] = await Promise.all([store.providerCatalog.read(), custom.list(userId)]);
-      return withCustomProviders(published, own);
-    },
-    customProvider: (userId, id) => custom.find(userId, id),
+    catalog: () => store.providerCatalog.read(),
     keys: (userId) => vault.list(userId),
     preferences: new SqliteModelPreferenceStore(appDatabase),
   };
@@ -68,12 +55,9 @@ export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, a
  * saldo limita (#491).
  */
 export async function hasUsableProviderKey(sources: Pick<ModelStateSources, "catalog" | "keys">, userId: string): Promise<boolean> {
-  const [catalog = [], keys] = await Promise.all([sources.catalog(userId), sources.keys(userId)]);
+  const [catalog = [], keys] = await Promise.all([sources.catalog(), sources.keys(userId)]);
   return providerKeyStates(catalog, keys).connected.length > 0;
 }
-
-const retired = (model: string, provider: string) =>
-  new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${model} (${provider}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);
 
 export interface PersonModelsOptions {
   /** So dos testes: o modelo roteirizado, que recebe a chave como o pi a receberia. */
@@ -91,21 +75,18 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
       return (await sources.agents(userId)).find((agent) => agent.kind === kind);
     },
     async resolve(selection, keys) {
-      const { provider: id } = selection;
-      // O endereco sai da linha da dona da execucao, nunca do pedido.
-      const custom = isCustomProviderId(id) ? await sources.customProvider(keys.userId, id) : undefined;
-      if (isCustomProviderId(id) && !custom) throw retired(selection.model, REMOVED_PROVIDER_NAME);
-      const name = providerLabel(id, custom?.name ?? (await sources.catalog(keys.userId))?.find((item) => item.id === id)?.name);
+      const provider = (await sources.catalog())?.find((item) => item.id === selection.provider);
+      const name = provider?.name ?? selection.provider;
       const apiKey = await keys.get(selection.provider, { modelProvider: name });
       // A chave pode ter sido apagada entre a decisao e a chamada.
       if (!apiKey) {
-        throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em ${providerSettingsPlace(id)}.`, false);
+        throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em Configurações → Provedores.`, false);
       }
       try {
-        return await resolveProvider(selection, { apiKey, custom, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
+        return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
       } catch (error) {
         if (error instanceof ModelUnavailableError) {
-          throw retired(selection.model, name);
+          throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);
         }
         throw error;
       }

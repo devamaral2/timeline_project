@@ -8,7 +8,7 @@ object VaultTexts {
     const val INTRO =
         "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. " +
             "Aqui você confere se funcionam e remove as que não quer mais. " +
-            "Para salvar ou trocar, vá a Provedores; a do Composio e as dos outros provedores, a Conexões."
+            "Para salvar ou trocar, vá a Provedores; a do Composio, a Conexões."
 
     const val LOADING = "Carregando chaves…"
     const val EMPTY = "Você ainda não salvou nenhuma chave."
@@ -20,7 +20,7 @@ object VaultTexts {
     const val OPEN_PROVIDERS = "Abrir Provedores"
     const val OPEN_CONNECTIONS = "Abrir Conexões"
 
-    /** Onde se salva a chave: a do Composio e as dos outros provedores, em Conexões; as demais, em Provedores. */
+    /** Onde se salva a chave: a do Composio, em Conexões; as demais, em Provedores. */
     const val PROVIDERS_PLACE = "Provedores"
     const val CONNECTIONS_PLACE = "Conexões"
     const val LAST_FOUR_HIDDEN = "chave curta (final não mostrado)"

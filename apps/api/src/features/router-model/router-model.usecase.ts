@@ -22,7 +22,7 @@ export class RouterModelUseCase {
   ) {}
 
   async get(userId: string): Promise<RouterModelDto> {
-    const [choice, catalog = [], keys] = await Promise.all([this.preferences.getRouter(userId), this.sources.catalog(userId), this.sources.keys(userId)]);
+    const [choice, catalog = [], keys] = await Promise.all([this.preferences.getRouter(userId), this.sources.catalog(), this.sources.keys(userId)]);
     const status = routerModelStatus({ choice, catalog, ...providerKeyStates(catalog, keys) });
     return { model: choice ? { provider: choice.provider, model: choice.model } : null, status, providers: [ROUTER_MODEL_PROVIDER] };
   }
@@ -41,7 +41,7 @@ export class RouterModelUseCase {
   }
 
   private async save(userId: string, choice: RouterModelChoice): Promise<void> {
-    const catalog = await this.sources.catalog(userId);
+    const catalog = await this.sources.catalog();
     if (!catalog) throw new HttpError(503, "A lista de provedores ainda não foi publicada. Tente de novo em instantes.");
     const states = providerKeyStates(catalog, await this.sources.keys(userId));
     const problem = routerModelProblem(choice, { ...states, catalog });

@@ -1,4 +1,0 @@
-{
-  "error": "Use um endereço público que comece com https://, sem porta, como https://modelos.exemplo.com/v1.",
-  "code": "custom_provider_address_invalid"
-}

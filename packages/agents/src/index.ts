@@ -11,7 +11,6 @@ export * from "./provider-model";
 export * from "./offered-providers";
 export * from "./provider-key-check";
 export type { AgentMessage, AgentToolResult, AnyAgentTool, Api, AssistantMessage, Model, Usage } from "./pi";
-export * from "./custom-provider-catalog";
 export * from "./loop-update";
 export * from "./run-log-writer";
 export * from "./complete-structured";

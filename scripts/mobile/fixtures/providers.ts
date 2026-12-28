@@ -198,8 +198,6 @@ const DEFAULT_STATES: [string, DefaultModelDto][] = [
   ["ready-other", defaultModel(choice("together", "llama-5", "medium"), "ready")],
   ["ready-company", defaultModel(choice("anthropic", "claude-opus-5-5", "high"), "ready")],
   ["missing-key", defaultModel(choice("anthropic", "claude-opus-5-5", "high"), "missing_key")],
-  ["ready-custom", defaultModel(choice("custom-01", "glimmer", "medium"), "ready")],
-  ["missing-key-custom", defaultModel(choice("custom-01", "glimmer", "medium"), "missing_key")],
   ["missing-key-gone", defaultModel(choice("sumiu", "modelo-x", "low"), "missing_key")],
   ["retired", defaultModel(choice("groq", "velho", "low"), "retired")],
   ["retired-provider", defaultModel(choice("sumiu", "modelo-x", "low"), "retired")],

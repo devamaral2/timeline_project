@@ -17,7 +17,7 @@ enum class SettingsLink(
     val icon: List<SvgPart>,
 ) {
     Computer(ComputerTexts.TITLE, ComputerTexts.SETTINGS_HINT, SettingsIcons.monitor),
-    Connections("Conexões", "Contas do Composio e outros provedores", SettingsIcons.plug),
+    Connections("Conexões", "Contas ligadas no Composio para os agentes", SettingsIcons.plug),
     Agents(AgentTexts.TITLE, AgentTexts.SETTINGS_HINT, SettingsIcons.bot),
     Providers(ProvidersTexts.TITLE, ProvidersTexts.SETTINGS_HINT, SettingsIcons.sparkles),
     Vault(VaultTexts.TITLE, VaultTexts.SETTINGS_HINT, SettingsIcons.vault),

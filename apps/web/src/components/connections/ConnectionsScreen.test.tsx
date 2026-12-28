@@ -19,8 +19,6 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/connections", () => api);
 const vault = vi.hoisted(() => ({ listVaultKeys: vi.fn(), saveVaultKey: vi.fn(), deleteVaultKey: vi.fn() }));
 vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<typeof import("@/lib/api/vault")>()), ...vault }));
-const custom = vi.hoisted(() => ({ listCustomProviders: vi.fn(), createCustomProvider: vi.fn(), updateCustomProvider: vi.fn(), removeCustomProvider: vi.fn() }));
-vi.mock("@/lib/api/custom-providers", () => custom);
 
 const { ConnectionsScreen, returnNotice } = await import("./ConnectionsScreen");
 
@@ -42,8 +40,7 @@ const composioKey = (candidate: VaultKeyDto | null, current: VaultKeyDto | null 
 const KEY = "ak_0123456789abcdefco05";
 
 beforeEach(() => {
-  for (const fn of [...Object.values(api), ...Object.values(vault), ...Object.values(custom)]) fn.mockReset();
-  custom.listCustomProviders.mockResolvedValue({ ready: true, providers: [] });
+  for (const fn of [...Object.values(api), ...Object.values(vault)]) fn.mockReset();
   vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null)] });
   api.listConnections.mockResolvedValue(connected);
   api.searchConnectionToolkits.mockResolvedValue([gmail, notion]);
@@ -132,7 +129,7 @@ test("without the person's Composio key the page asks for it right there, with w
   render(<ConnectionsScreen userId="user-1" />);
 
   expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
-  expect(await screen.findByLabelText("Chave do Composio", { selector: "input" })).toHaveValue("");
+  expect(await screen.findByLabelText("Chave do Composio")).toHaveValue("");
   expect(screen.getByRole("link", { name: "Pegar a chave no Composio" })).toHaveAttribute("href", "https://dashboard.composio.dev/~/project/settings/api-keys");
   expect(screen.queryByRole("link", { name: /Provedores/ })).toBeNull();
   expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
@@ -143,7 +140,7 @@ test("the key saved in Conexões is checked, and once accepted the accounts and 
   api.listConnections.mockResolvedValueOnce({ configured: false, connections: [] });
   vault.saveVaultKey.mockResolvedValue(composioKey(savedKey("checking")));
   render(<ConnectionsScreen userId="user-1" />);
-  fireEvent.change(await screen.findByLabelText("Chave do Composio", { selector: "input" }), { target: { value: KEY } });
+  fireEvent.change(await screen.findByLabelText("Chave do Composio"), { target: { value: KEY } });
   vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("valid"))] });
 
   fireEvent.click(screen.getByRole("button", { name: "Salvar a chave do Composio" }));
@@ -229,37 +226,9 @@ test("removing the key asks first, then takes the accounts away and asks for a n
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remover a chave" }));
 
   expect(await screen.findByText("Chave do Composio removida.")).toBeInTheDocument();
-  expect(await screen.findByLabelText("Chave do Composio", { selector: "input" })).toHaveValue("");
+  expect(await screen.findByLabelText("Chave do Composio")).toHaveValue("");
   expect(vault.deleteVaultKey).toHaveBeenCalledWith("composio");
   expect(screen.queryByRole("region", { name: "Conectadas" })).toBeNull();
-});
-
-test("outros provedores ficam na página sem a chave do Composio, enquanto ela carrega e quando ela falha", async () => {
-  let answer: (value: ComposioConnectionsDto) => void = () => undefined;
-  api.listConnections.mockReturnValueOnce(new Promise<ComposioConnectionsDto>((resolve) => { answer = resolve; }));
-  const view = render(<ConnectionsScreen userId="user-1" />);
-  fireEvent.click(await within(section("Outros provedores")).findByRole("button", { name: "Adicionar provedor" }));
-  fireEvent.change(within(section("Outros provedores")).getByLabelText("Nome"), { target: { value: "Exemplo" } });
-
-  await act(async () => answer({ configured: false, connections: [] }));
-  expect(await screen.findByLabelText("Chave do Composio", { selector: "input" })).toBeInTheDocument();
-  // A resposta do Composio não apaga o que a pessoa já digitou.
-  expect(within(section("Outros provedores")).getByLabelText("Nome")).toHaveValue("Exemplo");
-  view.unmount();
-
-  api.listConnections.mockRejectedValueOnce(new Error("offline"));
-  render(<ConnectionsScreen userId="user-1" />);
-  expect(await screen.findByText("Não foi possível carregar as conexões. Tente novamente.")).toBeInTheDocument();
-  expect(await within(section("Outros provedores")).findByRole("button", { name: "Adicionar provedor" })).toBeEnabled();
-});
-
-test("o visitante só de leitura não vê os outros provedores nem os pede ao servidor", async () => {
-  setReadOnly(true);
-  render(<ConnectionsScreen userId="user-1" />);
-
-  await screen.findByRole("region", { name: "Conectadas" });
-  expect(screen.queryByRole("region", { name: "Outros provedores" })).toBeNull();
-  expect(custom.listCustomProviders).not.toHaveBeenCalled();
 });
 
 test("the return from Composio turns into a notice", () => {

@@ -257,7 +257,7 @@ fun AppNavHost(
                     val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true
                     if (!showing) navController.navigate(ComputerRoute(fromChat = true))
                 },
-                // O atalho dos erros do modelo da pessoa e da falta de provedor: "Provedores" ("Conexões" para um provedor da pessoa, "Agentes" para o modelo aposentado), e o voltar reabre o chat.
+                // O atalho dos erros do modelo da pessoa e da falta de provedor: "Provedores" (o modelo aposentado vai para "Agentes"), e o voltar reabre o chat.
                 openModels = { target ->
                     val destination = navController.currentBackStackEntry?.destination
                     when (target) {
@@ -266,12 +266,6 @@ fun AppNavHost(
                                 true
                             ) {
                                 navController.navigate(ProvidersRoute(fromChat = true))
-                            }
-                        ModelSettingsTarget.Connections ->
-                            if (destination?.hasRoute(ConnectionsRoute::class) !=
-                                true
-                            ) {
-                                navController.navigate(ConnectionsRoute(fromChat = true))
                             }
                         ModelSettingsTarget.Agents ->
                             if (destination?.hasRoute(AgentsRoute::class) != true) navController.navigate(AgentsRoute(fromChat = true))
@@ -364,12 +358,11 @@ fun AppNavHost(
                 popEnterTransition = { fadeIn(tween(NAV_FADE_MS)) },
                 popExitTransition = { fadeOut(tween(NAV_FADE_MS)) },
             ) {
-                // O erro do modelo numa execução ou thread: "Agentes" para o modelo aposentado, "Conexões" para um provedor da pessoa, "Provedores" para o resto; o voltar volta à tela.
+                // O erro do modelo numa execução ou thread: "Agentes" para o modelo aposentado, "Provedores" para o resto; o voltar volta à tela.
                 val openModelSettingsFromScreen: (ModelSettingsTarget) -> Unit = { target ->
                     navController.navigate(
                         when (target) {
                             ModelSettingsTarget.Providers -> ProvidersRoute(fromScreen = true)
-                            ModelSettingsTarget.Connections -> ConnectionsRoute(fromScreen = true)
                             ModelSettingsTarget.Agents -> AgentsRoute(fromScreen = true)
                         },
                     )
@@ -543,20 +536,10 @@ fun AppNavHost(
                     settingsOpen = true
                 }
                 val openProvidersFromScreen = { navController.navigate(ProvidersRoute(fromScreen = true)) }
-                val openConnectionsFromScreen = { navController.navigate(ConnectionsRoute(fromScreen = true)) }
                 composable<ConnectionsRoute> { entry ->
                     val route = entry.toRoute<ConnectionsRoute>()
                     ConnectionsScreen(
-                        onBack = {
-                            when {
-                                route.fromScreen -> navController.popBackStack()
-                                route.fromChat -> {
-                                    navController.popBackStack()
-                                    chat.open()
-                                }
-                                else -> backToSettings()
-                            }
-                        },
+                        onBack = { if (route.fromScreen) navController.popBackStack() else backToSettings() },
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
                 }
@@ -578,7 +561,6 @@ fun AppNavHost(
                     val route = entry.toRoute<AgentsRoute>()
                     AgentsScreen(
                         onOpenProviders = openProvidersFromScreen,
-                        onOpenConnections = openConnectionsFromScreen,
                         onBack = {
                             when {
                                 route.fromScreen -> navController.popBackStack()
@@ -610,7 +592,7 @@ fun AppNavHost(
                     VaultScreen(
                         onBack = backToSettings,
                         onOpenProviders = openProvidersFromScreen,
-                        onOpenConnections = openConnectionsFromScreen,
+                        onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
                     )
                 }
                 composable<RepositoriesRoute> {

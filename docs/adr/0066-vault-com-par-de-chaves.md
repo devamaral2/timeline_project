@@ -6,10 +6,6 @@ supersedes: [0055]
 
 # Vault com par de chaves: a API só cifra, e só o worker abre
 
-> **Atualização (ADR 0098, 27/12/2026):** a decisão 6 dizia que a pessoa não informa endereço de serviço. Nos **Outros provedores**, de
-> Conexões, ela informa: o nome da chave é o id do provedor, o endereço não muda depois de salvo e o worker o confere a cada pedido. Os
-> serviços da lista e os provedores do catálogo seguem com endereço fixo.
-
 Substitui a [ADR 0055](./0055-vault-chaves-da-pessoa-cifradas-no-banco.md) (spec #435). Não valem mais: a chave mestra
 única `VAULT_MASTER_KEY`, o trecho cifrado com o começo e o final da chave, a conferência dentro da API e a chave do
 ambiente como alternativa.

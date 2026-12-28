@@ -24,7 +24,6 @@ const TABLES = [
   "router_model_preferences",
   "person_agents",
   "person_skills",
-  "custom_providers",
   "machine_model_requests",
   "machine_orders",
   "machines",

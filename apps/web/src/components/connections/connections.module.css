@@ -142,25 +142,6 @@
 .keyStatus[data-alert] { color: var(--destructive); }
 .keyBlock > form { max-width: 52ch; }
 
-/* Outros provedores: a linha de cada um, com a chave e os dados dele quando aberta, e o formulário de adicionar */
-.providers { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.providers > .list, .providers > form, .providers > .notice { box-sizing: border-box; width: 100%; }
-.providers button:disabled { opacity: .6; cursor: default; }
-.providerItem { padding: 12px 0; border-bottom: 1px solid var(--hairline); }
-.providerPanel { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 18px 0 8px; }
-.providerPanel > form { width: 100%; max-width: 52ch; }
-.providerForm { max-width: 52ch; gap: 18px; }
-.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.lockedAddress { font-family: var(--font-mono); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
-.models { display: flex; min-width: 0; margin: 0; padding: 0; flex-direction: column; align-items: flex-start; gap: 10px; border: 0; }
-.models > legend { margin-bottom: 8px; padding: 0; }
-.modelRow { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-@media (max-width: 560px) {
-  .modelRow { grid-template-columns: minmax(0, 1fr) auto; }
-  .modelRow > input { grid-column: 1; }
-  .modelRow > button { grid-column: 2; grid-row: 1; }
-}
-
 /* Campo de busca sem caixa: apenas fio inferior */
 .underlineSearch {
   display: flex;

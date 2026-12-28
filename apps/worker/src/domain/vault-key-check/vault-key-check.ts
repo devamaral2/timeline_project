@@ -33,7 +33,7 @@ export async function checkDueVaultKeys({ store, keyring, checker, logger, onAcc
   const resultOf = async (key: DueVaultKey): Promise<VaultCheckResult> => {
     try {
       // A pessoa e o nome sao os da linha: um texto cifrado copiado de outra pessoa nao abre.
-      return await checker.check(key.name, openSecret(keyring, { userId: key.userId, name: key.name }, key), key.userId);
+      return await checker.check(key.name, openSecret(keyring, { userId: key.userId, name: key.name }, key));
     } catch (error) {
       // So o codigo e a versao: a mensagem de um erro desconhecido nao entra no log.
       const code = error instanceof VaultError ? error.code : "unexpected";

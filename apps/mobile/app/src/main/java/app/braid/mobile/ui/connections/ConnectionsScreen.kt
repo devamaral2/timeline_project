@@ -54,13 +54,11 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
-import app.braid.mobile.domain.connections.ComposioKeyTexts
 import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionStatus
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.label
 import app.braid.mobile.ui.documents.openOutside
-import app.braid.mobile.ui.settings.SettingsIcons
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.Section
@@ -68,8 +66,7 @@ import app.braid.mobile.ui.taskdetail.Section
 private const val ALERT_BG_ALPHA = 0.12f
 
 /**
- * "Conexões" (Configurações > Conexões): contas externas no Composio para os agentes usarem e, sem depender dele, os outros
- * provedores de modelos que a pessoa acrescenta (ADR 0098).
+ * "Conexões" (Configurações > Conexões): contas externas no Composio para os agentes usarem.
  * Segue a gramática Editorial Caderno: cantos de 4dp, fios de 1dp, busca por traço inferior,
  * faixa plana de alerta para contas expiradas e linhas clicáveis para a tela de detalhe sem
  * conflito com os botões de ação.
@@ -79,7 +76,6 @@ fun ConnectionsScreen(
     onBack: () -> Unit,
     onOpenToolkit: (String) -> Unit,
     viewModel: ConnectionsViewModel = hiltViewModel(),
-    customProviders: CustomProvidersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -98,10 +94,7 @@ fun ConnectionsScreen(
     ConnectionsContent(
         state = state,
         onBack = onBack,
-        onRefresh = {
-            viewModel.refresh()
-            customProviders.load()
-        },
+        onRefresh = viewModel::refresh,
         onQuery = viewModel::setQuery,
         onOpenToolkit = onOpenToolkit,
         keyActions =
@@ -112,7 +105,6 @@ fun ConnectionsScreen(
             ),
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
-        customProviders = { CustomProvidersSection(customProviders) },
     )
 }
 
@@ -126,7 +118,6 @@ fun ConnectionsContent(
     keyActions: ComposioKeyActions,
     onConnect: (String) -> Unit,
     onDisconnect: (Connection) -> Unit,
-    customProviders: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -155,22 +146,18 @@ fun ConnectionsContent(
                 when (state.phase) {
                     ConnectionsPhase.Loading -> Message("Carregando conexões…")
                     ConnectionsPhase.Failed -> Message("Não foi possível carregar as conexões. Tente novamente.", alert = true)
-                    ConnectionsPhase.Unconfigured ->
-                        Section(ComposioKeyTexts.TITLE) {
-                            state.notice?.takeIf { it.ok }?.let { EditorialNotice(it) }
-                            ComposioKeySetup(keyActions.onReady)
-                        }
-                    ConnectionsPhase.Ready -> Accounts(state, keyActions, onOpenToolkit, onConnect, onDisconnect)
+                    ConnectionsPhase.Unconfigured -> {
+                        state.notice?.takeIf { it.ok }?.let { EditorialNotice(it) }
+                        ComposioKeySetup(keyActions.onReady)
+                    }
+                    ConnectionsPhase.Ready -> Body(state, keyActions, onQuery, onOpenToolkit, onConnect, onDisconnect)
                 }
-                // No mesmo lugar em todos os estados do Composio: não dependem dele.
-                customProviders()
-                if (state.phase == ConnectionsPhase.Ready) Catalog(state, onQuery, onOpenToolkit, onConnect)
             }
         }
     }
 }
 
-/** O "Contas e provedores" em mono pequeno, o título "Conexões", o placar de ativas/expiradas e a apresentação. */
+/** O "Composio" em mono pequeno, o título "Conexões", o placar de ativas/expiradas e a apresentação. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Heading(state: ConnectionsUiState) {
@@ -180,7 +167,7 @@ private fun Heading(state: ConnectionsUiState) {
     val expiredCount = state.connections.size - activeCount
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "CONTAS E PROVEDORES",
+            text = "COMPOSIO",
             color = scheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
             fontSize = 12.sp,
@@ -224,8 +211,8 @@ private fun Heading(state: ConnectionsUiState) {
         }
         Text(
             text =
-                "Contas externas que o agente usa quando você pedir, autorizadas no Composio, e provedores de modelos que você adiciona. " +
-                    "O app nunca vê a senha das suas contas.",
+                "Contas externas autorizadas para o agente usar quando você pedir. " +
+                    "A autorização acontece no Composio; o app nunca vê a sua senha.",
             color = scheme.onSurfaceVariant,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -234,9 +221,10 @@ private fun Heading(state: ConnectionsUiState) {
 }
 
 @Composable
-private fun Accounts(
+private fun Body(
     state: ConnectionsUiState,
     keyActions: ComposioKeyActions,
+    onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
     onConnect: (String) -> Unit,
     onDisconnect: (Connection) -> Unit,
@@ -266,15 +254,6 @@ private fun Accounts(
             }
         }
     }
-}
-
-@Composable
-private fun Catalog(
-    state: ConnectionsUiState,
-    onQuery: (String) -> Unit,
-    onOpenToolkit: (String) -> Unit,
-    onConnect: (String) -> Unit,
-) {
     Section("Adicionar serviço") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             UnderlineSearchField(
@@ -296,7 +275,7 @@ private fun Catalog(
                                 toolkit = toolkit,
                                 connected = toolkit.slug in state.connectedSlugs,
                                 busy = state.busy,
-                                idle = state.busy == null,
+                                idle = idle,
                                 onOpenToolkit = onOpenToolkit,
                                 onConnect = onConnect,
                             )
@@ -504,7 +483,7 @@ private fun ToolkitRow(
             description = (if (connected) "Conectar outra conta de " else "Conectar ") + toolkit.name,
             enabled = idle,
             tone = ActionTone.BrandOutline,
-            icon = SettingsIcons.plug,
+            showPlugIcon = true,
             onClick = { onConnect(toolkit.slug) },
         )
     }

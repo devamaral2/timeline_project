@@ -5,16 +5,11 @@
  * A chave entra explicita e o contexto do pi nao le ambiente nem arquivos.
  */
 import { offeredProviders, type OfferedProvider } from "./offered-providers";
-import { customOfferedProvider } from "./custom-provider";
-import type { CustomProviderDefinition } from "./custom-provider-catalog";
 import { type Api, loadPi, type Model } from "./pi";
-import { createPublicFetch } from "./public-fetch";
 
 export type ProviderKeyCheck = "accepted" | "refused" | "unreachable";
 
 export interface CheckProviderKeyOptions {
-  /** O provedor que a pessoa acrescentou (ADR 0098), quando a chave e dele: conferida com o primeiro modelo da lista. */
-  custom?: CustomProviderDefinition | undefined;
   /** So dos testes: o servico de mentira. */
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
@@ -37,15 +32,6 @@ export function explicitKeyFetch(base: typeof globalThis.fetch = globalThis.fetc
     for (const name of AMBIENT_HEADERS) headers.delete(name);
     return base(input, { ...init, headers, redirect: "error" });
   };
-}
-
-/**
- * De onde sai o modelo e por onde vai o pedido. O endereco de um provedor da pessoa (`custom`, ADR 0098) e dela, entao o pedido sai
- * sempre por `createPublicFetch`; `fetch` e so dos testes.
- */
-export async function providerRoute(custom: CustomProviderDefinition | undefined, fetch: typeof globalThis.fetch | undefined) {
-  if (!custom) return { offered: await offeredProviders(), send: explicitKeyFetch(fetch) };
-  return { offered: [await customOfferedProvider(custom)], send: explicitKeyFetch(fetch ?? createPublicFetch()) };
 }
 
 /** Os dois servicos do OpenCode (o plano Go e o pago por uso) recusam com 400, antes de olhar a chave, o pedido sem a sessao. */
@@ -87,7 +73,7 @@ function resultOf(providerId: string, status: number, message: string): Provider
 
 /**
  * Nunca lanca, e nada do que o provedor respondeu sai daqui: ele pode devolver a chave na mensagem de erro. Um provedor
- * fora do catalogo, que tambem nao e o da pessoa, nao e chamado.
+ * fora do catalogo nao e chamado.
  */
 export async function checkProviderKey(
   providerId: string,
@@ -95,8 +81,7 @@ export async function checkProviderKey(
   options: CheckProviderKeyOptions = {},
 ): Promise<ProviderKeyCheck> {
   try {
-    const { custom } = options;
-    const [{ offered, send }, pi] = await Promise.all([providerRoute(custom, options.fetch), loadPi()]);
+    const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
@@ -104,6 +89,7 @@ export async function checkProviderKey(
     models.setProvider(found.provider);
 
     let status: number | undefined;
+    const send = explicitKeyFetch(options.fetch);
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const response = await send(input, init);
       status = response.status;
@@ -111,17 +97,14 @@ export async function checkProviderKey(
     };
 
     const answer = await models.completeSimple(
-      custom ? (found.models[0] as Model<Api>) : cheapestModel(found),
+      cheapestModel(found),
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
       {
         apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS),
         ...openCodeRequest(providerId, pi.ai.uuidv7()),
       },
     );
-    if (status === undefined) return "unreachable";
-    // O endereco e da pessoa: um site qualquer tambem responde 200. So vale se o que veio for mesmo uma conversa.
-    if (custom && status < 300 && ["error", "aborted"].includes(answer.stopReason)) return "unreachable";
-    return resultOf(providerId, status, answer.errorMessage ?? "");
+    return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
     return "unreachable";
   }

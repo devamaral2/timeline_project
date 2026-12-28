@@ -38,25 +38,15 @@ fun providerOffText(provider: ModelProvider): String =
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
 const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
-/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores", a "Conexões" ou a "Agentes". */
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores" ou a "Agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
-/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores ou, a de um provedor da pessoa, em Conexões. */
-enum class ModelSettingsTarget { Providers, Connections, Agents }
+/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores. */
+enum class ModelSettingsTarget { Providers, Agents }
 
-/**
- * O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. [text] é o que a pessoa leu: o
- * servidor manda a Conexões quando a chave é de um provedor que ela acrescentou, e o atalho segue o texto.
- */
-fun modelSettingsTarget(
-    code: String?,
-    text: String = "",
-): ModelSettingsTarget =
-    when {
-        code == MODEL_RETIRED_CODE -> ModelSettingsTarget.Agents
-        "Configurações → Conexões" in text -> ModelSettingsTarget.Connections
-        else -> ModelSettingsTarget.Providers
-    }
+/** O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. */
+fun modelSettingsTarget(code: String?): ModelSettingsTarget =
+    if (code == MODEL_RETIRED_CODE) ModelSettingsTarget.Agents else ModelSettingsTarget.Providers
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */
 fun modelEnterText(

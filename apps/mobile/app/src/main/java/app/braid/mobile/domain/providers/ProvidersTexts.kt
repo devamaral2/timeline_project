@@ -90,9 +90,6 @@ object ProvidersTexts {
 
     fun noKeyTitle(model: String): String = "$model está sem chave"
 
-    const val NO_CUSTOM_KEY_TEXT = "Salve de novo a chave dele em Conexões ou troque o modelo."
-    const val BY_CUSTOM = "Por um provedor seu, de Conexões"
-
     fun noKeyText(of: String): String = "Salve de novo a chave $of em Provedores ou troque o modelo."
 
     fun retiredTitle(model: String): String = "$model não está mais disponível"

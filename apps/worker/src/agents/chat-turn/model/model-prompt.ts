@@ -1,4 +1,4 @@
-import { type HistoryEntry, historyBlock, isCustomProviderId, type ModelChoice, type ModelEffort } from "@repo/agents";
+import { type HistoryEntry, historyBlock, type ModelChoice, type ModelEffort } from "@repo/agents";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 
 /** O fuso do produto: o dia de "hoje" e "amanha" para quem conversa. */
@@ -46,7 +46,7 @@ export function describeNow(now: Date): string {
 
 /** Quem responde: sem isso, um modelo treinado com respostas de outro (DeepSeek, por exemplo) diz que e o outro. */
 export function describeResponder(choice: ModelChoice): string {
-  const provider = PROVIDER_NAMES[choice.provider] ?? (isCustomProviderId(choice.provider) ? "um provedor que a pessoa ligou" : choice.provider);
+  const provider = PROVIDER_NAMES[choice.provider] ?? choice.provider;
   return `Você é o modelo ${choice.model}, servido por ${provider}, com esforço ${EFFORT_NAMES[choice.effort]}.`;
 }
 

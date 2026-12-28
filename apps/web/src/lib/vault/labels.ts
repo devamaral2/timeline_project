@@ -1,4 +1,3 @@
-import { isCustomProviderId } from "@repo/contracts/custom-providers";
 import type { ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto, VaultKeyStatus } from "@repo/contracts/vault";
 import { COMPOSIO_SERVICE } from "@/lib/providers/services";
@@ -25,7 +24,7 @@ export function vaultServiceLabel(name: string): string {
 
 /** A página onde se salva a chave de um serviço. */
 export function vaultKeyPlace(name: string): string {
-  return name === COMPOSIO_SERVICE || isCustomProviderId(name) ? TEXTS.connectionsPlace : TEXTS.providersPlace;
+  return name === COMPOSIO_SERVICE ? TEXTS.connectionsPlace : TEXTS.providersPlace;
 }
 
 /** Uma chave salva, com o nome do servico que a tela mostra. */
@@ -33,8 +32,8 @@ export interface SavedKey extends VaultEntryDto<string> {
   label: string;
 }
 
-/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores (os do catalogo e os que ela acrescentou), sem repetir e em ordem de nome. */
-export function savedKeys(entries: readonly VaultEntryDto[], providers: readonly Pick<ProviderDto, "id" | "name" | "current" | "candidate">[]): SavedKey[] {
+/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores do catalogo, sem repetir e em ordem de nome. */
+export function savedKeys(entries: readonly VaultEntryDto[], providers: readonly ProviderDto[]): SavedKey[] {
   const known = new Set<string>(entries.map((entry) => entry.name));
   return [
     ...entries.map((entry) => ({ ...entry, label: vaultServiceLabel(entry.name) })),
