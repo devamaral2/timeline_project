@@ -1,6 +1,7 @@
 #include "domain.h"
 
 #include <QJsonArray>
+#include <cmath>
 
 QJsonObject SessionRecord::toJson() const {
     return {{"accessToken", accessToken}, {"refreshToken", refreshToken}, {"userId", userId},
@@ -533,12 +534,55 @@ QJsonObject MachineReport::toJson() const {
                        {"models", modelList},   {"handledRequestId", handledRequestId}};
 }
 
+QJsonObject MachineModelSpec::toJson() const {
+    QJsonObject source{{"kind", kind}};
+    if (kind == QLatin1String("ollama")) {
+        source.insert("name", ollamaName);
+        source.insert("tag", ollamaTag);
+    } else {
+        source.insert("repository", repository);
+        source.insert("revision", revision);
+        source.insert("file", file);
+    }
+    return QJsonObject{{"id", id},   {"name", name},     {"company", company}, {"companyId", companyId},
+                       {"bytes", bytes}, {"sha256", sha256}, {"source", source}};
+}
+
+MachineModelSpec MachineModelSpec::fromJson(const QJsonObject &object) {
+    // A part that is not a string is an empty one, never its text form.
+    auto text = [](const QJsonObject &from, const char *key) {
+        const QJsonValue value = from.value(QLatin1String(key));
+        return value.isString() ? value.toString() : QString();
+    };
+    MachineModelSpec spec;
+    spec.id = text(object, "id");
+    spec.name = text(object, "name");
+    spec.company = text(object, "company");
+    spec.companyId = text(object, "companyId");
+    spec.sha256 = text(object, "sha256");
+    // Only a whole number is a size.
+    const QJsonValue bytes = object.value("bytes");
+    if (bytes.isDouble() && bytes.toDouble() == std::floor(bytes.toDouble()) && std::abs(bytes.toDouble()) < 9e15)
+        spec.bytes = qint64(bytes.toDouble());
+    const QJsonObject source = object.value("source").toObject();
+    spec.kind = text(source, "kind");
+    spec.repository = text(source, "repository");
+    spec.revision = text(source, "revision");
+    spec.file = text(source, "file");
+    spec.ollamaName = text(source, "name");
+    spec.ollamaTag = text(source, "tag");
+    return spec;
+}
+
 MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
     const QJsonObject machine = object.value("machine").toObject();
     MachineReportResult result{str(machine, "id"), machine.value("online").toBool(), {}};
     for (const QJsonValue &value : object.value("requests").toArray()) {
         const QJsonObject request = value.toObject();
-        result.requests << MachineModelRequest{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+        MachineModelRequest asked{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+        if (request.value("model").isObject())
+            asked.model = MachineModelSpec::fromJson(request.value("model").toObject());
+        result.requests << asked;
     }
     return result;
 }

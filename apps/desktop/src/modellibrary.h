@@ -13,6 +13,7 @@
 #include "agentsession.h"
 #include "filedownload.h"
 #include "llamainstall.h"
+#include "localmodels.h"
 #include "modelfit.h"
 
 class LlamaHost;
@@ -42,7 +43,8 @@ class LlamaHost;
 // the person's ok" (`program().asking`, the model's state `queued`). A caller watches `changed()` and `program()` for that, and does not
 // take `Accepted` as "it will download".
 //
-// `remove(id)` -> `Removal`: `Removed`, `InUse` (a turn is answering with it: nothing was touched), `Unknown`, `Failed`.
+// `remove(id)` -> `Removal`: `Removed`, `InUse` (a turn is answering with it: nothing was touched), `Unknown`, `Failed`. A model that is not
+// in the catalog also leaves the list when its files are gone.
 // `stop(id)` -> true when it was running or waiting.
 //
 // A request that comes from another machine NEVER sets the program up by itself: `download` only ever answers `NeedsProgram`; what
@@ -83,6 +85,12 @@ public:
 
     // See the top. The answer of the QML side is `answerId(...)`, a word.
     Answer download(const QString &id);
+    // The same for a model that may not be in the catalog (ADR 0100): what a request from the web says of it, which is checked first
+    // (`LocalModels::fromSpec`; a spec that is not valid is `Unknown`, and nothing is written). A model of the catalog is always the
+    // catalog's, whatever `spec` says. Another one is remembered on the disk (`LocalModels::remember`) and listed from then on, whether
+    // the download starts or not (`DoesNotFit`, `NoSpace`, `NeedsProgram` say why); a model that is ready, running or waiting is left as
+    // it is, and one that is idle and now has another file (another sha256) loses the old piece first.
+    Answer download(const QString &id, const MachineModelSpec &spec);
     Q_INVOKABLE QString askDownload(const QString &id) { return answerId(download(id)); }
     Q_INVOKABLE bool stop(const QString &id);
     // Deletes the file, its mark and any piece of it, after the window asked the person. A model a turn is using is never deleted
