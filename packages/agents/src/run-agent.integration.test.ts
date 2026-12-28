@@ -301,6 +301,19 @@ describe("retomada depois de uma queda", () => {
     expect(faux.state.callCount).toBe(callsBefore);
   });
 
+  it("a resposta vazia por falta de espaco falha com o motivo, tambem na retomada que ja a encontra gravada", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage([], { stopReason: "length" })]);
+    const noRoom = { name: "RunFailedError", retryable: false, message: expect.stringMatching(/^model_no_room: /) };
+
+    await expect(runAgent({ store, runId: run.id, fence: fenceA, prompt: "oi", model, streamFn })).rejects.toMatchObject(noRoom);
+    const { fence: fenceB } = await takeOver();
+    await expect(runAgent({ store, runId: run.id, fence: fenceB, prompt: "oi", model, streamFn })).rejects.toMatchObject(noRoom);
+
+    expect(faux.state.callCount).toBe(1);
+  });
+
   it("o worker que perdeu o lease antes de gravar a resposta nao executa a ferramenta", async () => {
     const { run, fence: fenceA } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();

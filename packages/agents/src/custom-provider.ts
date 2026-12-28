@@ -25,11 +25,14 @@ export interface CustomProvider {
 /** Os niveis que o pi da a um modelo que raciocina e nao traz mapa proprio; um teste confere com o pi instalado. */
 export const CUSTOM_REASONING_EFFORTS: readonly ModelEffort[] = ["none", "minimal", "low", "medium", "high"];
 
+/** O id e de uma API personalizada. O prefixo e o de `@repo/contracts/providers` (um teste da API o confere). */
+export const isCustomProvider = (id: string): boolean => id.startsWith("custom-");
+
 /**
  * O nome de um provedor numa frase. Sem o nome (a API saiu, ou so se guardou o id), o id de um provedor do catalogo da para ler; o de
- * uma API personalizada nao da. O prefixo e o rotulo sao os de `@repo/contracts/providers` (um teste da API os confere).
+ * uma API personalizada nao da. O rotulo e o de `@repo/contracts/providers` (um teste da API o confere).
  */
-export const providerLabel = (id: string, name?: string): string => name ?? (id.startsWith("custom-") ? "API personalizada" : id);
+export const providerLabel = (id: string, name?: string): string => name ?? (isCustomProvider(id) ? "API personalizada" : id);
 
 /** O retrato de uma API personalizada, igual ao de um provedor do catalogo. O padrao e o primeiro modelo da lista. */
 export function customProviderSnapshot({ id, name, models }: CustomProvider): ProviderSnapshot {

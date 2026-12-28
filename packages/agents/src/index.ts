@@ -17,6 +17,7 @@ export * from "./run-log-writer";
 export * from "./complete-structured";
 export * from "./model-catalog";
 export * from "./model-decision";
+export * from "./no-room";
 export * from "./router-model";
 export * from "./usage-reservation";
 export * from "./cache-metrics";

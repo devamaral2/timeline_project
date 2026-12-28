@@ -75,7 +75,7 @@ namespace {
 const QStringList kExplained = {"model_key_missing", "model_key_refused", "model_retired",        "model_no_credit",
                                 "free_limit_reached", "free_step_limit",  "free_unavailable",     "admin_only_model",
                                 "open_run_limit",     "machine_offline",  "conversation_elsewhere", "turn_open",
-                                "model_not_ready",    "turn_id_reused"};
+                                "model_not_ready",    "turn_id_reused",   "model_no_room"};
 
 QString newMessageId() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);

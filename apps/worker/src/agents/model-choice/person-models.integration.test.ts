@@ -1,6 +1,7 @@
-import { AgentWorker, providerSnapshot, readModelState, resolveProviderModel } from "@repo/agents";
+import { AgentWorker, MODEL_NO_ROOM_CODE as RUN_NO_ROOM_CODE, providerSnapshot, readModelState, resolveProviderModel } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import { MODEL_NO_ROOM_CODE } from "@repo/contracts";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
@@ -60,6 +61,10 @@ const service: typeof globalThis.fetch = async (input, init) => {
   sent.push({ url: request.url, authorization: request.headers.get("authorization") ?? "", body: await request.text() });
   const answer = script.shift() ?? "ok";
   if (answer === "no-credit") return new Response('{"error":{"message":"This request requires more credits","code":402}}', { status: 402, headers: { "content-type": "application/json" } });
+  if (answer === "no-room") {
+    const cut = { id: "c", object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta: {}, finish_reason: "length" }], usage: { prompt_tokens: 33_131, completion_tokens: 1, total_tokens: 33_132 } };
+    return new Response(`data: ${JSON.stringify(cut)}\n\ndata: [DONE]\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } });
+  }
   if (answer === "refuse") return new Response('{"error":{"message":"invalid api key"}}', { status: 401, headers: { "content-type": "application/json" } });
   const chunk = (delta: unknown, finish: string | null) =>
     `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
@@ -297,5 +302,22 @@ describe("o modelo por pessoa", () => {
     expect(run.error).toMatch(/^model_key_refused: .*Tadeu Models/);
     expect((await vault.list(OTHER))[0]).toMatchObject({ name: id, status: "rejected" });
     expect(JSON.stringify([await store.log.read(run.id), run])).not.toContain(OTHER_KEY);
+  });
+
+  test("o pedido que nao cabe no contexto cadastrado falha com o motivo, em vez de acabar com a resposta vazia", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const model = { id: "m", name: "Muse", reasoning: true, images: false, contextWindow: 32_768, maxTokens: 8_192 };
+    await new SqliteCustomProviderStore(app.db).create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: false, models: [model] }, 20);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    script = ["no-room"];
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    // O codigo que o worker escreve e o que o contrato conhece.
+    expect(RUN_NO_ROOM_CODE).toBe(MODEL_NO_ROOM_CODE);
+    expect(run.status).toBe("failed");
+    expect(run.error).toMatch(new RegExp(`^${MODEL_NO_ROOM_CODE}: O pedido ocupou 33\\.131 dos 32\\.768 tokens de contexto do modelo Muse.*Provedores`));
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+    expect(sent).toHaveLength(1);
   });
 });

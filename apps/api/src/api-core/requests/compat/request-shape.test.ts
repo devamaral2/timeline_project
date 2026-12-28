@@ -64,6 +64,7 @@ describe("errorCodeOf", () => {
     ["failed", "model_key_missing: Falta a chave do provedor Groq.", "model_key_missing"],
     ["failed", "model_key_refused: O provedor Groq recusou a sua chave.", "model_key_refused"],
     ["failed", "model_no_credit: Sem crédito.", "model_no_credit"],
+    ["failed", "model_no_room: Não sobrou espaço.", "model_no_room"],
     ["failed", "model_retired: O modelo x saiu.", "model_retired"],
     ["failed", "ECONNRESET", "internal"],
     ["failed", null, "internal"],

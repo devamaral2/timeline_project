@@ -5771,6 +5771,12 @@
     },
     {
       "args": [
+        "model_no_room"
+      ],
+      "result": "O pedido não coube no modelo, e ele parou antes de responder. Aumente o contexto dele em Configurações → Provedores ou escolha outro modelo."
+    },
+    {
+      "args": [
         "free_limit_reached"
       ],
       "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."

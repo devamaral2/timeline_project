@@ -5,6 +5,7 @@ import { RunFailedError } from "./errors";
 import { turnLimitMessage } from "./free-slot";
 import type { CompactionSettings } from "./compaction";
 import type { AgentMessage, AssistantMessage, Usage } from "./pi";
+import { MODEL_NO_ROOM_CODE, noRoomProblem } from "./no-room";
 import type { JobFence } from "./records";
 import { createRunLogWriter, type SecretRedactor } from "./run-log-writer";
 import { DEFAULT_MAX_TURNS, runLoop } from "./run-loop";
@@ -108,7 +109,16 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       },
     },
   });
-  if (outcome.alreadyComplete) return resultOf(outcome.messages, true);
+  const last = [...outcome.messages].reverse().find((message) => message.role === "assistant") as AssistantMessage | undefined;
+  /** A resposta vazia por falta de espaco nao e resposta: a execucao falha com o motivo, tambem quando a retomada a encontra pronta. */
+  const requireRoom = () => {
+    const problem = noRoomProblem(last, options.model);
+    if (problem) throw new RunFailedError(`${MODEL_NO_ROOM_CODE}: ${problem}`, false);
+  };
+  if (outcome.alreadyComplete) {
+    requireRoom();
+    return resultOf(outcome.messages, true);
+  }
 
   await writer.flush();
   if (outcome.turnLimitReached) {
@@ -116,8 +126,8 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   }
 
   const messages = [...outcome.messages];
-  const last = [...messages].reverse().find((message) => message.role === "assistant") as AssistantMessage | undefined;
   const answer = await options.finalAnswer?.();
+  if (answer === undefined) requireRoom();
   if (answer !== undefined && last && !isAlreadyTheLastAnswer(last, answer)) {
     // A fala final: uma mensagem do assistente sem custo proprio, gravada no log e somada a transcricao.
     const message = finalAnswerMessage(answer, last);
