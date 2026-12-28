@@ -1,6 +1,6 @@
-import type { LookupAddress } from "node:dns";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { pinnedLookup } from "../pinned-lookup";
 
 /** Um GET que o guard ja autorizou. A porta nao segue redirecionamento: quem o segue e a capability, saltando pelo guard. */
 export interface HttpRequest {
@@ -42,15 +42,7 @@ export function createNodeHttpPort(): HttpPort {
             servername: url.hostname,
             signal,
             // O destino ja foi resolvido e conferido pelo guard.
-            lookup: (_hostname, options, callback) => {
-              const family = address.includes(":") ? 6 : 4;
-              // Com `all: true` o node pede a lista; sem ele, um endereco so.
-              if ((options as { all?: boolean }).all) {
-                (callback as (error: Error | null, addresses: LookupAddress[]) => void)(null, [{ address, family }]);
-              } else {
-                (callback as (error: Error | null, address: string, family: number) => void)(null, address, family);
-              }
-            },
+            lookup: pinnedLookup([address]),
           },
           (response) => {
             const chunks: Buffer[] = [];
