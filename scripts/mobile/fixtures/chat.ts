@@ -501,7 +501,7 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
-      // Fora da lista, o id de um provedor do catalogo da para ler; o de uma API personalizada (ADR 0098), nao.
+      // Fora da lista, o id de um provedor do catálogo dá para ler; o de uma API personalizada (ADR 0098), não.
       providerName: [modelOptions, null].flatMap((options) =>
         ["openrouter", "desconhecido", "custom-modelos-0123456789ab"].map((provider) => ({ args: [options, provider], result: providerName(options, provider) }))),
       // O app usa o padrao da pessoa (`unavailableDefault`) quando o servidor o manda, como `getModelOptions` do web.

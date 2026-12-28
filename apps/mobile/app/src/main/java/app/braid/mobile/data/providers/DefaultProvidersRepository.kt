@@ -38,8 +38,11 @@ private data class CustomRefusalDto(
     val error: String? = null,
 )
 
-/** Lê o corpo da recusa uma vez só: o motivo e o texto saem dele juntos. */
-private suspend fun <T> explained(block: suspend () -> T): T =
+/**
+ * Troca as recusas do cadastro que a tela sabe explicar por `CustomApiRefusedException`; as outras falhas passam como vieram. Lê o
+ * corpo da recusa uma vez só: o motivo e o texto saem dele juntos.
+ */
+private suspend fun <T> translatingRefusals(block: suspend () -> T): T =
     try {
         expiring(block)
     } catch (failure: HttpException) {
@@ -82,12 +85,12 @@ class DefaultProvidersRepository
         override suspend fun createCustomApi(
             input: CustomApiInput,
             baseUrl: String,
-        ): SavedCustomApi = explained { api.createCustomProvider(input.toDto(baseUrl)).toDomain() }
+        ): SavedCustomApi = translatingRefusals { api.createCustomProvider(input.toDto(baseUrl)).toDomain() }
 
         override suspend fun updateCustomApi(
             id: String,
             input: CustomApiInput,
-        ): SavedCustomApi = explained { api.updateCustomProvider(id, input.toDto()).toDomain() }
+        ): SavedCustomApi = translatingRefusals { api.updateCustomProvider(id, input.toDto()).toDomain() }
 
-        override suspend fun removeCustomApi(id: String) = explained { api.removeCustomProvider(id) }
+        override suspend fun removeCustomApi(id: String) = translatingRefusals { api.removeCustomProvider(id) }
     }

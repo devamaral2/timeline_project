@@ -313,7 +313,7 @@ export function connectionsFixtures(): Record<string, unknown> {
       refreshAvailableAt: null,
     },
   });
-  // Um servico sem login, antes e depois de salvar a chave.
+  // Um serviço sem login, antes e depois de salvar a chave.
   const exa = {
     ...EXA,
     categories: ["Search"],
