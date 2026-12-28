@@ -27,7 +27,7 @@ export interface ComposioToolkitDetails {
   docs: ComposioToolkitDocLinks;
   /** Se o Composio tem um login proprio para o servico: sem ele, a conta so se liga por chave ou por um app da propria pessoa. */
   managedLogin: boolean;
-  /** O que pedir para ligar por chave de API; `null` quando o servico nao aceita. */
+  /** O que pedir para ligar por chave de API; `null` quando o servico tem login ou nao aceita chave. */
   keyForm: ComposioKeyFormDto | null;
 }
 

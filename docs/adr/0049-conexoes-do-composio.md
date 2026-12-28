@@ -22,7 +22,7 @@ date: 2026-12-15
 >   Composio) ou `connected`. O mesmo `POST`, com `credentials`, liga a conta. Um serviço com login gerenciado, ou com uma
 >   configuração de login do próprio projeto, continua no Connect Link.
 > - "Conectar", "Outra conta" e "Reconectar" abrem um diálogo que pede a chave; os detalhes do serviço têm o mesmo formulário na seção
->   "Chave de API" (`keyForm`, nulo nos serviços com login).
+>   "Chave de API" (`keyForm`, nulo nos serviços em que o Composio gerencia o login, mesmo que eles também aceitem chave).
 > - **Só o Composio guarda a chave.** A API a cifra com a chave pública do vault (ADR 0066) antes de o pedido entrar na caixa
 >   `composio_requests`, ligada ao nome `composio-connection:<serviço>`; o worker a abre, manda ao Composio e a esconde dos logs. Ela
 >   não fica no Vault nem no banco, e não volta à tela.

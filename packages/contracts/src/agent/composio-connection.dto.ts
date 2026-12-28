@@ -160,7 +160,7 @@ export interface ComposioToolkitDetailDto {
   authSchemes: string[];
   toolsCount: number | null;
   docs: ComposioToolkitDocLinks;
-  /** O que pedir para ligar por chave de API; `null` quando o servico nao aceita chave. */
+  /** O que pedir para ligar por chave de API; `null` quando o servico tem login ou nao aceita chave. */
   keyForm: ComposioKeyFormDto | null;
   accounts: ComposioConnectionDto[];
   chatSupport: ComposioToolkitChatSupportDto;

@@ -345,6 +345,14 @@ describe("ligar uma conta", () => {
     expect(sdkMock.accountsLink).toHaveBeenCalledWith("ana", "ac_login", { callbackUrl: "https://app/c", allowMultiple: true });
   });
 
+  it("servico com login: nao oferece a chave, mesmo quando o servico tambem a aceita", async () => {
+    sdkMock.toolkitsGet.mockResolvedValue(linear);
+
+    expect(await gateway().getToolkit("linear")).toMatchObject({ managedLogin: true, keyForm: null });
+    await expect(gateway().connectWithKey("ana", "linear", { generic_api_key: "x" })).rejects.toBeInstanceOf(ConnectionRejectedError);
+    expect(sdkMock.accountsInitiate).not.toHaveBeenCalled();
+  });
+
   it("servico com login e so a configuracao de chave: cria a de login em vez de mandar a pessoa a pagina da chave", async () => {
     sdkMock.toolkitsGet.mockResolvedValue(linear);
     sdkMock.configsList.mockResolvedValue({ items: [config("ac_chave", "API_KEY")] });

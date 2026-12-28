@@ -124,6 +124,7 @@ function toToolkitDetails(raw: RawToolkit, fallbackSlug: string): ComposioToolki
     ...(raw.authConfigDetails?.map((detail) => detail.mode?.trim() ?? "") ?? []),
     ...(raw.composioManagedAuthSchemes?.map((scheme) => scheme.trim()) ?? []),
   ])].filter((scheme) => scheme.length > 0 && scheme.toUpperCase() !== "NO_AUTH");
+  const managedLogin = (raw.composioManagedAuthSchemes ?? []).some((scheme) => LOGIN_SCHEMES.has(scheme.trim().toUpperCase()));
 
   return {
     slug,
@@ -134,8 +135,8 @@ function toToolkitDetails(raw: RawToolkit, fallbackSlug: string): ComposioToolki
     authSchemes,
     toolsCount: typeof raw.meta?.toolsCount === "number" ? raw.meta.toolsCount : null,
     docs: toolkitDocLinksOf(slug, raw.meta?.appUrl),
-    managedLogin: (raw.composioManagedAuthSchemes ?? []).some((scheme) => LOGIN_SCHEMES.has(scheme.trim().toUpperCase())),
-    keyForm: toKeyForm(raw),
+    managedLogin,
+    keyForm: managedLogin ? null : toKeyForm(raw),
   };
 }
 
@@ -334,7 +335,7 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     const [details, existing] = await Promise.all([this.getToolkit(toolkit), composio.authConfigs.list({ toolkit })]);
     // O login vem primeiro: o do Composio ou o de um app que a propria pessoa cadastrou no painel dele.
     const login = inUse(existing.items.filter((config) => !config.authScheme || LOGIN_SCHEMES.has(config.authScheme)));
-    if (!login && !details?.managedLogin && details?.keyForm) return { kind: "key", form: details.keyForm };
+    if (!login && details?.keyForm) return { kind: "key", form: details.keyForm };
     const chosen = login ?? (details?.managedLogin ? undefined : inUse(existing.items));
     const authConfigId = chosen ? await this.withToolRouter(chosen) : await this.createManagedConfig(toolkit);
     // `allowMultiple`: reconectar uma conta vencida abre outra; a antiga sai pelo "Desconectar".
