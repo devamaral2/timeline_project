@@ -9,6 +9,7 @@ Spec #524, tickets #530 e #531. Estende a [ADR 0032](./0032-chat-local-do-claude
 relatado pelo desktop), a [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes instalados na máquina) e
 a [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (a interface comum de cliente), na mesma
 porta do OpenCode. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o web escolhe o modelo e pede o turno por ordens, o catálogo é o JSON de contratos e o relato leva `machineId`.
+Emendada também pela [ADR 0100](./0100-modelos-locais-pelo-web-com-programa-proprio-e-busca-no-ollama.md): além do catálogo, baixam-se modelos do Ollama, e um programa sem tela faz o mesmo papel do app.
 Usa o relato dos computadores da [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) sem acrescentar nada
 a ele.
 

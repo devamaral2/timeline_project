@@ -263,6 +263,6 @@ export type MachineErrorCode = (typeof MACHINE_ERROR_CODES)[number];
 export const MACHINE_ERROR_MESSAGES: Record<MachineErrorCode, string> = {
   machine_limit_reached: `Você já tem ${MAX_MACHINES} computadores na lista. Remova um que não usa mais.`,
   model_not_on_machine: "Esse computador não tem esse modelo na lista dele. Abra o app no computador e tente de novo.",
-  model_does_not_fit: "Esse modelo não cabe nesse computador.",
+  model_does_not_fit: "Esse modelo não cabe na memória livre desse computador agora.",
   model_limit_reached: "Esse computador já tem modelos demais na lista. Apague um que não usa mais.",
 };

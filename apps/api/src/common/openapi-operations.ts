@@ -745,7 +745,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     errors: {
       400: "Corpo inválido, id de computador que não é um UUID ou id de modelo fora do formato.",
       404: "O computador não existe para esta pessoa, o modelo não está nele nem é conhecido (`code: model_not_on_machine`) ou não existe no Ollama (`code: ollama_model_not_found`).",
-      409: "O modelo não cabe nesse computador (`code: model_does_not_fit`) ou ele já tem o máximo de modelos (`code: model_limit_reached`).",
+      409: "O modelo não cabe na memória livre desse computador (`code: model_does_not_fit`) ou ele já tem o máximo de modelos (`code: model_limit_reached`).",
       422: "A versão do Ollama não é um arquivo que o computador roda (`code: ollama_model_not_supported`).",
       502: "O Ollama não respondeu (`code: ollama_unavailable`).",
     },

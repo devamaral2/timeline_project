@@ -73,6 +73,8 @@ export class FakeCandeia {
       this.requests = this.requests.filter(({ id }) => id > report.handledRequestId);
       return void response.end(JSON.stringify({ requests: this.requests }));
     }
+    // Como o servidor de verdade: um computador que ainda nao relatou nao existe para ele.
+    if (!this.last) return void response.writeHead(404).end(JSON.stringify({ error: "Computador não encontrado." }));
     if (path === "/orders") {
       response.writeHead(200, { "content-type": "text/event-stream" });
       if (this.orders.some(({ id }) => !this.accepted.includes(id))) this.deliver(response);

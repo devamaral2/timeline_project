@@ -565,6 +565,7 @@ test("sem computador, a linha lista os sugeridos com descrição, disco e RAM, e
   expect(dialog).toHaveTextContent("Por enquanto, só em Linux de 64 bits.");
   expect(dialog).toHaveTextContent("O comando serve uma vez, por 15 minutos.");
   expect(dialog).toHaveTextContent("O download do Bonsai 2 4B começa sozinho quando o computador entrar.");
+  expect(dialog).not.toHaveTextContent("Se ele já está na lista");
   expect(writes()).toEqual([]);
 
   // O programa entrou na conta e relatou os modelos.
@@ -604,7 +605,8 @@ test("um computador que já estava ligado não fecha a janela de adicionar outro
   press("Adicionar este computador");
   await within(screen.getByRole("dialog")).findByText(COMMAND);
   await act(() => vi.advanceTimersByTimeAsync(4100));
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  // Instalar de novo no que ja estava la nao muda a lista: a janela diz quando fechar.
+  expect(screen.getByRole("dialog")).toHaveTextContent('Se ele já está na lista, feche esta janela quando o terminal disser "Pronto".');
 
   machinesInStore().push(machineFixture({ id: "00000000-0000-4000-8000-000000000009", name: "outro", models: [machineModelFixture()] }));
   await act(() => vi.advanceTimersByTimeAsync(2100));
@@ -709,7 +711,7 @@ test("cada modelo mostra o tamanho, se roda bem, fica lento ou não cabe, e só 
   const list = models();
   expect(list.getByText("2,6 GB no disco, 8 GB de RAM recomendados").closest("li")).toHaveTextContent("Roda bem neste computador");
   expect(list.getByText("Fica lento neste computador").closest("li")).toHaveTextContent("12,1 GB no disco, 16 GB de RAM recomendados");
-  expect(list.getByText("Não cabe neste computador").closest("li")).toHaveTextContent("Modelo enorme");
+  expect(list.getByText("Não cabe na memória livre agora").closest("li")).toHaveTextContent("Modelo enorme");
   expect(list.getByText("Pronto para usar na conversa").closest("li")).toHaveTextContent("Qwen3.5-9B");
   expect(list.getByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).toBeInTheDocument();
   expect(list.getByRole("button", { name: "Baixar o gpt-oss-20b, 12,1 GB" })).toBeInTheDocument();

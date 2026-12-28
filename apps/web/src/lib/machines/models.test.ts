@@ -34,7 +34,7 @@ describe("cada modelo no computador", () => {
   });
 
   test("não cabe: o aviso, sem botão", () => {
-    expect(only([desk([model({ fit: "no" })])]).models[0]).toMatchObject({ status: "Não cabe neste computador", action: null, discard: null });
+    expect(only([desk([model({ fit: "no" })])]).models[0]).toMatchObject({ status: "Não cabe na memória livre agora", action: null, discard: null });
   });
 
   test("baixando: quanto já veio, a porcentagem e o botão de parar", () => {
@@ -54,7 +54,15 @@ describe("cada modelo no computador", () => {
   });
 
   test("a descrição é a do modelo sugerido; o que veio do Ollama não tem", () => {
-    expect(only([desk([model({ description: "Uso geral." }), model({ id: "ollama~qwen3~8b" })])]).models.map((entry) => entry.description)).toEqual(["Uso geral.", null]);
+    expect(only([desk([model({ description: "Uso geral." }), model({ id: "ollama~qwen3~8b" })])]).models.map(({ id, description }) => [id, description]))
+      .toEqual([["ollama~qwen3~8b", null], ["bonsai-2-9b", "Uso geral."]]);
+  });
+
+  test("os prontos vêm primeiro, depois o que veio do Ollama, e as sugestões ficam na ordem da lista", () => {
+    const suggested = (id: string, patch: Partial<MachineModelDto> = {}) => model({ id, description: "Uso geral.", ...patch });
+    const reported = [suggested("a"), suggested("b", { state: "downloading", downloadedBytes: 1 }), suggested("c", { state: "ready" }), model({ id: "ollama~d~1b", state: "downloading", downloadedBytes: 1 }), model({ id: "ollama~e~1b", state: "ready" })];
+    expect(only([desk(reported)]).models.map(({ id }) => id)).toEqual(["c", "ollama~e~1b", "ollama~d~1b", "a", "b"]);
+    expect(reported.map(({ id }) => id)).toEqual(["a", "b", "c", "ollama~d~1b", "ollama~e~1b"]);
   });
 
   test("pedido de excluir enviado: avisa, e não há outro botão até o computador responder", () => {
@@ -115,7 +123,7 @@ describe("cada modelo no computador", () => {
     );
     expect(failed("failed")?.failure).toBe("O download falhou. Confira a internet do computador e peça de novo.");
     expect(failed("no_space")?.action).toMatchObject({ kind: "download" });
-    expect(failed("does_not_fit", { fit: "no" })).toMatchObject({ failure: "Este modelo não cabe neste computador.", action: null });
+    expect(failed("does_not_fit", { fit: "no" })).toMatchObject({ failure: "Este modelo não cabe na memória livre do computador agora. Feche outros programas e tente de novo.", action: null });
     expect(failed(null)?.failure).toBeNull();
   });
 });

@@ -588,7 +588,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
 
       <p className={styles.srOnly} role="status" aria-live="polite">{announcement}</p>
 
-      {computers.install ? <InstallDialog wanted={computers.install.wanted?.name ?? null} onExpired={expire} onClose={closeInstall} /> : null}
+      {computers.install ? <InstallDialog wanted={computers.install.wanted?.name ?? null} again={computers.install.known.length > 0} onExpired={expire} onClose={closeInstall} /> : null}
 
       {modelRemoval ? (
         <ConfirmRemoveDialog

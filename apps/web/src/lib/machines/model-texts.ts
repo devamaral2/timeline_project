@@ -35,7 +35,7 @@ export const COMPUTER_MODEL_TEXTS = {
 
   /** O que o modelo pede do computador: o arquivo no disco e a memória. */
   needs: (size: string, ram: number) => `${size} GB no disco, ${ram} GB de RAM recomendados`,
-  fit: { good: "Roda bem neste computador", slow: "Fica lento neste computador", no: "Não cabe neste computador" },
+  fit: { good: "Roda bem neste computador", slow: "Fica lento neste computador", no: "Não cabe na memória livre agora" },
   statusDownloading: (done: string, size: string, percent: number) => `Baixando ${done} de ${size} GB, ${percent}%`,
   statusReady: "Pronto para usar na conversa",
 
@@ -66,7 +66,7 @@ export const COMPUTER_MODEL_TEXTS = {
     no_space: "Sem espaço no disco do computador. Libere espaço nele e peça de novo.",
     needs_program:
       "Falta o programa que roda o modelo, e instalá-lo pede o seu ok no computador. Abra o app lá, baixe o modelo e aprove a instalação.",
-    does_not_fit: "Este modelo não cabe neste computador.",
+    does_not_fit: "Este modelo não cabe na memória livre do computador agora. Feche outros programas e tente de novo.",
     failed: "O download falhou. Confira a internet do computador e peça de novo.",
     in_use: "O modelo está respondendo agora e não foi excluído. Espere a resposta terminar e peça de novo.",
   } satisfies Record<MachineModelFailure, string>,
@@ -77,7 +77,7 @@ export const COMPUTER_MODEL_TEXTS = {
   deleteRequested: (name: string) => `Pedido enviado: excluir o ${name}.`,
   requestFailed: "Não foi possível enviar o pedido. Confira a internet e tente de novo.",
   requestGone: "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.",
-  requestDoesNotFit: "Este modelo não cabe neste computador.",
+  requestDoesNotFit: "Este modelo não cabe na memória livre do computador agora. Feche outros programas e tente de novo.",
   requestLimit: "Este computador já tem modelos demais na lista. Exclua um que você não usa e peça de novo.",
 
   /** Quando nenhum computador está ligado, a linha oferece pôr o programa neste. */
@@ -90,6 +90,8 @@ export const COMPUTER_MODEL_TEXTS = {
   installCode: (minutes: number) => `O comando serve uma vez, por ${minutes} minutos. Não o mostre a ninguém: ele liga um computador à sua conta.`,
   installCopy: "Copiar o comando de instalar",
   installWaiting: "Esperando este computador entrar...",
+  /** Instalar de novo onde o programa ja roda (e assim que ele se atualiza): o computador nao "entra", so continua na lista. */
+  installAgain: "Se ele já está na lista, feche esta janela quando o terminal disser \"Pronto\".",
   installExpired: "O comando venceu.",
   installRenew: "Gerar outro comando",
   installLoading: "Gerando o comando...",

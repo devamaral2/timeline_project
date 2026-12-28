@@ -84,6 +84,12 @@ describe("o programa ligado (ADR 0098)", () => {
     expect(JSON.stringify(candeia.last)).not.toContain(folder.path);
   });
 
+  it("só pede as ordens depois do primeiro relato, quando o servidor já conhece o computador", async () => {
+    start();
+    await downloaded();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("baixa o modelo pedido de longe, responde com ele e lembra da conversa", async () => {
     start();
     await downloaded();

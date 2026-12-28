@@ -25,7 +25,8 @@ declare -A SERVICE_INPUTS=(
   [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
   # O MCP confere o token por execucao do auth e fala com a API pelo auth (a imagem leva o dist do runtime).
   [mcp]="apps/mcp packages/contracts packages/normalization packages/runtime"
-  [web]="apps/web packages/contracts packages/generative-ui packages/normalization packages/theme packages/timeline"
+  # A imagem do web leva o programa dos modelos locais e o instalador dele (ADR 0100).
+  [web]="apps/local-models apps/web packages/contracts packages/generative-ui packages/normalization packages/theme packages/timeline"
   # O computador de cada pessoa e o controlador que o cria (#444). O `.dockerignore`, o lockfile e o resto do comum valem para os
   # dois: na duvida, constroi, e a imagem nova chega a todos os computadores.
   [agent-box]="apps/agent-box packages/normalization packages/runtime"

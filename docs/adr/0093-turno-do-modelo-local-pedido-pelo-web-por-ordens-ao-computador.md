@@ -11,7 +11,8 @@ regras de que "a conversa com esses modelos é no app do computador" e de que o 
 [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) e [ADR 0091](./0091-modelos-locais-rodam-na-maquina-pelo-llama-server-e-o-servidor-nao-os-usa.md),
 e acrescenta o relato com `machineId` e o `draft` à [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md). O resto do 0091 vale:
 o servidor **nunca** baixa, carrega nem roda o modelo; quem o roda é o app `candeia`, e instalar o `llama-server` ainda pede o ok da
-pessoa uma vez no app (0091, decisão 13).
+pessoa uma vez no app (0091, decisão 13). Emendada pela [ADR 0100](./0100-modelos-locais-pelo-web-com-programa-proprio-e-busca-no-ollama.md): as ordens também vão ao programa
+que o web instala, pelas rotas `/api/local-models/*` e com a chave dele.
 
 ## Contexto
 

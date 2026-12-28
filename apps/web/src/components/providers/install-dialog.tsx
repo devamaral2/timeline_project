@@ -13,9 +13,11 @@ type Pairing = { status: "loading" } | { status: "failed" } | { status: "expired
  * Pôr o programa dos modelos neste computador (ADR 0098): o comando com um código de uso único e a espera. Quem abre fecha a janela
  * quando o computador entra (`useComputers`).
  */
-export function InstallDialog({ wanted, onExpired, onClose }: {
+export function InstallDialog({ wanted, again, onExpired, onClose }: {
   /** O nome do modelo que baixa sozinho quando o computador entrar. */
   wanted: string | null;
+  /** Já há computador ligado, e este pode ser um deles: aí nada novo entra na lista. */
+  again: boolean;
   /** A sessão da pessoa acabou. */
   onExpired: () => void;
   onClose: () => void;
@@ -78,6 +80,7 @@ export function InstallDialog({ wanted, onExpired, onClose }: {
           <p className={styles.installWaiting} role="status">
             {TEXTS.installWaiting}
             {wanted ? ` ${TEXTS.installFor(wanted)}` : ""}
+            {again ? ` ${TEXTS.installAgain}` : ""}
           </p>
         ) : null}
         {state.status === "failed" || state.status === "expired" ? (

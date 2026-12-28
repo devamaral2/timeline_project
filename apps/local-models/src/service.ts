@@ -99,6 +99,10 @@ export async function serve(folders: Folders, config: Config, options: ServiceOp
     }
   };
 
+  // O servidor so conhece um computador novo depois do primeiro relato: antes dele nao ha ordem a esperar.
+  const known = Promise.withResolvers<void>();
+  signal.addEventListener("abort", () => known.resolve(), { once: true });
+
   const reportForever = async () => {
     let wait = retryMs;
     while (!signal.aborted) {
@@ -106,6 +110,7 @@ export async function serve(folders: Folders, config: Config, options: ServiceOp
       try {
         await lookAtMemory();
         const { requests } = await watch(gateway.report({ name: config.name, os: "linux", appVersion: options.version, programs: [], models: library.report(), handledRequestId }));
+        known.resolve();
         wait = retryMs;
         for (const request of requests) {
           if (request.id <= handledRequestId) continue;
@@ -133,6 +138,7 @@ export async function serve(folders: Folders, config: Config, options: ServiceOp
   const listenForever = async () => {
     const seen = new Set<number>();
     let wait = retryMs;
+    await known.promise;
     while (!signal.aborted) {
       try {
         for (const order of await watch(gateway.orders(signal))) {

@@ -107,7 +107,10 @@ function statusOf(model: MachineModelDto): string | null {
   return model.fit && TEXTS.fit[model.fit];
 }
 
-/** Os computadores com modelos, os ligados primeiro (cada grupo na ordem da API). Computador sem modelo não é grupo. */
+/** Primeiro o que a pessoa já tem, depois o que ela pediu do Ollama e, por fim, as sugestões. */
+const rankOf = (model: MachineModelDto): number => (model.state === "ready" ? 0 : model.description === null ? 1 : 2);
+
+/** Os computadores com modelos, os ligados primeiro, e os modelos de cada um (`rankOf`; no empate, a ordem da API). Computador sem modelo não é grupo. */
 export function computerGroups(machines: readonly MachineDto[], now: Date): ComputerGroup[] {
   const withModels = machines.filter((machine) => machine.models.length > 0);
   const ordered = [...withModels.filter((machine) => machine.online), ...withModels.filter((machine) => !machine.online)];
@@ -117,7 +120,7 @@ export function computerGroups(machines: readonly MachineDto[], now: Date): Comp
     machineName: machine.name,
     online: machine.online,
     status: machine.online ? TEXTS.machineOn : TEXTS.machineOff(seenText(machine.lastSeenAt, now)),
-    models: machine.models.map((model): ComputerModel => {
+    models: machine.models.toSorted((a, b) => rankOf(a) - rankOf(b)).map((model): ComputerModel => {
       const pending = pendingText(model, machine.online);
       return {
         key: `${machine.id}|${model.id}`,
