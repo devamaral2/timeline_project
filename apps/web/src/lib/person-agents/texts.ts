@@ -47,7 +47,7 @@ export const AGENT_TEXTS = {
   someOn: (on: string, total: string) => `${on} de ${total}`,
   turnAllOn: "Ligar tudo",
   turnAllOff: "Desligar tudo",
-  localClaude: "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente.",
+  localClaude: "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente. Do AGENTS.md, ele só recebe o nome e o Como trabalhar.",
   programs: "Programas do terminal",
   anyProgram: "Qualquer programa",
   chosenPrograms: "Só os que eu escolher",
@@ -133,7 +133,7 @@ export const GROUP_LABELS: Record<AgentFeatureGroup, string> = {
 
 /** As seções da ficha, uma para cada tipo de coisa que o agente usa (ADR 0098): o que é, e os grupos dela. */
 export const FEATURE_SECTIONS: readonly { title: string; hint: string; groups: readonly AgentFeatureGroup[] }[] = [
-  { title: "Ferramentas", hint: "O que o agente faz com o próprio app: cada uma é uma ação pronta.", groups: ["app", "internet", "computer", "tools"] },
+  { title: "Ferramentas", hint: "Ações prontas que já vêm com o app, como criar uma tarefa, ler uma página ou usar o computador.", groups: ["app", "internet", "computer", "tools"] },
   { title: "MCP", hint: "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.", groups: ["mcp"] },
   { title: "Skills", hint: "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.", groups: ["skills"] },
   { title: "Comandos", hint: "O que você digita no chat. Vale o agente que respondeu por último na conversa.", groups: ["commands"] },

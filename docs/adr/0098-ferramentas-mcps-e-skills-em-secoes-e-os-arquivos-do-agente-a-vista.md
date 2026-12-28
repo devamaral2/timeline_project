@@ -34,7 +34,8 @@ se via o nome, uma frase e, na instalada, um link para o GitHub.
 
 - O `AGENTS.md` mostrado não é o prompt inteiro: a lista das skills, a data, a regra da moldura de conteúdo e o que a conversa acrescenta
   são montados a cada execução.
-- Agente no Claude (local) não usa a base do acesso, como os demais recursos (ADR 0096); a ficha já avisa.
+- Agente no Claude (local) não usa a base do acesso: só recebe o nome e o "Como trabalhar". O aviso da ficha diz isso.
+- O Verificador e o Subagente não têm a seção Instruções: nenhum dos dois parte do `AGENTS.md` de um papel.
 - Da skill instalada aparece o que foi guardado: imagens e arquivos grandes demais ficaram de fora na instalação.
 
 ## Consequências

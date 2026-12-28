@@ -74,7 +74,7 @@
     ],
     "turnAllOn": "Ligar tudo",
     "turnAllOff": "Desligar tudo",
-    "localClaude": "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente.",
+    "localClaude": "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente. Do AGENTS.md, ele só recebe o nome e o Como trabalhar.",
     "programs": "Programas do terminal",
     "anyProgram": "Qualquer programa",
     "chosenPrograms": "Só os que eu escolher",
@@ -763,7 +763,7 @@
   "featureSections": [
     {
       "title": "Ferramentas",
-      "hint": "O que o agente faz com o próprio app: cada uma é uma ação pronta.",
+      "hint": "Ações prontas que já vêm com o app, como criar uma tarefa, ler uma página ou usar o computador.",
       "groups": [
         "app",
         "internet",

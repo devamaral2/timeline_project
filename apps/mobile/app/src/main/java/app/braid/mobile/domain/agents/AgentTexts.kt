@@ -41,7 +41,8 @@ object AgentTexts {
     const val TURN_ALL_ON = "Ligar tudo"
     const val TURN_ALL_OFF = "Desligar tudo"
     const val LOCAL_CLAUDE =
-        "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente."
+        "O Claude (local) usa as ferramentas dele, no seu computador. O que você escolhe aqui não vale enquanto ele for o modelo deste agente. " +
+            "Do AGENTS.md, ele só recebe o nome e o Como trabalhar."
     const val PROGRAMS = "Programas do terminal"
     const val ANY_PROGRAM = "Qualquer programa"
     const val CHOSEN_PROGRAMS = "Só os que eu escolher"

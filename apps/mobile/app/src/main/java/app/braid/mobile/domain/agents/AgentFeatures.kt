@@ -27,7 +27,7 @@ enum class FeatureSection(
 ) {
     Tools(
         "Ferramentas",
-        "O que o agente faz com o próprio app: cada uma é uma ação pronta.",
+        "Ações prontas que já vêm com o app, como criar uma tarefa, ler uma página ou usar o computador.",
         listOf(FeatureGroup.App, FeatureGroup.Internet, FeatureGroup.Computer, FeatureGroup.Tools),
     ),
     Mcp(
