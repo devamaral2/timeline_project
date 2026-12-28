@@ -17,7 +17,11 @@ node --test scripts/worktree/hosts.test.mjs                         # o teste de
 
 `No test files found` (código 1) quer dizer que nenhum teste daquela suíte importa o arquivo: confira o caminho e tente a outra.
 
-## Para entregar
+O pedido termina aqui, com o aviso de que a bateria falta. Ela roda uma vez, no final.
+
+## No final
+
+Quando o trabalho da conversa está fechado e vai sair por push ou PR:
 
 ```bash
 pnpm gate            # roda tudo, em 8 a 13 minutos sem fila: rode em segundo plano
@@ -75,7 +79,7 @@ sem memória, a pesada começa assim que nenhuma outra pesada estiver rodando.
 `[fila] ... aguardando` é a espera normal, com o motivo e um aviso por minuto. A vaga e a reserva são soltas quando a tarefa
 termina, mesmo morta à força: não há trava velha para apagar.
 
-Tarefa nova que passa do padrão declara no comando: `slot.sh --slots 2 --memory 7168 <comando>`. O padrão é 1 vaga e 4096 MB,
+Tarefa nova que passa do padrão declara no comando: `slot.sh --slots 2 --memory 6144 <comando>`. O padrão é 1 vaga e 4096 MB,
 ou 1536 MB na rápida.
 
 | Variável | Para quê |

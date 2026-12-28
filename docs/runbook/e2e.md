@@ -130,7 +130,7 @@ numa ordem? Rode com a mesma semente e abra o rastro (abaixo).
 ## Orçamento de tempo
 
 A suíte roda com um worker a cada 4 núcleos, até 4, também na bateria e no pipeline. `BRAID_E2E_WORKERS=1` ou `--workers=1`
-muda. Com 4, ela usa uns 8 núcleos e 7 GB; por isso ocupa 2 vagas da fila (`docs/runbook/bateria-e-fila.md`).
+muda. Com 4, ela usa uns 8 núcleos e 5,6 GB; por isso ocupa 2 vagas da fila (`docs/runbook/bateria-e-fila.md`).
 
 | Medida | Workers | Tempo |
 | --- | --- | --- |

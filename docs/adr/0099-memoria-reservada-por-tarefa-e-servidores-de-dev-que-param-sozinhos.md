@@ -35,6 +35,10 @@ scripts 94 s, em quatro grupos um depois do outro. O e2e rodava com 1 worker, po
    para 55%, porque os servidores saíram dele.
 6. **Parar o app não derruba o teste da mesma worktree.** O `stop-dev` reconhecia o `next dev` do e2e e o esbuild do vitest
    como sendo do app.
+7. **A bateria roda uma vez, no final**, quando o trabalho sai por push ou PR, e não ao fim de cada pedido (dono do repo,
+   27/12/2026). Até lá, só os testes dos arquivos envolvidos. O `pre-push` continua cobrando o comprovante. Isso troca o
+   "todo trabalho termina com `pnpm gate`" do ADR 0088: com quatro baterias ao mesmo tempo, uma etapa chegou a esperar 9
+   minutos por vaga.
 
 ## Alternativas rejeitadas
 

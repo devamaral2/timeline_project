@@ -30,7 +30,8 @@ export function batteryGroups({ workers, desktop }) {
       // Descobre sozinha os testes de script, inclusive os da etapa `ops` do pipeline.
       { name: "scripts", command: "pnpm", args: ["run", "--silent", "scripts:test"] },
       { name: "agentes", command: "pnpm", args: ["run", "--silent", "agents:validate"] },
-      step.mobile,
+      // Uma vaga so para o lint e os testes: cada um pediria a sua, e o segundo voltaria para o fim da fila.
+      { ...step.mobile, args: [SLOT, step.mobile.command, ...step.mobile.args] },
       ...(desktop ? [{ name: "desktop", command: "bash", args: [SLOT, "--memory", "6144", "bash", DESKTOP] }] : []),
       step.unit,
     ],

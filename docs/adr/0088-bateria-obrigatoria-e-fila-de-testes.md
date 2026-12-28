@@ -5,7 +5,7 @@ date: 2026-12-23
 
 # Nada é entregue sem a bateria inteira, e as tarefas pesadas da máquina passam por uma fila
 
-Todo trabalho termina com `pnpm gate`: biome, typecheck, build e todos os testes do repositório, sobre o conteúdo exato que
+Todo trabalho sai com `pnpm gate`, uma vez, no final ([ADR 0099](0099-memoria-reservada-por-tarefa-e-servidores-de-dev-que-param-sozinhos.md)): biome, typecheck, build e todos os testes do repositório, sobre o conteúdo exato que
 vai ser entregue. O `git push` recusa o que não passou. No meio do trabalho, o agente roda só os testes que a mudança
 alcança. Teste, typecheck, build e Gradle entram numa fila comum a todas as worktrees, e os agentes do T3 Code têm um teto
 de memória somado. O uso está em [`docs/runbook/bateria-e-fila.md`](../runbook/bateria-e-fila.md).
