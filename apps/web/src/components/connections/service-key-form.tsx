@@ -133,7 +133,7 @@ export function ServiceKeyForm({ service, form, hasAccount, onSaved, onKeyMissin
       <p id={`${id}-help`} className={formStyles.help}>
         {TEXTS.help}
         {hasAccount ? ` ${TEXTS.anotherAccount}` : null}
-        {SEARCH_SERVICES.includes(service.slug) ? ` ${TEXTS.searchNote}` : null}
+        {SEARCH_SERVICES.includes(service.slug) ? ` ${TEXTS.searchHint}` : null}
       </p>
       {helpUrl ? <a className={styles.serviceKeyLink} href={helpUrl} target="_blank" rel="noopener noreferrer">{TEXTS.getKey(service.name)}</a> : null}
       <div className={formStyles.buttons}>

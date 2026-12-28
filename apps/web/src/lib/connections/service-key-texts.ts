@@ -10,7 +10,7 @@ export const SERVICE_KEY_TEXTS = {
   /** Com uma conta já ligada. */
   anotherAccount: "Cada chave salva cria mais uma conta: para trocar, salve a nova e desconecte a antiga.",
   /** Nos serviços de `SEARCH_SERVICES`. */
-  searchNote: "A pesquisa dos agentes não usa esta chave, e sim a que você salva em Configurações → Provedores.",
+  searchHint: "A pesquisa dos agentes não usa esta chave, e sim a que você salva em Configurações → Provedores.",
   getKey: (service: string) => `Pegar a chave em ${service}`,
   save: "Salvar no Composio",
   saving: "Salvando…",

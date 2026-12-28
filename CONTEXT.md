@@ -387,8 +387,12 @@ A linha que cada pedido ao agente ganha junto com a **Execução de agente** (`a
 _Avoid_: contador, faturamento, telemetria
 
 **Chave do Composio**:
-A chave do projeto que uma pessoa tem no Composio, guardada no **Vault** e salva, trocada ou removida na tela Conexões. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.
+A chave do projeto que uma pessoa tem no Composio, guardada no **Vault** e salva, trocada ou removida na tela Conexões. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele ou pela **Chave do serviço**, e vive no projeto dessa chave.
 _Avoid_: API key do Composio, token do Composio, conexão com o Composio
+
+**Chave do serviço**:
+A chave de API com que a pessoa liga, em Conexões, a conta de um serviço sem login no Composio (Exa, Firecrawl). Fica guardada só no projeto do Composio dela: não está no **Vault**, o app não a mostra de volta e a pesquisa dos agentes não a usa (essa é a **Chave de provedor**, ADR 0094).
+_Avoid_: chave da conexão, credencial do Composio
 
 ### Marca
 

@@ -69,11 +69,17 @@ other failure (403, 429, 5xx, network) leaves the key as it is.
 ## Connections (Composio)
 
 The API never opens the vault, so every Composio call behind `/api/ai/connections*` runs here (#476). The API writes a request in
-`agents.db` (`composio_requests`: the person and the operation, never a key), `src/agents/connections/` answers it with that
-person's key and the API reads the answer and deletes the row; rows the API never read leave after five minutes. These requests are
+`agents.db` (`composio_requests`: the person and the operation, never a key in the clear), `src/agents/connections/` answers it with
+that person's key and the API reads the answer and deletes the row; rows the API never read leave after five minutes. These requests are
 not runs: opening Connections creates no run and no thread. They have their own slots, so a long chat turn does not hold them. The
 catalog cache is per person. The shared guide of a service (`toolkit-guide`) is written with the key of whoever opened it, and is
 only shown to a person whose own project has the service.
+
+A service without a login in Composio (Exa, Firecrawl) is connected with its own API key, typed in the app. The API seals it with the
+public key of the Vault, bound to `composio-connection:<toolkit>`, before the request exists; the worker opens it with
+`VAULT_PRIVATE_KEY`, sends it to Composio, which is the only one that keeps it, and hides it from the logs. It is not a Vault key: the
+search MCPs of the agents still use the `exa` and `firecrawl` keys saved in Provedores. Without `VAULT_PUBLIC_KEY` the API answers
+503, and data Composio refuses comes back as 422.
 
 Each person uses a key of their own Composio project. Accounts connected in the old installation project (the former
 `COMPOSIO_API_KEY`) do not carry over: each person saves a Composio key in the Vault and connects the accounts again. Deleting the
