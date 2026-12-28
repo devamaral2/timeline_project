@@ -79,7 +79,9 @@ export function AccessKeysScreen({ userId }: { userId: string }) {
 
   usePullRefresh(load, !readOnly);
 
+  // Sair da pagina ou da tela apaga a chave inteira.
   useForgetOnLeave(() => setCreated(null));
+  useEffect(() => () => setCreated(null), []);
 
   // A chave nova leva o foco ao botao que a copia, que o leitor de tela anuncia junto com o aviso.
   useEffect(() => {
