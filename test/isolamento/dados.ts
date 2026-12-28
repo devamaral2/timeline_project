@@ -23,6 +23,8 @@ export interface Ids {
   agente: string;
   /** A skill que a dona instalou (ADR 0097). */
   skill: string;
+  /** O provedor que ela acrescentou com o proprio endereco (ADR 0098). */
+  provedor: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
   /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
@@ -74,6 +76,7 @@ export const INEXISTENTES: Ids = {
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
   skill: AUSENTE("V"),
+  provedor: "custom-ausente",
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
@@ -140,6 +143,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
   const { skill } = await criar<{ skill: { id: string } }>(mundo, "POST", "/api/ai/skills", s, { source: "ana/skills", commit: "a".repeat(40), path: "skill-da-ana" });
+  const { id: provedor } = await criar<{ id: string }>(mundo, "POST", "/api/ai/custom-providers", s, { name: MARCA, baseUrl: "https://modelos-da-ana.exemplo.com/v1", models: [{ id: "modelo-da-ana", name: MARCA }] });
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
@@ -170,6 +174,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     conexao: "conexao-da-ana",
     agente,
     skill: skill.id,
+    provedor,
     maquina,
     conversaDoComputador,
     ordem,

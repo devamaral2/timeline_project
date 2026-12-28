@@ -158,11 +158,10 @@ caddy_root_cert() {
   printf '%s' "${XDG_DATA_HOME:-$HOME/.local/share}/caddy/pki/authorities/local/root.crt"
 }
 
-# Preenche OWN_SCOPE com o prefixo que poe um comando numa unidade propria do systemd (`<nome>-<pid>.scope`). Quem chama os
-# scripts (o T3 Code, por exemplo) roda cada sessao numa unidade e, ao encerra-la, mata tudo o que nasceu ali: `setsid` e
-# `nohup` nao tiram o processo dela. `--scope` herda o ambiente e mantem o PID, sem por segredo na linha de comando.
-# Chamado de um agente do T3 Code, continua sob o teto de memoria deles, que vale em app-t3code.slice (scripts/gate/agents-limit.sh).
-# Um processo morto por falta de memoria nao leva os outros: o padrao de um scope e parar a unidade inteira.
+# Preenche OWN_SCOPE com o prefixo que poe um comando numa unidade propria do systemd (`<nome>-<pid>.scope`), em
+# `braid-dev.slice`. Quem chama os scripts (o T3 Code, por exemplo) roda cada sessao numa unidade e, ao encerra-la, mata tudo
+# o que nasceu ali: `setsid` e `nohup` nao tiram o processo dela. `--scope` herda o ambiente e mantem o PID, sem por segredo
+# na linha de comando. O teto de memoria de um app vai aqui; o de todos somados, no slice (scripts/gate/agents-limit.sh).
 # Sem o systemd do usuario (conteiner, CI), OWN_SCOPE fica vazio e o comando roda como antes.
 own_scope() {
   OWN_SCOPE=()
@@ -172,9 +171,7 @@ own_scope() {
     export XDG_RUNTIME_DIR
   fi
   if systemd-run --user --scope --collect --quiet true </dev/null >/dev/null 2>&1; then
-    OWN_SCOPE=(systemd-run --user --scope --collect --quiet "--unit=$1-$$" --property=OOMPolicy=continue)
-    if grep -q '/app-t3code\.slice/' "${BRAID_CGROUP_FILE:-/proc/self/cgroup}" 2>/dev/null; then
-      OWN_SCOPE+=(--slice=app-t3code.slice)
-    fi
+    OWN_SCOPE=(systemd-run --user --scope --collect --quiet "--unit=$1-$$" --slice=braid-dev.slice
+      "--property=MemoryMax=${BRAID_DEV_MEMORY:-4G}" --property=MemorySwapMax=0)
   fi
 }

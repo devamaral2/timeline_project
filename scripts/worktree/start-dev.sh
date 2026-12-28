@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Sobe web+api+auth+worker (pnpm dev) desta worktree em segundo plano e espera
 # responderem. O worker nao escuta porta: conta quando o processo dele esta de pe e o log
-# diz que ficou pronto. Idempotente: se tudo ja esta no ar, nao sobe de novo.
-# Os servidores ficam numa unidade propria do systemd e seguem no ar quando a sessao que os
-# subiu termina: quem os para e o stop-dev.sh.
+# diz que ficou pronto. Idempotente: se tudo ja esta no ar, nao sobe de novo. O app para sozinho depois de um tempo sem uso
+# (run-dev.sh).
+#
+# Com systemd, o app roda num escopo proprio em `braid-dev.slice`: nao morre junto com a sessao do agente que o subiu e tem
+# teto de memoria, o de cada app aqui e o de todos somados em scripts/gate/agents-limit.sh.
 #
 # Uso: bash scripts/worktree/start-dev.sh   (de dentro da worktree)
+# Variavel: BRAID_DEV_MEMORY (teto de um app; padrao 4G)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,17 +41,25 @@ fi
 mkdir -p .agents/runtime
 echo "Subindo 'pnpm dev' (log: $LOG)..."
 own_scope "braid-dev-$(worktree_slug)"
-setsid nohup "${OWN_SCOPE[@]}" pnpm dev > "$LOG" 2>&1 < /dev/null &
-echo $! > .agents/runtime/dev.pid
+setsid nohup "${OWN_SCOPE[@]}" bash "$SCRIPT_DIR/run-dev.sh" "$WEB_PORT" "$AUTH_PORT" > "$LOG" 2>&1 < /dev/null &
+pid=$!
+echo "$pid" > .agents/runtime/dev.pid
 
-for _ in $(seq 1 120); do
+fail() {
+  echo "$1 Veja $LOG." >&2
+  tail -n 30 "$LOG" >&2 || true
+  exit 1
+}
+
+for _ in $(seq 1 480); do
+  if ! kill -0 "$pid" 2>/dev/null; then
+    fail "O 'pnpm dev' terminou antes de os servidores subirem."
+  fi
   if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT" && worker_up \
      && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:${WEB_PORT}/" || true)" != "000" ]; then
     echo "Web (${WEB_PORT}), API (${API_PORT}), Auth (${AUTH_PORT}) e Worker no ar."
     exit 0
   fi
-  sleep 2
+  sleep 0.5
 done
-echo "Os servidores nao subiram a tempo. Veja $LOG." >&2
-tail -n 30 "$LOG" >&2 || true
-exit 1
+fail "Os servidores nao subiram a tempo."

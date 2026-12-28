@@ -1,4 +1,5 @@
 import { effectiveEffort, FREE_PROVIDER_ID, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
+import { isCustomProviderId } from "@repo/contracts/custom-providers";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
@@ -264,10 +265,10 @@ export function currentModel(
   const model = provider?.models.find((entry) => entry.id === selection.model);
   const name = modelName(selection, providers, companies);
   if (chosen.status === "missing_key") {
-    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? "desse serviço") };
+    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: isCustomProviderId(selection.provider) ? TEXTS.noCustomKeyText : TEXTS.noKeyText(service?.of ?? "desse serviço") };
   }
   if (chosen.status === "retired") return { kind: "warning", title: TEXTS.retiredTitle(name), text: TEXTS.retiredText };
-  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? "Por outro serviço");
+  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? (isCustomProviderId(selection.provider) ? TEXTS.byCustom : "Por outro serviço"));
   const efforts = model?.efforts ?? [];
   let level = "";
   if (thinkLevel(efforts)) level = selection.effort === "none" ? PICKER_TEXTS.doesNotThink : PICKER_TEXTS.thinks;

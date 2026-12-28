@@ -2,7 +2,7 @@
 # Compila e testa o apps/desktop (C++ e Qt). Com CMake e Qt 6 na maquina, roda direto; sem eles, num container com os
 # pacotes do Linux Mint 22 (desktop.Dockerfile). Etapa `desktop` da bateria; ver docs/runbook/bateria-e-fila.md.
 #
-# Uso: bash scripts/gate/slot.sh bash scripts/gate/desktop.sh [args do ctest]
+# Uso: bash scripts/gate/slot.sh --memory 6144 bash scripts/gate/desktop.sh [args do ctest]
 #   --how   so diz como rodaria aqui: `maquina`, `container` ou `nada` (codigo de saida 1)
 #
 # Variaveis: BRAID_DESKTOP_JOBS (compiladores e testes ao mesmo tempo; padrao 4), BRAID_DESKTOP_MEMORY (limite do

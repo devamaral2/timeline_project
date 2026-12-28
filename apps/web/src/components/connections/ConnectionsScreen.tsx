@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
+import { COMPOSIO_KEY_TEXTS } from "@/lib/connections/key-texts";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -20,6 +21,8 @@ import {
   ToolkitLogo,
 } from "./connection-shared";
 import styles from "./connections.module.css";
+import { CustomProvidersSection } from "./custom-providers-section";
+import { useCustomProviders } from "./use-custom-providers";
 
 export { returnNotice };
 
@@ -29,12 +32,13 @@ const SEARCH_DELAY_MS = 300;
 
 /**
  * "Conexões" (Configurações > Conexões): as contas de serviços externos que a pessoa liga no Composio para os agentes
- * usarem. Segue a gramática Editorial Caderno: raios secos (0–4px), fios de 1px, busca por traço inferior e linhas
+ * usarem, e os provedores de modelos que ela acrescenta com o próprio endereço, que não dependem do Composio (ADR 0098). Segue a gramática Editorial Caderno: raios secos (0–4px), fios de 1px, busca por traço inferior e linhas
  * clicáveis para a tela de detalhe sem disparar os botões de ação.
  */
 export function ConnectionsScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
   const [state, setState] = useState<LoadState>("loading");
+  const customProviders = useCustomProviders(!readOnly);
   const [connections, setConnections] = useState<ComposioConnectionDto[]>([]);
   const [query, setQuery] = useState("");
   const [toolkits, setToolkits] = useState<ComposioToolkitDto[] | null>(null);
@@ -85,7 +89,9 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     await load();
   }, [load]);
 
-  usePullRefresh(refresh);
+  usePullRefresh(async () => {
+    await Promise.all([refresh(), readOnly ? undefined : customProviders.load()]);
+  });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `catalogRound` so pede a mesma busca de novo no pull-refresh.
   useEffect(() => {
@@ -183,7 +189,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     <div className={styles.headBlock}>
       <DetailNav label="Navegação das conexões" back={<BackLink href={`/${userId}`} label="Voltar" />} title="Configurações" />
       <div className={styles.headRow}>
-        <DetailHeading eyebrow="Composio">Conexões</DetailHeading>
+        <DetailHeading eyebrow="Contas e provedores">Conexões</DetailHeading>
         {state === "ready" ? (
           <span className={styles.ledger}>
             <strong>{activeCount} {activeCount === 1 ? "ativa" : "ativas"}</strong>
@@ -198,25 +204,35 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           </span>
         ) : null}
       </div>
-      <p className={styles.intro}>Contas externas autorizadas para o agente usar quando você pedir. A autorização acontece no Composio; o app nunca vê a sua senha.</p>
+      <p className={styles.intro}>Contas externas que o agente usa quando você pedir, autorizadas no Composio, e provedores de modelos que você adiciona. O app nunca vê a senha das suas contas.</p>
     </div>
   );
 
-  if (state !== "ready") {
+  const firstExpired = expiredConnections[0];
+
+  // Os provedores da pessoa ficam no mesmo lugar em todos os estados do Composio: o que ela digita não se perde quando ele responde.
+  return (
+    <DetailFrame {...frame} lead={lead}>
+      {state === "ready" ? accounts() : withoutAccounts()}
+      {readOnly ? null : <CustomProvidersSection state={customProviders} />}
+      {state === "ready" && !readOnly ? catalog() : null}
+    </DetailFrame>
+  );
+
+  function withoutAccounts() {
+    if (state === "loading") return <DetailMessage>Carregando conexões…</DetailMessage>;
+    if (state === "error") return <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>;
     return (
-      <DetailFrame {...frame} lead={lead}>
-        {state === "unconfigured" && notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
-        {state === "unconfigured" ? <ComposioKeySetup onReady={keyReady} />
-          : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
-          : <DetailMessage>Carregando conexões…</DetailMessage>}
-      </DetailFrame>
+      <DetailSection title={COMPOSIO_KEY_TEXTS.title} labelId="conexoes-chave">
+        {notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
+        <ComposioKeySetup onReady={keyReady} />
+      </DetailSection>
     );
   }
 
-  const firstExpired = expiredConnections[0];
-
-  return (
-    <DetailFrame {...frame} lead={lead}>
+  function accounts() {
+    return (
+      <>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
 
       {firstExpired ? (
@@ -295,8 +311,12 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           </ul>
         )}
       </DetailSection>
+      </>
+    );
+  }
 
-      {readOnly ? null : (
+  function catalog() {
+    return (
         <DetailSection title="Adicionar serviço" labelId="conexoes-adicionar">
           <label className={styles.underlineSearch}>
             <Search {...detailIcon} />
@@ -346,7 +366,6 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
               </ul>
             )}
         </DetailSection>
-      )}
-    </DetailFrame>
-  );
+    );
+  }
 }

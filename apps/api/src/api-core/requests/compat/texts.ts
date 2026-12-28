@@ -1,6 +1,6 @@
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
-  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE, type RequestErrorCode, type RequestStatus,
+  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE, providerIdLabel, type RequestErrorCode, type RequestStatus,
 } from "@repo/contracts";
 
 /**
@@ -17,8 +17,7 @@ export const REQUEST_FAILED_TEXT = "Não consegui concluir o pedido. Tente de no
 /** O progresso de um pedido cujo cancelamento foi pedido e o worker ainda nao cumpriu (D10). */
 export const CANCELLING_PROGRESS = "Cancelando";
 
-/** Os provedores do catalogo sem nome aqui aparecem pelo id. */
-export const PROVIDER_NAMES: Record<string, string> = {
+const PROVIDER_NAMES: Record<string, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   openrouter: "OpenRouter",
@@ -26,6 +25,9 @@ export const PROVIDER_NAMES: Record<string, string> = {
   opencode: "OpenCode",
   "local-model": "No seu computador",
 };
+
+/** O nome de quem respondeu. Os provedores do catalogo sem nome aqui aparecem pelo id, que e legivel. */
+export const providerText = (id: string): string => PROVIDER_NAMES[id] ?? providerIdLabel(id);
 
 /** O destino que a roteadora escolheu, como o rastro o mostra. */
 export const ROUTE_LABELS: Record<string, string> = {

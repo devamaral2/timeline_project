@@ -824,7 +824,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
     <li className={styles.chatBubble} data-role="error">
       <p>{message.text}</p>
       {isModelSettingsFailure(message.failureCode) && userId ? (
-        <Link href={modelSettingsHref(userId, message.failureCode)} className={styles.chatConfigLink} onClick={onOpenEntity}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+        <Link href={modelSettingsHref(userId, message.failureCode, message.text)} className={styles.chatConfigLink} onClick={onOpenEntity}>{MODEL_SETTINGS_LINK_TEXT}</Link>
       ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>

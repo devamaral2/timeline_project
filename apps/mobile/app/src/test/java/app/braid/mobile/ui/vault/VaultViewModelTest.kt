@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.vault
 
+import app.braid.mobile.data.connections.CustomProvidersApi
+import app.braid.mobile.data.connections.DefaultCustomProvidersRepository
 import app.braid.mobile.data.providers.DefaultProvidersRepository
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.session.StoredSession
@@ -7,6 +9,7 @@ import app.braid.mobile.data.vault.DefaultVaultRepository
 import app.braid.mobile.data.vault.VaultApi
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.vault.VaultTexts
+import app.braid.mobile.domain.vault.vaultKeyPlace
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -35,6 +38,7 @@ import org.junit.Test
 
 private const val LIST = "/api/ai/vault"
 private const val PROVIDERS = "/api/ai/providers"
+private const val CUSTOM_PROVIDERS = "/api/ai/custom-providers"
 
 /** O Vault pela rede: as chaves salvas e a remoção; a lista do vault e a do catálogo vêm do `MockWebServer`, com as fixtures do contrato. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,6 +54,7 @@ class VaultViewModelTest {
         graph = TestGraph(backend)
         backend.route("GET", LIST, fixture("vault-empty"))
         backend.route("GET", PROVIDERS, fixture("providers-mixed"))
+        backend.route("GET", CUSTOM_PROVIDERS, fixture("custom-providers-empty"))
     }
 
     @After
@@ -63,6 +68,7 @@ class VaultViewModelTest {
         VaultViewModel(
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
+            DefaultCustomProvidersRepository(graph.apis.create(CustomProvidersApi::class.java)),
         ).also(created::add)
 
     private suspend fun VaultViewModel.settled() = state.first { it.phase != VaultPhase.Loading }
@@ -95,6 +101,18 @@ class VaultViewModelTest {
             )
             assertTrue(state.keys.none { it.name == "github" || it.name == "ai-memory" })
             assertEquals("cerebras", state.keys.single { it.label == "Cerebras" }.name)
+        }
+
+    @Test
+    fun `the key of a provider the person added shows with its name`() =
+        runTest {
+            backend.route("GET", CUSTOM_PROVIDERS, fixture("custom-providers-connected"))
+            backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
+
+            val saved = newViewModel().settled().keys.single()
+
+            assertEquals("Modelos do Exemplo", saved.label)
+            assertEquals(VaultTexts.CONNECTIONS_PLACE, vaultKeyPlace(saved.name))
         }
 
     @Test

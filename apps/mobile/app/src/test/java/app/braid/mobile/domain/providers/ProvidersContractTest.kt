@@ -213,6 +213,8 @@ class ProvidersContractTest {
                 "noModelNote" to ProvidersTexts.NO_MODEL_DETAIL,
                 "byApp" to ProvidersTexts.BY_APP,
                 "freeSpentText" to ProvidersTexts.FREE_SPENT_TEXT,
+                "noCustomKeyText" to ProvidersTexts.NO_CUSTOM_KEY_TEXT,
+                "byCustom" to ProvidersTexts.BY_CUSTOM,
                 "retiredText" to ProvidersTexts.RETIRED_TEXT,
                 "modelFailed" to ProvidersTexts.MODEL_FAILED,
                 "connected" to ProvidersTexts.CONNECTED,

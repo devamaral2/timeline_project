@@ -161,12 +161,15 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
 
   beforeAll(async () => {
     // O caminho de produção é validado no artefato que o build gera: os dois
-    // apps são compilados pelo `tsc` do próprio build, sem Nest CLI.
-    execFileSync(
-      "pnpm",
-      ["exec", "turbo", "run", "build", "--filter=@repo/auth", "--filter=@repo/api"],
-      { cwd: repoRoot, stdio: "pipe", timeout: 180_000 },
-    );
+    // apps são compilados pelo `tsc` do próprio build, sem Nest CLI. Na bateria a etapa `build` acabou de gravá-los, e
+    // compilar aqui apagaria o `dist/` que o e2e está usando.
+    if (!process.env.BRAID_DIST_READY) {
+      execFileSync(
+        "pnpm",
+        ["exec", "turbo", "run", "build", "--filter=@repo/auth", "--filter=@repo/api"],
+        { cwd: repoRoot, stdio: "pipe", timeout: 180_000 },
+      );
+    }
 
     dataDir = mkdtempSync(join(tmpdir(), "chain-test-"));
     // O arquivo do Auth nasce migrado aqui para receber os usuários; o processo do Auth o abre de novo ao subir.

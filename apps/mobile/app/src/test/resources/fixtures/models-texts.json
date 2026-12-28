@@ -68,6 +68,8 @@
       "result": "Salve de novo a chave da Anthropic em Provedores ou troque o modelo."
     }
   ],
+  "noCustomKeyText": "Salve de novo a chave dele em Conexões ou troque o modelo.",
+  "byCustom": "Por um provedor seu, de Conexões",
   "retiredTitle": [
     {
       "args": [
