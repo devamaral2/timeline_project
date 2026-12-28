@@ -31,6 +31,7 @@ app de desktop, e uma lista que não dependesse de uma versão nova do programa 
    Se a página mudar de forma, a busca responde `ollama_unavailable`; a lista de sugeridos não depende dela.
 4. **Quem diz o que baixar é a API.** O navegador manda só o id (`ollama~<nome>~<versão>`). A API lê o manifesto em `registry.ollama.ai`,
    recusa o que não roda aqui (`ollama_model_not_supported`: só na nuvem, adaptador, em partes) e grava no pedido o tamanho e o sha256.
+   O modelo que só o computador conhece (o app dele tem uma lista mais nova) também se baixa: o pedido vai sem o arquivo (`model: null`).
    O computador recebe partes conferidas, nunca um endereço: ele o monta (`machineModelUrl`), só para `huggingface.co` e
    `registry.ollama.ai`, e confere tamanho e sha256 antes de usar. O Ollama só serve o arquivo; quem roda é o mesmo `llama-server`.
 5. **Excluir de longe.** A ação `delete` entra nos pedidos do 0090. O modelo que está respondendo não é excluído: o computador relata

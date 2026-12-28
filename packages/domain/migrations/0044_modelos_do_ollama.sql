@@ -1,6 +1,7 @@
 -- Os modelos que nao estao na lista de sugeridos e o apagar de longe (ADR 0100). O pedido de baixar passa a levar em `model` o que
--- baixar (nome, tamanho, sha256 e de onde), porque o computador pode nao conhecer o modelo; os outros pedidos o deixam vazio. O id de
--- um modelo do Ollama (`ollama~dono~nome~versao`) e maior que o dos sugeridos. O SQLite nao altera CHECK: as duas tabelas sao refeitas.
+-- baixar (nome, tamanho, sha256 e de onde), porque o computador pode nao conhecer o modelo. Ele fica vazio nos outros pedidos e no de
+-- baixar um modelo que so o computador conhece (foi ele que o relatou). O id de um modelo do Ollama (`ollama~dono~nome~versao`) e
+-- maior que o dos sugeridos. O SQLite nao altera CHECK: as duas tabelas sao refeitas.
 CREATE TABLE machine_model_requests_new (
   user_id TEXT NOT NULL,
   machine_id TEXT NOT NULL,
@@ -10,12 +11,11 @@ CREATE TABLE machine_model_requests_new (
   model TEXT CHECK (model IS NULL OR (json_valid(model) AND json_type(model) = 'object')),
   requested_at TEXT NOT NULL,
   PRIMARY KEY (user_id, machine_id, model_id),
-  CHECK ((action = 'download') = (model IS NOT NULL)),
+  CHECK (action = 'download' OR model IS NULL),
   FOREIGN KEY (user_id, machine_id) REFERENCES machines (user_id, id) ON DELETE CASCADE
 );
--- Um pedido de baixar anterior nao diz o arquivo: ele sai, e quem ainda quiser pede de novo.
 INSERT INTO machine_model_requests_new (user_id, machine_id, model_id, id, action, requested_at)
-  SELECT user_id, machine_id, model_id, id, action, requested_at FROM machine_model_requests WHERE action <> 'download';
+  SELECT user_id, machine_id, model_id, id, action, requested_at FROM machine_model_requests;
 DROP TABLE machine_model_requests;
 ALTER TABLE machine_model_requests_new RENAME TO machine_model_requests;
 CREATE INDEX machine_model_requests_order ON machine_model_requests (user_id, machine_id, id);

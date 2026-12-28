@@ -233,6 +233,17 @@ describe("os modelos da maquina", () => {
     expect((await ctx.query("SELECT count(*) AS total FROM machine_model_requests")).rows[0]).toEqual({ total: 0 });
   });
 
+  it("baixar o que so a maquina conhece vai sem dizer o arquivo: foi ela que relatou o modelo", async () => {
+    await reportMachine(store, "ana", id(1), withModels(model({ id: "so-do-app" })), at(0));
+
+    const asked = await requestMachineModel(store, "ana", id(1), "so-do-app", "download", at(1), null);
+    expect(asked.models).toMatchObject([{ id: "so-do-app", request: { id: 1, action: "download" } }]);
+    const expected = [{ id: 1, modelId: "so-do-app", action: "download", model: null }];
+    expect((await reportMachine(store, "ana", id(1), withModels(model({ id: "so-do-app" })), at(2))).requests).toEqual(expected);
+    // Saiu do relato antes de ser lido: o pedido nao inventa um modelo na lista.
+    expect((await reportMachine(store, "ana", id(1), withModels(), at(3))).machine.models).toEqual([]);
+  });
+
   it("recusa baixar o que ninguem sabe o que e, parar ou apagar o que a maquina nao tem, e baixar o que nao cabe", async () => {
     await reportMachine(store, "ana", id(1), withModels(model({ id: "grande", fit: "no" })), at(0));
 
@@ -358,11 +369,12 @@ describe("os modelos da maquina", () => {
 
   it("o banco recusa um estado, um pedido ou um numero fora do contrato", async () => {
     await reportMachine(store, "ana", id(1), withModels(model()), at(0));
-    const insert = (requestId: number, action: string) =>
-      ctx.query(`INSERT INTO machine_model_requests (user_id, machine_id, model_id, id, action, requested_at) VALUES ('ana', '${id(1)}', 'm', ${requestId}, '${action}', '')`);
+    const insert = (requestId: number, action: string, what = "NULL") =>
+      ctx.query(`INSERT INTO machine_model_requests (user_id, machine_id, model_id, id, action, model, requested_at) VALUES ('ana', '${id(1)}', 'm', ${requestId}, '${action}', ${what}, '')`);
     await expect(insert(1, "install")).rejects.toThrow();
-    // Um pedido de baixar sem dizer o que baixar.
-    await expect(insert(1, "download")).rejects.toThrow();
+    // So o de baixar diz o que baixar.
+    await expect(insert(1, "stop", "'{}'")).rejects.toThrow();
+    await expect(insert(1, "download", "'nao e json'")).rejects.toThrow();
     await expect(insert(0, "stop")).rejects.toThrow();
     await expect(ctx.query("UPDATE machines SET models = '{}'")).rejects.toThrow();
   });

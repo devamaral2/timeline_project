@@ -212,11 +212,14 @@ describe("os modelos na leitura e o pedido de longe", () => {
       { id: 3, modelId: "bonsai-2-9b", action: "download", model: spec },
       { id: 4, modelId: "gemma-4-e4b", action: "stop", model: null },
       { id: 5, modelId: "gemma-4-e4b", action: "delete", model: null },
+      // So o computador conhece este: foi ele que o relatou.
+      { id: 6, modelId: "so-do-app", action: "download", model: null },
     ];
     expect(machineReportResultSchema.parse({ machine, requests })).toEqual({ machine, requests });
     expect(machineReportResultSchema.safeParse({ machine }).success).toBe(false);
     expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], path: "/x" }] }).success).toBe(false);
     expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], id: 0 }] }).success).toBe(false);
+    for (const action of ["stop", "delete"]) expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], action }] }).success).toBe(false);
     expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], action: "install" }] }).success).toBe(false);
   });
 

@@ -99,8 +99,9 @@ function decide(model: MachineModelReport | undefined, action: MachineRequestAct
 
 /**
  * A pessoa pede, de longe, que a maquina baixe um modelo, pare o download ou apague o arquivo. Para baixar, `spec` diz qual arquivo;
- * parar e apagar so valem no modelo que a maquina relatou ou que ja se pediu para baixar (`model_not_on_machine`). Baixar o que ela
- * mediu e nao cabe e recusado (`model_does_not_fit`). Repetir o mesmo pedido devolve o mesmo, sem numero novo.
+ * sem ele, so vale o modelo que a propria maquina relatou, porque ela sabe onde ele esta. Parar e apagar valem no que ela relatou ou
+ * no que ja se pediu para baixar. O resto e `model_not_on_machine`. Baixar o que ela mediu e nao cabe e recusado
+ * (`model_does_not_fit`). Repetir o mesmo pedido devolve o mesmo, sem numero novo.
  */
 export async function requestMachineModel(
   store: MachineStore, userId: string, machineId: string, modelId: string, action: MachineRequestAction, spec: MachineModelSpec | null, now: Date,
@@ -108,7 +109,7 @@ export async function requestMachineModel(
   const outcome = await store.request(userId, machineId, modelId, now, (machine, stored) => {
     const model = machine.models.find((entry) => entry.id === modelId);
     const pending = stored && valid(stored, now) ? stored : null;
-    if (action === "download" ? !spec : !model && !pending) throw new MachineError("model_not_on_machine");
+    if (!model && (action === "download" ? !spec : !pending)) throw new MachineError("model_not_on_machine");
     // O relato leva um numero limitado de modelos: um novo alem dele faria a maquina inteira ser recusada.
     if (!model && !pending && listed(machine, now) >= MAX_MACHINE_MODELS) throw new MachineError("model_limit_reached");
     return decide(model, action, spec, pending);

@@ -175,7 +175,7 @@ export interface MachineRequestToFulfil {
   id: number;
   modelId: string;
   action: MachineRequestAction;
-  /** O que baixar; so no `download`, `null` nos outros. */
+  /** O que baixar; so no `download`. `null` nos outros e no `download` de um modelo que so o computador conhece: foi ele que o relatou. */
   model: MachineModelSpec | null;
 }
 

@@ -79,7 +79,9 @@ export class ModelLibrary {
 
   /** Cumpre um pedido que a pessoa fez de longe. O resultado aparece no relato seguinte. */
   async fulfil({ modelId, action, model }: MachineRequestToFulfil): Promise<void> {
-    if (action === "download" && model) await this.want(model);
+    // Sem dizer o arquivo, o pedido e de um modelo que este computador relatou: a lista daqui sabe qual e.
+    const spec = model ?? this.entries.get(modelId)?.spec;
+    if (action === "download" && spec) await this.want(spec);
     else if (action === "stop") await this.stop(modelId);
     else if (action === "delete") await this.remove(modelId);
     this.options.changed(true);

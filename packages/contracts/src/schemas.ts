@@ -1453,7 +1453,7 @@ export const machineReportResultSchema = z
         z
           .object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS), model: machineModelSpecSchema.nullable() })
           .strict()
-          .refine((request) => (request.action === "download") === (request.model !== null), { message: "only a download says what to download" }),
+          .refine((request) => request.action === "download" || request.model === null, { message: "only a download says what to download" }),
       ),
   })
   .strict();

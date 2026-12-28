@@ -158,6 +158,21 @@ describe("o programa ligado (ADR 0100)", () => {
     expect(files.ranges).toEqual([undefined, "bytes=150000-"]);
   });
 
+  it("baixa o modelo que ele mesmo relatou quando o pedido não diz o arquivo", async () => {
+    await files.close();
+    files = await fileServer(MODEL_FILE, { firstBytes: 150_000 });
+    start();
+    ask("download");
+    await waitFor(() => expect(reported()).toMatchObject({ state: "downloading", downloadedBytes: 150_000 }));
+    ask("stop");
+    await waitFor(() => expect(reported()?.state).toBe("available"));
+
+    files.release();
+    requestId += 1;
+    candeia.requests.push({ id: requestId, modelId: MODEL.id, action: "download", model: null });
+    await waitFor(() => expect(reported()?.state).toBe("ready"));
+  });
+
   it("o turno que o desligamento cortou é contado como interrompido quando o programa volta", async () => {
     const before = start();
     await downloaded();

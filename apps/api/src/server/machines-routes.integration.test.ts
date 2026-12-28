@@ -294,6 +294,11 @@ describe("os modelos do computador e o pedido de longe", () => {
     const unknown = await ask(1, "outro", "download");
     expect(unknown.status).toBe(404);
     expect(unknown.json).toMatchObject({ code: "model_not_on_machine" });
+    // O que o computador relatou e o servidor nao conhece se baixa: quem sabe onde ele esta e o computador.
+    await put(2, report({ models: [model({ id: "so-do-app" })] }));
+    expect((await ask(2, "so-do-app", "download")).status).toBe(200);
+    const again = await put(2, report({ models: [model({ id: "so-do-app" })] }));
+    expect(again.json.requests).toEqual([{ id: 1, modelId: "so-do-app", action: "download", model: null }]);
     const tooBig = await ask(1, "gemma-4-12b", "download");
     expect(tooBig.status).toBe(409);
     expect(tooBig.json).toMatchObject({ code: "model_does_not_fit" });

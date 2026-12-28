@@ -301,7 +301,7 @@ export const API: Matriz = {
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401 401", em("/api/ai/machines"))),
   // O pedido de longe vem antes do DELETE e do PUT, que tiram ou trocam a maquina e os modelos dela. O do Bruno e 404: a maquina e da Ana.
   "PUT /api/ai/machines/:machineId/models/:modelId/request": linha(
-    um("401 404 403 403 403 401 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/bonsai-2-4b/request`, corpo: { action: "download" } })),
+    um("401 404 403 403 403 401 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "download" } })),
     um("401 404 403 403 403 401 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "stop" } }), { nome: "parar" }),
     um("401 404 403 403 403 401 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/bonsai-2-4b/request`, corpo: { action: "delete" } }), { nome: "apagar" }),
   ),
