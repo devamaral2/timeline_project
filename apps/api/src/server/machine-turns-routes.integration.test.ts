@@ -478,6 +478,12 @@ describe("o programa dos modelos, sem o app (ADR 0100)", () => {
     }
     expect(await requestOf(other.requestId)).not.toMatchObject({ status: "completed" });
     expect(await agents.conversations.list(ana, { limit: 10 })).toHaveLength(2);
+
+    // O projeto do corpo nao move a conversa: ele so vale no primeiro relato, e quem abriu esta foi a pessoa.
+    const projects = async () => new Map((await agents.conversations.list(ana, { limit: 10 })).map(({ id: conversation, projectId }) => [conversation, projectId]));
+    const before = await projects();
+    expect((await own("PUT", `${id(1)}/sessions/${mine.turnId}`, answer(mine.turnId, { projectId: "de-outra-pessoa" }))).status).toBe(200);
+    expect(await projects()).toEqual(before);
   });
 
   it("a chave dele nao abre as rotas da sessao, e a sessao e a chave de outro servico nao abrem as dele", async () => {

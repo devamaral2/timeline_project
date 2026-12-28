@@ -30,11 +30,15 @@ export const MARCA = "marca-da-ana-7f3a";
 /** O GitHub de mentira de onde a Ana instala a skill dela. */
 const SKILLS_DE_TESTE = fakeSkillRepository({ "ana/skills": { "skill-da-ana/SKILL.md": `---\nname: skill-da-ana\ndescription: ${MARCA}\n---\n\n${MARCA}\n` } });
 
+/** O computador da Ana e o que cada pessoa tem de seu: a chave do programa dos modelos do Bruno e presa ao dele. */
+export const MAQUINA_DA_ANA = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
+export const MAQUINA_PROPRIA = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0";
+
 /** A credencial de conta de servico do worker, no lugar do token do Kubernetes. */
 export const CREDENCIAL_DO_WORKER = "credencial-do-worker";
 
 /** As credenciais da matriz. Cada linha diz o que cada uma recebe. */
-export const CREDENCIAIS = ["nenhuma", "outra", "link", "chave", "execucao", "transcricao", "deploy", "interna"] as const;
+export const CREDENCIAIS = ["nenhuma", "outra", "link", "chave", "execucao", "transcricao", "deploy", "modelos", "interna"] as const;
 export type Credencial = (typeof CREDENCIAIS)[number];
 export type Identidade = Credencial | "dono" | "linkDoDono";
 
@@ -49,6 +53,8 @@ export interface Credenciais {
   execucaoId: string;
   transcricao: Record<string, string>;
   deploy: Record<string, string>;
+  /** A chave do programa dos modelos (ADR 0100), presa a um computador da pessoa. */
+  modelos: Record<string, string>;
 }
 
 export interface Mundo {
@@ -93,7 +99,7 @@ async function emitirTokenDeExecucao(auth: TestApp, userId: string, runId: strin
   return (await auth.core.issueRunToken.execute({ userId, runId, projectId: null, role: "researcher", destination: "app-mcp" })).token;
 }
 
-async function credenciaisDe(auth: TestApp, nome: string): Promise<Credenciais> {
+async function credenciaisDe(auth: TestApp, nome: string, maquina: string): Promise<Credenciais> {
   const pessoa = await signIn(auth, await seedPerson(auth.core.database, nome));
   const sessao = bearer(pessoa.accessToken);
   const criar = async <T>(caminho: string, corpo?: unknown): Promise<T> => {
@@ -107,6 +113,9 @@ async function credenciaisDe(auth: TestApp, nome: string): Promise<Credenciais> 
   };
   const chave = await criar<{ id: string; key: string }>("/auth/access-keys", { name: `agente ${nome === "ana" ? MARCA : nome}` });
   const link = await criar<{ token: string }>("/auth/share-link");
+  // Como o programa entra: a pessoa pede o codigo com a sessao, e ele o troca pela chave do computador dele.
+  const { code } = await criar<{ code: string }>("/auth/machine-pairings");
+  const programa = await criar<{ key: string }>("/auth/machine-pairings/pair", { code, machineId: maquina, name: "computador" });
   const execucaoId = `execucao-de-${nome}`;
   return {
     userId: pessoa.id,
@@ -118,6 +127,7 @@ async function credenciaisDe(auth: TestApp, nome: string): Promise<Credenciais> 
     execucaoId,
     transcricao: bearer(await emitirChaveDeDispositivo(auth, pessoa, "transcription:work")),
     deploy: bearer(await emitirChaveDeDispositivo(auth, pessoa, "deploy:report")),
+    modelos: bearer(programa.key),
   };
 }
 
@@ -159,8 +169,8 @@ export async function montarMundo(): Promise<Mundo> {
     interno,
     internoUrl,
     mcp,
-    ana: await credenciaisDe(auth, "ana"),
-    bruno: await credenciaisDe(auth, "bruno"),
+    ana: await credenciaisDe(auth, "ana", MAQUINA_DA_ANA),
+    bruno: await credenciaisDe(auth, "bruno", MAQUINA_PROPRIA),
     async pedir(metodo, caminho, cabecalhos, corpo, base = auth.url) {
       const resposta = await fetch(`${base}${caminho}`, {
         method: metodo,
