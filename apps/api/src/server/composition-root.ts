@@ -141,8 +141,10 @@ import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
 import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
 import {
-  acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
+  acceptMachineOrderRoute, answerMachineFolderRoute, listMachineFoldersRoute, listMachinesRoute, openMachineFolderRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
 } from "../features/machines/machines.route";
+import { MachineFolderRequests } from "../features/machines/machine-folder-requests";
+import { MachineFoldersUseCase } from "../features/machines/machine-folders.usecase";
 import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
@@ -285,6 +287,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
+  /** Quanto se espera o computador responder um pedido de pasta (ADR 0098); so o teste muda. */
+  machineFoldersWaitMs?: number;
   /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
   skillRepository?: SkillRepository;
 }
@@ -479,10 +483,14 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const localChats = agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats;
     const reportLocalChat = new ReportLocalChatUseCase(localChats);
     // O turno que o web pede a um modelo do computador (ADR 0093): a API grava o turno aberto e a ordem, o app a le por long poll.
+    const folderRequests = new MachineFolderRequests(options.machineFoldersWaitMs);
     const machineTurns = new MachineTurnsUseCase(new SqliteMachineStore(database), new SqliteMachineOrderStore(database), localChats, (userId) => projectQuery.defaultProjectId(userId), {
       ...(options.clock ? { clock: options.clock } : {}),
       ...options.machineOrders,
+      folders: folderRequests,
     });
+    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0098), sem gravar nada.
+    const machineFolders = new MachineFoldersUseCase(new SqliteMachineStore(database), folderRequests, machineTurns.waiters, projectQuery, projectRepository, options.clock);
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
@@ -577,6 +585,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       sendMachineTurnRoute(machineTurns),
       streamMachineOrdersRoute(machineTurns),
       acceptMachineOrderRoute(machineTurns),
+      listMachineFoldersRoute(machineFolders),
+      openMachineFolderRoute(machineFolders),
+      answerMachineFolderRoute(machineFolders),
       removeMachineRoute(machines),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),

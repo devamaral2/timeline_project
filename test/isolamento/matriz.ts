@@ -64,6 +64,8 @@ export const SEM_DONO: Record<string, string> = {
   "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/turns id": "o UUID que quem pede inventa: a chave de idempotencia do envio e o id do turno",
   "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer folders.projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
   "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
   "PUT /api/ai/machines/:machineId handledRequestId": "so um numero: o do ultimo pedido que o app tratou, dentro da propria maquina da dona (contado por maquina)",
 };
@@ -304,6 +306,17 @@ export const API: Matriz = {
   // Aceitar nao diz se o computador existe: a ordem que nao e do computador e da pessoa que pede responde igual a que nao existe (`unknown`).
   "POST /api/ai/machines/:machineId/orders/:orderId/accept": linha(
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/orders/${ids.ordem}/accept` })),
+  ),
+  // As pastas do computador (ADR 0098): o app da Ana nao esta ouvindo no teste, entao a dona recebe 409 sem resposta; o computador dela e 404 para o Bruno.
+  "POST /api/ai/machines/:machineId/folders": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders`, corpo: { path: "" } }), { dono: [409] }),
+  ),
+  "POST /api/ai/machines/:machineId/folders/open": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/open`, corpo: { path: "projetos", name: "do bruno" } }), { dono: [409] }),
+  ),
+  // O pedido de outra pessoa, com alguem esperando, esta em `machine-folders-routes.integration.test.ts`.
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/answer`, corpo: { result: "linked" } }), { semControle: "ninguem espera a resposta neste teste" }),
   ),
   // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
   "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),

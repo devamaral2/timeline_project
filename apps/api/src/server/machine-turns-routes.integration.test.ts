@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase, type AgentsStore } from "@repo/agents/store";
-import { MACHINE_ORDER_FAILURE_TEXTS, MACHINE_ORDER_VALID_SECONDS, type MachineOrder } from "@repo/contracts";
+import { MACHINE_ORDER_FAILURE_TEXTS, MACHINE_ORDER_VALID_SECONDS, type MachineOrder, type MachineTurnOrder } from "@repo/contracts";
 import { machineOrderAcceptanceSchema, machineOrderSchema, machineTurnAcceptedSchema } from "@repo/contracts/schemas";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -116,7 +116,7 @@ describe("enviar a mensagem", () => {
     const body = turnBody();
     const first = (await send(1, body)).json;
     const [order] = (await poll(1)).orders;
-    await accept(1, (order as MachineOrder).id);
+    await accept(1, (order as MachineTurnOrder).id);
 
     const again = await send(1, body);
 
@@ -230,7 +230,7 @@ describe("as ordens do computador (long poll) e o aceite", () => {
   it("o aceite e o sim de uma vez so: depois dele a ordem nao volta, e aceitar de novo repete o sim", async () => {
     await report(1);
     await send(1, turnBody());
-    const [order] = (await poll(1)).orders as [MachineOrder];
+    const [order] = (await poll(1)).orders as [MachineTurnOrder];
 
     expect(machineOrderAcceptanceSchema.parse((await accept(1, order.id)).json)).toEqual({ accepted: true });
     expect((await accept(1, order.id)).json).toEqual({ accepted: true });
@@ -240,7 +240,7 @@ describe("as ordens do computador (long poll) e o aceite", () => {
   it("ordem vencida nao e aceita nem entregue, e o turno que ela abriu fecha como falho com o motivo", async () => {
     await report(1);
     const sent = (await send(1, turnBody())).json;
-    const [order] = (await poll(1)).orders as [MachineOrder];
+    const [order] = (await poll(1)).orders as [MachineTurnOrder];
     now = new Date(now.getTime() + (MACHINE_ORDER_VALID_SECONDS + 1) * 1000);
 
     expect((await accept(1, order.id)).json).toEqual({ accepted: false, reason: "expired" });
@@ -265,7 +265,7 @@ describe("as ordens do computador (long poll) e o aceite", () => {
     await report(2);
     await report(1, bia);
     await send(1, turnBody());
-    const [order] = (await poll(1)).orders as [MachineOrder];
+    const [order] = (await poll(1)).orders as [MachineTurnOrder];
 
     expect((await accept(2, order.id)).json).toEqual({ accepted: false, reason: "unknown" });
     expect((await accept(1, order.id, bia)).json).toEqual({ accepted: false, reason: "unknown" });
@@ -325,9 +325,9 @@ describe("continuar a conversa e parar", () => {
   const start = async (n = 1, userId = ana) => {
     const body = turnBody();
     const sent = (await send(n, body, userId)).json as { requestId: string; turnId: string };
-    const [order] = (await poll(n, userId)).orders as [MachineOrder];
+    const [order] = (await poll(n, userId)).orders as [MachineTurnOrder];
     await accept(n, order.id, userId);
-    return { ...sent, order: order as MachineOrder & { kind: "turn" }, body };
+    return { ...sent, order, body };
   };
 
   it("o app relata o andamento, o texto aparece em `draft` e a segunda mensagem vai com `resume`, na mesma sessao", async () => {
@@ -375,7 +375,7 @@ describe("continuar a conversa e parar", () => {
   it("parar o turno que ainda espera o computador: a ordem e cancelada, o turno fecha e o aceite recusa", async () => {
     await report(1);
     const sent = (await send(1, turnBody())).json;
-    const [order] = (await poll(1)).orders as [MachineOrder];
+    const [order] = (await poll(1)).orders as [MachineTurnOrder];
 
     const stopped = await call("POST", `/api/requests/${sent.requestId}/cancel`);
 
@@ -395,7 +395,7 @@ describe("continuar a conversa e parar", () => {
     expect(stopped.json).toMatchObject({ status: "cancelled", message: "Olá, tu" });
     const [stop] = (await poll(1)).orders;
     expect(stop).toEqual({ id: expect.any(Number), kind: "stop", turnId: first.turnId, sessionId: first.order.sessionId });
-    expect((await accept(1, (stop as MachineOrder).id)).json).toEqual({ accepted: true });
+    expect((await accept(1, (stop as MachineTurnOrder).id)).json).toEqual({ accepted: true });
     expect((await poll(1)).orders).toEqual([]);
     // Parar duas vezes nao grava outra ordem de parar, e o relato atrasado do app nao reabre o turno.
     await call("POST", `/api/requests/${first.requestId}/cancel`);

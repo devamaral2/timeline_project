@@ -10,6 +10,7 @@
  *    `MACHINE_ORDERS_WAIT_SECONDS`). Cada frame `data:` e uma `MachineOrder`. Um app por computador escuta de cada vez.
  *  - `POST /api/ai/machines/:machineId/orders/:orderId/accept`: o app so executa depois de um "sim" (`MachineOrderAcceptance`).
  */
+import type { MachineFolderOrder } from "./machine-folders";
 import { MACHINE_ID_PATTERN } from "./machines";
 
 /** O id do turno e o do relato (`turn.id`) e, na primeira mensagem, tambem o da sessao no computador: um UUID que o cliente sorteia. */
@@ -69,7 +70,8 @@ export interface MachineStopOrder {
   sessionId: string;
 }
 
-export type MachineOrder = MachineTurnOrder | MachineStopOrder;
+/** O que cada frame do long poll traz. As de pasta (ADR 0098) nao passam pelo "aceitar" e se respondem pelo id delas. */
+export type MachineOrder = MachineTurnOrder | MachineStopOrder | MachineFolderOrder;
 
 /** Por que o "sim" nao veio: `expired` passou da validade, `cancelled` a pessoa parou antes, `unknown` nao existe (ou nao e deste computador). */
 export const MACHINE_ORDER_REFUSALS = ["expired", "cancelled", "unknown"] as const;

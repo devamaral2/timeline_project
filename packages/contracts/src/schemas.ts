@@ -7,6 +7,7 @@ import {
   MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
   MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
+import { MACHINE_FOLDER_NAME_PATTERN, MACHINE_FOLDER_REFUSALS, MAX_MACHINE_FOLDER_NAME, MAX_MACHINE_FOLDER_PATH, MAX_MACHINE_FOLDERS, machineFolderPathValid } from "./machine-folders";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
@@ -1349,6 +1350,37 @@ export const machineTurnInputSchema = z
   .strict();
 export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
 
+/** As pastas do computador (ADR 0098): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
+const machineFolderPathSchema = z.string().max(MAX_MACHINE_FOLDER_PATH).refine(machineFolderPathValid, { message: "a path inside the home folder" });
+const machineFolderNameSchema = z.string().max(MAX_MACHINE_FOLDER_NAME).regex(MACHINE_FOLDER_NAME_PATTERN);
+export const machineFoldersInputSchema = z.object({ path: machineFolderPathSchema }).strict();
+/** O nome do projeto quem confere e o dominio, como em `POST /api/projects`. */
+export const openMachineFolderInputSchema = z.object({ path: machineFolderPathSchema.min(1), name: z.string(), replace: z.boolean().optional() }).strict();
+export const machineFoldersSchema = z
+  .object({
+    path: machineFolderPathSchema,
+    repository: z.boolean(),
+    project: projectSchema.nullable(),
+    folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), project: projectSchema.nullable() }).strict()).max(MAX_MACHINE_FOLDERS),
+    truncated: z.boolean(),
+  })
+  .strict();
+export const openedMachineFolderSchema = z.object({ project: projectSchema, created: z.boolean() }).strict();
+const linkedProjectIdSchema = z.string().min(1).max(128).nullable();
+export const machineFolderAnswerSchema = z.discriminatedUnion("result", [
+  z
+    .object({
+      result: z.literal("folders"),
+      repository: z.boolean(),
+      projectId: linkedProjectIdSchema,
+      folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), projectId: linkedProjectIdSchema }).strict()).max(MAX_MACHINE_FOLDERS),
+      truncated: z.boolean(),
+    })
+    .strict(),
+  z.object({ result: z.literal("linked") }).strict(),
+  z.object({ result: z.literal("refused"), reason: z.enum(MACHINE_FOLDER_REFUSALS) }).strict(),
+]);
+
 /** Uma ordem ao app do computador, como cada frame do long poll a leva. */
 export const machineOrderSchema = z.discriminatedUnion("kind", [
   z
@@ -1364,6 +1396,10 @@ export const machineOrderSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
+  z.object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("folders"), path: machineFolderPathSchema }).strict(),
+  z
+    .object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("link_folder"), path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean() })
+    .strict(),
 ]);
 export const machineOrderAcceptanceSchema = z.union([
   z.object({ accepted: z.literal(true) }).strict(),

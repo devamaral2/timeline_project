@@ -49,6 +49,7 @@ export * from "./agent-skills";
 export * from "./person-agents";
 export * from "./machines";
 export * from "./machine-turns";
+export * from "./machine-folders";
 export * from "./external-writes";
 export type * from "./agent/composio-connection.dto";
 export type * from "./agent-runs/agent-run.dto";

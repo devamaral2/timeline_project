@@ -15,6 +15,7 @@ import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { RemoteTurnStopper } from "../../api-core/requests/remote-turn-stopper";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { ApiStreamFrame } from "../../http/api-route";
+import { MachineFolderRequests } from "./machine-folder-requests";
 import { MachineOrderWaiters } from "./machine-order-waiters";
 
 /** De quanto em quanto tempo o poll relê o banco enquanto espera: o que cobre uma ordem gravada por outro processo. */
@@ -27,6 +28,8 @@ export interface MachineTurnsOptions {
   /** O que o poll espera por ordem, em ms; so o teste muda. */
   waitMs?: number;
   recheckMs?: number;
+  /** Os pedidos de pasta que o mesmo poll entrega (ADR 0098). */
+  folders?: MachineFolderRequests;
 }
 
 const hashOf = (parts: readonly (string | null)[]): string => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -41,6 +44,7 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
   private readonly clock: () => Date;
   private readonly waitMs: number;
   private readonly recheckMs: number;
+  private readonly folders: MachineFolderRequests;
 
   constructor(
     private readonly machines: MachineStore,
@@ -52,6 +56,7 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
     this.clock = options.clock ?? (() => new Date());
     this.waitMs = options.waitMs ?? MACHINE_ORDERS_WAIT_SECONDS * 1000;
     this.recheckMs = options.recheckMs ?? RECHECK_MS;
+    this.folders = options.folders ?? new MachineFolderRequests();
   }
 
   /** `POST /api/ai/machines/:machineId/turns`. */
@@ -132,7 +137,8 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
         while (!signal.aborted && !waiter.isSuperseded) {
           const now = self.clock();
           await self.closeExpired(userId, machineId, now);
-          const pending = (await self.orders.pending(userId, machineId, orderValidFrom(now))).map((order) => orderView(order)).filter((order): order is MachineOrder => order !== undefined);
+          const queued = (await self.orders.pending(userId, machineId, orderValidFrom(now))).map((order) => orderView(order)).filter((order): order is MachineOrder => order !== undefined);
+          const pending = [...self.folders.pending(userId, machineId), ...queued];
           if (pending.length > 0) {
             for (const order of pending) yield { id: String(order.id), data: order };
             return;
