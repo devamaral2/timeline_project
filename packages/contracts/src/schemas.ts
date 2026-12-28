@@ -11,6 +11,16 @@ import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
+import {
+  CUSTOM_MODEL_CONTEXT_RANGE,
+  CUSTOM_MODEL_CONTEXT_WINDOW,
+  CUSTOM_MODEL_MAX_TOKENS,
+  CUSTOM_MODEL_MAX_TOKENS_RANGE,
+  CUSTOM_PROVIDER_APIS,
+  MAX_CUSTOM_MODEL_TEXT,
+  MAX_CUSTOM_PROVIDER_MODELS,
+  MAX_CUSTOM_PROVIDER_NAME,
+} from "./providers";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
 import { customDataSchema, customTypeRefSchema } from "./custom-artifact-schema";
@@ -1210,6 +1220,53 @@ const providerModelSchema = z
   .object({ id: z.string(), name: z.string(), efforts: z.array(modelEffortSchema) })
   .strict();
 
+/** Texto de uma linha, sem caractere de controle: aparece nas telas e nos textos de erro. */
+const plainLine = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u);
+const customModelId = z.string().trim().min(1).max(MAX_CUSTOM_MODEL_TEXT).regex(/^[\x21-\x7e]+$/);
+const customContextWindow = z.number().int().min(CUSTOM_MODEL_CONTEXT_RANGE.min).max(CUSTOM_MODEL_CONTEXT_RANGE.max);
+const customMaxTokens = z.number().int().min(CUSTOM_MODEL_MAX_TOKENS_RANGE.min).max(CUSTOM_MODEL_MAX_TOKENS_RANGE.max);
+
+const customProviderModelSchema = z
+  .object({ id: z.string(), name: z.string(), reasoning: z.boolean(), images: z.boolean(), contextWindow: z.number(), maxTokens: z.number() })
+  .strict();
+
+/** `CustomProviderConfig`: o que a pessoa cadastrou, como o banco e as telas o leem. */
+export const customProviderConfigSchema = z
+  .object({ baseUrl: z.string(), api: z.enum(CUSTOM_PROVIDER_APIS), authHeader: z.boolean(), models: z.array(customProviderModelSchema) })
+  .strict();
+
+/** `CustomProviderDto`. */
+export const customProviderSchema = customProviderConfigSchema.extend({ id: z.string(), name: z.string() }).strict();
+
+/** `UpdateCustomProviderInput`, ja com os valores que faltaram: o modelo sem nome usa o id. */
+export const updateCustomProviderInputSchema = z
+  .object({
+    name: plainLine(MAX_CUSTOM_PROVIDER_NAME),
+    api: z.enum(CUSTOM_PROVIDER_APIS),
+    authHeader: z.boolean().default(false),
+    models: z
+      .array(
+        z
+          .object({
+            id: customModelId,
+            name: plainLine(MAX_CUSTOM_MODEL_TEXT).optional(),
+            reasoning: z.boolean().default(false),
+            images: z.boolean().default(false),
+            contextWindow: customContextWindow.default(CUSTOM_MODEL_CONTEXT_WINDOW),
+            maxTokens: customMaxTokens.default(CUSTOM_MODEL_MAX_TOKENS),
+          })
+          .strict()
+          .transform((model) => ({ ...model, name: model.name ?? model.id })),
+      )
+      .min(1)
+      .max(MAX_CUSTOM_PROVIDER_MODELS)
+      .refine((models) => new Set(models.map((model) => model.id)).size === models.length, { message: "the model ids must be unique" }),
+  })
+  .strict();
+
+/** `CreateCustomProviderInput`. O endereco e conferido a parte (`customProviderBaseUrl`), para a recusa ter `code` proprio. */
+export const createCustomProviderInputSchema = updateCustomProviderInputSchema.extend({ baseUrl: z.string().max(4_000) }).strict();
+
 export const providersSchema = z
   .object({
     published: z.boolean(),
@@ -1224,6 +1281,7 @@ export const providersSchema = z
           connected: z.boolean(),
           current: vaultKeySchema.nullable(),
           candidate: vaultKeySchema.nullable(),
+          custom: customProviderConfigSchema.optional(),
         })
         .strict(),
     ),

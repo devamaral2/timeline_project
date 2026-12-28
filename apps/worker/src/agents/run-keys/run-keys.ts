@@ -83,6 +83,8 @@ export class VaultKeyVersionUnavailableError extends RunFailedError {
 }
 
 export interface RunKeys {
+  /** A dona da execucao e de tudo o que esta porta entrega. */
+  readonly userId: string;
   /** A mascara da execucao: os valores carregados por ela e os registrados com `mask.add`. */
   readonly mask: SecretMask;
   /**
@@ -171,6 +173,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
     };
 
     return {
+      userId,
       mask,
       signal: failure.signal,
       hide(value) {

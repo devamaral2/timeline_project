@@ -8,6 +8,7 @@ import {
   savedVaultEntrySchema,
   vaultSchema,
   providersSchema,
+  createCustomProviderInputSchema, customProviderSchema, updateCustomProviderInputSchema,
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
@@ -119,6 +120,9 @@ export const documentedSchemas = {
   ChosenRepository: chosenRepositorySchema,
   ChosenRepositories: chosenRepositoriesSchema,
   Providers: providersSchema,
+  CustomProvider: customProviderSchema,
+  CreateCustomProviderInput: createCustomProviderInputSchema,
+  UpdateCustomProviderInput: updateCustomProviderInputSchema,
   FreeUsage: freeUsageSchema,
   DefaultModel: defaultModelSchema,
   SetDefaultModelInput: modelSelectionSchema,
@@ -619,8 +623,37 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/providers": {
     tag: "Vault",
     summary: "Lista os provedores de modelos que a pessoa pode ligar",
-    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
+    description: "Os provedores de chave única do catálogo que o worker publica, com os modelos, e a chave da pessoa em cada um (`connected` quando há uma em vigor e aceita). As APIs personalizadas da pessoa entram na mesma lista, com o cadastro em `custom`. Ligar e desligar é pelo vault, com o id do provedor no lugar de `{name}`. `published` é `false` antes da primeira publicação do catálogo. Só sessão.",
     success: { status: 200, description: "Os provedores.", schema: "Providers" },
+  },
+
+  "POST /api/ai/custom-providers": {
+    tag: "Vault",
+    summary: "Cadastra uma API personalizada",
+    description: "Um provedor de modelos fora do catálogo, com o endereço, o formato da API (os nomes são os do pi) e os modelos. A chave não vem aqui: salve-a em `PUT /api/ai/vault/{name}` com o `id` devolvido. O primeiro modelo confere a chave e é o padrão. Só sessão.",
+    body: "CreateCustomProviderInput",
+    success: { status: 201, description: "A API cadastrada, ainda sem chave.", schema: "CustomProvider" },
+    errors: {
+      400: "Corpo inválido, endereço que não é `https` de um site público (`code: custom_provider_url`) ou um dado sensível no lugar de um texto (`code: sensitive_data`).",
+      409: "Limite de APIs da pessoa (`code: custom_provider_limit`).",
+    },
+  },
+
+  "PUT /api/ai/custom-providers/{id}": {
+    tag: "Vault",
+    summary: "Muda uma API personalizada",
+    description: "Troca o nome, o formato e os modelos. O endereço não muda, porque a chave salva é dele: para outro endereço, remova e cadastre de novo. Só sessão.",
+    body: "UpdateCustomProviderInput",
+    success: { status: 200, description: "A API como ficou.", schema: "CustomProvider" },
+    errors: { 400: "Corpo inválido ou um dado sensível no lugar de um texto (`code: sensitive_data`).", 404: "A API não existe para esta pessoa." },
+  },
+
+  "DELETE /api/ai/custom-providers/{id}": {
+    tag: "Vault",
+    summary: "Remove uma API personalizada",
+    description: "Apaga o cadastro e a chave dela no vault. Só sessão.",
+    success: { status: 204, description: "Removida." },
+    errors: { 404: "A API não existe para esta pessoa." },
   },
 
   "GET /api/ai/free-usage": {

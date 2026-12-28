@@ -1,4 +1,5 @@
 import {
+  checkProviderKey,
   decideModel,
   MODEL_KEY_MISSING_CODE,
   MODEL_RETIRED_CODE,
@@ -7,6 +8,8 @@ import {
   type ModelSelection,
   type ModelStateSources,
   ModelUnavailableError,
+  personCatalog,
+  type ProviderKeyCheck,
   providerKeyStates,
   readModelState,
   type ResolvedModel,
@@ -15,8 +18,9 @@ import {
   RunFailedError,
 } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
-import { type PersonAgent, readPersonAgents } from "@repo/domain";
-import { SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { isCustomProviderId } from "@repo/contracts/providers";
+import { type CustomProviderRecord, type PersonAgent, readPersonAgents } from "@repo/domain";
+import { SqliteCustomProviderStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { RunKeys } from "../run-keys/run-keys";
 
@@ -36,14 +40,18 @@ export interface PersonModels {
 /** O estado para decidir o modelo, mais os agentes da pessoa que trabalham por tras. */
 export interface PersonModelSources extends ModelStateSources {
   agents(userId: string): Promise<readonly PersonAgent[]>;
+  /** A API personalizada da pessoa com este id (ADR 0098); `undefined` para um provedor do catalogo ou uma API de outra pessoa. */
+  customProvider(userId: string, id: string): Promise<CustomProviderRecord | undefined>;
 }
 
 export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, appDatabase: SqliteDatabase): PersonModelSources {
   const vault = new SqliteVaultKeyStore(appDatabase);
   const people = new SqlitePersonAgentStore(appDatabase);
+  const custom = new SqliteCustomProviderStore(appDatabase);
   return {
     agents: async (userId) => (await readPersonAgents(people, userId)).agents,
-    catalog: () => store.providerCatalog.read(),
+    catalog: async (userId) => personCatalog(await store.providerCatalog.read(), await custom.list(userId)),
+    customProvider: async (userId, id) => (isCustomProviderId(id) ? custom.get(userId, id) : undefined),
     keys: (userId) => vault.list(userId),
     preferences: new SqliteModelPreferenceStore(appDatabase),
   };
@@ -55,8 +63,21 @@ export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, a
  * saldo limita (#491).
  */
 export async function hasUsableProviderKey(sources: Pick<ModelStateSources, "catalog" | "keys">, userId: string): Promise<boolean> {
-  const [catalog = [], keys] = await Promise.all([sources.catalog(), sources.keys(userId)]);
+  const [catalog = [], keys] = await Promise.all([sources.catalog(userId), sources.keys(userId)]);
   return providerKeyStates(catalog, keys).connected.length > 0;
+}
+
+/**
+ * A conferencia da chave de um provedor de modelo, com a pessoa da linha: a chave de uma API personalizada so vai ao endereco que a
+ * propria dona cadastrou. Sem o cadastro (a API foi removida enquanto a chave esperava), nao vai a lugar nenhum.
+ */
+export function createPersonKeyCheck(appDatabase: SqliteDatabase, check: typeof checkProviderKey = checkProviderKey) {
+  const store = new SqliteCustomProviderStore(appDatabase);
+  return async (name: string, value: string, userId: string): Promise<ProviderKeyCheck> => {
+    if (!isCustomProviderId(name)) return check(name, value);
+    const custom = await store.get(userId, name);
+    return custom ? check(name, value, { custom }) : "unreachable";
+  };
 }
 
 export interface PersonModelsOptions {
@@ -75,7 +96,7 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
       return (await sources.agents(userId)).find((agent) => agent.kind === kind);
     },
     async resolve(selection, keys) {
-      const provider = (await sources.catalog())?.find((item) => item.id === selection.provider);
+      const provider = (await sources.catalog(keys.userId))?.find((item) => item.id === selection.provider);
       const name = provider?.name ?? selection.provider;
       const apiKey = await keys.get(selection.provider, { modelProvider: name });
       // A chave pode ter sido apagada entre a decisao e a chamada.
@@ -83,7 +104,8 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
         throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em Configurações → Provedores.`, false);
       }
       try {
-        return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
+        const custom = await sources.customProvider(keys.userId, selection.provider);
+        return await resolveProvider(selection, { apiKey, custom, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
       } catch (error) {
         if (error instanceof ModelUnavailableError) {
           throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);

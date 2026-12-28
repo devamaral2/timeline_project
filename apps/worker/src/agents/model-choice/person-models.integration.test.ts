@@ -4,6 +4,7 @@ import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/te
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteCustomProviderStore,
   SqliteEntityBatchWriter,
   SqliteModelPreferenceStore,
   SqliteProjectQuery,
@@ -21,7 +22,7 @@ import { createChatTurnHandler } from "../chat-turn/chat-turn";
 import type { ChatTurnPayload } from "../chat-turn/destination";
 import { modelDestination } from "../chat-turn/destinations/model";
 import { createRunKeys } from "../run-keys/run-keys";
-import { createPersonModels, modelStateSources } from "./person-models";
+import { createPersonModels, hasUsableProviderKey, modelStateSources } from "./person-models";
 
 /**
  * O modelo por pessoa (spec #434, ticket #479) pelo caminho de producao: o catalogo publicado, a chave cifrada no vault, o
@@ -78,9 +79,9 @@ const service: typeof globalThis.fetch = async (input, init) => {
 const sources = () => modelStateSources(store, app.database);
 
 /** Grava a chave e a aceita como a conferencia faria (o job dela e do contexto `domain`, que este nao importa). */
-async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>): Promise<void> {
+async function saveKey(userId: string, value: string, onAccepted?: (userId: string) => Promise<unknown>, name = "groq"): Promise<void> {
   const limit = { max: 50, windowMs: 3_600_000 };
-  await vault.saveCandidate({ userId, name: "groq", sealed: sealSecret(publicKey, { userId, name: "groq" }, value), lastFour: value.slice(-4), now: new Date(), limit });
+  await vault.saveCandidate({ userId, name, sealed: sealSecret(publicKey, { userId, name }, value), lastFour: value.slice(-4), now: new Date(), limit });
   const [due] = await vault.claimDue({ now: new Date(), leaseUntil: new Date(Date.now() + 60_000), limit: 1 });
   if (!due) throw new Error("a chave gravada nao entrou na fila de conferencia");
   await vault.accept(due.id, new Date());
@@ -250,5 +251,51 @@ describe("o modelo por pessoa", () => {
     expect(run.error).toMatch(/^model_no_credit: A sua chave do provedor Groq está sem crédito/);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect((await vault.list(OTHER))[0]).toMatchObject({ status: "valid" });
+  });
+
+  test("uma API personalizada (ADR 0098) conversa pelo endereco da dona, com a chave dela, e nao existe para a outra pessoa", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const custom = new SqliteCustomProviderStore(app.db);
+    const model = { id: "meta-muse-glimmer", name: "Meta Muse Glimmer", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 };
+    await custom.create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: true, models: [model] }, 20);
+    expect(await hasUsableProviderKey(sources(), OTHER)).toBe(false);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    expect(await new SqliteModelPreferenceStore(app.database).get(OTHER)).toMatchObject({ provider: id, model: model.id });
+    // Quem so tem a API personalizada ja usa a propria chave: nao conta como uso gratis.
+    expect(await hasUsableProviderKey(sources(), OTHER)).toBe(true);
+
+    script = ["Oi pelo Tadeu."];
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    expect(run.result).toEqual({ text: "Oi pelo Tadeu." });
+    expect(sent).toMatchObject([{ url: "https://models.exemplo.com/v1/chat/completions", authorization: `Bearer ${OTHER_KEY}` }]);
+    expect(JSON.parse(sent[0]?.body ?? "{}")).toMatchObject({ model: model.id });
+
+    // A Ana escolhe a API da Bia, ate com uma chave de mesmo nome: para ela o provedor nao existe.
+    sent = [];
+    await saveKey(OWNER, OWNER_KEY, undefined, id);
+    const stolen = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: id, model: model.id, effort: "medium" } });
+    expect(stolen.status).toBe("failed");
+    expect(stolen.error).toMatch(/^model_retired: /);
+
+    // Removida, a chave vai junto e o padrao que ficou diz que o modelo saiu.
+    await custom.remove(OTHER, id);
+    expect(await vault.list(OTHER)).toEqual([]);
+    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toMatch(/^model_retired: /);
+    expect(sent).toEqual([]);
+  });
+
+  test("a API personalizada que recusa a chave no meio da execucao falha com o nome que a pessoa deu", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const model = { id: "m", name: "M", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 };
+    await new SqliteCustomProviderStore(app.db).create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: false, models: [model] }, 20);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    script = ["refuse"];
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    expect(run.error).toMatch(/^model_key_refused: .*Tadeu Models/);
+    expect((await vault.list(OTHER))[0]).toMatchObject({ name: id, status: "rejected" });
+    expect(JSON.stringify([await store.log.read(run.id), run])).not.toContain(OTHER_KEY);
   });
 });

@@ -5,7 +5,7 @@ export type VaultCheckResult = "accepted" | "refused" | "unreachable";
 
 export interface VaultKeyChecker {
   /** Nunca lanca, e nada do que o servico respondeu sai daqui: um provedor pode devolver a chave na mensagem de erro. */
-  check(name: string, value: string): Promise<VaultCheckResult>;
+  check(name: string, value: string, userId: string): Promise<VaultCheckResult>;
 }
 
 interface Probe {
@@ -64,17 +64,17 @@ export interface HttpKeyCheckerOptions {
   timeoutMs?: number;
   /**
    * A conferencia dos provedores do catalogo (spec #434), para o nome que nao e de servico. E do contexto `agents`, que carrega
-   * o pi: o `main.ts` a entrega.
+   * o pi: o `main.ts` a entrega. `userId` e a dona da chave, que tem o endereco das APIs personalizadas dela (ADR 0098).
    */
-  providers?: (name: string, value: string) => Promise<VaultCheckResult>;
+  providers?: (name: string, value: string, userId: string) => Promise<VaultCheckResult>;
 }
 
 export function createHttpKeyChecker(options: HttpKeyCheckerOptions = {}): VaultKeyChecker {
   return {
-    async check(name, value) {
+    async check(name, value, userId) {
       if (!Object.hasOwn(PROBES, name)) {
         try {
-          return (await options.providers?.(name, value)) ?? "unreachable";
+          return (await options.providers?.(name, value, userId)) ?? "unreachable";
         } catch {
           return "unreachable";
         }

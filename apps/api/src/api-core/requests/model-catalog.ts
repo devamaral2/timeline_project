@@ -19,7 +19,7 @@ const CLAUDE_CODE_NAME = "Claude (local)";
 /** O nome dele nas opcoes agrupadas (spec #509), onde e uma conexao de um modelo da Anthropic. */
 const CLAUDE_CODE_CONNECTION = "Claude (local)";
 
-/** O pedaco do catalogo publicado que as rotas do chat leem. */
+/** O pedaco do catalogo da pessoa (o publicado e as APIs personalizadas dela, ADR 0098) que as rotas do chat leem. */
 export type PublishedProviders = readonly {
   id: string;
   name: string;
@@ -58,9 +58,9 @@ const publishedEfforts = (published: PublishedProviders | undefined, provider: s
 
 export async function personProviders(
   userId: string,
-  sources: Omit<ModelStateSources, "catalog"> & { catalog(): Promise<PublishedProviders | undefined> },
+  sources: Omit<ModelStateSources, "catalog"> & { catalog(userId: string): Promise<PublishedProviders | undefined> },
 ): Promise<PersonProviders> {
-  const [published = [], state] = await Promise.all([sources.catalog(), readModelState(sources, userId)]);
+  const [published = [], state] = await Promise.all([sources.catalog(userId), readModelState(sources, userId)]);
   const providers = state.connected.flatMap((id) => {
     const provider = published.find((item) => item.id === id);
     if (!provider) return [];

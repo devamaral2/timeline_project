@@ -3,12 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkProviderKey } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
-import { SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteCustomProviderStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createPersonKeyCheck } from "./agents/model-choice/person-models";
 import { createProviderCatalogFeature } from "./agents/provider-catalog/provider-catalog";
 import { createHttpKeyChecker } from "./domain/vault-key-check/key-checker";
 import { checkDueVaultKeys } from "./domain/vault-key-check/vault-key-check";
@@ -92,7 +93,7 @@ describe("os provedores no worker", () => {
     await checkDueVaultKeys({
       store,
       keyring: loadVaultKeyring(pair.privateKey),
-      checker: createHttpKeyChecker({ providers: checkProviderKey }),
+      checker: createHttpKeyChecker({ providers: createPersonKeyCheck(ctx.database) }),
       logger,
       clock: () => now,
     });
@@ -100,5 +101,42 @@ describe("os provedores no worker", () => {
     expect(sent).toEqual([{ url: "https://api.groq.com/openai/v1/chat/completions", authorization: `Bearer ${SECRET}` }]);
     expect(await store.list("ana")).toMatchObject([{ name: "groq", slot, status: expected }]);
     expect(logs.join("\n")).not.toContain("sentinela");
+  });
+
+  it("a chave de uma API personalizada so vai ao endereco que a propria dona cadastrou, e em conexao guardada", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const store = new SqliteVaultKeyStore(ctx.db);
+    const custom = new SqliteCustomProviderStore(ctx.db);
+    const config = { api: "openai-completions", authHeader: true, models: [{ id: "meta-muse-glimmer", name: "Meta Muse Glimmer", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 }] } as const;
+    const now = new Date();
+    await ctx.reset();
+    await custom.create("ana", { id, name: "Tadeu", baseUrl: "https://models.exemplo.com/v1", ...config, models: [...config.models] }, 20);
+    // A Bia tem uma chave com o mesmo nome (uma linha que a API nao deixa gravar): sem o cadastro dela, nao vai a lugar nenhum.
+    for (const [userId, value] of [["ana", SECRET], ["bia", `${SECRET}-bia`]] as const) {
+      await store.saveCandidate({
+        userId, name: id, sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId, name: id }, value), lastFour: "6789", now, limit: { max: 10, windowMs: 3_600_000 },
+      });
+    }
+    const global = vi.fn();
+    vi.stubGlobal("fetch", global);
+    const sent: { url: string; authorization: string | null }[] = [];
+    const service: typeof globalThis.fetch = async (input, init) => {
+      const request = new Request(input, init);
+      sent.push({ url: request.url, authorization: request.headers.get("authorization") });
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    };
+
+    await checkDueVaultKeys({
+      store,
+      keyring: loadVaultKeyring(pair.privateKey),
+      checker: createHttpKeyChecker({ providers: createPersonKeyCheck(ctx.database, (name, value, options) => checkProviderKey(name, value, { ...options, fetch: service })) }),
+      logger,
+      clock: () => now,
+    });
+
+    expect(sent).toEqual([{ url: "https://models.exemplo.com/v1/chat/completions", authorization: `Bearer ${SECRET}` }]);
+    expect(global).not.toHaveBeenCalled();
+    expect(await store.list("ana")).toMatchObject([{ name: id, slot: "current", status: "valid" }]);
+    expect(await store.list("bia")).toMatchObject([{ name: id, slot: "candidate", status: "checking" }]);
   });
 });

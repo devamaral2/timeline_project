@@ -4,12 +4,17 @@
  *
  * A chave entra explicita e o contexto do pi nao le ambiente nem arquivos.
  */
+import type { CustomProvider } from "./custom-provider";
+import { customOfferedProvider, customProviderRequest, isSubscriptionLogin } from "./custom-provider-pi";
 import { offeredProviders, type OfferedProvider } from "./offered-providers";
 import { type Api, loadPi, type Model } from "./pi";
+import { createPublicFetch } from "./public-fetch";
 
 export type ProviderKeyCheck = "accepted" | "refused" | "unreachable";
 
 export interface CheckProviderKeyOptions {
+  /** O cadastro da pessoa, quando o provedor e uma API personalizada dela (ADR 0098). A conferencia usa o primeiro modelo. */
+  custom?: CustomProvider | undefined;
   /** So dos testes: o servico de mentira. */
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
@@ -80,8 +85,10 @@ export async function checkProviderKey(
   apiKey: string,
   options: CheckProviderKeyOptions = {},
 ): Promise<ProviderKeyCheck> {
+  const { custom } = options;
+  if (custom && isSubscriptionLogin(apiKey)) return "refused";
   try {
-    const [offered, pi] = await Promise.all([offeredProviders(), loadPi()]);
+    const [offered, pi] = await Promise.all([custom ? [await customOfferedProvider(custom)] : offeredProviders(), loadPi()]);
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
@@ -89,7 +96,7 @@ export async function checkProviderKey(
     models.setProvider(found.provider);
 
     let status: number | undefined;
-    const send = explicitKeyFetch(options.fetch);
+    const send = explicitKeyFetch(options.fetch ?? (custom ? createPublicFetch() : undefined));
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const response = await send(input, init);
       status = response.status;
@@ -97,11 +104,11 @@ export async function checkProviderKey(
     };
 
     const answer = await models.completeSimple(
-      cheapestModel(found),
+      custom ? (found.models[0] as Model<Api>) : cheapestModel(found),
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
       {
         apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS),
-        ...openCodeRequest(providerId, pi.ai.uuidv7()),
+        ...openCodeRequest(providerId, pi.ai.uuidv7()), ...customProviderRequest(custom, apiKey),
       },
     );
     return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");

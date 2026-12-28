@@ -1,4 +1,4 @@
-import { AGENDAMENTO, RELATO_DE_DEPLOY, REGRA, VIDEO, type Ids, type Meus } from "./dados";
+import { AGENDAMENTO, API_PERSONALIZADA, RELATO_DE_DEPLOY, REGRA, VIDEO, type Ids, type Meus } from "./dados";
 import { MARCA } from "./mundo";
 
 /**
@@ -254,6 +254,10 @@ export const API: Matriz = {
   "POST /api/ai/config/edit-request": linha(um("401 403 403 403 403 401 401 401", em("/api/ai/config/edit-request", { path: "skills/a/SKILL.md", request: "mude", clientMessageId: "pedido-1" }))),
   "POST /api/ai/config/restore": linha(um("401 403 403 403 403 401 401 401", em("/api/ai/config/restore", { path: "skills/a/SKILL.md", backupId: "nenhum" }))),
   "GET /api/ai/providers": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/providers"))),
+  // As APIs personalizadas (ADR 0098): a sessao de cada pessoa cria a propria, e a da Ana nao existe para o Bruno.
+  "POST /api/ai/custom-providers": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/custom-providers", API_PERSONALIZADA("do bruno")))),
+  "PUT /api/ai/custom-providers/:id": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.apiPersonalizada}`, corpo: { name: "outra", api: "openai-completions", models: [{ id: "m" }] } }))),
+  "DELETE /api/ai/custom-providers/:id": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.apiPersonalizada}` }))),
   "GET /api/ai/free-usage": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/free-usage"))),
   "GET /api/ai/default-model": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/default-model"))),
   "PUT /api/ai/default-model": linha(um("401 503 403 403 403 401 401 401", em("/api/ai/default-model", { provider: "openrouter", model: "nenhum", effort: "low" }))),

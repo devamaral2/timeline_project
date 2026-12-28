@@ -197,10 +197,10 @@ export function defaultModelStatus(input: {
   return decision.reason === "not_configured" ? "unset" : "missing_key";
 }
 
-/** De onde sai o estado da pessoa: o catalogo publicado, as chaves dela no vault e o padrao guardado. */
+/** De onde sai o estado da pessoa: o catalogo dela, as chaves no vault e o padrao guardado. */
 export interface ModelStateSources {
-  /** `undefined` antes de o worker publicar o catalogo. */
-  catalog(): Promise<readonly DecisionProvider[] | undefined>;
+  /** O publicado mais as APIs personalizadas da pessoa (`personCatalog`); `undefined` antes de o worker publicar. */
+  catalog(userId: string): Promise<readonly DecisionProvider[] | undefined>;
   keys(userId: string): Promise<readonly VaultKeyLike[]>;
   preferences: {
     get(userId: string): Promise<ModelChoice | undefined>;
@@ -222,7 +222,7 @@ export interface ModelState {
  * apagada: nunca se troca de provedor sozinho.
  */
 export async function readModelState(sources: ModelStateSources, userId: string): Promise<ModelState> {
-  const [catalog = [], keys, stored] = await Promise.all([sources.catalog(), sources.keys(userId), sources.preferences.get(userId)]);
+  const [catalog = [], keys, stored] = await Promise.all([sources.catalog(userId), sources.keys(userId), sources.preferences.get(userId)]);
   const states = providerKeyStates(catalog, keys);
   let current = stored;
   if (!current) {
