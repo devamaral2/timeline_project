@@ -1,0 +1,11 @@
+{
+  "project": {
+    "id": "project-timeline",
+    "name": "timeline_project",
+    "personal": false,
+    "glyph": "sun",
+    "hue": 227,
+    "glyphChosen": false
+  },
+  "created": true
+}

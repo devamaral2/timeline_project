@@ -64,6 +64,7 @@ import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.externalrepositories.RepositoriesScreen
+import app.braid.mobile.ui.machinefolders.FoldersScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.providers.ProvidersScreen
@@ -510,11 +511,15 @@ fun AppNavHost(
                     )
                 }
                 composable<ProjectDetailRoute> {
-                    // O nome do voltar diz de onde se veio, como no web; só há essas duas origens.
-                    val fromArtifact =
-                        remember { navController.previousBackStackEntry?.destination?.hasRoute(DocumentDetailRoute::class) == true }
+                    // O nome do voltar diz de onde se veio, como no web (`projectBackLink`): o artefato, "Abrir pasta" ou a tarefa.
+                    val origin = remember { navController.previousBackStackEntry?.destination }
                     ProjectDetailPage(
-                        backDescription = if (fromArtifact) "Voltar para o artefato" else "Voltar para a tarefa",
+                        backDescription =
+                            when {
+                                origin?.hasRoute(DocumentDetailRoute::class) == true -> "Voltar para o artefato"
+                                origin?.hasRoute(FoldersRoute::class) == true -> "Voltar para Abrir pasta"
+                                else -> "Voltar para a tarefa"
+                            },
                         onBack = { navController.popBackStack() },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
@@ -595,6 +600,9 @@ fun AppNavHost(
                         onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
                     )
                 }
+                composable<FoldersRoute> {
+                    FoldersScreen(onBack = backToSettings, onOpenProject = { navController.navigate(ProjectDetailRoute(it)) })
+                }
                 composable<RepositoriesRoute> {
                     RepositoriesScreen(onBack = backToSettings, onOpenProviders = openProvidersFromScreen)
                 }
@@ -631,6 +639,7 @@ fun AppNavHost(
                             chat.close()
                             when (link) {
                                 SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
+                                SettingsLink.Folders -> navController.navigate(FoldersRoute)
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute())
                                 SettingsLink.Agents -> navController.navigate(AgentsRoute())
                                 SettingsLink.Providers -> navController.navigate(ProvidersRoute())

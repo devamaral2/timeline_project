@@ -1,0 +1,21 @@
+{
+  "list": [
+    {
+      "path": ""
+    },
+    {
+      "path": "projetos/braid"
+    }
+  ],
+  "open": [
+    {
+      "path": "projetos/braid",
+      "name": "braid"
+    },
+    {
+      "path": "projetos/site-novo",
+      "name": "Site",
+      "replace": true
+    }
+  ]
+}

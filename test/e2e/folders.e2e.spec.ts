@@ -83,13 +83,11 @@ test("escolhe uma pasta do computador, abre como projeto e troca a pasta de um p
   await page.getByRole("alertdialog").getByRole("button", { name: "Trocar a pasta" }).click();
   await expect(page.getByText("braid está ligado a esta pasta no mesa-linux.")).toBeVisible();
   expect([...computer.links.values()]).toEqual(["projetos/braid-novo"]);
-  await page.screenshot({ path: test.info().outputPath("pasta-aberta.png"), fullPage: true });
 
   await page.getByRole("link", { name: "Ver o projeto" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "braid" })).toBeVisible();
   await page.getByRole("link", { name: "Voltar para Abrir pasta" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Abrir pasta" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Entrar em projetos" })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("pasta-pessoal.png"), fullPage: true });
   computer.stop();
 });

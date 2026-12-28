@@ -7,6 +7,8 @@ import app.braid.mobile.data.agents.PersonAgentsApi
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
 import app.braid.mobile.data.externalwrite.ExternalWritesApi
+import app.braid.mobile.data.machinefolders.DefaultMachineFoldersRepository
+import app.braid.mobile.data.machinefolders.createMachineFoldersApi
 import app.braid.mobile.data.machines.DefaultMachinesRepository
 import app.braid.mobile.data.machines.MachinesApi
 import app.braid.mobile.data.providers.ProvidersApi
@@ -17,6 +19,7 @@ import app.braid.mobile.data.session.SessionStorage
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ModelSelector
+import java.time.Duration
 
 /** Guarda a sessão na memória: o armazenamento cifrado é uma das trocas da fronteira de teste. */
 class InMemorySessionStorage(
@@ -37,13 +40,14 @@ class InMemorySessionStorage(
     }
 }
 
-/** A mesma ligação de produção, apontada para o [TestBackend]. */
+/** A mesma ligação de produção, apontada para o [TestBackend]. [readTimeout] é o prazo padrão da API (um teste o encurta). */
 class TestGraph(
     val backend: TestBackend,
     val storage: InMemorySessionStorage = InMemorySessionStorage(),
+    readTimeout: Duration = ApiClientFactory.DEFAULT_READ_TIMEOUT,
 ) {
     val sessionRepository = DefaultSessionRepository(storage, createAuthApi(backend.url))
-    val apis = ApiClientFactory(backend.url, sessionRepository)
+    val apis = ApiClientFactory(backend.url, sessionRepository, readTimeout)
 
     fun personAgents() =
         PersonAgentsStore(
@@ -53,6 +57,9 @@ class TestGraph(
     fun externalWrites() = DefaultExternalWriteRepository(apis.create(ExternalWritesApi::class.java))
 
     fun machines() = DefaultMachinesRepository(apis.create(MachinesApi::class.java))
+
+    /** As pastas dos computadores, com o prazo de leitura que a produção dá a elas (a API espera o computador até 15 s). */
+    fun machineFolders() = DefaultMachineFoldersRepository(createMachineFoldersApi(apis))
 
     fun models() = ModelSelector(DefaultChatRepository(apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore())
 }

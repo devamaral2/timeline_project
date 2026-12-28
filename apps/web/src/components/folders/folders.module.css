@@ -39,7 +39,7 @@
 .machine:disabled { cursor: default; opacity: .6; }
 .machine[aria-pressed="true"] > svg:last-child { color: var(--brand-accent); }
 
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0 -4px; padding: 0; list-style: none; font-size: 13.5px; }
 .crumbs li { display: flex; min-width: 0; align-items: center; gap: 4px; }
 .crumbs svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
 .crumb { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font: inherit; overflow-wrap: anywhere; text-align: left; cursor: pointer; }

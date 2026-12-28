@@ -1,0 +1,30 @@
+{
+  "path": "projetos",
+  "repository": false,
+  "project": null,
+  "folders": [
+    {
+      "name": "braid",
+      "repository": true,
+      "project": null
+    },
+    {
+      "name": "site",
+      "repository": true,
+      "project": {
+        "id": "project-site",
+        "name": "Site",
+        "personal": false,
+        "glyph": "cluster",
+        "hue": 338,
+        "glyphChosen": false
+      }
+    },
+    {
+      "name": "site-novo",
+      "repository": false,
+      "project": null
+    }
+  ],
+  "truncated": false
+}
