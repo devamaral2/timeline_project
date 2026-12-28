@@ -32,6 +32,7 @@ export function ComputerScreen({ userId }: { userId: string }) {
   const { power, retry } = useComputerPower(!readOnly, { keepAwake: true });
   const { view, control, take, release } = useComputerScreen(target, !readOnly && power.kind === "ready");
   const off = power.kind === "waking" || power.kind === "waiting" || power.kind === "failed";
+  const live = !off && view.kind === "connected";
 
   return (
     <DetailFrame
@@ -56,9 +57,10 @@ export function ComputerScreen({ userId }: { userId: string }) {
           ) : (
             <p className={styles.status} role="status" data-state={view.kind}>{view.kind === "connected" ? controlText(control) : message(view)}</p>
           )}
-          {!off && view.kind === "connected" ? (
+          {live || fullscreen.active ? (
             <div className={styles.controls}>
-              <ScreenControls control={control} onTake={take} onRelease={release} />
+              {live ? <ScreenControls control={control} onTake={take} onRelease={release} /> : null}
+              {/* A ligação pode cair em tela cheia: o botão de sair dela fica. */}
               {fullscreen.supported ? (
                 <button type="button" className={styles.control} onClick={fullscreen.toggle}>
                   {fullscreen.active ? <Minimize2 {...detailIcon} /> : <Maximize2 {...detailIcon} />}

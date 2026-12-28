@@ -220,6 +220,12 @@ test("a tela cheia leva junto o aviso e o botao de devolver, e o Esc do navegado
     // Entrar e sair nao mexe no controle nem na ligacao.
     expect(sent()).toEqual([{ type: "control.take" }]);
     expect(vnc.opened).toHaveLength(1);
+
+    // A ligacao cai em tela cheia: some o controle, fica a saida.
+    await click("Tela cheia");
+    await act(async () => void last().novnc.dispatchEvent(new Event("disconnect")));
+    expect(button("Devolver ao agente")).not.toBeInTheDocument();
+    expect(button("Sair da tela cheia")).toBeInTheDocument();
   } finally {
     for (const name of ["fullscreenEnabled", "fullscreenElement", "exitFullscreen"]) Reflect.deleteProperty(document, name);
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");

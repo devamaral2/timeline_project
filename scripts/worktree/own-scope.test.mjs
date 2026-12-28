@@ -39,7 +39,7 @@ test("o comando roda numa unidade propria, com o ambiente herdado e fora da linh
   const result = run({ systemd: true });
   assert.equal(result.status, 0, result.stderr);
   const pid = /^pid (\d+)$/m.exec(result.stdout)[1];
-  assert.match(result.calls, new RegExp(`^--user --scope --collect --quiet --unit=braid-dev-x-${pid} sh -c`, "m"));
+  assert.match(result.calls, new RegExp(`^--user --scope --collect --quiet --unit=braid-dev-x-${pid} --property=OOMPolicy=continue sh -c`, "m"));
   assert.match(result.stdout, /^segredo abc$/m);
   assert.doesNotMatch(result.calls, /abc/);
 });
@@ -54,6 +54,6 @@ test("sem o systemd do usuario o comando roda do mesmo jeito, sem unidade", () =
 test("chamado de um agente do T3 Code, continua sob o teto de memoria dos agentes; de fora, nao entra nele", () => {
   const agent = run({ systemd: true, cgroup: "0::/user.slice/app.slice/app-t3code.slice/app-t3code-agents.slice/t3code-claude-1.scope" });
   assert.equal(agent.status, 0, agent.stderr);
-  assert.match(agent.calls, /--unit=\S+ --slice=app-t3code\.slice sh -c/);
+  assert.match(agent.calls, /--unit=\S+ .*--slice=app-t3code\.slice sh -c/);
   assert.doesNotMatch(run({ systemd: true }).calls, /--slice/);
 });

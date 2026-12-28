@@ -62,6 +62,7 @@ describe("decideRoute", () => {
     const lines = request.user.split("\n").slice(1, 3).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
     expect(lines).toEqual(["o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador", "o app e a internet"]);
     expect(request.system).toContain("abrir um site, preencher um formulário");
+    expect(ASK_SYSTEM_PROMPT).toContain("Só vale um agente cujo pode_usar tem o que aquela opção precisa");
     const steps = ["O que a tarefa precisa usar", "Só serve o agente cujo pode_usar tem tudo isso", "Entre os que servem, o que cuida do assunto"].map((step) => request.system.indexOf(step));
     expect(steps.every((at) => at > 0)).toBe(true);
     expect(steps).toEqual([...steps].sort((a, b) => a - b));

@@ -12,7 +12,7 @@
 .control { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
 .shortcut { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; color: var(--brand-accent); font-size: 13.5px; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-.retry { min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
+.retry { align-self: flex-start; min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline); background: transparent; color: var(--brand-accent); font: inherit; cursor: pointer; }
 .control svg { width: 16px; height: 16px; }
 .stage:fullscreen { width: 100vw; height: 100dvh; padding: 12px; background: var(--background); }
 /* O espaço que a página guarda para a barra de rolagem fica à vista: da cor do resto, não preto. */
@@ -21,5 +21,5 @@
 
 /* Num monitor a tela sai da coluna de leitura e cresce até caber, com os botões, na altura da janela: dá para trabalhar nela. */
 @media (min-width: 900px) {
-  .stage:not(:fullscreen) { align-self: center; width: max(100%, min(1440px, 100vw - 64px, (100dvh - 130px) * 1.6)); }
+  .stage:not(:fullscreen):has(.screen:not([hidden])) { align-self: center; width: max(100%, min(1440px, 100vw - 64px, (100dvh - 130px) * 1.6)); }
 }

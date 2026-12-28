@@ -5,8 +5,8 @@
  * geral, e neste caso quem a atende: um agente da pessoa ou a Conversa. Na duvida entre agentes, o rotulo manda perguntar, e
  * uma segunda chamada ao mesmo modelo escreve a pergunta e as opcoes.
  */
-import { type AgentFeatureId, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
-import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
+import { type AgentFeatureId, featuresOf, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
+import type { RoutedAgent } from "@repo/contracts/agent-runs";
 
 /** O rotulo que a aplicacao reconhece como dado sensivel no pedido: a execucao falha com `sensitive_data`. */
 export const SENSITIVE_LABEL = "SENSIVEL";
@@ -40,19 +40,12 @@ export const ASK_OPTIONS = { min: 2, max: 3 } as const;
 /** O rotulo do agente na posicao `index` da lista: curto e sem nada que a pessoa escreveu nem o id dele. */
 export const agentLabel = (index: number): string => `agente_${index + 1}`;
 
-/** O que o agente pode usar, como o Roteador o le: e por aqui que ele acha quem tem o que a tarefa precisa. */
-const ROLE_USES: Record<AgentRole, string> = {
-  organizador: "só o app",
-  researcher: "o app e a internet",
-  coder: "o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador",
-};
-
 /**
- * O mesmo, para o agente em que a pessoa desligou recursos (ADR 0096): so os assuntos que sobraram, em palavras fixas, para o
- * pedido que precisa do navegador nao ir a quem nao o tem.
+ * O que o agente pode usar, como o Roteador o le: e por aqui que ele acha quem tem o que a tarefa precisa. Sai do acesso e, no
+ * agente em que a pessoa desligou recursos (ADR 0096), so do que sobrou, sempre em palavras fixas.
  */
-function usesOf({ role, features }: Pick<RoutingAgent, "role" | "features">): string {
-  if (!features) return ROLE_USES[role];
+function usesOf({ role, features: chosen }: Pick<RoutingAgent, "role" | "features">): string {
+  const features: readonly string[] = chosen ?? featuresOf(role);
   const has = (...ids: AgentFeatureId[]) => ids.some((id) => features.includes(id));
   const uses = [
     ...(has("app.read", "app.tasks", "app.artifacts", "app.recurrences", "app.projects", "app.types", "app.schedule") ? ["o app"] : []),
@@ -110,9 +103,9 @@ Se não contém, escolha o rótulo do pedido. Os três primeiros (consulta, regi
 - registro: só quer criar ou mudar registros do app: relatos, compromissos, lembretes, tarefas, anotações, rotinas, registros num tipo (ou modelo) de artefato que a pessoa já criou (ex.: "guarda a conta de água de maio: 92,10 reais, 14 m³"), concluir, cancelar, mudar horário, nome ou projeto. É uma afirmação ou uma ordem, não uma pergunta. Ex.: "amanhã tenho dentista às 9h", "já paguei o aluguel", "passa a reunião para sexta". Criar, mudar ou apagar um TIPO (ou modelo) de artefato nunca é registro, mesmo com os dados junto: é de um agente ou da conversa.
 - config: quer saber ou trocar o modelo de IA, o provedor ou o esforço dela, ou configurar o app.
 - agente_1, agente_2...: um agente da lista faz a tarefa. Escolha nesta ordem:
-  1. O que a tarefa precisa usar. Ler, pesquisar ou resumir páginas públicas precisa só da internet. Agir num site (abrir um site, preencher um formulário, clicar, entrar numa conta, tirar um print) precisa do navegador. Usar programas, janelas, mouse e teclado, o que também se chama computer use, precisa da tela do computador. Rodar comandos ou mexer em código precisa de código; ler ou mudar arquivos, de arquivos.
+  1. O que a tarefa precisa usar. Pesquisar, ler ou resumir páginas públicas precisa da internet. Agir num site (abrir um site, preencher um formulário, clicar, entrar numa conta, tirar um print) precisa do navegador. Usar programas, janelas, mouse e teclado, o que também se chama computer use, precisa da tela do computador. Rodar comandos ou mexer em código precisa de código; ler ou mudar arquivos, de arquivos; ver ou mudar repositórios, issues e pull requests, do GitHub. Conversar, explicar, escrever um texto e cuidar do que está no app não precisa de nada disso.
   2. Só serve o agente cujo pode_usar tem tudo isso, mesmo que o quando_usar dele fale de outro assunto e a pessoa não diga o nome dele. O agente do assunto que não tem o que a tarefa precisa não serve.
-  3. Entre os que servem, o que cuida do assunto; se mais de um, o mais específico. Se a tarefa não precisa de nada além do app e da internet, só o assunto decide.
+  3. Entre os que servem, o que cuida do assunto; se mais de um, o mais específico. Se a tarefa não precisa de nada disso, só o assunto decide.
   Perguntar se dá para fazer uma dessas coisas aqui é do agente que a faz. Perguntar o que ela é, não: isso é explicar um conceito.
 - conversa: o assistente responde sozinho, só com o app e a internet, porque nenhum agente da lista serve ou a lista não veio. Nunca escolha conversa para uma tarefa que precisa de algo que só um agente da lista pode usar. São da conversa: bater papo, desabafar, explicar um conceito (até sobre senhas e chaves), gerar uma senha, traduzir, escrever um texto ou poema, e também criar, mudar ou apagar um TIPO (ou modelo) de artefato, a forma como algo é guardado e mostrado, mesmo quando o pedido já traz os dados do primeiro registro (ex.: "cria um modelo para meus vinhos: hoje tomei um Malbec, nota 8", "põe um gráfico no meu modelo de Leitura").
 - ${ASK_LABEL}: só na dúvida de verdade: o pedido serve a dois ou mais agentes da lista, o que fazer muda conforme quem atende e o pedido não diz qual. Se um serve melhor, escolha-o. Não pergunte por um detalhe que o próprio agente pode perguntar.`;
@@ -121,7 +114,7 @@ Se não contém, escolha o rótulo do pedido. Os três primeiros (consulta, regi
 export const ASK_SYSTEM_PROMPT = `Você é o Roteador de um app de agenda e tarefas. O pedido do usuário, entre <pedido> e </pedido>, serve a mais de um agente. Você não o executa: escreve uma pergunta para a pessoa dizer o que quer fazer, com ${ASK_OPTIONS.min} ou ${ASK_OPTIONS.max} respostas prontas.
 
 - pergunta: uma frase curta, em português simples, sobre o pedido. Ex.: "O que você quer fazer com a viagem para Recife?".
-- opcoes: cada uma leva a um caminho diferente. texto: o que fazer, começando pelo verbo, com até ${ASK_OPTION_MAX} caracteres. Ex.: "Pesquisar voos e hotéis". quem: o rótulo do agente da lista que atende, ou ${CONVERSATION_LABEL}, quando o assistente faz sozinho (conversar, criar ou mudar registros do app).
+- opcoes: cada uma leva a um caminho diferente. texto: o que fazer, começando pelo verbo, com até ${ASK_OPTION_MAX} caracteres. Ex.: "Pesquisar voos e hotéis". quem: o rótulo do agente da lista que atende, ou ${CONVERSATION_LABEL}, quando o assistente faz sozinho (conversar, criar ou mudar registros do app). Só vale um agente cujo pode_usar tem o que aquela opção precisa.
 
 Sem emoji e sem ponto de exclamação. Não peça senha nem outro dado sensível.
 

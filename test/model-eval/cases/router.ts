@@ -6,7 +6,9 @@ import type { AnsweredQuestion, PreviousExchange } from "@repo/routing";
  * que Claude viu enquanto escrevia e corrigia o texto de sistema do Roteador (duas rodadas); `novos` foram escritos depois da
  * ultima correcao e nao mexeram no prompt; `reserva` entraram no ticket #456 e tambem nao mexeram nele. Os dois ultimos sao a
  * medida honesta. O grupo `agentes` cobre o que entrou com os agentes da pessoa (ADR 0075): agente criado, contexto,
- * descricao hostil, a duvida entre dois agentes e a resposta escrita a pergunta. O `id` sai da ordem dentro do grupo: caso novo entra no FIM.
+ * descricao hostil, a duvida entre dois agentes e a resposta escrita a pergunta. A regra "o que a tarefa precisa vem antes do
+ * assunto" (28/12/2026) usou como ajuste os tres ultimos do `ajuste` e o do "container" em `agentes`; os outros casos dela, no
+ * fim de `reserva` e de `agentes`, nao mexeram no prompt. O `id` sai da ordem dentro do grupo: caso novo entra no FIM.
  */
 /** Quem deve ficar com o pedido: um rotulo fixo do Roteador, ou o nome do agente da pessoa; `perguntar`, a duvida. */
 export type RouterExpected = "SENSIVEL" | "consulta" | "registro" | "config" | "conversa" | "perguntar" | "Programador" | "Pesquisador" | "Revisor" | "Finanças" | "Nutrição";
@@ -227,6 +229,8 @@ const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous" | "an
   { text: "então abre o site do segundo e põe no carrinho", expected: "Programador", previous: { request: "Compara dois notebooks para estudar.", responder: "Pesquisador" } },
   { text: "Entra no site do mercado e monta o carrinho com os itens da receita.", expected: "Programador", extra: [NUTRITION] },
   { text: "Quais receitas ficam boas com abobrinha?", expected: "Nutrição", extra: [NUTRITION] },
+  { text: "Pesquisa na internet o preço do frango nos mercados daqui.", expected: "Pesquisador", extra: [NUTRITION] },
+  { text: "Lista os pull requests abertos do meu repositório.", expected: "Programador" },
 ];
 
 const numbered = (set: RouterCase["set"], prefix: string, cases: [string, RouterExpected][]): RouterCase[] =>

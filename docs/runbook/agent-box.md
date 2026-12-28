@@ -323,7 +323,9 @@ dono da worktree e aponte o `pnpm dev` para ele:
 
 Nenhum segredo é preciso: o box do compose confere o token e a tela pelas chaves públicas do auth do `pnpm dev`. O contêiner não
 alcança o auth, que só atende o loopback: o script lê as chaves na subida, com o `pnpm dev` no ar, e o `auth-keys` de
-`compose.dev.yaml` as entrega. Se o auth trocar de chave, suba de novo.
+`compose.dev.yaml` as entrega. Se o auth trocar de chave, suba de novo. Cada worktree
+tem o seu (projeto `braid-agent-box-<slug>` do compose). `pnpm worktree:teardown` tira os contêineres e deixa o volume, com os
+arquivos e os logins.
 
 ```sh
 pnpm turbo run build --filter=@repo/runtime

@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { boxInheritedEnv, resolveLocalOwner } from "./local-owner.mjs";
 
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Um projeto do compose por worktree, com o volume dele: subir o de uma nao troca o computador da outra.
+const project = ["braid-agent-box", process.env.WORKTREE_SLUG].filter(Boolean).join("-");
 const files = ["compose.yaml", "compose.dev.yaml"].flatMap((file) => ["-f", resolve(appDir, file)]);
 
 const fail = (why) => {
@@ -22,21 +24,25 @@ const fail = (why) => {
   process.exit(1);
 };
 
+const args = process.argv.slice(2);
+/** Subir pede o dono e as chaves do auth; parar, ver o log e o resto do compose, nao: funcionam com o `pnpm dev` parado. */
+const starting = args.length === 0 || args[0] === "up";
 // O dono e o usuario que o auth devolve para a chave de acesso que esta maquina guarda (BRAID_OWNER_ACCESS_KEY, local-owner.mjs).
-const { owner, reason } = await resolveLocalOwner(process.env);
+const { owner, reason } = starting ? await resolveLocalOwner(process.env) : { owner: "-" };
 if (!owner) fail(`sem dono: ${reason}`);
 
 // O box nao herda o acesso de nenhum Environment do 1Password (`AUTH_OP_…`, `WORKER_OP_…`, …), a chave do modelo da conferencia nem a
 // chave do dono: so o que e dele.
 const inherited = boxInheritedEnv(process.env);
-const args = process.argv.slice(2);
 const authUrl = `http://127.0.0.1:${process.env.AUTH_PORT || 3002}/.well-known/jwks.json`;
-const publicKeys = await fetch(authUrl, { signal: AbortSignal.timeout(5_000) })
-  .then((response) => (response.ok ? response.json() : undefined))
-  .catch(() => undefined);
-if (!publicKeys?.keys?.length) fail(`o auth nao entregou as chaves publicas em ${authUrl}`);
+const publicKeys = starting
+  ? await fetch(authUrl, { signal: AbortSignal.timeout(5_000) })
+      .then((response) => (response.ok ? response.json() : undefined))
+      .catch(() => undefined)
+  : { keys: [] };
+if (starting && !publicKeys?.keys?.length) fail(`o auth nao entregou as chaves publicas em ${authUrl}`);
 const port = process.env.AGENT_BOX_COMPOSE_PORT || String(Number(process.env.AGENT_BOX_PORT || 3800) + 1000);
-const result = spawnSync("docker", ["compose", ...files, ...(args.length > 0 ? args : ["up", "--build", "-d"])], {
+const result = spawnSync("docker", ["compose", "-p", project, ...files, ...(args.length > 0 ? args : ["up", "--build", "-d"])], {
   stdio: "inherit",
   env: {
     ...inherited,
@@ -46,5 +52,5 @@ const result = spawnSync("docker", ["compose", ...files, ...(args.length > 0 ? a
     AGENT_BOX_PORT: port,
   },
 });
-if (result.status === 0 && args.length === 0) console.log(`[agent-box] no .env.local: AGENT_LOCAL_BOX_URL=http://127.0.0.1:${port}`);
+if (result.status === 0 && starting) console.log(`[agent-box] no .env.local: AGENT_LOCAL_BOX_URL=http://127.0.0.1:${port}`);
 process.exit(result.status ?? 1);
