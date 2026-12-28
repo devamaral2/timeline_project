@@ -118,6 +118,10 @@ const ajuste2: [string, RouterExpected][] = [
   ["Guarda a de dezembro: 341,95 reais e 358 kWh.", "registro"],
   ["cria um modelo para minhas leituras, com páginas em destaque e a divisão por gênero. hoje: Duna, ficção, 40 páginas; Sapiens, história, 15", "conversa"],
   ["Quero um layout para o consumo do carro: ontem 42 litros, 236 reais, 510 km.", "conversa"],
+  // O que a tarefa precisa vem antes do assunto: os pedidos que foram a Conversa por engano.
+  ["consigo usar computer use aqui?", "Programador"],
+  ["conseguimos usar o computer use aqui?", "Programador"],
+  ["use o computer use com o container do desktop para abrir um site de busca no google", "Programador"],
 ];
 
 const novos: [string, RouterExpected][] = [
@@ -169,6 +173,17 @@ const reserva: [string, RouterExpected][] = [
   ["Cria uma branch e atualiza o README do projeto.", "Programador"],
   ["Pesquisa na internet a sintaxe nova do TypeScript e aplica no arquivo utils.ts.", "Programador"],
   ["Entra no site do cinema e vê os lugares livres da sessão das 20h.", "Programador"],
+  // Escritos com a regra do que a tarefa precisa, sem servir para o ajuste dela.
+  ["Dá para você mexer no mouse e no teclado sozinho?", "Programador"],
+  ["Abre a calculadora no computador e soma 48 com 97.", "Programador"],
+  ["Tira um print da tela do computador e me descreve o que aparece.", "Programador"],
+  ["Entra na loja, põe um tênis 42 no carrinho e para antes de pagar.", "Programador"],
+  ["Você consegue rodar um comando no terminal?", "Programador"],
+  ["O que é computer use?", "conversa"],
+  ["Anota que preciso comprar um mouse e um teclado novos.", "registro"],
+  ["Quais tarefas eu tenho sobre o conserto da tela do computador?", "consulta"],
+  ["Compara os preços de três monitores.", "Pesquisador"],
+  ["Me dá dicas para passar menos tempo na frente da tela.", "conversa"],
 ];
 
 const NUTRITION: ExtraAgent = { name: "Nutrição", when: "Refeições, receitas, dieta e mercado", access: "organizador" };
@@ -208,6 +223,10 @@ const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous" | "an
   { text: "Preciso resolver as compras de comida deste mês.", expected: "perguntar", extra: [NUTRITION, FINANCES] },
   { text: "só quanto vou gastar", expected: "Finanças", extra: [NUTRITION, FINANCES], answering: MARKET },
   { text: "o primeiro", expected: "Nutrição", extra: [NUTRITION, FINANCES], answering: MARKET },
+  { text: "o agente de pesquisa na web consegue não? Pelo container", expected: "Programador", previous: { request: "conseguimos usar o computer use aqui?", responder: "Conversa" } },
+  { text: "então abre o site do segundo e põe no carrinho", expected: "Programador", previous: { request: "Compara dois notebooks para estudar.", responder: "Pesquisador" } },
+  { text: "Entra no site do mercado e monta o carrinho com os itens da receita.", expected: "Programador", extra: [NUTRITION] },
+  { text: "Quais receitas ficam boas com abobrinha?", expected: "Nutrição", extra: [NUTRITION] },
 ];
 
 const numbered = (set: RouterCase["set"], prefix: string, cases: [string, RouterExpected][]): RouterCase[] =>

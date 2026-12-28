@@ -43,7 +43,7 @@ describe("decideRoute", () => {
     expect(request.user).toBe(
       [
         "<agentes>",
-        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código","pode_usar":"o app, a internet, o GitHub, a memória, código, arquivos e o navegador"}',
+        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código","pode_usar":"o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador"}',
         '{"rotulo":"agente_2","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado","pode_usar":"só o app"}',
         "</agentes>",
         "<pedido>",
@@ -56,12 +56,15 @@ describe("decideRoute", () => {
     expect(request.user).not.toContain("Mostre a mudança");
   });
 
-  it("diz o que cada agente pode usar pelo acesso dele, e o texto de sistema manda o que precisa do navegador a quem o tem", async () => {
+  it("diz o que cada agente pode usar pelo acesso dele, e o texto de sistema manda escolher por ele antes do assunto", async () => {
     const pesquisador: RoutingAgent = { ...NUTRICAO, role: "researcher" };
     const request = await sent({ message: "preencha o formulário do site", agents: [PROGRAMADOR, pesquisador] });
     const lines = request.user.split("\n").slice(1, 3).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
-    expect(lines).toEqual(["o app, a internet, o GitHub, a memória, código, arquivos e o navegador", "o app e a internet"]);
+    expect(lines).toEqual(["o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador", "o app e a internet"]);
     expect(request.system).toContain("abrir um site, preencher um formulário");
+    const steps = ["O que a tarefa precisa usar", "Só serve o agente cujo pode_usar tem tudo isso", "Entre os que servem, o que cuida do assunto"].map((step) => request.system.indexOf(step));
+    expect(steps.every((at) => at > 0)).toBe(true);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
   it("com recursos desligados diz so o que sobrou, em palavras fixas, e a decisao guarda o ajuste do agente", async () => {
@@ -85,8 +88,11 @@ describe("decideRoute", () => {
       const { user } = await sent({ message: "a", agents: [{ ...PROGRAMADOR, features }] });
       return (JSON.parse(user.split("\n")[1] as string) as { pode_usar: string }).pode_usar;
     };
-    expect(await usesOf(featuresOf("coder"))).toBe("o app, a internet, o GitHub, a memória, código, arquivos e o navegador");
+    expect(await usesOf(featuresOf("coder"))).toBe("o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador");
     expect(await usesOf(["mcp.github"])).toBe("só o GitHub");
+    // O navegador sozinho nao e a tela; a tela inteira tem o navegador aberto nela.
+    expect(await usesOf(["computer.browser"])).toBe("só o navegador");
+    expect(await usesOf(["computer.desktop"])).toBe("o navegador e a tela do computador");
 
     // So servem junto de outro recurso, ou nao dizem a quem vai um pedido. Um recurso novo entra em `usesOf` ou aqui.
     const quiet: AgentFeatureId[] = ["app.places", "app.conversation", "app.ask", "web.helper", "tools.codemode"];
