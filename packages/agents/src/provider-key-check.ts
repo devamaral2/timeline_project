@@ -4,17 +4,21 @@
  *
  * A chave entra explicita e o contexto do pi nao le ambiente nem arquivos.
  */
+import type { CustomProvider } from "./custom-provider";
+import { customOfferedProvider, customProviderRequest, isSubscriptionLogin } from "./custom-provider-pi";
 import { offeredProviders, type OfferedProvider } from "./offered-providers";
-import { customOfferedProvider } from "./custom-provider";
-import type { CustomProviderDefinition } from "./custom-provider-catalog";
 import { type Api, loadPi, type Model } from "./pi";
 import { createPublicFetch } from "./public-fetch";
 
-export type ProviderKeyCheck = "accepted" | "refused" | "unreachable";
+/**
+ * `unusable`, so de uma API personalizada: o servico respondeu, e a resposta mostra que o cadastro (endereco, formato ou modelo)
+ * nao serve. Tentar de novo nao muda nada; quem muda e a pessoa.
+ */
+export type ProviderKeyCheck = "accepted" | "refused" | "unreachable" | "unusable";
 
 export interface CheckProviderKeyOptions {
-  /** O provedor que a pessoa acrescentou (ADR 0098), quando a chave e dele: conferida com o primeiro modelo da lista. */
-  custom?: CustomProviderDefinition | undefined;
+  /** O cadastro da pessoa, quando o provedor e uma API personalizada dela (ADR 0098). A conferencia usa o primeiro modelo. */
+  custom?: CustomProvider | undefined;
   /** So dos testes: o servico de mentira. */
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
@@ -37,15 +41,6 @@ export function explicitKeyFetch(base: typeof globalThis.fetch = globalThis.fetc
     for (const name of AMBIENT_HEADERS) headers.delete(name);
     return base(input, { ...init, headers, redirect: "error" });
   };
-}
-
-/**
- * De onde sai o modelo e por onde vai o pedido. O endereco de um provedor da pessoa (`custom`, ADR 0098) e dela, entao o pedido sai
- * sempre por `createPublicFetch`; `fetch` e so dos testes.
- */
-export async function providerRoute(custom: CustomProviderDefinition | undefined, fetch: typeof globalThis.fetch | undefined) {
-  if (!custom) return { offered: await offeredProviders(), send: explicitKeyFetch(fetch) };
-  return { offered: [await customOfferedProvider(custom)], send: explicitKeyFetch(fetch ?? createPublicFetch()) };
 }
 
 /** Os dois servicos do OpenCode (o plano Go e o pago por uso) recusam com 400, antes de olhar a chave, o pedido sem a sessao. */
@@ -85,18 +80,33 @@ function resultOf(providerId: string, status: number, message: string): Provider
   return "unreachable";
 }
 
+/** As respostas 4xx que falam do momento, e nao do pedido: prazo e limite de pedidos. */
+const PASSING = new Set([408, 425, 429]);
+
+/**
+ * O endereco e os modelos de uma API personalizada sao os que a pessoa escreveu: um 404, um 400 ou uma pagina com 200 no lugar
+ * da resposta de um modelo e um cadastro errado. So a resposta que o pi consegue ler prova que tudo serve.
+ */
+function customResultOf(status: number, failed: boolean): ProviderKeyCheck {
+  if (status === 402) return "accepted";
+  if (status === 401 || status === 403) return "refused";
+  if (status >= 200 && status < 300) return failed ? "unusable" : "accepted";
+  return status >= 400 && status < 500 && !PASSING.has(status) ? "unusable" : "unreachable";
+}
+
 /**
  * Nunca lanca, e nada do que o provedor respondeu sai daqui: ele pode devolver a chave na mensagem de erro. Um provedor
- * fora do catalogo, que tambem nao e o da pessoa, nao e chamado.
+ * fora do catalogo nao e chamado.
  */
 export async function checkProviderKey(
   providerId: string,
   apiKey: string,
   options: CheckProviderKeyOptions = {},
 ): Promise<ProviderKeyCheck> {
+  const { custom } = options;
+  if (custom && isSubscriptionLogin(apiKey)) return "refused";
   try {
-    const { custom } = options;
-    const [{ offered, send }, pi] = await Promise.all([providerRoute(custom, options.fetch), loadPi()]);
+    const [offered, pi] = await Promise.all([custom ? [await customOfferedProvider(custom)] : offeredProviders(), loadPi()]);
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
@@ -104,6 +114,7 @@ export async function checkProviderKey(
     models.setProvider(found.provider);
 
     let status: number | undefined;
+    const send = explicitKeyFetch(options.fetch ?? (custom ? createPublicFetch() : undefined));
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const response = await send(input, init);
       status = response.status;
@@ -115,13 +126,11 @@ export async function checkProviderKey(
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
       {
         apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS),
-        ...openCodeRequest(providerId, pi.ai.uuidv7()),
+        ...openCodeRequest(providerId, pi.ai.uuidv7()), ...customProviderRequest(custom, apiKey),
       },
     );
     if (status === undefined) return "unreachable";
-    // O endereco e da pessoa: um site qualquer tambem responde 200. So vale se o que veio for mesmo uma conversa.
-    if (custom && status < 300 && ["error", "aborted"].includes(answer.stopReason)) return "unreachable";
-    return resultOf(providerId, status, answer.errorMessage ?? "");
+    return custom ? customResultOf(status, answer.stopReason === "error") : resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
     return "unreachable";
   }

@@ -1,5 +1,4 @@
 import { effectiveEffort, FREE_PROVIDER_ID, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
-import { isCustomProviderId } from "@repo/contracts/custom-providers";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
@@ -9,6 +8,7 @@ import { SERVICE_PROGRAM } from "@/lib/machines/machines";
 import { COMPUTER_MODELS_ID, type ComputerGroup, computerBadges, computerConnected, modelsSearchWords } from "@/lib/machines/models";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
+import { CUSTOM_API_TEXTS } from "./custom-texts";
 import { PROVIDERS_TEXTS as TEXTS } from "./texts";
 
 /**
@@ -96,6 +96,8 @@ export interface Service extends ServiceNames {
   computer?: ComputerModelsInput | undefined;
   /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
   tool?: boolean | undefined;
+  /** Uma API personalizada (ADR 0098): a pessoa a cadastrou, e a edita e remove aqui. */
+  custom?: boolean | undefined;
 }
 
 /** O que a página sabe dos modelos dos computadores. */
@@ -126,7 +128,7 @@ export function serviceList(providers: readonly ProviderDto[], locals: readonly 
     const name = api?.name ?? id;
     const tool = TOOL_NAMES[id];
     const names = tool ? { ...tool, by: "" } : (NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` });
-    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan), ...(tool ? { tool: true } : {}) }];
+    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan), ...(tool ? { tool: true } : {}), ...(api?.custom ? { custom: true } : {}) }];
   });
   // "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
   if (!computer) return services;
@@ -199,7 +201,7 @@ export function wayStatus(way: KeyWay, provider: ProviderDto, tool = false): { t
   if (current?.status === "rejected") return next === "checking" ? say(TEXTS.checking) : say(TEXTS.rejected, true);
   if (!current) {
     if (next === "rejected") return say(TEXTS.rejected, true);
-    if (next === "no_answer") return say(TEXTS.noAnswer, true);
+    if (next === "no_answer") return say(provider.custom ? CUSTOM_API_TEXTS.noAnswer : TEXTS.noAnswer, true);
     if (next === "checking") return say(TEXTS.checking);
     return say(way === "plan" ? TEXTS.planEmpty : tool ? TEXTS.toolEmpty : TEXTS.keyEmpty);
   }
@@ -265,10 +267,10 @@ export function currentModel(
   const model = provider?.models.find((entry) => entry.id === selection.model);
   const name = modelName(selection, providers, companies);
   if (chosen.status === "missing_key") {
-    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: isCustomProviderId(selection.provider) ? TEXTS.noCustomKeyText : TEXTS.noKeyText(service?.of ?? "desse serviço") };
+    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? "desse serviço") };
   }
   if (chosen.status === "retired") return { kind: "warning", title: TEXTS.retiredTitle(name), text: TEXTS.retiredText };
-  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? (isCustomProviderId(selection.provider) ? TEXTS.byCustom : "Por outro serviço"));
+  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? "Por outro serviço");
   const efforts = model?.efforts ?? [];
   let level = "";
   if (thinkLevel(efforts)) level = selection.effort === "none" ? PICKER_TEXTS.doesNotThink : PICKER_TEXTS.thinks;

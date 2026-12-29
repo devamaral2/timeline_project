@@ -72,8 +72,9 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   enviado: o envio só sai pelo Gmail da pessoa. A tarefa agendada, que roda sem ninguém olhando, junta a web e o GitHub da
   pessoa (leitura sem pergunta, escrita sob a regra [0095]): o que ela lê num repositório privado pode sair num endereço que
   ela abra.
-- **O provedor que a pessoa acrescenta recebe a conversa inteira** [0098]. O app confere que o endereço é público e em `https`, não quem
-  está por trás dele. Quem pode salvar um provedor pode fazer o worker chamar qualquer serviço público na porta 443.
+- **A API personalizada recebe a conversa inteira** [0098]. O app confere que o endereço é público, em `https` e na porta 443, e
+  fixa cada conexão ao endereço conferido; não confere quem está por trás dele. Quem cadastra uma API faz o worker chamar aquele
+  serviço, com a chave que a própria pessoa salvou para ele.
 - **A lista de destinos do box não inspeciona TLS.** Um `git push` para um repositório alheio no GitHub, uma publicação
   no npm ou uma CDN que atenda outro site pelo mesmo endereço continuam possíveis com uma credencial que o atacante
   trouxe; `http`, `ssh`, portas fora da 443 e ferramentas que ignoram as variáveis de proxy não saem [0084]. O navegador

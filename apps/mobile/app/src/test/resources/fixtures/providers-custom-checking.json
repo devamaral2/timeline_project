@@ -1,0 +1,78 @@
+{
+  "published": true,
+  "ready": true,
+  "providers": [
+    {
+      "id": "custom-modelos-0123456789ab",
+      "name": "Modelos de Teste",
+      "defaultModel": "modelo-grande",
+      "models": [
+        {
+          "id": "modelo-grande",
+          "name": "Modelo Grande",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "modelo-pequeno",
+          "name": "modelo-pequeno",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": {
+        "lastFour": "z9z9",
+        "status": "checking",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": null
+      },
+      "custom": {
+        "baseUrl": "https://models.exemplo.com/v1",
+        "api": "openai-completions",
+        "authHeader": true,
+        "models": [
+          {
+            "id": "modelo-grande",
+            "name": "Modelo Grande",
+            "reasoning": true,
+            "images": false,
+            "contextWindow": 200000,
+            "maxTokens": 32000
+          },
+          {
+            "id": "modelo-pequeno",
+            "name": "modelo-pequeno",
+            "reasoning": false,
+            "images": true,
+            "contextWindow": 128000,
+            "maxTokens": 16384
+          }
+        ]
+      }
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "defaultModel": "gpt-6.2-sol",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT 6.2 Sol",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    }
+  ]
+}

@@ -16,6 +16,7 @@
     "composioToolkitUrl": "https://docs.composio.dev/toolkits/gmail",
     "serviceAppUrl": "https://mail.google.com"
   },
+  "keyForm": null,
   "accounts": [
     {
       "id": "ca_gmail",

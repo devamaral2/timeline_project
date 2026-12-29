@@ -39,7 +39,13 @@ morar no `app.db` (`person_agents`).
    nome e o ícone de quem respondeu.
 7. **Na dúvida, a Conversa.** Sem resposta, resposta fora da lista, agente removido enquanto o Roteador escolhia ou pessoa sem
    agentes: responde a Conversa, com o app e a internet (`researcher`), nunca com código.
+   Pedido que só um agente da lista pode fazer não é dúvida: vai a ele (item 9).
 8. **Sem agente**, como antes: conversa com o Gmail ligado, tarefa agendada, voz, edição de item e modo modelo.
+9. **O que a tarefa precisa vem antes do assunto** (28/12/2026). O Roteador vê primeiro o que a tarefa precisa usar (internet,
+   código, arquivos, navegador, tela do computador), descarta o agente que não o tem e só então decide pelo "Quando usar". Antes o
+   assunto mandava, e "consigo usar computer use aqui?" ia à Conversa, que respondia que o app não tem isso, porque o "Quando usar"
+   do Programador só fala de código. A pergunta sobre poder fazer algo vai a quem o faz; em produção ela liga o computador da pessoa,
+   como qualquer pedido desse agente. A tela inteira passa a ir no que o agente pode usar, separada do navegador.
 
 ## Emendas
 

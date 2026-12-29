@@ -114,13 +114,9 @@ data class ScheduledTaskEditRoute(
 @Serializable
 data object NotificationsRoute
 
-/**
- * A tela "Conexões" (contas do Composio e outros provedores), aberta pela linha "Conexões" das Configurações; voltar reabre as
- * Configurações no chat. [fromChat] e [fromScreen] valem como em [ProvidersRoute]: a chave de um provedor da pessoa se salva aqui.
- */
+/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat, ou o Vault de onde se veio. */
 @Serializable
 data class ConnectionsRoute(
-    val fromChat: Boolean = false,
     val fromScreen: Boolean = false,
 )
 

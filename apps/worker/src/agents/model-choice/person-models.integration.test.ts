@@ -1,7 +1,8 @@
-import { AgentWorker, providerSnapshot, readModelState, resolveProviderModel } from "@repo/agents";
+import { AgentWorker, MODEL_NO_ROOM_CODE as RUN_NO_ROOM_CODE, providerSnapshot, readModelState, resolveProviderModel } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
-import { AgentWorkspace, addCustomProvider, removeCustomProvider } from "@repo/domain";
+import { MODEL_NO_ROOM_CODE } from "@repo/contracts";
+import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
   SqliteCustomProviderStore,
@@ -21,8 +22,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { createChatTurnHandler } from "../chat-turn/chat-turn";
 import type { ChatTurnPayload } from "../chat-turn/destination";
 import { modelDestination } from "../chat-turn/destinations/model";
-import { createRunKeys } from "../run-keys/run-keys";
-import { createPersonModels, modelStateSources } from "./person-models";
+import { createRunKeys, type RunKeys } from "../run-keys/run-keys";
+import { createPersonModels, hasUsableProviderKey, modelStateSources } from "./person-models";
 
 /**
  * O modelo por pessoa (spec #434, ticket #479) pelo caminho de producao: o catalogo publicado, a chave cifrada no vault, o
@@ -60,6 +61,10 @@ const service: typeof globalThis.fetch = async (input, init) => {
   sent.push({ url: request.url, authorization: request.headers.get("authorization") ?? "", body: await request.text() });
   const answer = script.shift() ?? "ok";
   if (answer === "no-credit") return new Response('{"error":{"message":"This request requires more credits","code":402}}', { status: 402, headers: { "content-type": "application/json" } });
+  if (answer === "no-room") {
+    const cut = { id: "c", object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta: {}, finish_reason: "length" }], usage: { prompt_tokens: 33_131, completion_tokens: 1, total_tokens: 33_132 } };
+    return new Response(`data: ${JSON.stringify(cut)}\n\ndata: [DONE]\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } });
+  }
   if (answer === "refuse") return new Response('{"error":{"message":"invalid api key"}}', { status: 401, headers: { "content-type": "application/json" } });
   const chunk = (delta: unknown, finish: string | null) =>
     `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
@@ -252,53 +257,76 @@ describe("o modelo por pessoa", () => {
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect((await vault.list(OTHER))[0]).toMatchObject({ status: "valid" });
   });
-});
 
-describe("o provedor que a pessoa acrescentou (ADR 0098)", () => {
-  const custom = () => new SqliteCustomProviderStore(app.database);
-  const add = (userId: string) => addCustomProvider(custom(), userId, { name: "Exemplo", baseUrl: "https://models.example.com/v1", models: [{ id: "glimmer", name: "Glimmer" }] });
+  test("uma API personalizada (ADR 0098) conversa pelo endereco da dona, com a chave dela, e nao existe para a outra pessoa", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const custom = new SqliteCustomProviderStore(app.db);
+    const model = { id: "meta-muse-glimmer", name: "Meta Muse Glimmer", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 };
+    await custom.create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: true, models: [model] }, 20);
+    expect(await hasUsableProviderKey(sources(), OTHER)).toBe(false);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    expect(await new SqliteModelPreferenceStore(app.database).get(OTHER)).toMatchObject({ provider: id, model: model.id });
+    // Quem so tem a API personalizada ja usa a propria chave: nao conta como uso gratis.
+    expect(await hasUsableProviderKey(sources(), OTHER)).toBe(true);
 
-  test("a primeira chave dele vira o padrao e o turno vai ao endereco dela, com a chave dela", async () => {
-    const provider = await add(OTHER);
-    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), provider.id);
-    expect(await new SqliteModelPreferenceStore(app.database).get(OTHER)).toMatchObject({ provider: provider.id, model: "glimmer" });
-
-    script = ["Oi, Bia."];
+    script = ["Oi pelo Tadeu."];
     const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
 
-    expect(run.error).toBeFalsy();
-    expect(run.result).toEqual({ text: "Oi, Bia." });
-    expect(sent.map(({ url, authorization }) => ({ url, authorization }))).toEqual([{ url: "https://models.example.com/v1/chat/completions", authorization: `Bearer ${OTHER_KEY}` }]);
-    // Nem o endereco nem o id chegam ao modelo.
-    expect(sent[0]?.body).not.toContain(provider.id);
-    expect(sent[0]?.body).not.toContain("models.example.com");
-  });
+    expect(run.result).toEqual({ text: "Oi pelo Tadeu." });
+    expect(sent).toMatchObject([{ url: "https://models.exemplo.com/v1/chat/completions", authorization: `Bearer ${OTHER_KEY}` }]);
+    expect(JSON.parse(sent[0]?.body ?? "{}")).toMatchObject({ model: model.id });
 
-  test("a outra pessoa nao o usa, nem pedindo pelo id e com uma chave gravada com esse nome", async () => {
-    const provider = await add(OTHER);
-    await saveKey(OTHER, OTHER_KEY, undefined, provider.id);
-    // O vault recusa gravar com o nome do provedor de outra pessoa: a linha so existe se alguem mexer no banco.
-    await expect(saveKey(OWNER, OWNER_KEY, undefined, provider.id)).rejects.toThrow("Provedor não encontrado.");
-    await saveKey(OWNER, OWNER_KEY, undefined, "groq", provider.id);
-    await app.query("UPDATE vault_keys SET name = $1 WHERE user_id = $2", [provider.id, OWNER]);
-
-    const run = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: provider.id, model: "glimmer", effort: "medium" } });
-
-    expect(run.error).toMatch(/^model_retired: .*provedor removido/);
-    expect(run.error).not.toContain(provider.id);
-    expect(sent).toEqual([]);
-  });
-
-  test("a recusa e a falta da chave mandam a Conexoes, e o removido falha sem trocar de provedor", async () => {
-    const provider = await add(OTHER);
-    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), provider.id);
-    script = ["refuse"];
-    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toBe("model_key_refused: O provedor Exemplo recusou a sua chave. Salve outra em Configurações → Conexões.");
-    await vault.remove(OTHER, provider.id);
-    expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toBe("model_key_missing: Falta a chave do provedor Exemplo. Salve a chave em Configurações → Conexões.");
-    await removeCustomProvider(custom(), OTHER, provider.id);
+    // A Ana escolhe a API da Bia, ate com uma chave de mesmo nome (que so existe se alguem mexer no banco): para ela o provedor nao existe.
     sent = [];
+    await saveKey(OWNER, OWNER_KEY, undefined, "groq", id);
+    await app.query("UPDATE vault_keys SET name = $1 WHERE user_id = $2", [id, OWNER]);
+    const stolen = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: { provider: id, model: model.id, effort: "medium" } });
+    expect(stolen.status).toBe("failed");
+    expect(stolen.error).toMatch(/^model_retired: /);
+
+    // Removida, a chave vai junto e o padrao que ficou diz que o modelo saiu.
+    await custom.remove(OTHER, id);
+    expect(await vault.list(OTHER)).toEqual([]);
     expect((await runTurn(OTHER, OTHER_PROJECT, "oi")).error).toMatch(/^model_retired: /);
     expect(sent).toEqual([]);
+  });
+
+  test("a API personalizada removida entre a decisao e a chamada falha sem mostrar o id dela", async () => {
+    const selection = { provider: "custom-tadeu-0123456789ab", model: "m" };
+    const call = (key?: string) => createPersonModels(sources()).resolve(selection, { userId: OTHER, get: async () => key } as unknown as RunKeys);
+
+    await expect(call()).rejects.toThrow(/^model_key_missing: Falta a chave do provedor API personalizada\./);
+    await expect(call(OTHER_KEY)).rejects.toThrow(/^model_retired: O modelo m \(API personalizada\)/);
+  });
+
+  test("a API personalizada que recusa a chave no meio da execucao falha com o nome que a pessoa deu", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const model = { id: "m", name: "M", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 };
+    await new SqliteCustomProviderStore(app.db).create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: false, models: [model] }, 20);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    script = ["refuse"];
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    expect(run.error).toMatch(/^model_key_refused: .*Tadeu Models/);
+    expect((await vault.list(OTHER))[0]).toMatchObject({ name: id, status: "rejected" });
+    expect(JSON.stringify([await store.log.read(run.id), run])).not.toContain(OTHER_KEY);
+  });
+
+  test("o pedido que nao cabe no contexto cadastrado falha com o motivo, em vez de acabar com a resposta vazia", async () => {
+    const id = "custom-tadeu-0123456789ab";
+    const model = { id: "m", name: "Muse", reasoning: true, images: false, contextWindow: 32_768, maxTokens: 8_192 };
+    await new SqliteCustomProviderStore(app.db).create(OTHER, { id, name: "Tadeu Models", baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: false, models: [model] }, 20);
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId), id);
+    script = ["no-room"];
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    // O codigo que o worker escreve e o que o contrato conhece.
+    expect(RUN_NO_ROOM_CODE).toBe(MODEL_NO_ROOM_CODE);
+    expect(run.status).toBe("failed");
+    expect(run.error).toMatch(new RegExp(`^${MODEL_NO_ROOM_CODE}: O pedido ocupou 33\\.131 dos 32\\.768 tokens de contexto do modelo Muse.*Provedores`));
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+    expect(sent).toHaveLength(1);
   });
 });

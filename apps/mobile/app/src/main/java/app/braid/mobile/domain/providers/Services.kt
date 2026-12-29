@@ -17,7 +17,6 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.effectiveEffort
-import app.braid.mobile.domain.request.isCustomProviderId
 import app.braid.mobile.domain.request.modelId
 import app.braid.mobile.domain.vault.VaultEntry
 import app.braid.mobile.domain.vault.VaultKey
@@ -116,6 +115,9 @@ data class Service(
     /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
     val tool: Boolean = false,
 ) {
+    /** Uma API personalizada (ADR 0098): a pessoa a cadastrou, e a edita e remove aqui. */
+    val custom: Boolean get() = api?.custom != null
+
     val providers: List<Provider> get() = listOfNotNull(api, plan)
 }
 
@@ -269,7 +271,8 @@ fun wayStatus(
     if (current == null) {
         return when (next) {
             CandidateState.Rejected -> WayStatus(ProvidersTexts.REJECTED, alert = true)
-            CandidateState.NoAnswer -> WayStatus(ProvidersTexts.NO_ANSWER, alert = true)
+            CandidateState.NoAnswer ->
+                WayStatus(if (provider.custom != null) CustomApiTexts.NO_ANSWER else ProvidersTexts.NO_ANSWER, alert = true)
             CandidateState.Checking -> WayStatus(ProvidersTexts.CHECKING)
             null ->
                 WayStatus(
@@ -375,15 +378,7 @@ fun currentModel(
     val service = serviceList(providers, emptyList()).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)
     if (chosen.status == DefaultModelStatus.MissingKey) {
-        val text =
-            if (isCustomProviderId(choice.provider)) {
-                ProvidersTexts.NO_CUSTOM_KEY_TEXT
-            } else {
-                ProvidersTexts.noKeyText(
-                    service?.of ?: "desse serviço",
-                )
-            }
-        return CurrentModel.Warning(ProvidersTexts.noKeyTitle(name), text)
+        return CurrentModel.Warning(ProvidersTexts.noKeyTitle(name), ProvidersTexts.noKeyText(service?.of ?: "desse serviço"))
     }
     if (chosen.status == DefaultModelStatus.Retired) {
         return CurrentModel.Warning(ProvidersTexts.retiredTitle(name), ProvidersTexts.RETIRED_TEXT)
@@ -391,9 +386,7 @@ fun currentModel(
     val by =
         when {
             service?.plan?.id == choice.provider -> "Pelo OpenCode Go"
-            service != null -> service.by
-            isCustomProviderId(choice.provider) -> ProvidersTexts.BY_CUSTOM
-            else -> "Por outro serviço"
+            else -> service?.by ?: "Por outro serviço"
         }
     val efforts =
         providers

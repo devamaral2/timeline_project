@@ -1,0 +1,22 @@
+# O que o computador de desenvolvimento soma ao compose.yaml: quem entrega ao box as chaves publicas do auth. O auth do `pnpm dev` so
+# atende o loopback e o firewall da maquina barra o conteiner, entao o box nao o alcanca. O `compose-dev.mjs` le o JWKS no host, na
+# subida, e este servico o repete na rede do compose: so chaves publicas, sem porta publicada.
+services:
+  auth-keys:
+    image: braid-agent-box:dev
+    environment:
+      AUTH_PUBLIC_KEYS: ${AGENT_BOX_DEV_JWKS:?suba por apps/agent-box/scripts/compose-dev.mjs}
+    command:
+      - node
+      - -e
+      - |
+        require("node:http")
+          .createServer((_request, response) => response.writeHead(200, { "content-type": "application/json" }).end(process.env.AUTH_PUBLIC_KEYS))
+          .listen(8080, "0.0.0.0");
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    restart: unless-stopped

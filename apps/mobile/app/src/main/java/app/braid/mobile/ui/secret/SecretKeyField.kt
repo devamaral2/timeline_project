@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.braidTokens
+import java.util.WeakHashMap
 
 private val FieldCorner = RoundedCornerShape(4.dp)
 private const val DISABLED_ALPHA = 0.6f
@@ -149,21 +150,28 @@ private fun WithoutKeyboardLearning(content: @Composable () -> Unit) {
     InterceptPlatformTextInput(interceptor, content)
 }
 
-/** Quantos campos de segredo estão na tela: o preenchimento automático volta quando o último sai. */
-private var secretFields = 0
-private var autofillBefore = View.IMPORTANT_FOR_AUTOFILL_AUTO
+/** Quantos campos de segredo uma janela tem à vista e o que ela dizia ao preenchimento automático antes do primeiro. */
+private class SecretWindow(
+    val autofillBefore: Int,
+    var fields: Int = 0,
+)
 
-/** Enquanto houver um campo de segredo, a tela fica fora do preenchimento automático do Android. */
+/** Uma por janela: a de um diálogo é outra, e pode abrir com um campo de segredo já na tela de baixo. */
+private val secretWindows = WeakHashMap<View, SecretWindow>()
+
+/** Enquanto houver um campo de segredo, a janela dele fica fora do preenchimento automático do Android. */
 @Composable
 private fun OutOfAutofill() {
     val view = LocalView.current
     DisposableEffect(view) {
-        if (secretFields++ == 0) {
-            autofillBefore = view.importantForAutofill
-            view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        }
+        val window = secretWindows.getOrPut(view) { SecretWindow(view.importantForAutofill) }
+        window.fields++
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose {
-            if (--secretFields == 0) view.importantForAutofill = autofillBefore
+            if (--window.fields == 0) {
+                view.importantForAutofill = window.autofillBefore
+                secretWindows.remove(view)
+            }
         }
     }
 }

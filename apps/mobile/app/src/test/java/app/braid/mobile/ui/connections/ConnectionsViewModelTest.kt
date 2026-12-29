@@ -3,6 +3,8 @@ package app.braid.mobile.ui.connections
 import app.braid.mobile.data.connections.ConnectionsApi
 import app.braid.mobile.data.connections.DefaultConnectionsRepository
 import app.braid.mobile.domain.connections.ConnectionStatus
+import app.braid.mobile.domain.connections.ServiceKeyTexts
+import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.detailLine
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
@@ -33,9 +35,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 private const val LIST = "/api/ai/connections"
 private const val TOOLKITS = "/api/ai/connections/toolkits"
+private val GITHUB = Toolkit(slug = "github", name = "GitHub", logo = null, description = null)
+private val EXA = Toolkit(slug = "exa", name = "Exa", logo = null, description = null)
 
 /**
- * As Conexões do Composio pela rede: as quatro rotas (`GET` das contas, `GET` do catálogo, `POST` do Connect Link e
+ * As Conexões do Composio pela rede: as quatro rotas (`GET` das contas, `GET` do catálogo, `POST` de ligar e
  * `DELETE` da conta) vêm do `MockWebServer` com as fixtures geradas dos schemas do contrato.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -125,7 +129,7 @@ class ConnectionsViewModelTest {
             backend.route("POST", LIST, status(409))
             backend.route("GET", LIST, fixture("connections-unconfigured"))
 
-            viewModel.connect("github")
+            viewModel.connect(GITHUB)
 
             val state = viewModel.state.first { it.phase == ConnectionsPhase.Unconfigured && it.busy == null }
             assertTrue(state.connections.isEmpty())
@@ -196,7 +200,7 @@ class ConnectionsViewModelTest {
             val viewModel = newViewModel()
             viewModel.ready()
 
-            viewModel.connect("github")
+            viewModel.connect(GITHUB)
             val link = viewModel.links.first()
 
             assertEquals("https://connect.composio.dev/link/lk_abc123", link)
@@ -207,6 +211,105 @@ class ConnectionsViewModelTest {
             assertNull(viewModel.state.first { it.busy == null }.busy)
         }
 
+    /** O diálogo do Exa aberto, com a chave já colada. */
+    private suspend fun ConnectionsViewModel.askedForExa(): AskedServiceKey {
+        backend.route("POST", LIST, fixture("connections-start-key"))
+        connect(EXA)
+        val asked = checkNotNull(state.first { it.asking != null && it.busy == null }.asking)
+        typeKey(asked.form.fields.first(), " exa-0123456789 ")
+        return asked
+    }
+
+    @Test
+    fun `a service without login asks for its key here, and the account shows up once saved`() =
+        runTest {
+            val saved = AtomicBoolean(false)
+            backend.route("GET", LIST) { fixture(if (saved.get()) "connections-list-with-exa" else "connections-list") }
+            val viewModel = newViewModel()
+            viewModel.ready()
+
+            val asked = viewModel.askedForExa()
+
+            assertEquals("Exa", asked.service.name)
+            assertEquals("https://dashboard.exa.ai/api-keys", asked.form.helpUrl)
+            assertFalse(asked.draft.canSave(asked.form))
+            // O endereço vem sugerido no campo à vista.
+            assertEquals("https://api.exa.ai", asked.draft.value(asked.form.fields.last()))
+            assertFalse(
+                viewModel.state.value
+                    .toString()
+                    .contains("exa-0123456789"),
+            )
+
+            backend.route("POST", LIST) {
+                saved.set(true)
+                fixture("connections-start-connected")
+            }
+            viewModel.saveKey()
+            val state = viewModel.state.first { it.connections.size == 3 }
+
+            assertNull(state.asking)
+            assertEquals(ConnectionsNotice(ServiceKeyTexts.saved("Exa"), ok = true), state.notice)
+            val request = backend.requestsTo("POST", LIST).last()
+            assertEquals(Fixtures.json("connections-start-key-input"), Json.parseToJsonElement(request.body.readUtf8()))
+        }
+
+    @Test
+    fun `a key the Composio refuses stays in the field, with the reason, until the person tries again`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.ready()
+            val asked = viewModel.askedForExa()
+            val key = asked.form.fields.first()
+
+            backend.route("POST", LIST, status(422), status(502))
+            viewModel.saveKey()
+            val refused = checkNotNull(viewModel.state.first { it.asking?.draft?.problem != null }.asking).draft
+            assertEquals(ServiceKeyTexts.REJECTED, refused.problem)
+            assertEquals(" exa-0123456789 ", refused.value(key))
+            assertFalse(refused.saving)
+
+            viewModel.saveKey()
+            val failed = viewModel.state.first { it.asking?.draft?.problem == ServiceKeyTexts.FAILED }
+            assertNull(failed.notice)
+
+            viewModel.typeKey(key, "outra")
+            assertNull(
+                viewModel.state.value.asking
+                    ?.draft
+                    ?.problem,
+            )
+            viewModel.dismissKey()
+            assertNull(viewModel.state.value.asking)
+        }
+
+    @Test
+    fun `without the Composio key the dialog gives way to the screen that asks for it`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.ready()
+            viewModel.askedForExa()
+            backend.route("GET", LIST, fixture("connections-unconfigured"))
+            backend.route("POST", LIST, status(409))
+
+            viewModel.saveKey()
+
+            assertNull(viewModel.state.first { it.phase == ConnectionsPhase.Unconfigured }.asking)
+        }
+
+    @Test
+    fun `a connect answer that says nothing to do is a failure`() =
+        runTest {
+            backend.route("POST", LIST, fixture("connections-start-connected"))
+            val viewModel = newViewModel()
+            viewModel.ready()
+
+            viewModel.connect(GITHUB)
+
+            val state = viewModel.state.first { it.notice != null && it.busy == null }
+            assertEquals(ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false), state.notice)
+        }
+
     @Test
     fun `a failed connect says so and nothing opens`() =
         runTest {
@@ -214,7 +317,7 @@ class ConnectionsViewModelTest {
             val viewModel = newViewModel()
             viewModel.ready()
 
-            viewModel.connect("github")
+            viewModel.connect(GITHUB)
 
             val state = viewModel.state.first { it.notice != null && it.busy == null }
             assertEquals(ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false), state.notice)
@@ -389,11 +492,11 @@ class ConnectionsViewModelTest {
     @Test
     fun `an unsafe redirectUrl does not emit link and warns`() =
         runTest {
-            backend.route("POST", LIST, MockResponse().setBody("""{"redirectUrl":"javascript:alert(1)"}"""))
+            backend.route("POST", LIST, MockResponse().setBody("""{"kind":"login","redirectUrl":"javascript:alert(1)"}"""))
             val viewModel = newViewModel()
             viewModel.ready()
 
-            viewModel.connect("github")
+            viewModel.connect(GITHUB)
 
             val state = viewModel.state.first { it.notice != null && it.busy == null }
             assertEquals(ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false), state.notice)

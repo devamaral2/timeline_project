@@ -38,6 +38,15 @@
     },
     {
       "args": [
+        "model_no_room: O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta."
+      ],
+      "result": {
+        "code": "model_no_room",
+        "text": "O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta."
+      }
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": {
@@ -157,6 +166,12 @@
     },
     {
       "args": [
+        "model_no_room: O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta."
+      ],
+      "result": "O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta."
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
@@ -250,6 +265,12 @@
     {
       "args": [
         "model_no_credit"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_no_room"
       ],
       "result": true
     },

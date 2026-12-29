@@ -16,4 +16,4 @@ Once done, commit your work to the current branch.
 
 Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
 
-Last, run `pnpm gate` in the background and wait for `Bateria completa`; the work is done only then.
+If the work is about to leave by push or PR, run `pnpm gate` once, in the background, and wait for `Bateria completa`. Otherwise stop at the tests your change reaches and say that the full battery is still pending.

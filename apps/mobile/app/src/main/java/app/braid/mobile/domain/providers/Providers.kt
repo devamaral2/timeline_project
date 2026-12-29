@@ -24,6 +24,8 @@ data class Provider(
     val connected: Boolean,
     val current: VaultKey? = null,
     val candidate: VaultKey? = null,
+    /** O cadastro, quando é uma API personalizada (ADR 0098). */
+    val custom: CustomApi? = null,
 ) {
     val hasKey: Boolean get() = current != null || candidate != null
 }
@@ -69,6 +71,24 @@ interface ProvidersRepository {
      * segue sem o saldo.
      */
     suspend fun freeUsage(): FreeUsage?
+
+    /**
+     * O cadastro de uma API personalizada (ADR 0098). A chave não vai aqui: ela se salva no vault, com o id devolvido. Uma recusa
+     * com motivo vira [CustomApiRefusedException].
+     */
+    suspend fun createCustomApi(
+        input: CustomApiInput,
+        baseUrl: String,
+    ): SavedCustomApi
+
+    /** Troca tudo menos o endereço. */
+    suspend fun updateCustomApi(
+        id: String,
+        input: CustomApiInput,
+    ): SavedCustomApi
+
+    /** Remove o cadastro e a chave dele. */
+    suspend fun removeCustomApi(id: String)
 }
 
 class ProvidersSessionExpiredException(

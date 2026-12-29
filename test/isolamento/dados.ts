@@ -21,10 +21,9 @@ export interface Ids {
   chaveDeAcesso: string;
   conexao: string;
   agente: string;
+  apiPersonalizada: string;
   /** A skill que a dona instalou (ADR 0097). */
   skill: string;
-  /** O provedor que ela acrescentou com o proprio endereco (ADR 0098). */
-  provedor: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
   /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
@@ -75,8 +74,8 @@ export const INEXISTENTES: Ids = {
   chaveDeAcesso: AUSENTE("Q"),
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
+  apiPersonalizada: "custom-que-nao-existe",
   skill: AUSENTE("V"),
-  provedor: "custom-ausente",
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
@@ -104,6 +103,9 @@ export const MODELO_PRONTO = {
 export const TURNO_DA_ANA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 /** O computador proprio de cada pessoa em `Meus`. */
 export const MAQUINA_PROPRIA = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0";
+
+/** O cadastro de uma API de modelos fora do catalogo (ADR 0098). Nada a chama: ninguem salva a chave dela. */
+export const API_PERSONALIZADA = (nome: string) => ({ name: nome, baseUrl: "https://models.example.com/v1", api: "openai-completions", models: [{ id: "modelo" }] }) as const;
 
 export const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
@@ -142,8 +144,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   await criar(mundo, "POST", "/api/tasks/transcription-requests", s, { url: VIDEO });
   const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
+  const { id: apiPersonalizada } = await criar<{ id: string }>(mundo, "POST", "/api/ai/custom-providers", s, API_PERSONALIZADA(MARCA));
   const { skill } = await criar<{ skill: { id: string } }>(mundo, "POST", "/api/ai/skills", s, { source: "ana/skills", commit: "a".repeat(40), path: "skill-da-ana" });
-  const { id: provedor } = await criar<{ id: string }>(mundo, "POST", "/api/ai/custom-providers", s, { name: MARCA, baseUrl: "https://modelos-da-ana.exemplo.com/v1", models: [{ id: "modelo-da-ana", name: MARCA }] });
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
@@ -173,8 +175,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     // Sem o Composio no teste nao ha conexao a criar.
     conexao: "conexao-da-ana",
     agente,
+    apiPersonalizada,
     skill: skill.id,
-    provedor,
     maquina,
     conversaDoComputador,
     ordem,

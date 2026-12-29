@@ -54,12 +54,12 @@ corepack pnpm --filter <workspace> typecheck
 corepack pnpm --filter <workspace> build
 ```
 
-A dependency change reaches every package, so finish with the whole battery, in the background:
+A dependency change reaches every package. Run the whole battery once, in the background, when the work is ready to push:
 
 ```bash
 corepack pnpm gate
 ```
 
-Stop when installation succeeds and the battery passes. Report warnings
+Stop when installation succeeds and those checks pass. Report warnings
 separately from actual installation failures, and do not upgrade unrelated
 dependencies.

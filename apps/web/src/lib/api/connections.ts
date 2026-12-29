@@ -14,6 +14,7 @@ export const connectionsRoutes = {
   getConnectionToolkitDetail: "GET /api/ai/connections/toolkits/{slug}",
   refreshConnectionToolkitGuide: "POST /api/ai/connections/toolkits/{slug}/guide/refresh",
   startConnection: "POST /api/ai/connections",
+  connectWithKey: "POST /api/ai/connections",
   deleteConnection: "DELETE /api/ai/connections/{connectionId}",
 } as const;
 
@@ -40,9 +41,17 @@ export function refreshConnectionToolkitGuide(slug: string): Promise<ComposioToo
   );
 }
 
-/** O Connect Link do servico: a tela leva a pessoa ate ele, e o Composio a devolve ao `callbackUrl`. */
+/**
+ * O proximo passo para ligar o servico. `login`: o Connect Link, ate onde a tela leva a pessoa, e o Composio a devolve ao
+ * `callbackUrl`. `key`: o servico nao tem login no Composio, e a tela pede os dados de `form`.
+ */
 export function startConnection(toolkit: string, callbackUrl: string): Promise<StartComposioConnectionResult> {
   return apiRequest<StartComposioConnectionResult>("POST", "/api/ai/connections", { body: { toolkit, callbackUrl } });
+}
+
+/** Liga o servico com os dados do `form` dele, que ficam no projeto do Composio da pessoa. */
+export async function connectWithKey(toolkit: string, credentials: Record<string, string>): Promise<void> {
+  await apiRequest<StartComposioConnectionResult>("POST", "/api/ai/connections", { body: { toolkit, credentials } });
 }
 
 export function deleteConnection(connectionId: string): Promise<void> {

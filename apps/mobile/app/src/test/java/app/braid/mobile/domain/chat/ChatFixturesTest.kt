@@ -148,6 +148,9 @@ class ChatFixturesTest {
             val picked = ModelSelection(provider, json.getValue("model").jsonPrimitive.content, ModelEffort.Medium)
             assertEquals(case.toString(), case.resultString, modelName(optionsOrNull(case.args[0]), picked))
         }
+        for (case in cases("providerName")) {
+            assertEquals(case.toString(), case.resultString, providerName(optionsOrNull(case.args[0]), ModelProvider(case.string(1))))
+        }
         for (case in cases("defaultSelectionState")) {
             assertEquals(case.toString(), stored(case.result), defaultSelectionState(options(case.args[0])))
         }

@@ -5,17 +5,21 @@ import app.braid.mobile.data.http.HTTP_FORBIDDEN
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.HTTP_TOO_MANY_REQUESTS
 import app.braid.mobile.data.http.openRunLimitText
+import app.braid.mobile.data.http.refusedInput
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
+import app.braid.mobile.domain.connections.ConnectionStart
 import app.braid.mobile.domain.connections.ConnectionsOverview
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.GuideRefreshLimitException
 import app.braid.mobile.domain.connections.GuideRefreshRefusedException
 import app.braid.mobile.domain.connections.GuideState
+import app.braid.mobile.domain.connections.ServiceKeyRejectedException
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.ToolkitDetail
 import app.braid.mobile.domain.connections.ToolkitNotFoundException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import retrofit2.HttpException
 import javax.inject.Inject
 
@@ -53,8 +57,28 @@ class DefaultConnectionsRepository
                 throw failure
             }
 
-        override suspend fun start(toolkit: String): String =
-            withPersonKey { api.start(buildJsonObject { put("toolkit", toolkit) }).redirectUrl }
+        override suspend fun start(toolkit: String): ConnectionStart =
+            withPersonKey {
+                val next = api.start(buildJsonObject { put("toolkit", toolkit) }).toDomain()
+                checkNotNull(next) { "Resposta sem próximo passo." }
+            }
+
+        override suspend fun connectWithKey(
+            toolkit: String,
+            credentials: Map<String, String>,
+        ) {
+            val body =
+                buildJsonObject {
+                    put("toolkit", toolkit)
+                    putJsonObject("credentials") { credentials.forEach { (name, value) -> put(name, value) } }
+                }
+            try {
+                withPersonKey { api.start(body) }
+            } catch (failure: HttpException) {
+                if (refusedInput(failure.code())) throw ServiceKeyRejectedException(failure)
+                throw failure
+            }
+        }
 
         override suspend fun disconnect(id: String) = withPersonKey { api.disconnect(id) }
 

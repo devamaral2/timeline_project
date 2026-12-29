@@ -58,7 +58,7 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
       {user && !user.readOnly ? (
         <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink} onClick={onNavigate}>
           <Plug aria-hidden />
-          <span>Conexões<small>Contas do Composio e outros provedores</small></span>
+          <span>Conexões<small>Contas ligadas no Composio para os agentes</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}

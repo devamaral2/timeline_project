@@ -14,7 +14,7 @@ import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, defaultSelectionState, modelName, providerOffText, resolveSelection, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelName, providerName, providerOffText, resolveSelection, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -376,7 +376,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {
@@ -501,6 +501,9 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
+      // Fora da lista, o id de um provedor do catálogo dá para ler; o de uma API personalizada (ADR 0098), não.
+      providerName: [modelOptions, null].flatMap((options) =>
+        ["openrouter", "desconhecido", "custom-modelos-0123456789ab"].map((provider) => ({ args: [options, provider], result: providerName(options, provider) }))),
       // O app usa o padrao da pessoa (`unavailableDefault`) quando o servidor o manda, como `getModelOptions` do web.
       effectiveDefault: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => ({ args: [options], result: options.unavailableDefault ?? options.default })),
       defaultSelectionState: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => {

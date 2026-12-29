@@ -6,10 +6,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
+import app.braid.mobile.domain.connections.ConnectionStart
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.GuideRefreshLimitException
 import app.braid.mobile.domain.connections.GuideRefreshRefusedException
 import app.braid.mobile.domain.connections.GuideStatus
+import app.braid.mobile.domain.connections.ServiceKeyField
+import app.braid.mobile.domain.connections.ServiceKeyTexts
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.ToolkitDetail
 import app.braid.mobile.domain.connections.ToolkitNotFoundException
@@ -63,6 +66,10 @@ data class ConnectionDetailUiState(
     val busy: String? = null,
     val confirmingId: String? = null,
     val notice: ConnectionsNotice? = null,
+    /** O que foi digitado na seção "Chave de API" (`detail.keyForm`). */
+    val keyDraft: ServiceKeyDraft = ServiceKeyDraft(),
+    /** O diálogo de "Conectar", num serviço sem login. */
+    val asking: AskedServiceKey? = null,
     val refreshing: Boolean = false,
     val refreshingGuide: Boolean = false,
     val toolQuery: String = "",
@@ -99,8 +106,8 @@ data class ConnectionDetailUiState(
 
 /**
  * Detalhe de um serviço do Composio (`GET /api/ai/connections/toolkits/{slug}`):
- * contas ligadas, fatos, links oficiais do MCP e do toolkit, explorador de ferramentas disponíveis
- * e guia inicial gerado na 1ª visita com polling automático enquanto `generating`.
+ * contas ligadas, a chave de API de um serviço sem login, fatos, links oficiais do MCP e do toolkit,
+ * explorador de ferramentas disponíveis e guia inicial gerado na 1ª visita com polling automático enquanto `generating`.
  */
 @HiltViewModel
 class ConnectionDetailViewModel
@@ -124,7 +131,7 @@ class ConnectionDetailViewModel
         private val polling = PollingLoop(viewModelScope, TOOLKIT_GUIDE_POLL_MS)
 
         /**
-         * Sobe a cada mutação que deu certo (desconectar, atualizar o guia). Uma leitura que começou antes dela pode
+         * Sobe a cada mutação que deu certo (desconectar, ligar com chave, atualizar o guia). Uma leitura que começou antes dela pode
          * chegar depois e desfazê-la (a conta que reaparece, o guia pronto no lugar do que está sendo gerado); ela só
          * escreve se ainda está na geração em que começou.
          */
@@ -373,11 +380,19 @@ class ConnectionDetailViewModel
             mutableState.update { it.copy(busy = actionKey, notice = null, confirmingId = null) }
             viewModelScope.launch {
                 try {
-                    val targetUrl = safeHttpUrl(connections.start(slug))
-                    if (targetUrl != null) {
-                        mutableLinks.send(targetUrl)
-                    } else {
-                        mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                    when (val next = connections.start(slug)) {
+                        is ConnectionStart.AskKey ->
+                            mutableState.update { state ->
+                                state.copy(asking = state.detail?.let { AskedServiceKey(it.toToolkit(), next.form) })
+                            }
+                        is ConnectionStart.Login -> {
+                            val targetUrl = safeHttpUrl(next.url)
+                            if (targetUrl != null) {
+                                mutableLinks.send(targetUrl)
+                            } else {
+                                mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
+                            }
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -386,6 +401,69 @@ class ConnectionDetailViewModel
                     mutableState.update { it.copy(notice = ConnectionsNotice(CONNECTIONS_START_FAILURE, ok = false)) }
                 } finally {
                     mutableState.update { it.copy(busy = null) }
+                }
+            }
+        }
+
+        /** O campo da seção "Chave de API". */
+        fun typeKey(
+            field: ServiceKeyField,
+            value: String,
+        ) = mutableState.update { it.copy(keyDraft = it.keyDraft.typed(field, value)) }
+
+        fun saveKey() {
+            val current = mutableState.value
+            val detail = current.detail ?: return
+            val form = detail.keyForm ?: return
+            val draft = current.keyDraft
+            if (!draft.canSave(form)) return
+            mutableState.update { it.copy(keyDraft = it.keyDraft.copy(saving = true, problem = null)) }
+            sendKey(detail.name, draft.credentials(form), forget = { it.copy(keyDraft = ServiceKeyDraft()) }) { state, problem ->
+                state.copy(keyDraft = state.keyDraft.copy(saving = false, problem = problem))
+            }
+        }
+
+        /** O campo do diálogo de "Conectar". */
+        fun typeAskedKey(
+            field: ServiceKeyField,
+            value: String,
+        ) = mutableState.update { it.copy(asking = it.asking?.let { asked -> asked.copy(draft = asked.draft.typed(field, value)) }) }
+
+        /** "Cancelar" e o voltar fecham o diálogo e esquecem o que foi digitado; enquanto salva, ele espera a resposta. */
+        fun dismissAskedKey() {
+            mutableState.update { if (it.asking?.draft?.saving == true) it else it.copy(asking = null) }
+        }
+
+        fun saveAskedKey() {
+            val asked = mutableState.value.asking ?: return
+            if (!asked.draft.canSave(asked.form)) return
+            mutableState.update { it.copy(asking = asked.copy(draft = asked.draft.copy(saving = true, problem = null))) }
+            sendKey(asked.service.name, asked.draft.credentials(asked.form), forget = { it.copy(asking = null) }) { state, problem ->
+                state.copy(asking = state.asking?.let { it.copy(draft = it.draft.copy(saving = false, problem = problem)) })
+            }
+        }
+
+        /** Aceita, a conta nova aparece na releitura e [forget] tira a chave da memória; com problema, [refuse] a deixa no campo. */
+        private fun sendKey(
+            service: String,
+            credentials: Map<String, String>,
+            forget: (ConnectionDetailUiState) -> ConnectionDetailUiState,
+            refuse: (ConnectionDetailUiState, String) -> ConnectionDetailUiState,
+        ) {
+            viewModelScope.launch {
+                when (val outcome = connections.sendServiceKey(slug, credentials)) {
+                    ServiceKeyOutcome.Saved -> {
+                        generation++
+                        mutableState.update {
+                            forget(it).copy(notice = ConnectionsNotice(ServiceKeyTexts.saved(service), ok = true))
+                        }
+                        load()
+                    }
+                    ServiceKeyOutcome.ComposioKeyMissing -> {
+                        mutableState.update(forget)
+                        load()
+                    }
+                    is ServiceKeyOutcome.Problem -> mutableState.update { refuse(it, outcome.text) }
                 }
             }
         }

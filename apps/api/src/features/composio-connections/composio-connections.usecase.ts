@@ -13,6 +13,7 @@ import type {
   ComposioToolkitDetailDto,
   ComposioToolkitDto,
   ComposioToolkitGuideStateDto,
+  StartComposioConnectionInput,
   StartComposioConnectionResult,
 } from "@repo/contracts";
 import { HttpError, NotFoundError, TooManyRequestsError } from "../../common/http-errors";
@@ -129,13 +130,19 @@ export class SearchComposioToolkitsUseCase {
   }
 }
 
-/** Abre o Connect Link de um servico para o usuario. */
+/**
+ * Comeca a ligar um servico: o Connect Link dele ou, para o que nao tem login no Composio, os dados a pedir. Com
+ * `credentials`, liga a conta na hora e guarda os dados no projeto do Composio da pessoa.
+ */
 export class StartComposioConnectionUseCase {
   constructor(private readonly connections: PersonConnections) {}
 
-  async execute(userId: string, input: { toolkit: string; callbackUrl?: string }): Promise<StartComposioConnectionResult> {
+  async execute(userId: string, input: StartComposioConnectionInput): Promise<StartComposioConnectionResult> {
     const gateway = await required(this.connections, userId);
-    return { redirectUrl: await gateway.startConnection(userId, input.toolkit.toLowerCase(), input.callbackUrl) };
+    const toolkit = input.toolkit.toLowerCase();
+    if (!input.credentials) return gateway.startConnection(userId, toolkit, input.callbackUrl);
+    await gateway.connectWithKey(userId, toolkit, input.credentials);
+    return { kind: "connected" };
   }
 }
 
@@ -202,6 +209,7 @@ export class GetComposioToolkitDetailUseCase {
       authSchemes: toolkit.authSchemes,
       toolsCount: toolkit.toolsCount,
       docs: toolkit.docs,
+      keyForm: toolkit.keyForm,
       accounts,
       chatSupport: chatSupportFor(toolkit.slug),
       tools: sortComposioTools(rawTools),

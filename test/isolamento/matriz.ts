@@ -1,4 +1,4 @@
-import { AGENDAMENTO, RELATO_DE_DEPLOY, REGRA, VIDEO, type Ids, type Meus } from "./dados";
+import { AGENDAMENTO, API_PERSONALIZADA, RELATO_DE_DEPLOY, REGRA, VIDEO, type Ids, type Meus } from "./dados";
 import { MARCA } from "./mundo";
 
 /**
@@ -61,13 +61,13 @@ export const SEM_DONO: Record<string, string> = {
   "sessions.steps.id": "um item de dentro do relato",
   "POST /api/ai/config/restore backupId": "a copia e de um arquivo da instalacao, e so o admin o alcanca",
   "PUT /api/ai/machines/:machineId models.id": "um item de dentro do relato do app, que o proprio app da maquina inventa (o catalogo dele)",
-  "POST /api/ai/custom-providers models.id": "o identificador do modelo no servico de fora, que a pessoa digita; nao aponta para nada guardado no app",
-  "PUT /api/ai/custom-providers/:providerId models.id": "o identificador do modelo no servico de fora, que a pessoa digita; nao aponta para nada guardado no app",
   "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/turns id": "o UUID que quem pede inventa: a chave de idempotencia do envio e o id do turno",
   "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/folders/:requestId/answer folders.projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
   "POST /api/ai/machines/:machineId/folders/:requestId/answer projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
+  "POST /api/ai/custom-providers models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
+  "PUT /api/ai/custom-providers/:id models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
   "PUT /api/ai/machines/:machineId handledRequestId": "so um numero: o do ultimo pedido que o app tratou, dentro da propria maquina da dona (contado por maquina)",
 };
@@ -258,6 +258,10 @@ export const API: Matriz = {
   "POST /api/ai/config/edit-request": linha(um("401 403 403 403 403 401 401 401", em("/api/ai/config/edit-request", { path: "skills/a/SKILL.md", request: "mude", clientMessageId: "pedido-1" }))),
   "POST /api/ai/config/restore": linha(um("401 403 403 403 403 401 401 401", em("/api/ai/config/restore", { path: "skills/a/SKILL.md", backupId: "nenhum" }))),
   "GET /api/ai/providers": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/providers"))),
+  // As APIs personalizadas (ADR 0098): a sessao de cada pessoa cria a propria, e a da Ana nao existe para o Bruno.
+  "POST /api/ai/custom-providers": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/custom-providers", API_PERSONALIZADA("do bruno")))),
+  "PUT /api/ai/custom-providers/:id": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.apiPersonalizada}`, corpo: { name: "outra", api: "openai-completions", models: [{ id: "m" }] } }))),
+  "DELETE /api/ai/custom-providers/:id": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.apiPersonalizada}` }))),
   "GET /api/ai/free-usage": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/free-usage"))),
   "GET /api/ai/default-model": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/default-model"))),
   "PUT /api/ai/default-model": linha(um("401 503 403 403 403 401 401 401", em("/api/ai/default-model", { provider: "openrouter", model: "nenhum", effort: "low" }))),
@@ -281,11 +285,6 @@ export const API: Matriz = {
   "GET /api/ai/connections/toolkits": linha(um("401 409 403 403 403 401 401 401", em("/api/ai/connections/toolkits"))),
   "GET /api/ai/connections/toolkits/:slug": { semDono: "o catalogo de servicos e o mesmo para todos", casos: [um("401 409 403 403 403 401 401 401", em("/api/ai/connections/toolkits/gmail"))] },
   "POST /api/ai/connections/toolkits/:slug/guide/refresh": { semDono: "o catalogo de servicos e o mesmo para todos", casos: [um("401 409 403 403 403 401 401 401", em("/api/ai/connections/toolkits/gmail/guide/refresh"))] },
-  // Os outros provedores da pessoa (ADR 0098): so a sessao dela os le e escreve, e a chave de um so entra por quem e dono dele.
-  "GET /api/ai/custom-providers": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/custom-providers"))),
-  "POST /api/ai/custom-providers": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/custom-providers", { name: "do bruno", baseUrl: "https://modelos.exemplo.com/v1", models: [{ id: "m" }] }))),
-  "PUT /api/ai/custom-providers/:providerId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.provedor}`, corpo: { name: "outro", models: [{ id: "m" }] } }))),
-  "DELETE /api/ai/custom-providers/:providerId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/custom-providers/${ids.provedor}` }))),
   // Os agentes da pessoa (spec #509): so a sessao dela os le e escreve.
   "GET /api/ai/agents": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/agents"))),
   "POST /api/ai/agents": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/agents", { name: "do bruno", icon: "bot", when: "do bruno" }))),

@@ -1,5 +1,6 @@
 import { assembleAgent } from "../assemble-agent";
 import type { AgentCapability } from "../capability";
+import { noRoomProblem } from "../no-room";
 import type { AnyAgentTool, Api, AssistantMessage, Model, StreamFn } from "../pi";
 
 export const SUB_AGENT_CAPABILITY = "sub-agent";
@@ -119,6 +120,8 @@ export function createSubAgentCapability(options: SubAgentOptions): AgentCapabil
       const assistants = agent.state.messages.filter((message): message is AssistantMessage => message.role === "assistant");
       const last = assistants.at(-1);
       if (last?.stopReason === "error") throw new Error(last.errorMessage ?? "The sub-agent's model call failed");
+      const noRoom = noRoomProblem(last, child.model);
+      if (noRoom) throw new Error(noRoom);
       const limit = assembled.turnLimitReached() ? ("turns" as const) : undefined;
       options.onFinish?.({ depth: depth + 1, task: params.task, turns: assistants.length, limit });
       const answer = textOf(last);

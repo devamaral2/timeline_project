@@ -398,8 +398,11 @@ class ProvidersComputerViewModelTest {
             awaitReads(3)
             viewModel.setVisible(false)
 
-            // Baixando: 10 s. Sem o que baixar nem pedido: o ritmo de sempre, 30 s.
-            assertEquals(listOf(10_000L, 30_000L), listOf(shown, stamps[1], stamps[2]).zipWithNext { before, after -> after - before })
+            // Baixando: 10 s. Sem o que baixar nem pedido: o ritmo de sempre, 30 s (a rede real atrasa o relógio de mentira em
+            // alguns instantes, então se confere a faixa depois da primeira releitura).
+            val gaps = listOf(shown, stamps[1], stamps[2]).zipWithNext { before, after -> after - before }
+            assertEquals(10_000L, gaps[0])
+            assertTrue("o ritmo volta a 30 s sem o que baixar: $gaps", gaps[1] in 30_000L..35_000L)
 
             arrive()
             val after = reads()

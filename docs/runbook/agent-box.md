@@ -318,16 +318,20 @@ pré-carregados pelo `xmodmap` que o openbox roda ao subir.
 `AGENT_BOX_CONTROL_GRACE_MS` (60000): quanto o controle espera a conexão que caiu. Na nuvem, é a mesma variável no ambiente do
 `box-controller`, que a repassa aos computadores (sem ela, o padrão).
 
-**Em desenvolvimento.** O box do `pnpm dev` é local e não tem tela. Para ver uma, suba o box do compose (imagem, na porta 3900) para o
+**Em desenvolvimento.** O box do `pnpm dev` é local e não tem tela. Para ver uma, suba o box do compose (imagem, na porta do box local mais 1000) para o
 dono da worktree e aponte o `pnpm dev` para ele:
 
-Nenhum segredo é preciso: o box do compose confere o token e a tela pelo JWKS do auth do `pnpm dev`.
+Nenhum segredo é preciso: o box do compose confere o token e a tela pelas chaves públicas do auth do `pnpm dev`. O contêiner não
+alcança o auth, que só atende o loopback: o script lê as chaves na subida, com o `pnpm dev` no ar, e o `auth-keys` de
+`compose.dev.yaml` as entrega. Se o auth trocar de chave, suba de novo. Cada worktree
+tem o seu (projeto `braid-agent-box-<slug>` do compose). `pnpm worktree:teardown` tira os contêineres e deixa o volume, com os
+arquivos e os logins.
 
 ```sh
 pnpm turbo run build --filter=@repo/runtime
 pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs        # up --build -d; os segredos não aparecem
-# no .env.local da worktree:  AGENT_LOCAL_BOX_URL=http://127.0.0.1:3900
-pnpm dev
+# no .env.local da worktree, o endereço que ele imprime:  AGENT_LOCAL_BOX_URL=http://127.0.0.1:<porta>
+pnpm dev                                                                 # reinicie: o endereço é lido na subida
 pnpm secrets:exec -- node apps/agent-box/scripts/compose-dev.mjs down   # no fim
 ```
 

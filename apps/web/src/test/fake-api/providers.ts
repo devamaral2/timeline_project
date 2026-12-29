@@ -1,6 +1,9 @@
 import type { ModelSelection } from "@repo/contracts";
-import { defaultModelSchema, modelSelectionSchema, providersSchema, savedVaultEntrySchema, saveVaultKeyInputSchema, vaultSchema } from "@repo/contracts/schemas";
-import type { DefaultModelDto, ProviderDto, ProvidersDto } from "@repo/contracts/providers";
+import {
+  createCustomProviderInputSchema, customProviderSchema, defaultModelSchema, modelSelectionSchema, providersSchema, savedVaultEntrySchema, saveVaultKeyInputSchema,
+  updateCustomProviderInputSchema, vaultSchema,
+} from "@repo/contracts/schemas";
+import type { CreateCustomProviderInput, CustomProviderConfig, DefaultModelDto, ProviderDto, ProvidersDto, UpdateCustomProviderInput } from "@repo/contracts/providers";
 import { VAULT_KEY_NAMES, type VaultKeyDto } from "@repo/contracts/vault";
 import type { FakeArea, FakeStore } from ".";
 
@@ -50,6 +53,17 @@ function found(state: State, id: string): ProviderDto {
   const provider = [...state.providers, ...state.tools].find((entry) => entry.id === id);
   if (!provider) throw new Error(`provedor desconhecido: ${id}`);
   return provider;
+}
+
+/** Uma API personalizada na lista, como o servidor a devolve (ADR 0098). */
+export function customProviderFixture(id: string, name: string, custom: Partial<CustomProviderConfig> = {}, patch: Partial<ProviderDto> = {}): ProviderDto {
+  const config: CustomProviderConfig = {
+    baseUrl: "https://models.exemplo.com/v1", api: "openai-completions", authHeader: true,
+    models: [{ id: "modelo-1", name: "Modelo 1", reasoning: false, images: false, contextWindow: 128_000, maxTokens: 16_384 }], ...custom,
+  };
+  return providerFixture(id, name, {
+    defaultModel: config.models[0]!.id, models: config.models.map((model) => ({ id: model.id, name: model.name, efforts: [] })), custom: config, ...patch,
+  });
 }
 
 /** O worker respondeu à chave que esperava conferência, ou desistiu (`no_answer`). */
@@ -110,6 +124,35 @@ export function providersArea(seed: ProvidersSeed = {}): FakeArea {
           const provider = found(state, params.name!);
           Object.assign(provider, { current: null, candidate: null, connected: false });
           if (state.chosen.default?.provider === provider.id) state.chosen = { ...state.chosen, status: "missing_key" };
+          return { status: 204 };
+        },
+      },
+      {
+        method: "POST", path: "/api/ai/custom-providers", input: createCustomProviderInputSchema, output: customProviderSchema,
+        handle: ({ body }, store) => {
+          const state = seeded(store, seed);
+          const { name, ...custom } = createCustomProviderInputSchema.parse(body as CreateCustomProviderInput);
+          const id = `custom-${state.providers.length}`;
+          state.providers.push(customProviderFixture(id, name, custom));
+          return { status: 201, body: { id, name, ...custom } };
+        },
+      },
+      {
+        method: "PUT", path: "/api/ai/custom-providers/:id", input: updateCustomProviderInputSchema, output: customProviderSchema,
+        handle: ({ params, body }, store) => {
+          const provider = found(seeded(store, seed), params.id!);
+          const { name, ...change } = updateCustomProviderInputSchema.parse(body as UpdateCustomProviderInput);
+          const custom = { ...provider.custom!, ...change };
+          Object.assign(provider, customProviderFixture(provider.id, name, custom, { connected: provider.connected, current: provider.current, candidate: provider.candidate }));
+          return { status: 200, body: { id: provider.id, name, ...custom } };
+        },
+      },
+      {
+        method: "DELETE", path: "/api/ai/custom-providers/:id",
+        handle: ({ params }, store) => {
+          const state = seeded(store, seed);
+          const gone = found(state, params.id!);
+          state.providers = state.providers.filter((provider) => provider !== gone);
           return { status: 204 };
         },
       },

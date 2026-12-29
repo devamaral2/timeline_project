@@ -1,0 +1,7 @@
+{
+  "toolkit": "exa",
+  "credentials": {
+    "generic_api_key": "exa-0123456789",
+    "base_url": "https://api.exa.ai"
+  }
+}

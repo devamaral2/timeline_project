@@ -24,7 +24,6 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.ProvidersTexts
-import app.braid.mobile.domain.vault.VaultTexts
 import app.braid.mobile.ui.providers.ButtonTone
 import app.braid.mobile.ui.providers.ProvidersButton
 import app.braid.mobile.ui.providers.TRIANGLE_ICON
@@ -33,15 +32,13 @@ private val CardCorner = RoundedCornerShape(14.dp)
 
 /**
  * O modelo padrão da pessoa (o que vale para a conversa e para o agente sem modelo próprio) e o saldo grátis, no topo de
- * "Agentes". Sem a leitura o cartão não aparece e o resto da tela segue. Sem modelo para escolher, o aviso leva a
- * "Provedores", ou a "Conexões" quando o modelo é de um provedor que a pessoa acrescentou.
+ * "Agentes". Sem a leitura o cartão não aparece e o resto da tela segue. Sem modelo para escolher, o aviso leva a "Provedores".
  */
 @Composable
 internal fun DefaultModelCard(
     state: AgentsUiState,
     viewModel: AgentsViewModel,
     onOpenProviders: () -> Unit,
-    onOpenConnections: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val card = state.card
@@ -55,8 +52,6 @@ internal fun DefaultModelCard(
                     modifier = modifier,
                     description = ProvidersTexts.CHANGE_MODEL,
                 )
-            } else if (card is CurrentModel.Warning && state.ownProvider) {
-                ProvidersButton(VaultTexts.CONNECTIONS_PLACE, ButtonTone.Outline, onClick = onOpenConnections, modifier = modifier)
             } else if (card is CurrentModel.Warning) {
                 ProvidersButton(ProvidersTexts.TITLE, ButtonTone.Outline, onClick = onOpenProviders, modifier = modifier)
             }

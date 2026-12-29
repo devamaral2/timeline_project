@@ -15,6 +15,7 @@
     "composioToolkitUrl": "https://docs.composio.dev/toolkits/github",
     "serviceAppUrl": null
   },
+  "keyForm": null,
   "accounts": [],
   "chatSupport": {
     "status": "planned",

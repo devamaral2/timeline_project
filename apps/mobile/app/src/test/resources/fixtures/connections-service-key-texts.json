@@ -1,0 +1,20 @@
+{
+  "title": "Chave de API",
+  "dialogTitle": "Conectar Exa",
+  "optional": "Endereço (opcional)",
+  "placeholder": "Cole a chave aqui",
+  "help": "A chave fica guardada no seu projeto do Composio.",
+  "anotherAccount": "Cada chave salva cria mais uma conta: para trocar, salve a nova e desconecte a antiga.",
+  "searchHint": "A pesquisa dos agentes não usa esta chave, e sim a que você salva em Configurações → Provedores.",
+  "getKey": "Pegar a chave em Exa",
+  "save": "Salvar no Composio",
+  "saving": "Salvando…",
+  "cancel": "Cancelar",
+  "saved": "Chave de Exa salva no Composio.",
+  "rejected": "O Composio não aceitou estes dados. Confira e tente de novo.",
+  "failed": "Não foi possível salvar a chave. Tente novamente.",
+  "searchServices": [
+    "exa",
+    "firecrawl"
+  ]
+}

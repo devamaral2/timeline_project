@@ -11,7 +11,7 @@ import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePers
 import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
-import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
+import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
@@ -22,8 +22,10 @@ import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vaul
 import { chooseRepository, externalRepositoriesRoutes, listChosenRepositories, removeRepository } from "./external-repositories";
 import { listExternalPermissions, externalPermissionsRoutes, removeExternalPermission } from "./external-permissions";
 import { allowExternalWrite, approveExternalWrite, externalWritesRoutes, listExternalWrites, rejectExternalWrite } from "./external-writes";
-import { createCustomProvider, customProvidersRoutes, listCustomProviders, removeCustomProvider, updateCustomProvider } from "./custom-providers";
-import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
+import {
+  clearRouterModel, createCustomProvider, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, removeCustomProvider, setDefaultModel, setRouterModel,
+  updateCustomProvider,
+} from "./providers";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -64,7 +66,6 @@ const declaredRoutes: string[] = [
   ...Object.values(externalRepositoriesRoutes),
   ...Object.values(externalPermissionsRoutes),
   ...Object.values(providersRoutes),
-  ...Object.values(customProvidersRoutes),
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
@@ -186,6 +187,7 @@ const cases: Case[] = [
     getConnectionToolkitDetail: () => getConnectionToolkitDetail("ID"),
     refreshConnectionToolkitGuide: () => refreshConnectionToolkitGuide("ID"),
     startConnection: () => startConnection("gmail", "https://app.example/u/conexoes"),
+    connectWithKey: () => connectWithKey("exa", { generic_api_key: "x" }),
     deleteConnection: () => deleteConnection("ID"),
   }),
   ...casesOf("computador", computerRoutes, {
@@ -274,18 +276,15 @@ const cases: Case[] = [
   }),
   ...casesOf("provedores", providersRoutes, {
     listProviders: () => listProviders(),
+    createCustomProvider: () => createCustomProvider(anyBody()),
+    updateCustomProvider: () => updateCustomProvider("ID", anyBody()),
+    removeCustomProvider: () => removeCustomProvider("ID"),
     getFreeUsage: () => getFreeUsage(),
     getDefaultModel: () => getDefaultModel(),
     setDefaultModel: () => setDefaultModel({ provider: "groq", model: "ID", effort: "low" }),
     getRouterModel: () => getRouterModel(),
     setRouterModel: () => setRouterModel({ provider: "openrouter", model: "ID" }),
     clearRouterModel: () => clearRouterModel(),
-  }),
-  ...casesOf("outros provedores", customProvidersRoutes, {
-    listCustomProviders: () => listCustomProviders(),
-    createCustomProvider: () => createCustomProvider(anyBody()),
-    updateCustomProvider: () => updateCustomProvider("ID", anyBody()),
-    removeCustomProvider: () => removeCustomProvider("ID"),
   }),
   ...casesOf("agentes da pessoa", personAgentsRoutes, {
     listPersonAgents: () => listPersonAgents(),

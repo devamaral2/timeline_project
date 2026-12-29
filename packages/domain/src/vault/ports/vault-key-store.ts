@@ -45,7 +45,9 @@ export interface SaveVaultKeyInput {
 export type SaveVaultKeyResult =
   | { saved: true; keys: VaultKeyRecord[] }
   /** O limite foi atingido e nada mudou; `retryAt` e quando cabe a proxima. */
-  | { saved: false; retryAt: Date };
+  | { saved: false; retryAt: Date }
+  /** O nome e o de uma API personalizada (ADR 0098) que a pessoa nao tem, ou que saiu com o pedido a caminho: nada mudou. */
+  | { saved: false; gone: true };
 
 /** Uma chave que venceu para ser conferida, ja reservada para quem a pegou. */
 export interface DueVaultKey extends StoredVaultKey {
@@ -62,9 +64,7 @@ export interface VaultVersionCount {
 export interface VaultKeyStore {
   /** As chaves da pessoa, e so dela. */
   list(userId: string): Promise<VaultKeyRecord[]>;
-  /**
-   * Grava a chave nova como `candidate`, no lugar da que houver; a `current` nao muda. Devolve as chaves deste nome. A de um provedor
-   * da pessoa (ADR 0098) que nao existe mais lanca `CustomProviderNotFoundError`, sem gravar nem contar no limite. */
+  /** Grava a chave nova como `candidate`, no lugar da que houver; a `current` nao muda. Devolve as chaves deste nome. */
   saveCandidate(input: SaveVaultKeyInput): Promise<SaveVaultKeyResult>;
   /** Apaga as duas linhas deste nome. */
   remove(userId: string, name: string): Promise<void>;

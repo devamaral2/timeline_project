@@ -16,7 +16,6 @@ import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.allowedCompanies
-import app.braid.mobile.domain.chat.providerName
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.DefaultModel
@@ -28,7 +27,6 @@ import app.braid.mobile.domain.providers.modelName
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
-import app.braid.mobile.domain.request.isCustomProviderId
 import app.braid.mobile.ui.picker.EmbeddedPick
 import app.braid.mobile.ui.picker.embeddedPick
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -87,10 +85,6 @@ data class AgentsUiState(
     /** "Trocar" só existe quando há modelo para escolher. */
     val pickable: Boolean
         get() = picker?.let { allowedCompanies(it.options.companies, PickerTargetKind.Default).isNotEmpty() } ?: false
-
-    /** O modelo padrão é de um provedor que a pessoa acrescentou: a chave dele se salva em "Conexões". */
-    val ownProvider: Boolean
-        get() = chosen?.choice?.provider?.let(::isCustomProviderId) ?: false
 
     /** O cartão do modelo padrão, ou o aviso no lugar dele. */
     val card: CurrentModel?
@@ -224,10 +218,8 @@ class AgentsViewModel
                                 ?.companies
                                 .orEmpty()
                         val name = modelName(model.provider.code, model.model, it.providers, companies)
-                        val service =
-                            it.providers.firstOrNull { entry -> entry.id == model.provider.code }?.name
-                                ?: providerName(it.picker?.options, model.provider)
-                        it.copy(chosen = saved, notice = ProvidersTexts.modelSaved(name, service))
+                        val service = it.providers.firstOrNull { entry -> entry.id == model.provider.code }?.name
+                        it.copy(chosen = saved, notice = ProvidersTexts.modelSaved(name, service ?: model.provider.code))
                     }
                     // Sem esperar a releitura: "Trocar" volta assim que o padrão foi gravado.
                     viewModelScope.launch {

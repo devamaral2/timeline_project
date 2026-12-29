@@ -1,12 +1,12 @@
 "use client";
 
-import type { ComposioConnectionDto, ComposioToolkitDto } from "@repo/contracts";
+import type { ComposioConnectionDto, ComposioKeyFormDto, ComposioToolkitDto } from "@repo/contracts";
 import { Plug, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
-import { COMPOSIO_KEY_TEXTS } from "@/lib/connections/key-texts";
+import { SERVICE_KEY_TEXTS } from "@/lib/connections/service-key-texts";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -21,8 +21,7 @@ import {
   ToolkitLogo,
 } from "./connection-shared";
 import styles from "./connections.module.css";
-import { CustomProvidersSection } from "./custom-providers-section";
-import { useCustomProviders } from "./use-custom-providers";
+import { ServiceKeyDialog } from "./service-key-form";
 
 export { returnNotice };
 
@@ -32,13 +31,12 @@ const SEARCH_DELAY_MS = 300;
 
 /**
  * "Conexões" (Configurações > Conexões): as contas de serviços externos que a pessoa liga no Composio para os agentes
- * usarem, e os provedores de modelos que ela acrescenta com o próprio endereço, que não dependem do Composio (ADR 0098). Segue a gramática Editorial Caderno: raios secos (0–4px), fios de 1px, busca por traço inferior e linhas
+ * usarem. Segue a gramática Editorial Caderno: raios secos (0–4px), fios de 1px, busca por traço inferior e linhas
  * clicáveis para a tela de detalhe sem disparar os botões de ação.
  */
 export function ConnectionsScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
   const [state, setState] = useState<LoadState>("loading");
-  const customProviders = useCustomProviders(!readOnly);
   const [connections, setConnections] = useState<ComposioConnectionDto[]>([]);
   const [query, setQuery] = useState("");
   const [toolkits, setToolkits] = useState<ComposioToolkitDto[] | null>(null);
@@ -46,6 +44,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  /** O serviço sem login cuja chave o modal está pedindo. */
+  const [asking, setAsking] = useState<{ toolkit: ComposioToolkitDto; form: ComposioKeyFormDto } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   // A vez da leitura das contas; desconectar tambem avanca, para a resposta de uma leitura anterior nao trazer a conta de volta.
@@ -89,9 +89,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     await load();
   }, [load]);
 
-  usePullRefresh(async () => {
-    await Promise.all([refresh(), readOnly ? undefined : customProviders.load()]);
-  });
+  usePullRefresh(refresh);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `catalogRound` so pede a mesma busca de novo no pull-refresh.
   useEffect(() => {
@@ -128,12 +126,18 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   const activeCount = useMemo(() => connections.filter((connection) => connection.status === "ACTIVE").length, [connections]);
   const expiredConnections = useMemo(() => connections.filter((connection) => connection.status !== "ACTIVE"), [connections]);
 
-  async function connect(slug: string) {
+  async function connect(toolkit: ComposioToolkitDto) {
+    const { slug } = toolkit;
     setBusy(slug);
     setNotice(null);
     try {
-      const { redirectUrl } = await startConnection(slug, `${window.location.origin}/${userId}/conexoes`);
-      const targetUrl = safeHttpUrl(redirectUrl);
+      const next = await startConnection(slug, `${window.location.origin}/${userId}/conexoes`);
+      if (next.kind === "key") {
+        setAsking({ toolkit, form: next.form });
+        setBusy(null);
+        return;
+      }
+      const targetUrl = next.kind === "login" ? safeHttpUrl(next.redirectUrl) : null;
       if (!targetUrl) {
         setNotice({ ok: false, text: "Não foi possível abrir a conexão. Tente novamente." });
         setBusy(null);
@@ -169,6 +173,14 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     }
   }
 
+  const closeKeyDialog = useCallback(() => setAsking(null), []);
+
+  function keySaved(toolkit: ComposioToolkitDto) {
+    setAsking(null);
+    setNotice({ ok: true, text: SERVICE_KEY_TEXTS.saved(toolkit.name) });
+    void load();
+  }
+
   /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
   function keyRemoved() {
     loadIdRef.current += 1;
@@ -189,7 +201,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     <div className={styles.headBlock}>
       <DetailNav label="Navegação das conexões" back={<BackLink href={`/${userId}`} label="Voltar" />} title="Configurações" />
       <div className={styles.headRow}>
-        <DetailHeading eyebrow="Contas e provedores">Conexões</DetailHeading>
+        <DetailHeading eyebrow="Composio">Conexões</DetailHeading>
         {state === "ready" ? (
           <span className={styles.ledger}>
             <strong>{activeCount} {activeCount === 1 ? "ativa" : "ativas"}</strong>
@@ -204,36 +216,39 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           </span>
         ) : null}
       </div>
-      <p className={styles.intro}>Contas externas que o agente usa quando você pedir, autorizadas no Composio, e provedores de modelos que você adiciona. O app nunca vê a senha das suas contas.</p>
+      <p className={styles.intro}>Contas externas autorizadas para o agente usar quando você pedir. O login acontece no Composio, sem o app ver a sua senha; a chave de um serviço sem login também fica guardada lá.</p>
     </div>
   );
 
-  const firstExpired = expiredConnections[0];
-
-  // Os provedores da pessoa ficam no mesmo lugar em todos os estados do Composio: o que ela digita não se perde quando ele responde.
-  return (
-    <DetailFrame {...frame} lead={lead}>
-      {state === "ready" ? accounts() : withoutAccounts()}
-      {readOnly ? null : <CustomProvidersSection state={customProviders} />}
-      {state === "ready" && !readOnly ? catalog() : null}
-    </DetailFrame>
-  );
-
-  function withoutAccounts() {
-    if (state === "loading") return <DetailMessage>Carregando conexões…</DetailMessage>;
-    if (state === "error") return <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>;
+  if (state !== "ready") {
     return (
-      <DetailSection title={COMPOSIO_KEY_TEXTS.title} labelId="conexoes-chave">
-        {notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
-        <ComposioKeySetup onReady={keyReady} />
-      </DetailSection>
+      <DetailFrame {...frame} lead={lead}>
+        {state === "unconfigured" && notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
+        {state === "unconfigured" ? <ComposioKeySetup onReady={keyReady} />
+          : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
+          : <DetailMessage>Carregando conexões…</DetailMessage>}
+      </DetailFrame>
     );
   }
 
-  function accounts() {
-    return (
-      <>
+  const firstExpired = expiredConnections[0];
+
+  return (
+    <DetailFrame {...frame} lead={lead}>
       {notice ? <p role={notice.ok ? "status" : "alert"} className={styles.notice} data-ok={notice.ok || undefined}>{notice.text}</p> : null}
+      {asking ? (
+        <ServiceKeyDialog
+          service={asking.toolkit}
+          form={asking.form}
+          hasAccount={connectedSlugs.has(asking.toolkit.slug)}
+          onClose={closeKeyDialog}
+          onSaved={() => keySaved(asking.toolkit)}
+          onKeyMissing={() => {
+            setAsking(null);
+            void load();
+          }}
+        />
+      ) : null}
 
       {firstExpired ? (
         <div className={styles.alertStrip} role="alert">
@@ -246,7 +261,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
               className={styles.action}
               data-danger
               disabled={busy !== null}
-              onClick={() => void connect(firstExpired.toolkit.slug)}
+              onClick={() => void connect(firstExpired.toolkit)}
             >
               {busy === firstExpired.toolkit.slug ? "Abrindo…" : "Reconectar"}
             </button>
@@ -287,7 +302,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
                         className={styles.action}
                         data-primary
                         disabled={busy !== null}
-                        onClick={() => void connect(connection.toolkit.slug)}
+                        onClick={() => void connect(connection.toolkit)}
                       >
                         {busy === connection.toolkit.slug ? "Abrindo…" : "Reconectar"}
                       </button>
@@ -311,12 +326,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           </ul>
         )}
       </DetailSection>
-      </>
-    );
-  }
 
-  function catalog() {
-    return (
+      {readOnly ? null : (
         <DetailSection title="Adicionar serviço" labelId="conexoes-adicionar">
           <label className={styles.underlineSearch}>
             <Search {...detailIcon} />
@@ -355,7 +366,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
                         className={styles.action}
                         data-primary
                         disabled={busy !== null}
-                        onClick={() => void connect(toolkit.slug)}
+                        onClick={() => void connect(toolkit)}
                       >
                         <Plug {...detailIcon} />
                         {busy === toolkit.slug ? "Abrindo…" : connectedSlugs.has(toolkit.slug) ? "Outra conta" : "Conectar"}
@@ -366,6 +377,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
               </ul>
             )}
         </DetailSection>
-    );
-  }
+      )}
+    </DetailFrame>
+  );
 }

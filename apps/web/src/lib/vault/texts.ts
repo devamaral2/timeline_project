@@ -7,7 +7,7 @@ export const VAULT_TEXTS = {
   title: "Vault",
   settingsHint: "As chaves que você salvou",
   intro:
-    "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere se funcionam e remove as que não quer mais. Para salvar ou trocar, vá a Provedores; a do Composio e as dos outros provedores, a Conexões.",
+    "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere se funcionam e remove as que não quer mais. Para salvar ou trocar, vá a Provedores; a do Composio, a Conexões.",
 
   loading: "Carregando chaves…",
   empty: "Você ainda não salvou nenhuma chave.",
@@ -19,7 +19,7 @@ export const VAULT_TEXTS = {
   keysTitle: "Chaves salvas",
   openProviders: "Abrir Provedores",
   openConnections: "Abrir Conexões",
-  /** Onde se salva a chave: a do Composio e as dos outros provedores, em Conexões; as demais, em Provedores. */
+  /** Onde se salva a chave: a do Composio, em Conexões; as demais, em Provedores. */
   providersPlace: "Provedores",
   connectionsPlace: "Conexões",
   lastFour: (lastFour: string) => `termina em ${lastFour}`,

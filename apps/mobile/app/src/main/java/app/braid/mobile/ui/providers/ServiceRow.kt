@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,7 +47,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -76,11 +72,15 @@ import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.WayState
 import app.braid.mobile.domain.machines.wayText
 import app.braid.mobile.domain.providers.BadgeIcon
+import app.braid.mobile.domain.providers.CustomApi
+import app.braid.mobile.domain.providers.CustomApiTexts
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.RowBadge
 import app.braid.mobile.domain.providers.Service
+import app.braid.mobile.domain.providers.customApiAddress
+import app.braid.mobile.domain.providers.customApiSummary
 import app.braid.mobile.domain.providers.rowBadges
 import app.braid.mobile.domain.providers.wayStatus
 import app.braid.mobile.ui.accesskeys.copyToClipboard
@@ -113,6 +113,17 @@ internal data class ServiceRowActions(
     val onFocused: () -> Unit,
     val onRequestModel: (ComputerModel) -> Unit,
     val onModelFocused: () -> Unit,
+    val onEditApi: (String) -> Unit,
+    val onAskRemoveApi: (String) -> Unit,
+    val onApiFocused: () -> Unit,
+)
+
+/** O que a linha de uma API personalizada (ADR 0098) precisa além do serviço. */
+internal data class CustomApiRowState(
+    /** O botão que recebe o foco quando o formulário ou a confirmação fecha. */
+    val focus: CustomApiFocus?,
+    /** O cadastro aberto nesta linha; nulo quando ela só o mostra. */
+    val form: (@Composable () -> Unit)?,
 )
 
 /** O que a linha "Modelos no computador" precisa além do serviço: o que a página sabe dos pedidos a caminho. */
@@ -147,6 +158,8 @@ internal fun ServiceRow(
     canSave: Boolean,
     /** Só na linha "Modelos no computador". */
     computer: ComputerRowState?,
+    /** Só na linha de uma API personalizada. */
+    custom: CustomApiRowState?,
     takesFocus: Boolean,
     reduced: Boolean,
     actions: ServiceRowActions,
@@ -206,7 +219,7 @@ internal fun ServiceRow(
             if (models != null && computer != null) {
                 ComputerWays(models, computer, reduced, actions)
             } else {
-                Ways(service, localWays, now, forms, sent, onHost, canSave, reduced, actions)
+                Ways(service, localWays, now, forms, sent, onHost, canSave, custom, reduced, actions)
             }
         }
     }
@@ -306,6 +319,7 @@ private fun Ways(
     sent: String?,
     onHost: Boolean,
     canSave: Boolean,
+    custom: CustomApiRowState?,
     reduced: Boolean,
     actions: ServiceRowActions,
 ) {
@@ -314,6 +328,54 @@ private fun Ways(
         for (way in localWays) key(way.machineId) { LocalWayItem(way, now) }
         service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, forms[it.id], sent == it.id, canSave, actions) }
         service.api?.let { KeyWayItem(service, KeyWay.Key, it, forms[it.id], sent == it.id, canSave, actions) }
+        val config = service.api?.custom
+        if (config != null && custom != null) CustomApiItem(service, config, custom, actions)
+    }
+}
+
+/** O cadastro de uma API personalizada: o endereço, o formato e os modelos, com "Editar" e "Remover API". */
+@Composable
+private fun CustomApiItem(
+    service: Service,
+    config: CustomApi,
+    state: CustomApiRowState,
+    actions: ServiceRowActions,
+) {
+    val edit = remember { FocusRequester() }
+    val remove = remember { FocusRequester() }
+    LaunchedEffect(state.focus) {
+        val target =
+            when (state.focus) {
+                CustomApiFocus.Edit(service.id) -> edit
+                CustomApiFocus.Remove(service.id) -> remove
+                else -> return@LaunchedEffect
+            }
+        withFrameNanos {}
+        target.requestFocus()
+        actions.onApiFocused()
+    }
+    Way {
+        if (state.form != null) {
+            state.form.invoke()
+            return@Way
+        }
+        WayLine(SettingsIcons.plug, customApiAddress(config), customApiSummary(config))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProvidersButton(
+                CustomApiTexts.EDIT,
+                ButtonTone.Ghost,
+                onClick = { actions.onEditApi(service.id) },
+                modifier = Modifier.focusRequester(edit),
+                description = CustomApiTexts.editLabel(service.name),
+            )
+            ProvidersButton(
+                CustomApiTexts.REMOVE,
+                ButtonTone.Ghost,
+                onClick = { actions.onAskRemoveApi(service.id) },
+                modifier = Modifier.focusRequester(remove),
+                description = CustomApiTexts.removeLabel(service.name),
+            )
+        }
     }
 }
 
@@ -479,25 +541,7 @@ internal fun KeyFormFields(
     val reading = form.view(entry, canSave, sent)
     val of = if (way == KeyWay.Plan) ProvidersTexts.PLAN_OF else service.of
     val label = if (entry.hasKey) ProvidersTexts.newKeyField(of) else ProvidersTexts.keyField(of)
-    val view = remember { BringIntoViewRequester() }
-    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    var focused by remember { mutableStateOf(false) }
-    // O formulário inteiro, com "Salvar", fica acima do teclado e da busca quando um aviso o faz crescer. Com o teclado, só o
-    // do campo com o foco sobe: a linha do OpenCode tem dois formulários, e os dois brigariam.
-    LaunchedEffect(reading.message) {
-        if (reading.message == null) return@LaunchedEffect
-        withFrameNanos {}
-        view.bringIntoView()
-    }
-    LaunchedEffect(keyboard, focused) {
-        if (!focused) return@LaunchedEffect
-        withFrameNanos {}
-        view.bringIntoView()
-    }
-    Column(
-        Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.bringIntoViewRequester(view),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    KeyFormColumn(reading.message) {
         Text(label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
         SecretKeyField(
             value = form.draft.value,
@@ -521,6 +565,7 @@ internal fun KeyFormFields(
         Text(
             when {
                 way == KeyWay.Plan -> ProvidersTexts.PLAN_HELP
+                service.custom -> CustomApiTexts.ROW_KEY_HELP
                 service.tool -> ProvidersTexts.toolHelp(service.who)
                 else -> ProvidersTexts.keyHelp(service.who)
             },

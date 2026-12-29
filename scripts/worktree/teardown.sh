@@ -46,6 +46,13 @@ SLUG="$(read_env_var "$ENV_FILE" WORKTREE_SLUG)"
 if [ -n "$SLUG" ]; then
   echo "Encerrando servidores de dev de '$SLUG'..."
   bash "$WORKTREE_PATH/scripts/worktree/stop-dev.sh" || echo "Aviso: nao consegui encerrar todos os servidores." >&2
+  # O computador com tela da worktree (apps/agent-box/scripts/compose-dev.mjs), se ela subiu um. O volume, com os arquivos e os
+  # logins dele, fica: quem o apaga e a pessoa.
+  BOX_PROJECT="braid-agent-box-$SLUG"
+  if command -v docker >/dev/null && [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$BOX_PROJECT" 2>/dev/null)" ]; then
+    docker compose --project-name "$BOX_PROJECT" down || echo "Aviso: nao consegui remover o computador '$BOX_PROJECT'." >&2
+    echo "O volume '${BOX_PROJECT}_workspace' do computador ficou no Docker."
+  fi
 elif [ -n "$PROJECT_NAME" ]; then
   echo "Derrubando Postgres do projeto '$PROJECT_NAME' (container + volume)..."
   POSTGRES_USER=descartavel POSTGRES_PASSWORD=descartavel POSTGRES_DB=descartavel \

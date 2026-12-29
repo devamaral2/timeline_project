@@ -21,6 +21,7 @@ enum class ChatFailureCode(
     ModelKeyRefused("model_key_refused"),
     ModelRetired("model_retired"),
     ModelNoCredit("model_no_credit"),
+    ModelNoRoom("model_no_room"),
     FreeLimitReached("free_limit_reached"),
     FreeStepLimit("free_step_limit"),
     FreeUnavailable("free_unavailable"),
