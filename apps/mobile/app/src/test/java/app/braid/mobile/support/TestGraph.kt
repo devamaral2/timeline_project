@@ -5,12 +5,16 @@ import app.braid.mobile.core.network.createAuthApi
 import app.braid.mobile.data.agents.DefaultPersonAgentsRepository
 import app.braid.mobile.data.agents.PersonAgentsApi
 import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.externalrepositories.DefaultExternalRepositoriesRepository
+import app.braid.mobile.data.externalrepositories.ExternalRepositoriesApi
 import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
 import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.data.machinefolders.DefaultMachineFoldersRepository
 import app.braid.mobile.data.machinefolders.createMachineFoldersApi
 import app.braid.mobile.data.machines.DefaultMachinesRepository
 import app.braid.mobile.data.machines.MachinesApi
+import app.braid.mobile.data.projects.DefaultProjectRepository
+import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.DefaultSessionRepository
@@ -60,6 +64,10 @@ class TestGraph(
 
     /** As pastas dos computadores, com o prazo de leitura que a produção dá a elas (a API espera o computador até 15 s). */
     fun machineFolders() = DefaultMachineFoldersRepository(createMachineFoldersApi(apis))
+
+    fun projects() = DefaultProjectRepository(apis.create(ProjectsApi::class.java))
+
+    fun externalRepositories() = DefaultExternalRepositoriesRepository(apis.create(ExternalRepositoriesApi::class.java))
 
     fun models() = ModelSelector(DefaultChatRepository(apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore())
 }

@@ -6,10 +6,21 @@ interface ProjectRepository {
     suspend fun list(): List<Project>
 
     /**
-     * Cria um projeto pelo nome (`POST /api/projects`). Um nome que já existe, sem distinguir maiúsculas, sobe como
-     * [ProjectNameTakenException] (409); um nome vazio ou longo demais, como [InvalidProjectNameException] (400).
+     * Os mesmos projetos com a descrição, o repositório e os computadores de cada um, como a tela "Projetos" os mostra. A
+     * sessão que acabou sobe como [ProjectsSessionExpiredException].
      */
-    suspend fun create(name: String): Project
+    suspend fun summaries(): List<ProjectSummary>
+
+    /**
+     * Cria um projeto (`POST /api/projects`); só o [name] é obrigatório, e o que fica vazio não vai. Um nome que já existe, sem
+     * distinguir maiúsculas, sobe como [ProjectNameTakenException] (409); um corpo que a API recusa (nome vazio ou longo demais,
+     * repositório que não é do GitHub), como [InvalidProjectNameException] (400). [repository] é `dono/nome`.
+     */
+    suspend fun create(
+        name: String,
+        description: String = "",
+        repository: String? = null,
+    ): Project
 
     /**
      * Os detalhes do projeto com as [taskLimit] primeiras tarefas e os [artifactLimit] primeiros artefatos
@@ -25,6 +36,12 @@ interface ProjectRepository {
     suspend fun updateDescription(
         id: String,
         description: String,
+    ): ProjectInfo
+
+    /** Liga o repositório do GitHub (`dono/nome`) ao projeto, ou o tira com `null` (`PATCH /api/projects/{id}`). */
+    suspend fun updateRepository(
+        id: String,
+        repository: String?,
     ): ProjectInfo
 
     /** Troca o glifo e a cor predefinidos do projeto (`PATCH /api/projects/{id}`); `null` volta ao automático. */
@@ -44,3 +61,8 @@ class ProjectNameTakenException(
 class InvalidProjectNameException(
     cause: Throwable? = null,
 ) : Exception("O nome do projeto tem de 1 a 60 caracteres.", cause)
+
+/** A sessão acabou e a renovação não a trouxe de volta. */
+class ProjectsSessionExpiredException(
+    cause: Throwable? = null,
+) : Exception("Sua sessão venceu.", cause)

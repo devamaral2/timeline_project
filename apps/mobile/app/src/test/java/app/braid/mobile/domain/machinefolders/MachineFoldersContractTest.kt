@@ -9,6 +9,7 @@ import app.braid.mobile.data.machinefolders.OpenedMachineFolderDto
 import app.braid.mobile.data.machinefolders.toDomain
 import app.braid.mobile.data.machines.MachinesDto
 import app.braid.mobile.data.machines.toDomain
+import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.support.FixtureCase
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.fixtureCases
@@ -57,14 +58,11 @@ class MachineFoldersContractTest {
     }
 
     @Test
-    fun `an opened folder says whether the project was born now`() {
-        val born = BraidJson.decodeFromString<OpenedMachineFolderDto>(Fixtures.text("machine-folder-opened")).toDomain()
-        val existing = BraidJson.decodeFromString<OpenedMachineFolderDto>(Fixtures.text("machine-folder-opened-existing")).toDomain()
+    fun `a linked folder answers with the project it was linked to`() {
+        val linked = BraidJson.decodeFromString<OpenedMachineFolderDto>(Fixtures.text("machine-folder-opened")).project.toDomain()
 
-        assertTrue(born.created)
-        assertEquals("timeline_project", born.project.name)
-        assertFalse(existing.created)
-        assertEquals("Site", existing.project.name)
+        assertEquals("project-timeline", linked.id)
+        assertEquals("timeline_project", linked.name)
     }
 
     @Test
@@ -90,13 +88,13 @@ class MachineFoldersContractTest {
             replace: Boolean?,
         ) = BraidJson.encodeToString(
             OpenMachineFolderBodyDto.serializer(),
-            OpenMachineFolderBodyDto(sample("open", index, "path"), sample("open", index, "name"), replace),
+            OpenMachineFolderBodyDto(sample("open", index, "path"), sample("open", index, "projectId"), replace),
         )
 
         assertEquals("""{"path":""}""", list(0))
         assertEquals("""{"path":"projetos/braid"}""", list(1))
-        assertEquals("""{"path":"projetos/braid","name":"braid"}""", open(0, replace = null))
-        assertEquals("""{"path":"projetos/site-novo","name":"Site","replace":true}""", open(1, replace = true))
+        assertEquals("""{"path":"projetos/braid","projectId":"project-timeline"}""", open(0, replace = null))
+        assertEquals("""{"path":"projetos/site-novo","projectId":"project-site","replace":true}""", open(1, replace = true))
     }
 
     @Test
@@ -121,17 +119,11 @@ class MachineFoldersContractTest {
         assertEquals(
             plain,
             mapOf(
-                "eyebrow" to FolderTexts.EYEBROW,
-                "title" to FolderTexts.TITLE,
-                "settingsHint" to FolderTexts.SETTINGS_HINT,
-                "intro" to FolderTexts.INTRO,
                 "loadingMachines" to FolderTexts.LOADING_MACHINES,
                 "machinesFailed" to FolderTexts.MACHINES_FAILED,
                 "noMachines" to FolderTexts.NO_MACHINES,
                 "allOffline" to FolderTexts.ALL_OFFLINE,
                 "retry" to FolderTexts.RETRY,
-                "signInAgain" to FolderTexts.SIGN_IN_AGAIN,
-                "sessionExpired" to FolderTexts.SESSION_EXPIRED,
                 "machines" to FolderTexts.MACHINES,
                 "online" to FolderTexts.ONLINE,
                 "folders" to FolderTexts.FOLDERS,
@@ -140,14 +132,12 @@ class MachineFoldersContractTest {
                 "loading" to FolderTexts.LOADING,
                 "empty" to FolderTexts.EMPTY,
                 "repository" to FolderTexts.REPOSITORY,
-                "open" to FolderTexts.OPEN,
-                "opening" to FolderTexts.OPENING,
-                "openHint" to FolderTexts.OPEN_HINT,
-                "name" to FolderTexts.NAME,
-                "nameInvalid" to FolderTexts.NAME_INVALID,
-                "seeProject" to FolderTexts.SEE_PROJECT,
-                "replaceNote" to FolderTexts.REPLACE_WARNING,
+                "use" to FolderTexts.USE,
+                "useHint" to FolderTexts.USE_HINT,
+                "chooseAnother" to FolderTexts.CHOOSE_ANOTHER,
+                "replaceNote" to FolderTexts.REPLACE_HINT,
                 "replace" to FolderTexts.REPLACE,
+                "replacing" to FolderTexts.REPLACING,
                 "cancel" to FolderTexts.CANCEL,
                 "failed" to FolderTexts.FAILED,
                 "gone" to FolderTexts.GONE,
@@ -167,7 +157,7 @@ class MachineFoldersContractTest {
         same("linked") { FolderTexts.linked(it.string(0)) }
         same("enter") { FolderTexts.enter(it.string(0)) }
         same("already") { FolderTexts.already(it.string(0)) }
-        same("opened") { FolderTexts.opened(it.string(0), it.string(1)) }
+        same("chosen") { FolderTexts.chosen(it.string(0), it.string(1)) }
         same("replaceTitle") { FolderTexts.replaceTitle(it.string(0)) }
     }
 
@@ -188,26 +178,13 @@ class MachineFoldersContractTest {
     }
 
     @Test
-    fun `the wait of the app is longer than the two waits of the API when it opens a folder`() {
+    fun `the wait of the app is longer than the two waits of the API when it links a folder`() {
         val limits = Fixtures.json(LIMITS).jsonObject
         val wait = limits.getValue("waitSeconds").jsonPrimitive.int
 
         assertEquals(wait, MACHINE_FOLDERS_WAIT_SECONDS)
-        // Abrir são duas esperas seguidas na API: conferir a pasta e ligar o projeto.
+        // Ligar são duas esperas seguidas na API: conferir a pasta e ligar o projeto.
         assertTrue(MACHINE_FOLDERS_READ_TIMEOUT.seconds > 2 * wait)
-    }
-
-    @Test
-    fun `the back of the project details opened from this screen names it`() {
-        val back =
-            Fixtures
-                .json(LIMITS)
-                .jsonObject
-                .getValue("projectBack")
-                .jsonObject
-
-        assertEquals("/user-1/pastas", back.getValue("href").jsonPrimitive.content)
-        assertEquals("Voltar para Abrir pasta", back.getValue("label").jsonPrimitive.content)
     }
 
     @Test

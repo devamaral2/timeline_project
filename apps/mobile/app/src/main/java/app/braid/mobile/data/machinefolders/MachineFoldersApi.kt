@@ -6,7 +6,6 @@ import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.machinefolders.MACHINE_FOLDERS_WAIT_SECONDS
 import app.braid.mobile.domain.machinefolders.MachineFolder
 import app.braid.mobile.domain.machinefolders.MachineFolders
-import app.braid.mobile.domain.machinefolders.OpenedFolder
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.POST
@@ -14,7 +13,7 @@ import retrofit2.http.Path
 import java.time.Duration
 
 /**
- * `/api/ai/machines/{machineId}/folders` e `.../folders/open`, as mesmas rotas que o web usa (ADR 0102). Só a sessão entra. A
+ * `/api/ai/machines/{machineId}/folders` e `.../folders/open` (liga a pasta a um projeto), as mesmas rotas que o web usa (ADR 0102). Só a sessão entra. A
  * API espera o app do computador responder, até [MACHINE_FOLDERS_WAIT_SECONDS] s por pergunta: o prazo de leitura daqui é maior que isso
  * ([MACHINE_FOLDERS_READ_TIMEOUT]) e nunca o padrão do cliente. Sem `Idempotency-Key`: o web também não manda, e as duas
  * rotas são POST de leitura e de ligação que se repetem sem efeito.
@@ -34,7 +33,7 @@ interface MachineFoldersApi {
 }
 
 /**
- * Abrir faz a API esperar o computador duas vezes (conferir a pasta e ligar o projeto), cada uma por até
+ * Ligar uma pasta faz a API esperar o computador duas vezes (conferir a pasta e ligar o projeto), cada uma por até
  * [MACHINE_FOLDERS_WAIT_SECONDS] s; o app espera as duas e mais 15 s de folga de rede.
  */
 val MACHINE_FOLDERS_READ_TIMEOUT: Duration = Duration.ofSeconds(2L * MACHINE_FOLDERS_WAIT_SECONDS + 15L)
@@ -52,7 +51,7 @@ data class MachineFoldersBodyDto(
 @Serializable
 data class OpenMachineFolderBodyDto(
     val path: String,
-    val name: String,
+    val projectId: String,
     val replace: Boolean? = null,
 )
 
@@ -77,7 +76,6 @@ data class MachineFolderDto(
 @Serializable
 data class OpenedMachineFolderDto(
     val project: ProjectDto,
-    val created: Boolean,
 )
 
 fun MachineFoldersDto.toDomain() =
@@ -88,5 +86,3 @@ fun MachineFoldersDto.toDomain() =
         folders = folders.map { MachineFolder(it.name, it.repository, it.project?.toDomain()) },
         truncated = truncated,
     )
-
-fun OpenedMachineFolderDto.toDomain() = OpenedFolder(project.toDomain(), created)

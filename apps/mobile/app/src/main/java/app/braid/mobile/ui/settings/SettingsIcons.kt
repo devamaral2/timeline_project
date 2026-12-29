@@ -93,16 +93,7 @@ internal object SettingsIcons {
             SvgPart("M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"),
         )
 
-    /** O `FolderOpen` do lucide: a linha "Abrir pasta" das Configurações. */
-    val folderOpen =
-        listOf(
-            SvgPart(
-                "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9" +
-                    "a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
-            ),
-        )
-
-    /** O `Folder` do lucide: uma pasta na lista de "Abrir pasta". */
+    /** O `Folder` do lucide: uma pasta na escolha da pasta do computador. */
     val folder =
         listOf(
             SvgPart(
@@ -110,7 +101,7 @@ internal object SettingsIcons {
             ),
         )
 
-    /** O `FolderGit2` do lucide: a pasta que tem um repositório git. */
+    /** O `FolderGit2` do lucide: a linha "Projetos" das Configurações e a pasta que tem um repositório git. */
     val folderGit2 =
         listOf(
             SvgPart("M18 19a5 5 0 0 1-5-5v8"),

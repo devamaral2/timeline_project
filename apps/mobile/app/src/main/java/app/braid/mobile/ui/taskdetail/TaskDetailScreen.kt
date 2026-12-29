@@ -102,7 +102,7 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
-    /** A linha "Projeto" abre os detalhes do projeto ("Abrir pasta" tem o seu "Ver o projeto"). */
+    /** A linha "Projeto" abre os detalhes do projeto. */
     onOpenProject: (String) -> Unit,
     /** O atalho do pedido de transcrição recusado pelo uso grátis: a página "Provedores". */
     onOpenModels: () -> Unit = {},

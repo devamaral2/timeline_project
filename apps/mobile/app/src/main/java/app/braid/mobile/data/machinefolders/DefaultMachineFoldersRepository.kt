@@ -2,11 +2,12 @@ package app.braid.mobile.data.machinefolders
 
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.http.HTTP_UNAUTHORIZED
+import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.machinefolders.FolderRefusedException
 import app.braid.mobile.domain.machinefolders.FoldersSessionExpiredException
 import app.braid.mobile.domain.machinefolders.MachineFolders
 import app.braid.mobile.domain.machinefolders.MachineFoldersRepository
-import app.braid.mobile.domain.machinefolders.OpenedFolder
+import app.braid.mobile.domain.project.Project
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -35,9 +36,9 @@ class DefaultMachineFoldersRepository
         override suspend fun open(
             machineId: String,
             path: String,
-            name: String,
+            projectId: String,
             replace: Boolean,
-        ): OpenedFolder = translated { api.open(machineId, OpenMachineFolderBodyDto(path, name, replace.takeIf { it })).toDomain() }
+        ): Project = translated { api.open(machineId, OpenMachineFolderBodyDto(path, projectId, replace.takeIf { it })).project.toDomain() }
 
         /** Um 401 que a renovação não resolveu é a sessão que acabou; qualquer outra recusa leva o status e o `code`. */
         private suspend fun <T> translated(block: suspend () -> T): T =

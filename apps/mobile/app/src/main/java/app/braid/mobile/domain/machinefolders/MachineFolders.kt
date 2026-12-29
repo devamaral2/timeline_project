@@ -3,8 +3,8 @@ package app.braid.mobile.domain.machinefolders
 import app.braid.mobile.domain.project.Project
 
 /*
- * Abrir, de longe, uma pasta do computador da pessoa (ADR 0102): ela navega pelas pastas de um computador ligado e abre
- * uma, que vira um projeto ligado a ela naquele computador. O caminho é sempre relativo à pasta pessoal (`""` é ela mesma).
+ * Escolher, de longe, uma pasta do computador da pessoa (ADR 0102): ela navega pelas pastas de um computador ligado e liga uma a
+ * um projeto seu naquele computador. O caminho é sempre relativo à pasta pessoal (`""` é ela mesma).
  * Quem lê o disco é o app do computador; a API só repassa o pedido e espera a resposta (até 15 s).
  */
 
@@ -26,12 +26,6 @@ data class MachineFolders(
     val truncated: Boolean,
 )
 
-/** O que abrir devolve: o projeto ligado à pasta, e se ele nasceu agora. */
-data class OpenedFolder(
-    val project: Project,
-    val created: Boolean,
-)
-
 interface MachineFoldersRepository {
     /** As pastas dentro de [path] no computador [machineId]. A resposta demora o que o computador demorar. */
     suspend fun folders(
@@ -40,15 +34,15 @@ interface MachineFoldersRepository {
     ): MachineFolders
 
     /**
-     * Abre [path] como projeto: o de mesmo [name] é reaproveitado, e o que já tem outra pasta ali só troca com [replace]
-     * (sem ele, [FolderRefusedException] com `project_has_folder`).
+     * Liga [path] ao projeto [projectId] naquele computador. O projeto que já tem outra pasta ali só troca com [replace] (sem
+     * ele, [FolderRefusedException] com `project_has_folder`). Devolve o projeto.
      */
     suspend fun open(
         machineId: String,
         path: String,
-        name: String,
+        projectId: String,
         replace: Boolean,
-    ): OpenedFolder
+    ): Project
 }
 
 /** A sessão acabou e a renovação não a trouxe de volta. */

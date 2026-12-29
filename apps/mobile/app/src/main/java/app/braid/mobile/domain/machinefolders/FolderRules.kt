@@ -3,7 +3,7 @@ package app.braid.mobile.domain.machinefolders
 import app.braid.mobile.domain.machines.Machine
 
 /*
- * As regras da tela "Abrir pasta", as de `lib/machines/folders.ts` do web, conferidas pelas fixtures `machine-folders-*`.
+ * As regras da escolha da pasta do computador, as de `lib/machines/folders.ts` do web, conferidas pelas fixtures `machine-folders-*`.
  * O caminho é relativo à pasta pessoal do computador, com `""` para ela mesma.
  */
 
