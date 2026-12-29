@@ -56,3 +56,17 @@ test("nome repetido, inclusive o pessoal, e 409; nome invalido e campo desconhec
   expect((await post({ name: "" })).status).toBe(400);
   expect((await post({ name: "braid", personal: true })).status).toBe(400);
 });
+
+test("a descricao e o repositorio entram na criacao: o endereco do GitHub vira dono/nome, e o que nao e do GitHub e 400 sem criar nada", async () => {
+  const { query, post } = setup();
+
+  const created = await post({ name: "braid", description: "  O app de tarefas. ", repository: "https://github.com/Ana/Braid.git" });
+  expect(created.status).toBe(201);
+  expect(await query.find("auth-user-1", created.body.id)).toMatchObject({ description: "O app de tarefas.", repository: "ana/braid" });
+
+  for (const repository of ["braid", "https://gitlab.com/ana/braid", "", "ana/braid/extra"]) {
+    expect((await post({ name: "outro", repository })).status, repository).toBe(400);
+  }
+  expect((await post({ name: "outro", description: "x".repeat(2001) })).status).toBe(400);
+  expect((await query.list("auth-user-1")).map(({ name }) => name)).toEqual(["diario", "braid"]);
+});

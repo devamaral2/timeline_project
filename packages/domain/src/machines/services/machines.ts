@@ -51,10 +51,10 @@ export interface ReportedMachine {
  * `MachineError` quando a pessoa ja tem o maximo e esta maquina e nova.
  */
 export async function reportMachine(store: MachineStore, userId: string, id: string, report: MachineReport, now: Date): Promise<ReportedMachine> {
-  const { handledRequestId, ...told } = report;
+  const { handledRequestId, linkedProjectIds, ...told } = report;
   const machine: StoredMachine = { id, ...told, lastSeenAt: now };
   const validFrom = new Date(now.getTime() - MACHINE_REQUEST_VALID_SECONDS * 1000);
-  const kept = await store.save(userId, machine, handledRequestId, validFrom, MAX_MACHINES, now);
+  const kept = await store.save(userId, machine, handledRequestId, validFrom, MAX_MACHINES, now, linkedProjectIds);
   if (!kept) throw new MachineError("machine_limit_reached");
   const requests = kept.filter((request) => valid(request, now));
   return { machine: view({ ...machine, requests: kept }, now), requests: requests.map(toFulfil) };

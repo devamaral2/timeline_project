@@ -499,8 +499,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       ...options.machineOrders,
       folders: folderRequests,
     });
-    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0102), sem gravar nada.
-    const machineFolders = new MachineFoldersUseCase(new SqliteMachineStore(database), folderRequests, machineTurns.waiters, projectQuery, projectRepository, options.clock);
+    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0102), sem gravar caminho nenhum.
+    const machineFolders = new MachineFoldersUseCase(new SqliteMachineStore(database), folderRequests, machineTurns.waiters, projectQuery, options.clock);
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;

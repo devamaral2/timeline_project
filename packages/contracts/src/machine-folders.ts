@@ -1,13 +1,13 @@
 /**
  * Abrir, de longe, uma pasta do computador da pessoa (ADR 0102): ela navega pelas pastas de um computador ligado, no web ou no Android,
- * e abre uma, que vira um projeto ligado a ela naquele computador (a **Ligacao com a pasta**). A API so repassa: o pedido vai ao app
+ * e liga uma a um projeto dela naquele computador (a **Ligacao com a pasta**). A API so repassa: o pedido vai ao app
  * pelo long poll das ordens (ADR 0093) e a resposta volta por `POST .../folders/:requestId/answer`; nada disto e gravado no servidor.
  *
  * O caminho e sempre **relativo a pasta pessoal** de quem usa o computador (`""` e ela mesma, `projetos/braid` uma dentro dela): o nome
  * de usuario do sistema e o caminho inteiro nunca saem de la. Pasta oculta (`.ssh`, `.config`) nao aparece nem se abre.
  *
  *  - `POST /api/ai/machines/:machineId/folders`: as pastas dentro de uma (`MachineFoldersInput`, resposta `MachineFoldersDto`).
- *  - `POST /api/ai/machines/:machineId/folders/open`: abre como projeto (`OpenMachineFolderInput`, resposta `OpenedMachineFolderDto`).
+ *  - `POST /api/ai/machines/:machineId/folders/open`: liga um projeto a pasta (`OpenMachineFolderInput`, resposta `OpenedMachineFolderDto`).
  *  - `POST /api/ai/machines/:machineId/folders/:requestId/answer`: so do app do computador (`MachineFolderAnswer`).
  */
 import type { ProjectDto } from "./tasks/task.dto";
@@ -63,16 +63,14 @@ export interface MachineFoldersDto {
 export interface OpenMachineFolderInput {
   /** A pasta pessoal inteira nao se abre: o caminho nao pode ser vazio. */
   path: string;
-  /** O nome do projeto. Um que ja existe (sem distinguir maiusculas) e reaproveitado; um novo e criado. */
-  name: string;
+  /** O projeto da pessoa que passa a ter esta pasta naquele computador. */
+  projectId: string;
   /** A pessoa ja disse que troca a pasta que o projeto tinha nesse computador (`project_has_folder`). */
   replace?: boolean;
 }
 
 export interface OpenedMachineFolderDto {
   project: ProjectDto;
-  /** O projeto nasceu agora. */
-  created: boolean;
 }
 
 /** A ordem de ler as pastas dentro de uma. Sem "aceitar": o pedido so existe enquanto a pessoa espera a resposta. */

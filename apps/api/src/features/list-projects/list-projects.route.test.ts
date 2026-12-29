@@ -23,7 +23,7 @@ test("GET /api/projects devolve o projeto pessoal do usuario autenticado", async
 
   expect(response.statusCode).toBe(200);
   expect(JSON.parse(response.body)).toEqual([
-    { id: "personal-auth-user-1", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null },
+    { id: "personal-auth-user-1", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null, description: "", repository: null, computers: [] },
   ]);
   await app.close();
 });

@@ -32,6 +32,8 @@ export const projects = defineTable("projects", {
   /** So a cor escolhida; `null` e a automatica. */
   color: c.text.nullable(),
   description: c.text,
+  /** O repositorio do GitHub, `dono/nome` (ADR 0103). */
+  repository: c.text.nullable(),
   createdByRunId: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
@@ -282,6 +284,8 @@ export const machines = defineTable("machines", {
   models: c.json<unknown[]>(),
   /** O ultimo numero de pedido de longe dado a esta maquina. */
   requestSeq: c.integer,
+  /** Os ids dos projetos com uma pasta neste computador (ADR 0103). */
+  linkedProjects: c.json<string[]>(),
   lastSeenAt: c.timestamp,
   createdAt: c.timestamp,
 });

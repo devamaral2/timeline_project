@@ -2,9 +2,7 @@ import {
   MACHINE_FOLDER_ERROR_MESSAGES, MACHINE_ID_PATTERN, type MachineFolderAnswer, type MachineFolderErrorCode, type MachineFoldersDto, type OpenedMachineFolderDto,
 } from "@repo/contracts";
 import { machineFolderAnswerSchema, machineFoldersInputSchema, openMachineFolderInputSchema } from "@repo/contracts/schemas";
-import {
-  listMachines, MachineNotFoundError, type MachineStore, normalizeProjectName, ProjectNameTakenError, type ProjectQuery, type ProjectRef, type ProjectRepository,
-} from "@repo/domain";
+import { listMachines, MachineNotFoundError, type MachineStore, ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { toProjectDto } from "../../api-core/dto/project.dto";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { MachineFolderRequests } from "./machine-folder-requests";
@@ -15,7 +13,7 @@ const refusal = (code: MachineFolderErrorCode) => new HttpError(409, MACHINE_FOL
 /**
  * As pastas do computador da pessoa, vistas e abertas de longe (ADR 0102). A API nao le disco nenhum: pede ao app pelo long poll das
  * ordens, espera a resposta e a devolve. Quem decide o que se ve e se abre e o app, que confere o caminho de novo no disco dele; a
- * API guarda so o projeto, nunca o caminho.
+ * API guarda so que aquele computador tem uma pasta do projeto (ADR 0103), nunca o caminho.
  */
 export class MachineFoldersUseCase {
   constructor(
@@ -23,7 +21,6 @@ export class MachineFoldersUseCase {
     private readonly requests: MachineFolderRequests,
     private readonly waiters: MachineOrderWaiters,
     private readonly projects: ProjectQuery,
-    private readonly projectWrites: ProjectRepository,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -44,19 +41,19 @@ export class MachineFoldersUseCase {
     };
   }
 
-  /** `POST /api/ai/machines/:machineId/folders/open`: o projeto de nome `name` (novo ou o que ja existe) ligado a pasta naquele computador. */
+  /** `POST /api/ai/machines/:machineId/folders/open`: o projeto da pessoa ligado a pasta naquele computador. */
   async open(userId: string, machineId: string, body: unknown): Promise<OpenedMachineFolderDto> {
     const input = openMachineFolderInputSchema.safeParse(body);
     if (!input.success) throw new BadRequestError("Pasta do computador inválida.");
-    const name = normalizeProjectName(input.data.name);
+    const { path, projectId, replace = false } = input.data;
+    const project = await this.projects.find(userId, projectId);
+    if (!project) throw new ProjectNotFoundError();
     await this.requireOnline(userId, machineId);
-    const { path, replace = false } = input.data;
-    // A pasta e conferida antes de o projeto nascer: um computador mudo ou uma pasta que sumiu nao deixam um projeto vazio.
-    await this.read(userId, machineId, path);
-    const { project, created } = await this.projectNamed(userId, name);
-    const answer = await this.ask(userId, machineId, { kind: "link_folder", path, projectId: project.id, replace });
+    const answer = await this.ask(userId, machineId, { kind: "link_folder", path, projectId, replace });
     if (answer.result !== "linked") throw refusal("folder_failed");
-    return { project: toProjectDto(project), created };
+    // A tela ja mostra o computador do projeto, sem esperar o relato seguinte do app.
+    await this.machines.linkProject(userId, machineId, projectId);
+    return { project: toProjectDto(project) };
   }
 
   /** `POST /api/ai/machines/:machineId/folders/:requestId/answer`: 404 quando ninguem espera mais. */
@@ -85,17 +82,5 @@ export class MachineFoldersUseCase {
     const machine = (await listMachines(this.machines, userId, this.clock())).find((entry) => entry.id === machineId);
     if (!machine) throw new NotFoundError(new MachineNotFoundError().message);
     if (!machine.online) throw refusal("machine_offline");
-  }
-
-  private async projectNamed(userId: string, name: string): Promise<{ project: ProjectRef; created: boolean }> {
-    try {
-      return { project: await this.projectWrites.create(userId, name), created: true };
-    } catch (error) {
-      if (!(error instanceof ProjectNameTakenError)) throw error;
-      const wanted = name.toLowerCase();
-      const project = (await this.projects.list(userId)).find((entry) => entry.name.toLowerCase() === wanted);
-      if (!project) throw error;
-      return { project, created: false };
-    }
   }
 }

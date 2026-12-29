@@ -9,7 +9,7 @@ import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-ap
 
 /**
  * As pastas do computador vistas e abertas de longe (ADR 0102) pela API de verdade: o pedido sai pelo long poll do app, a resposta
- * volta a quem espera, o projeto nasce ou e reaproveitado, e nada do que passou fica no banco. O app e simulado pelas rotas que ele chama.
+ * volta a quem espera, e nenhum caminho fica no banco. O app e simulado pelas rotas que ele chama.
  */
 
 let ctx: SqliteTestContext;
@@ -69,7 +69,6 @@ async function computer(answers: ((order: MachineOrder) => unknown)[]): Promise<
 }
 const list = (path: string, userId = "ana") => call("POST", `${base}/folders`, { userId, body: { path } });
 const open = (body: Record<string, unknown>, userId = "ana") => call("POST", `${base}/folders/open`, { userId, body });
-const projectNames = async () => ((await call("GET", "/api/projects")).json as { name: string }[]).map(({ name }) => name);
 
 describe("ler as pastas", () => {
   it("leva o caminho ao computador e devolve as pastas com o projeto ligado a cada uma", async () => {
@@ -135,43 +134,54 @@ describe("ler as pastas", () => {
   });
 });
 
-describe("abrir uma pasta", () => {
-  it("cria o projeto, manda ligar a pasta e nao grava o caminho em lugar nenhum", async () => {
+describe("ligar um projeto a uma pasta", () => {
+  const newProject = async (name = "Braid", userId = "ana") => (await call("POST", "/api/projects", { userId, body: { name } })).json as { id: string };
+  const computersOf = async (projectId: string) => (await call("GET", `/api/projects/${projectId}`)).json.computers;
+
+  it("manda ligar a pasta, mostra o computador no projeto e nao grava o caminho em lugar nenhum", async () => {
     await report();
+    const { id: projectId } = await newProject();
+    expect(await computersOf(projectId)).toEqual([]);
 
-    const [opened, orders] = await Promise.all([open({ path: "projetos/pasta-secreta", name: "Braid" }), computer([() => folders([], { repository: true }), () => ({ result: "linked" })])]);
+    const [opened, orders] = await Promise.all([open({ path: "projetos/pasta-secreta", projectId }), computer([() => ({ result: "linked" })])]);
 
-    const { project, created } = openedMachineFolderSchema.parse(opened.json);
-    expect(created).toBe(true);
-    expect(project.name).toBe("Braid");
-    expect(orders[1]).toEqual({ id: expect.any(String), kind: "link_folder", path: "projetos/pasta-secreta", projectId: project.id, replace: false });
+    expect(openedMachineFolderSchema.parse(opened.json).project).toMatchObject({ id: projectId, name: "Braid" });
+    expect(orders).toEqual([{ id: expect.any(String), kind: "link_folder", path: "projetos/pasta-secreta", projectId, replace: false }]);
+    expect(await computersOf(projectId)).toEqual([{ id: MACHINE, name: "mesa-linux" }]);
     const tables = (await ctx.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")).rows;
     for (const { name } of tables) expect(JSON.stringify((await ctx.query(`SELECT * FROM "${name}"`)).rows)).not.toContain("pasta-secreta");
   });
 
-  it("reaproveita o projeto de mesmo nome, sem distinguir maiusculas, e repetir nao cria outro", async () => {
-    await report();
-    const project = (await call("POST", "/api/projects", { body: { name: "Braid" } })).json;
-    const [opened] = await Promise.all([open({ path: "braid", name: " braid " }), computer([() => folders(), () => ({ result: "linked" })])]);
-    expect(opened.json).toMatchObject({ created: false, project: { id: project.id, name: "Braid" } });
-    expect((await projectNames()).filter((name) => name.toLowerCase() === "braid")).toHaveLength(1);
-  });
-
   it("o projeto que ja tem outra pasta ali so troca com o sim da pessoa", async () => {
     await report();
-    const [refused] = await Promise.all([open({ path: "braid", name: "braid" }), computer([() => folders(), () => ({ result: "refused", reason: "project_has_folder" })])]);
+    const { id: projectId } = await newProject();
+    const [refused] = await Promise.all([open({ path: "braid", projectId }), computer([() => ({ result: "refused", reason: "project_has_folder" })])]);
     expect(refused).toMatchObject({ status: 409, json: { code: "project_has_folder" } });
-    const [, orders] = await Promise.all([open({ path: "braid", name: "braid", replace: true }), computer([() => folders(), () => ({ result: "linked" })])]);
-    expect(orders[1]).toMatchObject({ kind: "link_folder", replace: true });
+    expect(await computersOf(projectId)).toEqual([]);
+    const [, orders] = await Promise.all([open({ path: "braid", projectId, replace: true }), computer([() => ({ result: "linked" })])]);
+    expect(orders[0]).toMatchObject({ kind: "link_folder", replace: true });
   });
 
-  it("uma pasta que sumiu, um computador mudo ou um nome que nao serve nao deixam projeto novo", async () => {
+  it("o projeto de outra pessoa, ou que nao existe, e a pasta pessoal inteira nem chegam ao computador", async () => {
     await report();
-    await Promise.all([open({ path: "sumiu", name: "sumiu" }), computer([() => ({ result: "refused", reason: "folder_not_found" })])]);
-    expect((await open({ path: "mudo", name: "mudo" })).json).toMatchObject({ code: "machine_no_answer" });
-    expect((await open({ path: "x", name: "  " })).status).toBe(400);
-    expect((await open({ path: "", name: "casa" })).status).toBe(400);
-    const names = await projectNames();
-    for (const name of ["sumiu", "mudo", "casa"]) expect(names).not.toContain(name);
+    const { id: projectId } = await newProject();
+    const { id: hers } = await newProject("dela", "bia");
+    expect((await open({ path: "x", projectId: hers })).status).toBe(404);
+    expect((await open({ path: "x", projectId: "nao-existe" })).status).toBe(404);
+    expect((await open({ path: "", projectId })).status).toBe(400);
+    expect((await open({ path: "x", projectId, name: "outro" })).status).toBe(400);
+    expect(await poll()).toEqual([]);
+  });
+
+  it("o relato do app e quem diz que projetos tem pasta ali: o que ele nao conta mais sai, e sem a lista fica como estava", async () => {
+    const { id: projectId } = await newProject();
+    const told = (linkedProjectIds?: string[]) =>
+      call("PUT", base, { body: { name: "mesa-linux", os: "linux", appVersion: "0.4.2", programs: [], models: [], handledRequestId: 0, linkedProjectIds } });
+    expect((await told([projectId, "de-outra-pessoa"])).status).toBe(200);
+    expect(await computersOf(projectId)).toEqual([{ id: MACHINE, name: "mesa-linux" }]);
+    await told();
+    expect(await computersOf(projectId)).toHaveLength(1);
+    await told([]);
+    expect(await computersOf(projectId)).toEqual([]);
   });
 });

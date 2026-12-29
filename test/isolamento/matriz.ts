@@ -66,6 +66,7 @@ export const SEM_DONO: Record<string, string> = {
   "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/folders/:requestId/answer folders.projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
   "POST /api/ai/machines/:machineId/folders/:requestId/answer projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
+  "PUT /api/ai/machines/:machineId linkedProjectIds": "o que o app diz da configuracao dele; a leitura os procura entre os projetos de quem relata, entao o de outra pessoa nunca aparece",
   "POST /api/ai/custom-providers models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/ai/custom-providers/:id models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
@@ -318,7 +319,8 @@ export const API: Matriz = {
     um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders`, corpo: { path: "" } }), { dono: [409] }),
   ),
   "POST /api/ai/machines/:machineId/folders/open": linha(
-    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/open`, corpo: { path: "projetos", name: "do bruno" } }), { dono: [409] }),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/open`, corpo: { path: "projetos", projectId: meus.projeto } }), { dono: [409] }),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${meus.maquina}/folders/open`, corpo: { path: "projetos", projectId: ids.projeto } }), { dono: [409] }),
   ),
   // O pedido de outra pessoa, com alguem esperando, esta em `machine-folders-routes.integration.test.ts`.
   "POST /api/ai/machines/:machineId/folders/:requestId/answer": linha(

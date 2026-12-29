@@ -77,6 +77,8 @@ export type MachineRequestAction = (typeof MACHINE_REQUEST_ACTIONS)[number];
 
 /** Quantos modelos uma maquina relata. O catalogo do app e bem menor; o teto so limita o corpo. */
 export const MAX_MACHINE_MODELS = 24;
+/** Quantos projetos com pasta um computador conta. */
+export const MAX_MACHINE_LINKED_PROJECTS = 500;
 /** O id do catalogo ("bonsai-2-9b") e o da empresa ("prismml", o que o seletor usa para a marca): minusculas, numeros e poucos sinais. */
 export const MACHINE_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 /** Um arquivo de modelo pesa gigabytes; mais de 1 TiB e engano. */
@@ -162,10 +164,15 @@ export interface MachineReport {
    * app viu o pedido: o estado de cada modelo neste relato e o resultado. Um relato velho carrega um id velho e nao resolve um pedido novo.
    */
   handledRequestId: number;
+  /**
+   * Os projetos da pessoa que tem uma pasta neste computador (ADR 0103): so os ids, nunca o caminho. Ausente, o que o servidor ja
+   * sabia continua valendo.
+   */
+  linkedProjectIds?: string[];
 }
 
-/** Uma maquina na leitura: o relato (sem o `handledRequestId`, que e so do app), mais o id, se esta ligada e quando deu o ultimo sinal. */
-export interface MachineDto extends Omit<MachineReport, "models" | "handledRequestId"> {
+/** Uma maquina na leitura: o relato (sem o `handledRequestId` e o `linkedProjectIds`, que nao sao da tela dos computadores), mais o id, se esta ligada e quando deu o ultimo sinal. */
+export interface MachineDto extends Omit<MachineReport, "models" | "handledRequestId" | "linkedProjectIds"> {
   id: string;
   models: MachineModelDto[];
   online: boolean;

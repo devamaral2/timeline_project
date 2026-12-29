@@ -15,6 +15,7 @@ export * from "./projects/types/project-description";
 export * from "./projects/types/project-mark";
 export * from "./projects/types/project-mark-catalog";
 export * from "./projects/types/project-name";
+export * from "./projects/types/project-repository-name";
 export * from "./projects/errors/project.errors";
 
 export * from "./artifacts/entities/artifact.entity";
