@@ -11,6 +11,7 @@
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <optional>
 
 
 // What the desktop keeps of a sign-in: both tokens, who it is, and which server
@@ -567,6 +568,8 @@ struct MachineReport {
     QList<MachineProgramReport> programs;
     QList<MachineModelReport> models;
     qint64 handledRequestId = 0; // the highest request this computer has dealt with, for this person
+    // The projects with a folder on this computer (ADR 0103): the ids, never a path. Not set, it is not told.
+    std::optional<QStringList> linkedProjectIds;
 
     QJsonObject toJson() const;
 };

@@ -398,7 +398,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
 - `background` (context `backgroundMode`), `singleinstance` (ADR 0101): starting with the computer and staying open with the window
   closed, and one app per person. `tests/oneapp_tests.cpp` runs the real program twice.
-- `remotefolders` (ADR 0102): the "Abrir pasta" screen of the web and the phone. The same poll brings folder requests (`folderRequested`), which
+- `remotefolders` (ADR 0102): the folder choice of a project on the web and the phone. The same poll brings folder requests (`folderRequested`), which
   are answered instead of accepted: the folders inside one of the home folder (names, whether each is a git repository, the project linked to
   it), or the folder link of a project. Every path is relative to the home and checked here again on its real path: nothing outside the home,
   nothing hidden, no file. The disk is read off the window's thread and only the folder link is ever written.

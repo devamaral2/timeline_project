@@ -301,6 +301,7 @@ int main(int argc, char *argv[]) {
             programs);
         machineModels = std::make_unique<MachineModels>(&modelLibrary);
         machines->setModels(machineModels.get());
+        machines->setLinks(&folderLinks);
         // ADR 0093: the turns of the models of this computer are told with this computer's id, and the orders the person gives from the
         // web come from here.
         localChats.setMachineId(machines->machineId());

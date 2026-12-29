@@ -528,9 +528,12 @@ QJsonObject MachineReport::toJson() const {
     QJsonArray modelList;
     for (const MachineModelReport &model : models)
         modelList << model.toJson();
-    return QJsonObject{{"name", name},          {"os", os},
-                       {"appVersion", appVersion}, {"programs", list},
-                       {"models", modelList},   {"handledRequestId", handledRequestId}};
+    QJsonObject body{{"name", name},          {"os", os},
+                     {"appVersion", appVersion}, {"programs", list},
+                     {"models", modelList},   {"handledRequestId", handledRequestId}};
+    if (linkedProjectIds)
+        body.insert("linkedProjectIds", QJsonArray::fromStringList(*linkedProjectIds));
+    return body;
 }
 
 MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
