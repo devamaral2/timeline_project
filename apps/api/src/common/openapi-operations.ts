@@ -986,7 +986,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/projects": {
     tag: "Projetos",
     summary: "Lista os projetos",
-    description: "Os projetos do usuário: `diario` primeiro e os outros por nome. O `diario` nasce na primeira leitura de quem ainda não tem nenhum. Cada um vem com a descrição, o repositório do GitHub (`null` sem um) e os computadores em que tem uma pasta; o caminho da pasta o servidor não sabe.",
+    description: "Os projetos do usuário: `diario` primeiro e os outros por nome. O `diario` nasce na primeira leitura de quem ainda não tem nenhum. Cada um vem com a descrição, o repositório do GitHub (`null` sem um) e os computadores em que tem uma pasta (só na sessão; com outra credencial, `[]`); o caminho da pasta o servidor não sabe.",
     success: { status: 200, description: "Os projetos do usuário.", schema: "ProjectSummary", list: true },
   },
   "POST /api/projects": {

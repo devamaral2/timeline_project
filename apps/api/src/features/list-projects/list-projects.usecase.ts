@@ -6,8 +6,13 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 export class ListProjectsUseCase {
   constructor(private readonly projects: Pick<ProjectQuery, "summaries">) {}
 
-  /** Os projetos do usuario: `diario` primeiro e os outros por nome. */
+  /**
+   * Os projetos do usuario: `diario` primeiro e os outros por nome. Os computadores so saem para a sessao, como nas rotas deles: a chave de
+   * acesso e o agente tambem leem esta lista, e para eles vem vazio.
+   */
   async execute(actor: AuthenticatedUser): Promise<ProjectSummaryDto[]> {
-    return (await this.projects.summaries(actor.userId)).map(toProjectSummaryDto);
+    const person = actor.credential === undefined || actor.credential === "session";
+    const projects = (await this.projects.summaries(actor.userId)).map(toProjectSummaryDto);
+    return person ? projects : projects.map((project) => ({ ...project, computers: [] }));
   }
 }

@@ -186,7 +186,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
   }
 
   function applySaved(saved: ProjectInfoDto) {
-    setProject((current) => (current ? { ...current, ...saved } : current));
+    setProject((current) => (current ? withInfo(current, saved) : current));
     setEditing("none");
   }
 
@@ -255,7 +255,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
         userId={userId}
         project={project}
         readOnly={readOnly}
-        onSaved={(saved) => applyCode((current) => ({ ...current, ...saved }))}
+        onSaved={(saved) => applyCode((current) => withInfo(current, saved))}
         onLinked={(computer) => applyCode((current) => ({ ...current, computers: [...current.computers.filter(({ id }) => id !== computer.id), computer] }))}
       />
 
@@ -265,6 +265,14 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
       <RecordSection createdAt={project.createdAt} updatedAt={project.updatedAt} />
     </DetailFrame>
   );
+}
+
+/**
+ * O que a API gravou no lugar do que havia, com as listas e os computadores que a resposta não traz. Não é uma soma dos dois: a cor automática vem
+ * sem o campo `color`, e a antiga não pode sobrar.
+ */
+function withInfo({ computers, tasks, artifacts }: ProjectDetailDto, saved: ProjectInfoDto): ProjectDetailDto {
+  return { ...saved, computers, tasks, artifacts };
 }
 
 /** O projeto de outro usuário e o que não existe respondem igual; o visitante do link recebe 403. */

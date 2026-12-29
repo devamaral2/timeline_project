@@ -48,6 +48,8 @@ function RepositoryCode({ userId, project, readOnly, onSaved }: {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
+  /** Cada falha relê a chave: a revogação pode ter valido antes de o projeto recusar a mudança. */
+  const [attempt, setAttempt] = useState(0);
   const field = useRef<HTMLInputElement>(null);
   const change = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -74,6 +76,7 @@ function RepositoryCode({ userId, project, readOnly, onSaved }: {
       requestAnimationFrame(() => change.current?.focus());
     } catch {
       setProblem(TEXTS.repositoryFailed);
+      setAttempt((current) => current + 1);
     } finally {
       setBusy(false);
     }
@@ -120,7 +123,7 @@ function RepositoryCode({ userId, project, readOnly, onSaved }: {
       {repository ? (
         <a href={githubPage(repository)} target="_blank" rel="noreferrer" className={styles.codeName} aria-label={TEXTS.repositoryOpen(repository)}>{repository}</a>
       ) : <p className={styles.fact}>{TEXTS.repositoryNone}</p>}
-      {repository && !readOnly ? <Autonomy key={repository} userId={userId} repository={repository} /> : null}
+      {repository && !readOnly ? <Autonomy key={`${repository}:${attempt}`} userId={userId} repository={repository} /> : null}
       {problem ? <p className={styles.problem} role="alert">{problem}</p> : null}
       {readOnly ? null : (
         <div className={styles.actions}>

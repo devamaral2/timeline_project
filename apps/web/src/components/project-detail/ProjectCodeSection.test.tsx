@@ -143,6 +143,17 @@ test("se a revogação falha, o repositório continua no projeto e a tela diz", 
   expect(writes().some(([method]) => method === "PATCH")).toBe(false);
 });
 
+test("se a permissão sai mas o projeto não muda, a chave mostra que ela saiu", async () => {
+  await open({ repository: "ana/braid", chosen: [{ repository: "ana/braid" }] });
+  await ready();
+  api.failNext("PATCH", "/api/projects/p-braid", 503);
+  click("Tirar repositório");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível mudar o repositório.");
+  await waitFor(() => expect(screen.getByRole("switch")).toBeEnabled());
+  expect(screen.getByRole("switch")).not.toBeChecked();
+});
+
 test("sem ler as liberações, a chave não finge estar desligada", async () => {
   await open({ repository: "ana/braid" });
   await ready();
