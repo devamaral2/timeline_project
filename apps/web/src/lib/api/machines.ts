@@ -47,7 +47,7 @@ export function listMachineFolders(machineId: string, path: string): Promise<Mac
   return apiRequest<MachineFoldersDto>("POST", `/api/ai/machines/${encodeURIComponent(machineId)}/folders`, { body: { path } });
 }
 
-/** Abre a pasta como projeto: o de mesmo nome é reaproveitado, e o que já tem outra pasta ali só troca com `replace` (`project_has_folder`). */
+/** Liga a pasta ao projeto naquele computador: o que já tem outra pasta ali só troca com `replace` (`project_has_folder`). */
 export function openMachineFolder(machineId: string, input: OpenMachineFolderInput): Promise<OpenedMachineFolderDto> {
   return apiRequest<OpenedMachineFolderDto>("POST", `/api/ai/machines/${encodeURIComponent(machineId)}/folders/open`, { body: input });
 }

@@ -5,7 +5,7 @@ import { signedInTest } from "./signed-in-test";
 import { fromApp, webUrl } from "./web-url";
 
 /**
- * Configurações > Abrir pasta (ADR 0102), de ponta a ponta: a tela, o gateway, a API e o long poll das ordens. O app do computador é
+ * Configurações > Projetos (ADR 0103) com a pasta de um computador (ADR 0102), de ponta a ponta: a tela, o gateway, a API e o long poll das ordens. O app do computador é
  * de mentira: relata a máquina e responde aos pedidos como o `candeia` faz, sobre um disco em memória.
  */
 const { test } = signedInTest(__filename);
@@ -60,34 +60,54 @@ async function fakeComputer(page: Page, disk: Folders) {
   return { links, stop: () => { on = false; } };
 }
 
-test("escolhe uma pasta do computador, abre como projeto e troca a pasta de um projeto que já tinha outra @mobile", async ({ page, owner }) => {
+test("cria um projeto com a pasta de um computador e troca a pasta nos detalhes @mobile", async ({ page, owner }) => {
   const computer = await fakeComputer(page, {
     Documentos: {}, projetos: {}, "projetos/braid": { repository: true }, "projetos/braid-novo": {},
   });
 
-  await page.goto(webUrl(`/${owner.id}/pastas`));
+  await page.goto(webUrl(`/${owner.id}/projetos`));
+  await page.getByRole("link", { name: "Novo projeto" }).click();
+  await page.getByLabel("Descrição").fill("O app.");
+  await page.getByRole("radio", { name: "Pasta do computador" }).check();
   await expect(page.getByRole("button", { name: /mesa-linux/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Entrar em projetos" }).click();
   await page.getByRole("button", { name: "Entrar em braid, Repositório git" }).click();
-  await expect(page.getByLabel("Nome do projeto")).toHaveValue("braid");
-  await page.getByRole("button", { name: "Abrir como projeto" }).click();
-  await expect(page.getByText("braid está ligado a esta pasta no mesa-linux.")).toBeVisible();
+  await page.getByRole("button", { name: "Usar esta pasta" }).click();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("braid");
+  await page.getByRole("button", { name: "Criar projeto" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "braid" })).toBeVisible();
+  const code = page.getByRole("region", { name: "Código" });
+  await expect(code.getByText("Pasta no mesa-linux")).toBeVisible();
   expect([...computer.links.values()]).toEqual(["projetos/braid"]);
 
-  // O mesmo projeto em outra pasta só muda com o sim da pessoa.
-  await page.getByRole("navigation", { name: "Caminho" }).getByRole("button", { name: "projetos" }).click();
+  // Outra pasta para o mesmo projeto só com o sim da pessoa.
+  await code.getByRole("button", { name: "Trocar a pasta" }).click();
+  await page.getByRole("button", { name: "Entrar em projetos" }).click();
   await expect(page.getByRole("button", { name: "Entrar em braid, Repositório git · Projeto braid" })).toBeVisible();
   await page.getByRole("button", { name: "Entrar em braid-novo" }).click();
-  await page.getByLabel("Nome do projeto").fill("Braid");
-  await page.getByRole("button", { name: "Abrir como projeto" }).click();
+  await page.getByRole("button", { name: "Usar esta pasta" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Trocar a pasta" }).click();
-  await expect(page.getByText("braid está ligado a esta pasta no mesa-linux.")).toBeVisible();
+  await expect(page.getByText("A pasta foi ligada no mesa-linux.")).toBeVisible();
   expect([...computer.links.values()]).toEqual(["projetos/braid-novo"]);
 
-  await page.getByRole("link", { name: "Ver o projeto" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "braid" })).toBeVisible();
-  await page.getByRole("link", { name: "Voltar para Abrir pasta" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Abrir pasta" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Entrar em projetos" })).toBeVisible();
+  await page.getByRole("link", { name: "Voltar para Projetos" }).click();
+  await expect(page.getByRole("region", { name: "Seus projetos" }).getByRole("link", { name: /braid/ })).toContainText("O app.Pasta no mesa-linux");
   computer.stop();
+});
+
+test("cria um projeto com o repositório do GitHub, sem liberar nada ao agente @mobile", async ({ page, owner }) => {
+  await page.goto(webUrl(`/${owner.id}/projetos/novo`));
+  await page.getByLabel("Nome", { exact: true }).fill("Site");
+  await page.getByLabel("Repositório do GitHub").fill("https://github.com/Ana/Site.git");
+  await page.getByRole("button", { name: "Criar projeto" }).click();
+
+  const code = page.getByRole("region", { name: "Código" });
+  await expect(code.getByRole("link", { name: "Abrir ana/site no GitHub" })).toBeVisible();
+  await expect(code.getByRole("switch", { name: "O agente trabalha sozinho neste repositório" })).not.toBeChecked();
+  const { repositories } = await (await page.request.get(webUrl("/api/ai/repositories"))).json() as { repositories: unknown[] };
+  expect(repositories).toEqual([]);
+
+  await code.getByRole("button", { name: "Tirar repositório" }).click();
+  await expect(code.getByText("Nenhum repositório do GitHub.")).toBeVisible();
 });

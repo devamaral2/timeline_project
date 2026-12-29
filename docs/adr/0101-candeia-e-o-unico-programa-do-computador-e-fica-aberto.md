@@ -25,7 +25,7 @@ programa sozinha, e ter um segundo programa só para isso daria à pessoa duas c
    próprio arquivo de início automático: desligar ou apagar pelo sistema vale, e o app nunca o regrava sozinho.
 5. **Uma instância.** Uma trava e um socket em `$XDG_RUNTIME_DIR` fazem a segunda abertura só mostrar a janela da primeira. O socket aceita
    uma palavra, `show`. Se o programa foi atualizado enquanto o antigo estava sem janela e sem turno do Claude Code rodando, o novo toma o lugar.
-6. **"Abrir o Candeia" no web.** Em "Abrir pasta" e em Provedores, sem computador ligado, um link `candeia://open` abre o app, e a lista é
+6. **"Abrir o Candeia" no web.** Na escolha de uma pasta ([ADR 0103](./0103-projetos-e-a-unica-entrada-do-codigo.md)) e em Provedores, sem computador ligado, um link `candeia://open` abre o app, e a lista é
    relida por 30 segundos. Só aparece em Linux de mesa. Qualquer site pode criar um link desses: o app **não lê nada dele**, só mostra a janela.
 7. **Rodadas à parte.** `--demo`, a foto da janela e um servidor dado por `CANDEIA_URL` não iniciam com o computador e fecham como antes;
    cada servidor de `CANDEIA_URL` tem a sua instância, para um teste local não cair no app instalado.

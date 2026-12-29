@@ -1,8 +1,7 @@
 /**
- * Fixtures da tela "Abrir pasta" (ADR 0102): as respostas de `POST /api/ai/machines/{id}/folders` e `.../folders/open`, validadas pelos
- * schemas do contrato, os corpos das recusas como a API os manda (`{ error, code }`), os textos da tela do web
+ * Fixtures da escolha de uma pasta do computador (ADR 0102): as respostas de `POST /api/ai/machines/{id}/folders` e `.../folders/open`, validadas pelos
+ * schemas do contrato, os corpos das recusas como a API os manda (`{ error, code }`), os textos do web
  * (`lib/machines/folder-texts.ts`) e as regras puras de `lib/machines/folders.ts`, para o Android dizer e decidir o mesmo.
- * O visitante só leitura do web (`FOLDER_TEXTS.visitor`) não existe no app e fica de fora.
  */
 import "../css-stub";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
@@ -10,7 +9,6 @@ import { FOLDER_TEXTS } from "../../../apps/web/src/lib/machines/folder-texts";
 import {
   firstOnline, folderCrumbs, folderFacts, folderFailureText, folderInside, needsReplace, projectNameValid, suggestedProjectName,
 } from "../../../apps/web/src/lib/machines/folders";
-import { projectBackLink } from "../../../apps/web/src/lib/projects/project-origin";
 import {
   MACHINE_FOLDER_ERROR_CODES, MACHINE_FOLDER_ERROR_MESSAGES, MACHINE_FOLDERS_WAIT_SECONDS, MAX_MACHINE_FOLDERS, machineFolderPathValid,
 } from "../../../packages/contracts/src/machine-folders";
@@ -25,8 +23,8 @@ const BRAID = projectSchema.parse(TIMELINE_PROJECT);
 const cases = <Args extends unknown[]>(run: (...args: Args) => unknown, inputs: Args[]) =>
   inputs.map((args) => ({ args, result: run(...args) ?? null }));
 
-/** Os textos sem argumento. `visitor` fica de fora: o app não tem o visitante só leitura do web (ADR 0027). */
-const plainTexts = Object.fromEntries(Object.entries(FOLDER_TEXTS).filter(([name, value]) => typeof value === "string" && name !== "visitor"));
+/** Os textos sem argumento. */
+const plainTexts = Object.fromEntries(Object.entries(FOLDER_TEXTS).filter(([, value]) => typeof value === "string"));
 
 const folder = (name: string, patch: { repository?: boolean; project?: typeof SITE | null } = {}) => ({ name, repository: false, project: null, ...patch });
 const listing = (path: string, patch: Partial<{ repository: boolean; project: typeof SITE | null; folders: ReturnType<typeof folder>[]; truncated: boolean }> = {}) =>
@@ -65,8 +63,7 @@ export function machineFoldersFixtures() {
       truncated: true,
       folders: Array.from({ length: 3 }, (_, index) => folder(`pasta-${index + 1}`)),
     }),
-    "machine-folder-opened": openedMachineFolderSchema.parse({ project: BRAID, created: true }),
-    "machine-folder-opened-existing": openedMachineFolderSchema.parse({ project: SITE, created: false }),
+    "machine-folder-opened": openedMachineFolderSchema.parse({ project: BRAID }),
     /** O corpo de cada recusa como a API o manda: `{ error, code }`, com o texto do contrato. */
     ...Object.fromEntries(
       MACHINE_FOLDER_ERROR_CODES.map((code) => [
@@ -78,8 +75,8 @@ export function machineFoldersFixtures() {
     "machine-folders-inputs": {
       list: [machineFoldersInputSchema.parse({ path: "" }), machineFoldersInputSchema.parse({ path: "projetos/braid" })],
       open: [
-        openMachineFolderInputSchema.parse({ path: "projetos/braid", name: "braid" }),
-        openMachineFolderInputSchema.parse({ path: "projetos/site-novo", name: "Site", replace: true }),
+        openMachineFolderInputSchema.parse({ path: "projetos/braid", projectId: BRAID.id }),
+        openMachineFolderInputSchema.parse({ path: "projetos/site-novo", projectId: SITE.id, replace: true }),
       ],
     },
     "machine-folders-limits": {
@@ -87,8 +84,6 @@ export function machineFoldersFixtures() {
       maxFolders: MAX_MACHINE_FOLDERS,
       codes: [...MACHINE_FOLDER_ERROR_CODES],
       messages: MACHINE_FOLDER_ERROR_MESSAGES,
-      /** O voltar dos detalhes do projeto aberto por esta tela. */
-      projectBack: projectBackLink("user-1", "/user-1/pastas"),
     },
     "machine-folders-rules": {
       folderInside: cases(folderInside, [["", "projetos"], ["projetos", "braid"], ["a/b", "c d"]]),
@@ -133,7 +128,7 @@ export function machineFoldersFixtures() {
       linked: cases(FOLDER_TEXTS.linked, [["Site"]]),
       enter: cases(FOLDER_TEXTS.enter, [["braid"]]),
       already: cases(FOLDER_TEXTS.already, [["Site"]]),
-      opened: cases(FOLDER_TEXTS.opened, [["braid", "mesa-linux"]]),
+      chosen: cases(FOLDER_TEXTS.chosen, [["projetos/braid", "mesa-linux"]]),
       replaceTitle: cases(FOLDER_TEXTS.replaceTitle, [["Site"]]),
     },
   };

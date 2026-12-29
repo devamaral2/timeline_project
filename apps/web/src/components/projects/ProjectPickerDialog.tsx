@@ -77,7 +77,7 @@ function ProjectCreateAction({ text, onCreated, close }: { text: string; onCreat
     if (busy || empty) return;
     setPhase({ kind: "creating" });
     try {
-      const project = await createProject(text);
+      const project = await createProject({ name: text });
       if (!alive.current) return;
       onCreated(project);
       close();

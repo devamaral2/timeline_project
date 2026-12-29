@@ -45,6 +45,12 @@ test("a tela de chaves de acesso não está mais no menu", () => {
   expect(screen.queryByRole("link", { name: /Chaves de acesso/ })).not.toBeInTheDocument();
 });
 
+test("Projetos é a única entrada do código: não há Abrir pasta nem Repositórios", () => {
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.getAllByRole("link", { name: /Projetos/ })).toHaveLength(1);
+  expect(screen.queryByRole("link", { name: /Abrir pasta|^Repositórios/ })).not.toBeInTheDocument();
+});
+
 test("Agentes aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
   expect(screen.getByRole("link", { name: /Agentes/ })).toHaveAttribute("href", "/user-1/agentes");
@@ -65,24 +71,14 @@ test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não
   expect(screen.queryByRole("link", { name: /Vault/ })).not.toBeInTheDocument();
 });
 
-test("Abrir pasta aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+test("Projetos aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.getByRole("link", { name: /Abrir pasta/ })).toHaveAttribute("href", "/user-1/pastas");
+  expect(screen.getByRole("link", { name: /Projetos/ })).toHaveAttribute("href", "/user-1/projetos");
 
   unmount();
   session.readOnly = true;
   render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.queryByRole("link", { name: /Abrir pasta/ })).not.toBeInTheDocument();
-});
-
-test("Repositórios aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
-  const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.getByRole("link", { name: /Repositórios/ })).toHaveAttribute("href", "/user-1/repositorios");
-
-  unmount();
-  session.readOnly = true;
-  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.queryByRole("link", { name: /Repositórios/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Projetos/ })).not.toBeInTheDocument();
 });
 
 test("Provedores aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {

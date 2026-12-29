@@ -228,24 +228,23 @@ const CASES: PageCase[] = [
     expectedConflict: ["/api/ai/connections/toolkits/gmail"],
   },
   {
-    route: "/[userId]/pastas",
+    route: "/[userId]/projetos",
     as: "owner",
-    open: ({ userId }) => `/${userId}/pastas`,
-    // Sem computador relatado; o caminho com um está em folders.e2e.spec.ts.
+    open: ({ userId }) => `/${userId}/projetos`,
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Abrir pasta", level: 1 })).toBeVisible();
-      await expect(page.getByText(/^Nenhum computador por aqui\./)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Projetos", level: 1 })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Seus projetos" }).getByRole("link", { name: /diario/ })).toBeVisible();
     },
   },
   {
-    route: "/[userId]/repositorios",
+    route: "/[userId]/projetos/novo",
     as: "owner",
-    open: ({ userId }) => `/${userId}/repositorios`,
-    // Os dois vazios só aparecem depois que a lista de escolhidos e a de permissões chegaram.
+    open: ({ userId }) => `/${userId}/projetos/novo`,
+    // Sem computador relatado; o caminho com um está em folders.e2e.spec.ts.
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Repositórios", level: 1 })).toBeVisible();
-      await expect(page.getByText("Nenhum repositório escolhido.")).toBeVisible();
-      await expect(page.getByText(/^Nada sempre permitido\./)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Novo projeto", level: 1 })).toBeVisible();
+      await page.getByRole("radio", { name: "Pasta do computador" }).check();
+      await expect(page.getByText(/^Nenhum computador por aqui\./)).toBeVisible();
     },
   },
   {

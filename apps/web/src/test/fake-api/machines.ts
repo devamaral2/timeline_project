@@ -7,7 +7,7 @@ import {
   machineTurnInputSchema, openedMachineFolderSchema, openMachineFolderInputSchema,
 } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
-import { FAKE_PERSONAL_PROJECT, fakeProjectById, fakeProjectNamed } from "./projects";
+import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 
 /** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do app do computador. */
 
@@ -149,18 +149,19 @@ export function machinesArea(seed: readonly MachineDto[] = [], disk: FakeDisk = 
       {
         method: "POST", path: "/api/ai/machines/:machineId/folders/open", input: openMachineFolderInputSchema, output: openedMachineFolderSchema,
         handle: (request, store) => {
-          const { path, name, replace } = request.body as OpenMachineFolderInput;
+          const { path, projectId, replace } = request.body as OpenMachineFolderInput;
           const machine = read(store).find((entry) => entry.id === request.params.machineId);
           if (!machine) return { status: 404 };
           if (!machine.online) return { status: 409, code: "machine_offline" };
           const folder = folders[path];
           if (!folder) return { status: 409, code: "folder_not_found" };
-          const { project, created } = fakeProjectNamed(store, name.trim());
+          const project = fakeProjectById(store, projectId);
+          if (!project) return { status: 404 };
           const other = Object.entries(folders).find(([entry, value]) => entry !== path && value.projectId === project.id);
           if (other && !replace) return { status: 409, code: "project_has_folder" };
           if (other) other[1].projectId = undefined;
           folder.projectId = project.id;
-          return { status: 200, body: { project, created } satisfies OpenedMachineFolderDto };
+          return { status: 200, body: { project } satisfies OpenedMachineFolderDto };
         },
       },
       {

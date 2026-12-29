@@ -273,11 +273,11 @@ A **Conversa** de tipo `local`: a conversa com um **programa desta máquina** (`
 _Avoid_: chat do Claude, chat da VPS, sessão (sozinha), tarefa do Claude
 
 **Ligação com a pasta**:
-O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e nunca é gravada na API (o caminho é desta máquina; outro computador tem a sua própria pasta, ou nenhuma). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat, e liga-se ou troca-se de longe por **Abrir pasta**. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente ou o modo modelo.
+O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e o caminho nunca vai à API (é desta máquina; outro computador tem a sua própria pasta, ou nenhuma), que guarda só em quais computadores o projeto tem uma pasta (ADR 0103). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat, e liga-se ou troca-se de longe pela **Pasta escolhida de longe**. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente ou o modo modelo.
 _Avoid_: pasta (como sinônimo de Projeto), workspace, repositório, vínculo com repositório
 
-**Abrir pasta**:
-Transformar uma pasta de um computador da pessoa em **Projeto**, com a **Ligação com a pasta** feita nele (ADR 0102). No app desktop é o novo chat ou o painel do projeto; no web e no Android é a tela "Abrir pasta" das Configurações, que navega pela pasta pessoal de uma **Máquina da pessoa** ligada. O caminho é sempre relativo à pasta pessoal, pasta oculta não aparece, e a API só repassa: não grava nome de pasta nenhum.
+**Pasta escolhida de longe**:
+A pasta de uma **Máquina da pessoa** ligada que a pessoa escolhe no web ou no Android, ao criar um **Projeto** ou nos detalhes dele, navegando pela pasta pessoal desse computador; a **Ligação com a pasta** é feita nele (ADR 0102, ADR 0103). O caminho é sempre relativo à pasta pessoal, pasta oculta não aparece, e a API só repassa: não grava nome de pasta nenhum.
 _Avoid_: importar pasta, clonar, adicionar repositório (o **Repositório escolhido** é do GitHub)
 
 **Cartão do Claude**:
@@ -305,7 +305,7 @@ Uma mensagem da pessoa numa **Conversa** e tudo o que o agente fez com ela até 
 _Avoid_: mensagem (a mensagem é só o texto da pessoa), troca, rodada
 
 **Projeto**:
-Onde uma tarefa, uma conversa ou um artefato fica guardado. Toda tarefa e todo artefato com dono pertencem a um projeto (o artefato global não tem); sem escolha, ficam no projeto `diario`, que cada usuário tem desde a primeira necessidade e que não se renomeia nem se apaga. O nome tem de 1 a 60 caracteres, sem os espaços das pontas, e é único por usuário sem distinguir maiúsculas. Na tela o projeto é a sua **Marca do projeto**, seguida do nome. O artefato sem escolha que nasce numa tarefa fica no projeto dela; ligar um artefato que já existe a uma tarefa, ou mudar a tarefa de projeto, não o move. Ao criar tarefa ou artefato, a pessoa escolhe um projeto ou cria um novo, no formulário ou dizendo o nome no chat (um nome que não existe vira projeto novo, ADR 0028). A ocorrência de uma tarefa recorrente fica no projeto da série. Trocar o projeto de uma ocorrência muda só ela (destaca-se da série); a série leva o projeto da tarefa com que nasceu. O projeto tem também uma descrição (até 2000 caracteres, vazia enquanto a pessoa não escreve; o `diario` também pode ter) e a tela de detalhes, com a descrição, que se escreve ali, e as tarefas e os artefatos dele, 10 de cada por vez, do mexido mais recentemente para o mais antigo (sem os passos; uma série aparece uma vez só). Só se chega a ela pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o visitante do link da agenda não a abre.
+Onde uma tarefa, uma conversa ou um artefato fica guardado. Toda tarefa e todo artefato com dono pertencem a um projeto (o artefato global não tem); sem escolha, ficam no projeto `diario`, que cada usuário tem desde a primeira necessidade e que não se renomeia nem se apaga. O nome tem de 1 a 60 caracteres, sem os espaços das pontas, e é único por usuário sem distinguir maiúsculas. Na tela o projeto é a sua **Marca do projeto**, seguida do nome. O artefato sem escolha que nasce numa tarefa fica no projeto dela; ligar um artefato que já existe a uma tarefa, ou mudar a tarefa de projeto, não o move. Ao criar tarefa ou artefato, a pessoa escolhe um projeto ou cria um novo, no formulário ou dizendo o nome no chat (um nome que não existe vira projeto novo, ADR 0028). A ocorrência de uma tarefa recorrente fica no projeto da série. Trocar o projeto de uma ocorrência muda só ela (destaca-se da série); a série leva o projeto da tarefa com que nasceu. O projeto tem também uma descrição (até 2000 caracteres, vazia enquanto a pessoa não escreve; o `diario` também pode ter), o lugar do código (ADR 0103: um repositório do GitHub, `dono/nome`, que é só um dado e não libera nada ao agente, e os computadores em que tem uma **Ligação com a pasta**; os dois opcionais) e a tela de detalhes, com a descrição e o código, que se mudam ali, e as tarefas e os artefatos dele, 10 de cada por vez, do mexido mais recentemente para o mais antigo (sem os passos; uma série aparece uma vez só). Chega-se a ela por Configurações > Projetos, que lista e cria os projetos, e pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o visitante do link da agenda não a abre.
 _Avoid_: pasta, espaço, workspace, repositório, tarefa longa (como sinônimo)
 
 **Máquina da pessoa**:
@@ -313,7 +313,7 @@ O computador onde a pessoa roda o app `candeia`, com os programas de agente inst
 _Avoid_: dispositivo, host, nó, Computador (é o ambiente na nuvem), computador local (como termo de código)
 
 **Ordem ao computador**:
-O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos de pasta de **Abrir pasta** (`folders`, `link_folder`; ADR 0102), que não são gravados nem aceitos: o app os responde.
+O recado que a API guarda (`machine_orders`, por pessoa e computador) para o app `candeia` rodar um turno do modelo local pedido pelo web (`run`) ou parar o que roda (`stop`) (ADR 0093). O app a busca por um long poll em SSE (~25 s) e **só roda depois de a API aceitar**: `pending → accepted | cancelled | expired` (vale 120 s; a aceita nunca volta). Difere do **desejo gravado** de baixar ou parar um modelo (ADR 0090), que o app lê no relato e vale 24 horas. A API nunca executa o modelo. O mesmo long poll traz os pedidos da **Pasta escolhida de longe** (`folders`, `link_folder`; ADR 0102), que não são gravados nem aceitos: o app os responde.
 _Avoid_: evento, comando, job (a ordem não é job: o worker não a vê)
 
 **Candeia sem janela**:
@@ -355,7 +355,7 @@ Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de pr
 _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
 
 **Repositório escolhido**:
-Um repositório do GitHub em que a pessoa deixou o agente trabalhar sozinho (ADR 0095), na tela **Repositórios** de Configurações: nele o agente cria branch `agente/…`, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar (a linha "Livre" da regra), e nada além disso. A permissão é daquela pessoa, só a sessão a grava e remover vale para a próxima ação.
+Um repositório do GitHub em que a pessoa deixou o agente trabalhar sozinho (ADR 0095), pela chave ao lado do repositório nos detalhes do **Projeto**. Ligar o repositório ao projeto não o escolhe (ADR 0103). Nele o agente cria branch `agente/…`, faz commit nela, abre e atualiza o PR dela e cria e comenta issue e PR sem perguntar (a linha "Livre" da regra), e nada além disso. A permissão é daquela pessoa, só a sessão a grava e remover vale para a próxima ação.
 _Avoid_: repositório liberado (é ambíguo com a permissão de uma operação só), repositório confiável, projeto (que é o Projeto da agenda)
 
 **Branch do agente**:
@@ -367,7 +367,7 @@ A escrita num serviço de fora, com a chave da pessoa, que a regra não libera e
 _Avoid_: pedido (sozinho), confirmação, autorização
 
 **Sempre permitir**:
-A permissão de **uma operação num repositório**, que a pessoa dá pelo cartão de um pedido de aprovação (ADR 0095): aprova aquele pedido e, dali em diante, o agente faz a mesma operação naquele repositório sem perguntar. A pessoa vê e remove cada uma na tela **Repositórios**. Não é o **Repositório escolhido** (que libera a linha "Livre" inteira): tirar um não apaga o outro.
+A permissão de **uma operação num repositório**, que a pessoa dá pelo cartão de um pedido de aprovação (ADR 0095): aprova aquele pedido e, dali em diante, o agente faz a mesma operação naquele repositório sem perguntar. A pessoa vê e remove cada uma em Configurações > Projetos. Não é o **Repositório escolhido** (que libera a linha "Livre" inteira): tirar um não apaga o outro.
 _Avoid_: liberar o repositório, lista branca, regra personalizada
 
 **Chave de provedor**:

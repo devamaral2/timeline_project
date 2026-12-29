@@ -10,11 +10,11 @@
   "open": [
     {
       "path": "projetos/braid",
-      "name": "braid"
+      "projectId": "project-timeline"
     },
     {
       "path": "projetos/site-novo",
-      "name": "Site",
+      "projectId": "project-site",
       "replace": true
     }
   ]

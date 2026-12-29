@@ -16,9 +16,5 @@
     "machine_offline": "Esse computador está desligado. Abra o app dele e tente de novo.",
     "machine_no_answer": "O computador não respondeu. Veja se o app Candeia está aberto nele e tente de novo.",
     "folders_busy": "O computador ainda está respondendo aos pedidos anteriores. Espere um pouco e tente de novo."
-  },
-  "projectBack": {
-    "href": "/user-1/pastas",
-    "label": "Voltar para Abrir pasta"
   }
 }

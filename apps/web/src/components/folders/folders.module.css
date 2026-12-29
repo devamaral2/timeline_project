@@ -1,12 +1,10 @@
-/* "Abrir pasta", na gramática das Conexões e dos Repositórios (Editorial Caderno). */
-.headBlock { composes: headBlock from "../connections/connections.module.css"; }
-.intro { composes: intro from "../connections/connections.module.css"; }
+/* A escolha de uma pasta do computador, na gramática das Conexões (Editorial Caderno). */
+.picker { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .empty { composes: empty from "../connections/connections.module.css"; }
 .notice { composes: notice from "../connections/connections.module.css"; }
 .list { composes: list from "../connections/connections.module.css"; }
 .name { composes: name from "../connections/connections.module.css"; overflow-wrap: anywhere; }
 .action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
-.underlineSearch { composes: underlineSearch from "../connections/connections.module.css"; flex: 1 1 14rem; margin: 0; }
 
 .fact { color: var(--muted); font-size: 13px; line-height: 19px; }
 .text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
@@ -48,6 +46,3 @@
 
 .openBlock { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 0 16px; border-bottom: 1px solid var(--hairline); }
 .openBlock p { margin: 0; }
-.label { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 18px; }
-.fields { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
-.problem { color: var(--destructive); font-size: 13px; line-height: 18px; }

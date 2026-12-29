@@ -198,7 +198,7 @@ const cases: Case[] = [
   }),
   ...casesOf("projetos", projectsRoutes, {
     listProjects: () => listProjects(),
-    createProject: () => createProject("braid"),
+    createProject: () => createProject({ name: "braid" }),
     getProject: () => getProject("ID", { taskLimit: 10, artifactLimit: 10 }),
     updateProjectDescription: () => updateProjectDescription("ID", "a"),
     getProjectMarkCatalog: () => getProjectMarkCatalog(),
