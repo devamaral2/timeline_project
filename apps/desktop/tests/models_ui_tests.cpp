@@ -96,6 +96,8 @@ QString accessibleName(const Harness &h, const QString &name) {
 struct Mv {
     EnvGuard env; // first: taken back last
     QTemporaryDir dir;
+    // Before the harness is built: the library reads what is downloaded as it starts.
+    const bool emptyData = (env.set("XDG_DATA_HOME", dir.filePath("data")), true);
     FakeFileServer server;
     QByteArray bodyA = bodyOf(180 * 1024, 'a');
     QByteArray bodyB = bodyOf(90 * 1024, 'k');
@@ -105,7 +107,6 @@ struct Mv {
     Harness h;
 
     Mv() : client(&chatHost) {
-        env.set("XDG_DATA_HOME", dir.filePath("data"));
         QDir().mkpath(dir.filePath("bin"));
         const QString script = dir.filePath("script.json");
         writeLlamaScript(script, QJsonObject{{"version", 13368}});

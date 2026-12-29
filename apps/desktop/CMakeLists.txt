@@ -79,8 +79,10 @@ foreach(test_source ${candeia_test_sources})
   add_executable(${test_name} ${test_source} $<TARGET_OBJECTS:candeia_resources>)
   target_link_libraries(${test_name} PRIVATE candeia_testsupport)
   add_test(NAME ${test_name} COMMAND ${test_name})
+  # Its own data and settings folders: on a computer that has the app, the person's models and settings are not the tests' to read.
+  set(test_home "${CMAKE_BINARY_DIR}/test-home/${test_name}")
   set_tests_properties(${test_name} PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_DATA_HOME=${test_home}/data;XDG_CONFIG_HOME=${test_home}/config")
 endforeach()
 # This one runs the real program, twice.
 target_compile_definitions(oneapp_tests PRIVATE CANDEIA_BINARY="$<TARGET_FILE:candeia>")
