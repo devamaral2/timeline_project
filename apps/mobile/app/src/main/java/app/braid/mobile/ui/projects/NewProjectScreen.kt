@@ -252,7 +252,8 @@ private fun Form(
                 } else {
                     FolderPicker(picker, controller.actions(), busy = state.busy, onUse = onUseFolder)
                 }
-                FieldProblem(problem, NewProjectField.Folder)
+                // Entrar numa pasta responde ao "Escolha uma pasta" que estava à vista.
+                if (picker.here() == null) FieldProblem(problem, NewProjectField.Folder)
             }
         }
     }

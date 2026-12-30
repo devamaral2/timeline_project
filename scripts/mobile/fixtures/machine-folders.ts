@@ -128,6 +128,7 @@ export function machineFoldersFixtures() {
       linked: cases(FOLDER_TEXTS.linked, [["Site"]]),
       enter: cases(FOLDER_TEXTS.enter, [["braid"]]),
       already: cases(FOLDER_TEXTS.already, [["Site"]]),
+      shared: cases(FOLDER_TEXTS.shared, [["Site"]]),
       chosen: cases(FOLDER_TEXTS.chosen, [["projetos/braid", "mesa-linux"]]),
       replaceTitle: cases(FOLDER_TEXTS.replaceTitle, [["Site"]]),
     },

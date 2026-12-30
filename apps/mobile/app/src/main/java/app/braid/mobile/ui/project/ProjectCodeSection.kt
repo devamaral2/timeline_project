@@ -85,6 +85,7 @@ class CodeView(
  */
 @Composable
 internal fun ProjectCodeSection(
+    projectId: String,
     projectName: String,
     repository: String?,
     computers: List<ProjectComputer>,
@@ -94,7 +95,7 @@ internal fun ProjectCodeSection(
     Section(ProjectsTexts.CODE_TITLE) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             RepositoryCode(repository, view.state, actions)
-            FolderCode(computers, view, actions)
+            FolderCode(projectId, computers, view, actions)
         }
     }
     view.state.warning?.let { warning ->
@@ -296,6 +297,7 @@ private fun Switch(
 
 @Composable
 private fun FolderCode(
+    projectId: String,
     computers: List<ProjectComputer>,
     view: CodeView,
     actions: CodeActions,
@@ -321,7 +323,7 @@ private fun FolderCode(
         }
         state.linked?.let { Fact(it) }
         if (state.picking) {
-            FolderPicker(view.picker, actions.picker, busy = state.folderBusy, onUse = actions.onUseFolder) {
+            FolderPicker(view.picker, actions.picker, busy = state.folderBusy, onUse = actions.onUseFolder, projectId = projectId) {
                 state.folderProblem?.let { NoticeLine(it) }
             }
             EditorialActionButton(label = ProjectsTexts.CANCEL, enabled = !state.folderBusy, onClick = actions.onClosePicking)

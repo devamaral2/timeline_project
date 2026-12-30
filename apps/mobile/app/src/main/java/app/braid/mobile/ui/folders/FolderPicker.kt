@@ -73,7 +73,8 @@ fun FolderPickerController.actions(open: () -> Unit = ::open) =
  * A escolha de uma pasta do computador, no projeto novo e nos detalhes do projeto, como o `FolderPicker.tsx` do web: o
  * computador, a trilha e as pastas, e o botão "Usar esta pasta" na pasta em que se está. Fica dentro de uma tela que rola, então
  * não é uma lista preguiçosa. [children] é o que quem usa tem a dizer ao lado do botão (o erro da ligação). O voltar do sistema
- * sobe uma pasta enquanto ela está à vista numa subpasta.
+ * sobe uma pasta enquanto ela está à vista numa subpasta. A pasta de outro projeto também serve; só a que já é de [projectId] não se
+ * usa de novo.
  */
 @Composable
 fun FolderPicker(
@@ -82,6 +83,7 @@ fun FolderPicker(
     busy: Boolean,
     onUse: (ChosenFolder) -> Unit,
     modifier: Modifier = Modifier,
+    projectId: String? = null,
     children: @Composable () -> Unit = {},
 ) {
     BackHandler(enabled = state.canGoUp && !busy, onBack = actions.onUp)
@@ -101,20 +103,23 @@ fun FolderPicker(
                         EditorialActionButton(label = FolderTexts.RETRY, enabled = true, onClick = actions.onRetryListing)
                     }
                     is FolderListing.Ready -> {
-                        val usable = state.usable()
-                        val linked = listing.data.project
+                        val here = state.here()
+                        val owner = listing.data.project
+                        val mine = owner != null && owner.id == projectId
+                        if (owner != null) {
+                            Fact(
+                                if (mine) FolderTexts.already(owner.name) else FolderTexts.shared(owner.name),
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                         when {
-                            linked != null ->
-                                Fact(
-                                    FolderTexts.already(linked.name),
-                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                )
-                            usable != null ->
+                            mine -> Unit
+                            here != null ->
                                 EditorialActionButton(
                                     label = FolderTexts.USE,
                                     enabled = !busy,
                                     tone = ActionTone.PrimarySolid,
-                                    onClick = { onUse(usable) },
+                                    onClick = { onUse(here) },
                                 )
                             else -> Fact(FolderTexts.USE_HINT)
                         }

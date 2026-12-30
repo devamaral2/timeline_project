@@ -75,11 +75,11 @@ data class FolderPickerState(
     /** O voltar do sistema sobe uma pasta enquanto a área das pastas está à vista e não é a pasta pessoal. */
     val canGoUp: Boolean get() = phase == PickerPhase.Ready && path.isNotEmpty()
 
-    /** A pasta em que se está, pronta para ser usada: nada de pasta pessoal, nem pasta que já é de um projeto. */
-    fun usable(): ChosenFolder? {
+    /** A pasta em que se está, menos a pessoal e a que não abriu: entrar numa pasta já é apontá-la. A de outro projeto também serve. */
+    fun here(): ChosenFolder? {
         val id = machineId ?: return null
-        val ready = listing as? FolderListing.Ready ?: return null
-        return ChosenFolder(id, machineName, path).takeIf { phase == PickerPhase.Ready && path.isNotEmpty() && ready.data.project == null }
+        return ChosenFolder(id, machineName, path)
+            .takeIf { phase == PickerPhase.Ready && path.isNotEmpty() && listing !is FolderListing.Failed }
     }
 }
 

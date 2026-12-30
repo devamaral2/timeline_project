@@ -54,6 +54,8 @@ object FolderTexts {
 
     fun already(project: String): String = "Esta pasta já é a do projeto $project neste computador."
 
+    fun shared(project: String): String = "Esta pasta já é a do projeto $project. Dá para usá-la neste também."
+
     fun chosen(
         path: String,
         machine: String,

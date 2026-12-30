@@ -24,6 +24,7 @@ export const FOLDER_TEXTS = {
   chosen: (path: string, machine: string) => `${path}, no ${machine}`,
   chooseAnother: "Escolher outra pasta",
   already: (project: string) => `Esta pasta já é a do projeto ${project} neste computador.`,
+  shared: (project: string) => `Esta pasta já é a do projeto ${project}. Dá para usá-la neste também.`,
 
   replaceTitle: (project: string) => `Trocar a pasta de ${project}?`,
   replaceNote: "Esse projeto já está ligado a outra pasta neste computador. A outra pasta não é apagada, só deixa de ser a do projeto.",

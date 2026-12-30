@@ -157,6 +157,7 @@ class MachineFoldersContractTest {
         same("linked") { FolderTexts.linked(it.string(0)) }
         same("enter") { FolderTexts.enter(it.string(0)) }
         same("already") { FolderTexts.already(it.string(0)) }
+        same("shared") { FolderTexts.shared(it.string(0)) }
         same("chosen") { FolderTexts.chosen(it.string(0), it.string(1)) }
         same("replaceTitle") { FolderTexts.replaceTitle(it.string(0)) }
     }

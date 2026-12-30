@@ -96,6 +96,39 @@ test("cria um projeto com a pasta de um computador e troca a pasta nos detalhes 
   computer.stop();
 });
 
+test("a pasta que já é de um projeto serve a outro, na criação e nos detalhes @mobile", async ({ page, owner }) => {
+  const computer = await fakeComputer(page, { projetos: {}, "projetos/braid": { repository: true } });
+  const shared = "Esta pasta já é a do projeto primeiro. Dá para usá-la neste também.";
+
+  for (const name of ["primeiro", "segundo"]) {
+    await page.goto(webUrl(`/${owner.id}/projetos/novo`));
+    await page.getByLabel("Nome", { exact: true }).fill(name);
+    await page.getByRole("radio", { name: "Pasta do computador" }).check();
+    await page.getByRole("button", { name: "Entrar em projetos" }).click();
+    await page.getByRole("button", { name: /^Entrar em braid,/ }).click();
+    await expect(page.getByRole("button", { name: "Usar esta pasta" })).toBeVisible();
+    if (name === "segundo") await expect(page.getByText(shared)).toBeVisible();
+    // Entrar na pasta já a escolhe: cria sem o "Usar esta pasta".
+    await page.getByRole("button", { name: "Criar projeto" }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Código" }).getByText("Pasta no mesa-linux")).toBeVisible();
+  }
+
+  await page.goto(webUrl(`/${owner.id}/projetos/novo`));
+  await page.getByLabel("Nome", { exact: true }).fill("terceiro");
+  await page.getByRole("radio", { name: "Sem código" }).check();
+  await page.getByRole("button", { name: "Criar projeto" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "terceiro" })).toBeVisible();
+  await page.getByRole("button", { name: "Escolher uma pasta" }).click();
+  await page.getByRole("button", { name: "Entrar em projetos" }).click();
+  await page.getByRole("button", { name: /^Entrar em braid,/ }).click();
+  await expect(page.getByText(shared)).toBeVisible();
+  await page.getByRole("button", { name: "Usar esta pasta" }).click();
+  await expect(page.getByText("A pasta foi ligada no mesa-linux.")).toBeVisible();
+  expect([...computer.links.values()]).toEqual(["projetos/braid", "projetos/braid", "projetos/braid"]);
+  computer.stop();
+});
+
 test("cria um projeto com o repositório do GitHub, sem liberar nada ao agente @mobile", async ({ page, owner }) => {
   await page.goto(webUrl(`/${owner.id}/projetos/novo`));
   await page.getByLabel("Nome", { exact: true }).fill("Site");

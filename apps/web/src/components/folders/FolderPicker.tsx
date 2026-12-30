@@ -26,11 +26,14 @@ const sessionExpired = (error: unknown) => error instanceof ApiError && error.st
 /**
  * A escolha de uma pasta do computador (ADR 0102), no projeto novo e nos detalhes do projeto: a pessoa escolhe um computador ligado,
  * navega pelas pastas da pasta pessoal dele e usa uma. Quem lê o disco é o app do computador; aqui só se pede. `children` é o que quem
- * usa tem a dizer ao lado do botão (o erro da ligação).
+ * usa tem a dizer ao lado do botão (o erro da ligação). A pasta de outro projeto também serve; só a que já é de `projectId` não se usa
+ * de novo. `onHere` diz a pasta em que a pessoa está, `undefined` na pessoal ou na que não abriu: entrar numa pasta já é apontá-la.
  */
-export function FolderPicker({ busy = false, onUse, onExpired, children }: {
+export function FolderPicker({ projectId, busy = false, onUse, onHere, onExpired, children }: {
+  projectId?: string;
   busy?: boolean;
   onUse: (folder: ChosenFolder) => void;
+  onHere?: (folder: ChosenFolder | undefined) => void;
   onExpired: () => void;
   children?: ReactNode;
 }) {
@@ -43,6 +46,8 @@ export function FolderPicker({ busy = false, onUse, onExpired, children }: {
   // Quem usa passa uma função nova a cada desenho: ela não pode refazer a leitura.
   const expire = useRef(onExpired);
   expire.current = onExpired;
+  const tellHere = useRef(onHere);
+  tellHere.current = onHere;
 
   const read = useCallback(async (id: string, target: string) => {
     const mine = ++round.current;
@@ -88,6 +93,13 @@ export function FolderPicker({ busy = false, onUse, onExpired, children }: {
     };
   }, [start]);
 
+  const machine = machines.kind === "ready" ? machines.machines.find((entry) => entry.id === machineId) : undefined;
+  const machineName = machine?.name;
+  const unread = folders.kind === "error";
+  useEffect(() => {
+    tellHere.current?.(machineId && machineName && path && !unread ? { machine: { id: machineId, name: machineName }, path } : undefined);
+  }, [machineId, machineName, path, unread]);
+
   /** Entrar numa pasta tira da tela a linha tocada: o foco vai para o fim da trilha. */
   function enter(target: string) {
     if (!machineId) return;
@@ -96,7 +108,6 @@ export function FolderPicker({ busy = false, onUse, onExpired, children }: {
   }
 
   if (machines.kind === "loading") return <DetailMessage>{TEXTS.loadingMachines}</DetailMessage>;
-  const machine = machines.kind === "ready" ? machines.machines.find((entry) => entry.id === machineId) : undefined;
   if (machines.kind === "error" || !machine) {
     const message = machines.kind === "error" ? TEXTS.machinesFailed : machines.machines.length === 0 ? TEXTS.noMachines : TEXTS.allOffline;
     return (
@@ -109,6 +120,8 @@ export function FolderPicker({ busy = false, onUse, onExpired, children }: {
   }
 
   const crumbs = folderCrumbs(path);
+  const owner = folders.kind === "ready" ? folders.data.project : null;
+  const mine = owner !== null && owner.id === projectId;
 
   return (
     <div className={styles.picker}>
@@ -166,7 +179,8 @@ export function FolderPicker({ busy = false, onUse, onExpired, children }: {
       {folders.kind === "ready" ? (
         <>
           <div className={styles.openBlock}>
-            {folders.data.project ? <p role="status">{TEXTS.already(folders.data.project.name)}</p> : path ? (
+            {owner ? <p role="status">{mine ? TEXTS.already(owner.name) : TEXTS.shared(owner.name)}</p> : null}
+            {mine ? null : path ? (
               <button
                 type="button"
                 className={styles.action}

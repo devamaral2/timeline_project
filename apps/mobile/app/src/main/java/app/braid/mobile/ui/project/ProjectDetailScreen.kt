@@ -304,6 +304,7 @@ private fun Body(
         }
     }
     ProjectCodeSection(
+        projectId = info.project.id,
         projectName = info.project.name,
         repository = info.repository,
         computers = state.project.computers,

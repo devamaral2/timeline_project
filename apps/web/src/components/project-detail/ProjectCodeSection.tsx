@@ -288,7 +288,7 @@ function FolderCode({ project, readOnly, onLinked }: { project: ProjectDetailDto
       {linked ? <p className={styles.fact} role="status">{linked}</p> : null}
       {picking ? (
         <>
-          <FolderPicker busy={busy} onUse={(folder) => void link(folder, false)} onExpired={() => { close(); setProblem(TEXTS.sessionExpired); }}>
+          <FolderPicker projectId={project.id} busy={busy} onUse={(folder) => void link(folder, false)} onExpired={() => { close(); setProblem(TEXTS.sessionExpired); }}>
             {problem ? <p className={styles.problem} role="alert">{problem}</p> : null}
           </FolderPicker>
           <button type="button" className={styles.action} disabled={busy} onClick={close}>{TEXTS.cancel}</button>

@@ -35,6 +35,8 @@ achava uma permissão, e não achava os próprios projetos em lugar nenhum.
    app anterior), o que estava guardado fica.
 7. **A pasta se liga a um projeto que já existe.** `POST .../folders/open` recebe o `projectId`, e não mais um nome: quem cria o projeto é
    `POST /api/projects`. Se a pasta não liga (o computador desligou no meio), o projeto fica, a tela diz isso e repete só a ligação.
+8. **A mesma pasta pode ser de mais de um projeto** (30/12/2026). A tela diz de qual ela já é e deixa usá-la também: esconder o botão deixava
+   a pessoa sem saída. No projeto novo, entrar numa pasta já a escolhe, e "Criar projeto" a usa sem passar por "Usar esta pasta".
 
 ## Alternativas recusadas
 

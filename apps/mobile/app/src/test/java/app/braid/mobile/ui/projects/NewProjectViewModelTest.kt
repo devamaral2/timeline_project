@@ -158,6 +158,36 @@ class NewProjectViewModelTest {
         }
 
     @Test
+    fun `walking into a folder already points at it so creating uses it without the button`() =
+        runTest {
+            backend.route("POST", PROJECTS, fixture("projects-created", 201))
+            backend.route("POST", OPEN, fixture("machine-folder-opened"))
+            val viewModel = newViewModel()
+            viewModel.typeName("braid")
+            viewModel.choosePlace(CodePlace.Folder)
+            viewModel.picker.state.first { it.phase == PickerPhase.Ready && it.listing is FolderListing.Ready }
+            viewModel.submit()
+            assertEquals(NewProjectProblem(NewProjectField.Folder, ProjectsTexts.FOLDER_MISSING), viewModel.state.value.problem)
+
+            // A pasta de outro projeto também serve.
+            backend.route("POST", "$MACHINES/$DESK/folders", fixture("machine-folders-linked"))
+            viewModel.picker.goTo("projetos/site")
+            viewModel.picker.state.first { it.listing is FolderListing.Ready }
+            val state = viewModel.submitAndWait()
+
+            assertEquals("project-new", state.finished)
+            assertEquals(
+                "projetos/site",
+                opens()
+                    .single()
+                    .json()
+                    .getValue("path")
+                    .toString()
+                    .trim('"'),
+            )
+        }
+
+    @Test
     fun `an invalid name or repository or a missing folder does not leave the phone`() =
         runTest {
             val viewModel = newViewModel()

@@ -41,6 +41,8 @@ export function NewProjectScreen({ userId }: { userId: string }) {
   const [place, setPlace] = useState<CodePlace>("github");
   const [repository, setRepository] = useState("");
   const [folder, setFolder] = useState<ChosenFolder>();
+  /** A pasta aberta na escolha: "Criar projeto" a usa mesmo sem o "Usar esta pasta". */
+  const [here, setHere] = useState<ChosenFolder>();
   const [problem, setProblem] = useState<Problem>();
   const [busy, setBusy] = useState(false);
   const [unlinked, setUnlinked] = useState<Unlinked>();
@@ -84,8 +86,10 @@ export function NewProjectScreen({ userId }: { userId: string }) {
     if (!projectNameValid(name)) return fail({ field: "name", text: TEXTS.nameInvalid });
     const chosen = place === "github" ? githubRepositoryFrom(repository) : undefined;
     if (place === "github" && !chosen) return fail({ field: "repository", text: TEXTS.repositoryInvalid });
-    if (place === "folder" && !folder) return fail({ field: "folder", text: TEXTS.folderMissing });
+    const target = place === "folder" ? folder ?? here : undefined;
+    if (place === "folder" && !target) return fail({ field: "folder", text: TEXTS.folderMissing });
     setProblem(undefined);
+    if (target) setFolder(target);
     setBusy(true);
     try {
       const project = await createProject({
@@ -94,7 +98,7 @@ export function NewProjectScreen({ userId }: { userId: string }) {
         ...(chosen ? { repository: chosen } : {}),
       });
       if (!alive.current) return;
-      if (place === "folder" && folder) await link(project, folder);
+      if (target) await link(project, target);
       else router.replace(pageOf(project));
     } catch (error) {
       if (!alive.current) return;
@@ -111,6 +115,12 @@ export function NewProjectScreen({ userId }: { userId: string }) {
     setBusy(true);
     await link(unlinked.project, folder);
     if (alive.current) setBusy(false);
+  }
+
+  /** Entrar numa pasta responde ao "Escolha uma pasta" que estava à vista. */
+  function open(next: ChosenFolder | undefined) {
+    setHere(next);
+    if (next) setProblem((current) => (current?.field === "folder" ? undefined : current));
   }
 
   function choose(next: ChosenFolder) {
@@ -226,7 +236,7 @@ export function NewProjectScreen({ userId }: { userId: string }) {
               <span className={styles.codeName} role="status">{FOLDER_TEXTS.chosen(folder.path, folder.machine.name)}</span>
               <button type="button" className={styles.action} disabled={busy} onClick={() => setFolder(undefined)}>{FOLDER_TEXTS.chooseAnother}</button>
             </div>
-          ) : <FolderPicker onUse={choose} onExpired={() => setExpired(true)} /> : null}
+          ) : <FolderPicker onUse={choose} onHere={open} onExpired={() => setExpired(true)} /> : null}
           {problemOf("folder")}
         </fieldset>
 

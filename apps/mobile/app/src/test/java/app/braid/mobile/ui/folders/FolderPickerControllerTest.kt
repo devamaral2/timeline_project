@@ -135,7 +135,7 @@ class FolderPickerControllerTest {
             assertEquals(listOf("Pasta pessoal"), state.crumbs.map { it.name })
             assertEquals(listOf("Documentos", "projetos"), (state.listing as FolderListing.Ready).data.folders.map { it.name })
             assertEquals(listOf(""), reads())
-            assertNull("a pasta pessoal nunca se usa", state.usable())
+            assertNull("a pasta pessoal nunca se usa", state.here())
         }
 
     @Test
@@ -194,7 +194,7 @@ class FolderPickerControllerTest {
         }
 
     @Test
-    fun `a folder is usable unless it is the home folder or already is a project`() =
+    fun `any folder but the home one is pointed at by walking into it, also the one of another project`() =
         runTest {
             val controller = newController()
             controller.opened()
@@ -204,13 +204,13 @@ class FolderPickerControllerTest {
             controller.enter("site")
             val linked = controller.listed("projetos/site")
             assertEquals("Site", linked.project?.name)
-            assertNull(controller.state.value.usable())
+            assertEquals(ChosenFolder(DESK, "mesa-linux", "projetos/site"), controller.state.value.here())
 
             controller.goTo("projetos")
             controller.listed("projetos")
             controller.enter("braid")
             controller.listed("projetos/braid")
-            assertEquals(ChosenFolder(DESK, "mesa-linux", "projetos/braid"), controller.state.value.usable())
+            assertEquals(ChosenFolder(DESK, "mesa-linux", "projetos/braid"), controller.state.value.here())
         }
 
     @Test
@@ -240,6 +240,7 @@ class FolderPickerControllerTest {
             assertEquals("projetos", failed.path)
             assertEquals(PickerPhase.Ready, failed.phase)
             assertTrue(failed.canGoUp)
+            assertNull("a pasta que não abriu não se usa", failed.here())
 
             backend.route("POST", foldersOf(DESK)) { fixture("machine-folders-projects") }
             controller.retryListing()

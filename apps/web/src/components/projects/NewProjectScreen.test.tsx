@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { machineFixture, machinesArea } from "@/test/fake-api/machines";
 import { projectsArea } from "@/test/fake-api/projects";
+import { projectFixture } from "@/test/project-fixture";
 import { NewProjectScreen } from "./NewProjectScreen";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
@@ -19,7 +20,8 @@ let api: FakeApi;
 
 beforeEach(() => {
   router.replace.mockReset();
-  api = createFakeApi({ areas: [projectsArea, machinesArea([PC], { projetos: {}, "projetos/braid": { repository: true } })] });
+  api = createFakeApi({ areas: [projectsArea, machinesArea([PC], { projetos: {}, "projetos/braid": { repository: true, projectId: "p-outro" } })],
+    seed: { projects: [projectFixture("p-outro", "outro")] } });
   net.authedFetch.mockReset().mockImplementation(api.authedFetch);
   render(<NewProjectScreen userId="user-1" />);
 });
@@ -55,6 +57,25 @@ test("cria com uma pasta do computador, que sugere o nome, e liga a pasta ao pro
   await waitFor(opened);
   expect(writes()).toEqual([
     ["/api/projects", { name: "braid" }],
+    [`/api/ai/machines/${PC.id}/folders/open`, { path: "projetos/braid", projectId: expect.any(String) }],
+  ]);
+});
+
+test("entrar na pasta já a escolhe: cria com ela sem passar por \"Usar esta pasta\"", async () => {
+  type("Nome", "Meu app");
+  fireEvent.click(screen.getByRole("radio", { name: "Pasta do computador" }));
+  await screen.findByRole("button", { name: "Entrar em projetos" });
+  submit();
+  expect(screen.getByRole("alert")).toHaveTextContent("Escolha uma pasta do computador.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Entrar em projetos" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: /Entrar em braid/ }));
+  submit();
+
+  await waitFor(opened);
+  expect(writes()).toEqual([
+    ["/api/projects", { name: "Meu app" }],
     [`/api/ai/machines/${PC.id}/folders/open`, { path: "projetos/braid", projectId: expect.any(String) }],
   ]);
 });

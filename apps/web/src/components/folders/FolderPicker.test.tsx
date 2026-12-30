@@ -66,14 +66,43 @@ test("navega pelas pastas do computador ligado e usa uma, que não é a pasta pe
   expect(screen.queryByRole("button", { name: "Usar esta pasta" })).toBeNull();
 });
 
-test("a pasta que já é de um projeto diz qual, e não se usa", async () => {
+test("a pasta de outro projeto diz qual, e se usa também", async () => {
   open();
+
+  await enter("projetos");
+  await enter("site");
+
+  expect(await screen.findByText("Esta pasta já é a do projeto Site. Dá para usá-la neste também.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Usar esta pasta" }));
+  expect(onUse.mock.calls).toEqual([[{ machine: { id: PC.id, name: "mesa-linux" }, path: "projetos/site" }]]);
+});
+
+test("a pasta que já é a deste projeto não se usa de novo", async () => {
+  serve([PC]);
+  render(<FolderPicker projectId="p-site" onUse={onUse} onExpired={onExpired} />);
 
   await enter("projetos");
   await enter("site");
 
   expect(await screen.findByText("Esta pasta já é a do projeto Site neste computador.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Usar esta pasta" })).toBeNull();
+});
+
+test("diz a pasta em que a pessoa está, menos a pessoal e a que não abriu", async () => {
+  serve([PC]);
+  const onHere = vi.fn();
+  render(<FolderPicker onUse={onUse} onHere={onHere} onExpired={onExpired} />);
+  await screen.findByRole("button", { name: "Entrar em Documentos" });
+  expect(onHere).toHaveBeenLastCalledWith(undefined);
+
+  await enter("projetos");
+  expect(onHere).toHaveBeenLastCalledWith({ machine: { id: PC.id, name: "mesa-linux" }, path: "projetos" });
+
+  await screen.findByRole("button", { name: /Entrar em braid/ });
+  api.failNext("POST", `/api/ai/machines/${PC.id}/folders`, 409, "folder_not_found");
+  await enter("braid");
+  await screen.findByRole("alert");
+  expect(onHere).toHaveBeenLastCalledWith(undefined);
 });
 
 test("troca de computador e não deixa escolher o desligado", async () => {

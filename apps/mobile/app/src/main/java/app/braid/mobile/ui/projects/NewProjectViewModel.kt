@@ -126,9 +126,11 @@ class NewProjectViewModel
             ) {
                 return fail(NewProjectField.Repository, ProjectsTexts.REPOSITORY_INVALID)
             }
-            val folder = current.folder.takeIf { current.place == CodePlace.Folder }
+            // "Criar projeto" usa a pasta aberta na escolha mesmo sem o "Usar esta pasta".
+            val folder = if (current.place == CodePlace.Folder) current.folder ?: picker.state.value.here() else null
             if (current.place == CodePlace.Folder && folder == null) return fail(NewProjectField.Folder, ProjectsTexts.FOLDER_MISSING)
-            mutableState.update { it.copy(problem = null, busy = true) }
+            mutableState.update { it.copy(problem = null, busy = true, folder = folder ?: it.folder) }
+            if (folder != null) picker.close()
             viewModelScope.launch {
                 try {
                     val project = projects.create(current.name.webTrim(), current.description.webTrim(), repository)

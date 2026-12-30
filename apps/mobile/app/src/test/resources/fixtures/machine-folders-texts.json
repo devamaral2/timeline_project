@@ -75,6 +75,14 @@
       "result": "Esta pasta já é a do projeto Site neste computador."
     }
   ],
+  "shared": [
+    {
+      "args": [
+        "Site"
+      ],
+      "result": "Esta pasta já é a do projeto Site. Dá para usá-la neste também."
+    }
+  ],
   "chosen": [
     {
       "args": [
