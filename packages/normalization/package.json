@@ -27,8 +27,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@biomejs/runtime": "2.6.11",
+    "@biomejs/biome": "2.6.12",
+    "@biomejs/runtime": "2.6.12",
     "typescript": "^5.7.0"
   }
 }
