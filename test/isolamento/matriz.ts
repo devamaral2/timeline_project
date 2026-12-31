@@ -211,6 +211,7 @@ export const API: Matriz = {
   "POST /api/requests/voice": linha(um("401 202 403 403 403 401 401 401", em("/api/requests/voice", { transcript: "do bruno" }))),
   "GET /api/requests/model/options": linha(um("401 404 403 403 403 401 401 401", em("/api/requests/model/options"))),
   "GET /api/requests/model/claude-code/commands": linha(um("401 404 403 403 403 401 401 401", em("/api/requests/model/claude-code/commands"))),
+  "GET /api/requests/commands": linha(um("401 200 403 403 403 401 401 401", em("/api/requests/commands"))),
   "POST /api/requests/:requestId/cancel": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/${ids.pedido}/cancel` }))),
   "PUT /api/requests/:requestId/project": linha(
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/requests/${ids.pedido}/project`, corpo: { project: "Geral" } })),

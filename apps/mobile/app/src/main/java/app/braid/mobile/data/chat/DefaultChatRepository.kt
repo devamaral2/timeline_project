@@ -16,6 +16,7 @@ import app.braid.mobile.domain.chat.AnswerRefusedException
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommand
+import app.braid.mobile.domain.chat.PersonCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.FreeUsage
@@ -94,6 +95,8 @@ class DefaultChatRepository
                 // O provedor desligado neste ambiente (ou sem login na assinatura): nenhum comando, e a mensagem com `/` segue.
                 if ((failure.cause as? HttpException)?.code() == HTTP_NOT_FOUND) emptyList() else throw failure
             }
+
+        override suspend fun personCommands(): List<PersonCommand> = call { api.chatCommands().commands.mapNotNull { it.toDomain() } }
 
         /** O 409 e o 404 de uma opção tocada dizem da pergunta, e não do envio. */
         private suspend fun <T> refusingAnswers(

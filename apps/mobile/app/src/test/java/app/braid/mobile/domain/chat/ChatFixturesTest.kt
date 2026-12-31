@@ -5,7 +5,6 @@ import app.braid.mobile.data.requests.ModelCompanyDto
 import app.braid.mobile.data.requests.ModelOptionsDto
 import app.braid.mobile.data.requests.RequestDto
 import app.braid.mobile.data.requests.toDomain
-import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.markdown.MarkdownInline
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
@@ -26,7 +25,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -311,15 +309,7 @@ class ChatFixturesTest {
     @Test
     fun `the request with a free window attached reads as the web writes it`() {
         for (case in cases("requestWithWindow")) {
-            val window = case.args[0].jsonObject
-            val attached =
-                FreeWindow(
-                    dayKey = window.string("dayKey"),
-                    startMs = window.getValue("startMs").jsonPrimitive.long,
-                    endMs = window.getValue("endMs").jsonPrimitive.long,
-                    minutes = window.getValue("minutes").jsonPrimitive.int,
-                    endsAtMidnight = window.getValue("endsAtMidnight").jsonPrimitive.boolean,
-                )
+            val attached = freeWindowOf(case.args[0].jsonObject)
             assertEquals(case.toString(), case.resultString, requestWithWindow(attached, case.string(1)))
         }
     }

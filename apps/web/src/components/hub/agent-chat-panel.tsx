@@ -1,21 +1,6 @@
 "use client";
 
-import {
-  ArrowUp,
-  Bell,
-  CalendarDays,
-  FileText,
-  Maximize2,
-  Minimize2,
-  Plus,
-  RotateCcw,
-  Search,
-  Send,
-  Settings,
-  Square,
-  Terminal,
-  X,
-} from "lucide-react";
+import { ArrowUp, Maximize2, Minimize2, Plus, RotateCcw, Send, Square, X } from "lucide-react";
 import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
@@ -30,13 +15,14 @@ import { briefDate } from "@/lib/dates/day-labels";
 import { modelName } from "@/lib/agent-chat/model-selection";
 import { choosingAgent, REPLY_TEXTS, replierOf, replyFooter, replyText } from "@/lib/agent-chat/chat-replies";
 import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
+import { useCommandProjects, usePersonCommands } from "@/lib/agent-chat/person-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { chatOffText } from "@/lib/providers/free-usage";
 import { CHAT_TEXT_CUT_NOTICE } from "@/lib/agent-chat/chat-texts";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
-import type { ClaudeCommandDto, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
+import type { AppChatCommand, AppChatCommandId, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
 import { LOCAL_CHAT_NOTE } from "@/lib/machines/local-turn";
@@ -54,8 +40,10 @@ import { OtherConversations } from "./other-conversations";
 import { EntityRows, entityChangeLabel } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import { ScheduledTaskCards } from "./scheduled-task-cards";
+import { COMMAND_ICONS, CommandList, CommandOwners } from "./command-list";
 import {
-  HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, isWholeClaudeCommand, parseClaudeCommand, parseCommand,
+  appCommandsFor, choosingCommand, type CommandItem, commandItems, type CommandReader, completedCommand, HUB_SHORTCUTS, isStopSpeech,
+  isWholeCommand, parseCommand, personCommandOf, personCommandsFor,
 } from "./hub-commands";
 import styles from "@/components/shell/shell.module.css";
 
@@ -111,6 +99,18 @@ export function requestWithWindow(freeWindow: FreeWindow, text: string): string 
 }
 
 /**
+ * A mensagem com a janela anexada. Um comando (`/tdd ...`) continua no começo dela, que é onde o servidor o procura: a janela entra
+ * entre ele e o pedido. Vale também para o que a lista não mostra, para o servidor poder dizer por que ninguém o atende.
+ */
+export function messageWithWindow(freeWindow: FreeWindow, text: string): string {
+  const typed = text.trim();
+  const name = /^\/[^\s/]+(?=\s|$)/.exec(typed)?.[0];
+  if (!name) return requestWithWindow(freeWindow, typed);
+  const request = typed.slice(name.length).trim();
+  return request ? `${name} ${requestWithWindow(freeWindow, request)}` : name;
+}
+
+/**
  * A conversa da agenda. Fica no `MobileNavigation`, que nunca desmonta: fechar
  * o painel ou trocar de modo nao pode apagar a conversa nem derrubar a
  * resposta em andamento. Fora do modo live (o mockup) nao conecta.
@@ -138,7 +138,7 @@ interface AgentChatPanelProps extends ReturnType<typeof useAgendaChat> {
   expanded?: boolean;
   onToggleExpanded?: () => void;
   /** Um comando da barra "/" (`/tarefa`, `/buscar`…) com o texto que veio depois dele. */
-  onCommand?: (command: HubCommandId, argument: string) => void;
+  onCommand?: (command: AppChatCommandId, argument: string) => void;
   /** Fecha o painel; tambem e chamado ao abrir um registro da resposta. */
   onClose?: () => void;
   /** Para onde leva cada registro da resposta; sem ela (o mockup), os registros sao so texto. */
@@ -155,30 +155,6 @@ interface AgentChatPanelProps extends ReturnType<typeof useAgendaChat> {
    * cabeçalho, uma janela livre): já começa ouvindo, sem esperar o toque na onda.
    */
   listenOnOpen?: boolean;
-}
-
-const COMMAND_ICONS: Record<HubCommandId, typeof CalendarDays> = {
-  task: CalendarDays,
-  note: FileText,
-  search: Search,
-  notifications: Bell,
-  settings: Settings,
-};
-
-/** Uma linha da lista da barra "/": um comando do app (criar, pesquisar...) ou um do Claude Code da assinatura. */
-type CommandItem =
-  | { kind: "hub"; key: string; command: HubCommand }
-  | { kind: "claude"; key: string; command: ClaudeCommandDto };
-
-/** Os do app primeiro, depois os do Claude Code; o que bate inteiro com o que foi digitado sobe para o topo. */
-function commandItems(prompt: string, hub: readonly HubCommand[], claude: readonly ClaudeCommandDto[]): CommandItem[] {
-  const items: CommandItem[] = [
-    ...hub.map((command): CommandItem => ({ kind: "hub", key: command.id, command })),
-    ...claude.map((command): CommandItem => ({ kind: "claude", key: `claude-${command.name}`, command })),
-  ];
-  const typed = prompt.trim().slice(1).toLocaleLowerCase("pt-BR");
-  const whole = (item: CommandItem) => (item.kind === "hub" ? item.command.slug === typed : isWholeClaudeCommand(prompt, item.command));
-  return [...items.filter(whole), ...items.filter((item) => !whole(item))];
 }
 
 /**
@@ -320,14 +296,24 @@ export function AgentChatPanel({
     conversationModel: chat.conversationModel,
     picked: picker.choice?.selection,
   });
-  const claudeCommands = useClaudeCommands(chat.userId, claudeActive, prompt.trimStart().startsWith("/"));
+  const slash = prompt.trimStart().startsWith("/");
+  const claudeCommands = useClaudeCommands(chat.userId, claudeActive, slash);
+  // Quem lê a próxima mensagem decide os comandos que ela pode levar (ADR 0106): as skills e os MCPs são dos agentes.
+  const reader: CommandReader = chat.model.local || chat.conversation?.machine ? "local" : claudeActive ? "claude" : chat.agentMode ? "model" : "agents";
+  const personCommands = personCommandsFor(usePersonCommands(chat.userId, slash && reader !== "local" && reader !== "claude").items, reader);
   // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido. O corte no limite e
   // feito aqui, e nao por `maxLength` nem ao guardar, para a tela saber que cortou e dizer.
   const written = listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt;
   const draft = written.slice(0, CHAT_TEXT_MAX_LENGTH);
   const cut = written.length > CHAT_TEXT_MAX_LENGTH;
-  const command = onCommand && !listening ? parseCommand(draft) : null;
-  const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);
+  const appCommands = onCommand ? appCommandsFor({ signedIn: Boolean(chat.userId), modelMode: chat.agentMode === "model" }) : [];
+  // `/projects ` e `/app_theme `: a lista vira a das escolhas do comando.
+  const choosingFrom = listening ? undefined : choosingCommand(prompt, appCommands);
+  const projects = useCommandProjects(chat.userId, choosingFrom?.chooses === "project");
+  const commandMatches = listening ? [] : commandItems(prompt, { app: appCommands, person: personCommands, claude: claudeActive ? claudeCommands : [], projects: projects.items });
+  const commandsOpen = commandMatches.length > 0 || choosingFrom !== undefined;
+  // Com o pedido já sendo escrito a lista some; quem vai atender continua à vista, junto do campo.
+  const calledCommand = listening || commandsOpen ? undefined : personCommandOf(prompt, personCommands);
   const highlighted = commandMatches[Math.min(activeCommand, commandMatches.length - 1)];
   const highlightedKey = highlighted?.key;
   // A lista do Claude Code e longa e rola: a linha marcada pelas setas fica sempre a vista.
@@ -377,11 +363,11 @@ export function AgentChatPanel({
     : "";
   const range = freeWindow ? windowRange(freeWindow) : null;
   // Os comandos da barra "/" moram na conversa: enquanto ha comandos a escolher, e ela que aparece.
-  const shownPane = view === "conversation" && commandMatches.length === 0 ? pane : "chat";
+  const shownPane = view === "conversation" && !commandsOpen ? pane : "chat";
   const traceSteps = chat.traces.at(-1)?.trace?.entries.length ?? 0;
   // Com a conversa à vista, a linha de status fica logo abaixo da última mensagem; no início, nos comandos e na
   // aba "Processo" ela volta para cima do campo.
-  const statusInLog = view === "conversation" && commandMatches.length === 0 && shownPane === "chat";
+  const statusInLog = view === "conversation" && !commandsOpen && shownPane === "chat";
   const statusLine = (
     <p className={`${field.status} ${styles.chatStatus}`} data-state={state} data-choosing={choosing || undefined} role="status" aria-live="polite">
       {choosing ? <ChoosingAgent /> : statusText ? (
@@ -395,7 +381,7 @@ export function AgentChatPanel({
 
   /** Envia o que foi digitado ou dito, com a janela livre quando ha uma, e guarda o original. */
   function sendDraft(typed: string): boolean {
-    const sent = freeWindow ? requestWithWindow(freeWindow, typed) : typed;
+    const sent = freeWindow ? messageWithWindow(freeWindow, typed) : typed;
     if (!chat.send(sent)) return false;
     sentRef.current = { sent: sent.trim(), typed };
     return true;
@@ -408,37 +394,57 @@ export function AgentChatPanel({
     setActiveCommand(0);
   }
 
-  function runCommand(target: HubCommand) {
-    onCommand?.(target.id, command?.argument ?? "");
+  /** A folha da escolha do modelo (o campo não o mostra). Sem provedor ligado, o campo já explica e leva a Configurações. */
+  function openModelPicker() {
     updatePrompt("");
+    picker.show();
   }
 
-  /** Completa o comando do Claude Code no campo (`/review `), para o argumento; quem envia e a pessoa. */
-  function completeClaudeCommand(target: ClaudeCommandDto) {
-    updatePrompt(`/${target.name} `);
+  function runCommand(target: AppChatCommand, argument: string) {
+    if (target.sends) {
+      // `/modelo` e `/app` quem entende é o envio do chat: digitados inteiros, com o que veio depois deles.
+      const typed = isWholeCommand(draft, { kind: "app", key: target.id, command: target }) ? draft : `/${target.slug}`;
+      if (chat.send(typed)) updatePrompt("");
+      return;
+    }
+    if (target.id === "model") {
+      openModelPicker();
+      return;
+    }
+    updatePrompt("");
+    if (target.id === "new") {
+      chat.startNewConversation();
+      setPrompt(argument);
+    } else {
+      onCommand?.(target.id, argument);
+    }
+  }
+
+  /** Completa a linha no campo (`/tdd `, `/app_theme `), para o que vem depois; quem envia é a pessoa. */
+  function completeCommand(item: CommandItem) {
+    updatePrompt(completedCommand(item));
     inputRef.current?.focus();
   }
 
-  /** Enter na lista: o comando do app roda; o do Claude Code se completa, ou, ja digitado inteiro, segue como mensagem. */
-  function chooseCommand(item: CommandItem): boolean {
-    if (item.kind === "hub") {
-      runCommand(item.command);
-      return true;
-    }
-    if (isWholeClaudeCommand(draft, item.command)) return false;
-    completeClaudeCommand(item.command);
-    return true;
+  /** O toque numa linha: o comando do app roda, ou mostra as escolhas dele; o que vai como mensagem se completa. */
+  function chooseCommand(item: CommandItem) {
+    if (item.kind === "option") runCommand(item.command, item.option.value);
+    else if (item.kind === "app" && !item.command.chooses) runCommand(item.command, parseCommand(draft)?.argument ?? "");
+    else completeCommand(item);
   }
 
   function submit() {
-    if (highlighted && chooseCommand(highlighted)) return;
-    if (!hasText) return;
-    // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem. Sem provedor
-    // ligado, o campo já explica e leva a Configurações.
+    // Enter na lista vale pela linha marcada; o comando da mensagem, já digitado inteiro, segue como mensagem.
+    if (highlighted && !((highlighted.kind === "person" || highlighted.kind === "claude") && isWholeCommand(draft, highlighted))) {
+      chooseCommand(highlighted);
+      return;
+    }
+    // Um tema ou um projeto que não existe não vira mensagem.
+    if (!hasText || choosingFrom) return;
+    // Ditado, o `/model` não passa pela lista; também aí ele abre a folha em vez de virar mensagem.
     if (isModelCommand(draft)) {
       if (listening) cancel();
-      updatePrompt("");
-      picker.show();
+      openModelPicker();
       return;
     }
     if (sendDraft(draft)) {
@@ -478,9 +484,9 @@ export function AgentChatPanel({
       return;
     }
     if (commandMatches.length === 0) return;
-    if (event.key === "Tab" && !event.shiftKey && highlighted?.kind === "claude") {
+    if (event.key === "Tab" && !event.shiftKey && highlighted && completedCommand(highlighted) !== draft) {
       event.preventDefault();
-      completeClaudeCommand(highlighted.command);
+      completeCommand(highlighted);
       return;
     }
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
@@ -556,50 +562,8 @@ export function AgentChatPanel({
 
       <div className={styles.chatSplit} data-pane={shownPane}>
       <div className={styles.chatBody}>
-        {commandMatches.length > 0 ? (
-          <ul className={styles.chatCommands} id={commandsId} aria-label="Comandos">
-            {commandMatches.map((item) => {
-              const current = item === highlighted ? "true" : undefined;
-              if (item.kind === "claude") {
-                return (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      id={`${commandsId}-${item.key}`}
-                      aria-current={current}
-                      data-source="claude"
-                      onClick={() => completeClaudeCommand(item.command)}
-                    >
-                      <Terminal aria-hidden />
-                      <span>
-                        <strong>/{item.command.name}</strong>
-                        {item.command.description ? <small>{item.command.description}</small> : null}
-                      </span>
-                      {item.command.argumentHint ? <code>{item.command.argumentHint}</code> : null}
-                    </button>
-                  </li>
-                );
-              }
-              const Icon = COMMAND_ICONS[item.command.id];
-              return (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    id={`${commandsId}-${item.key}`}
-                    aria-current={current}
-                    onClick={() => runCommand(item.command)}
-                  >
-                    <Icon aria-hidden />
-                    <span>
-                      <strong>{item.command.label}</strong>
-                      <small>{item.command.hint}</small>
-                    </span>
-                    <code>/{item.command.slug}</code>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        {commandsOpen ? (
+          <CommandList id={commandsId} items={commandMatches} highlighted={highlighted} choosing={choosingFrom} projects={projects} onChoose={chooseCommand} />
         ) : view === "home" ? (
           <div className={styles.assistantWelcome}>
             <h2>{range ? `O que vamos fazer das ${range.start} às ${range.end}?` : "O que vamos fazer?"}</h2>
@@ -607,7 +571,7 @@ export function AgentChatPanel({
             {/* Com uma janela anexada a pergunta já é o convite: os atalhos de criar saem. */}
             {onCommand && !freeWindow ? (
               <fieldset className={styles.createActions} aria-label="Criar, pesquisar e ajustar">
-                {HUB_COMMANDS.map((item) => {
+                {HUB_SHORTCUTS.map((item) => {
                   const Icon = COMMAND_ICONS[item.id];
                   return (
                     <button type="button" key={item.id} onClick={() => onCommand(item.id, "")}>
@@ -668,6 +632,7 @@ export function AgentChatPanel({
           </p>
         ) : null}
         {statusInLog ? null : statusLine}
+        {calledCommand ? <CommandOwners command={calledCommand} /> : null}
         <HermesComposer
           model={picker}
           onSubmit={submit}

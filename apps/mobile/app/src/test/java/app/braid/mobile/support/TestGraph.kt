@@ -9,6 +9,8 @@ import app.braid.mobile.data.externalwrite.DefaultExternalWriteRepository
 import app.braid.mobile.data.externalwrite.ExternalWritesApi
 import app.braid.mobile.data.machines.DefaultMachinesRepository
 import app.braid.mobile.data.machines.MachinesApi
+import app.braid.mobile.data.projects.DefaultProjectRepository
+import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.DefaultSessionRepository
@@ -53,6 +55,8 @@ class TestGraph(
     fun externalWrites() = DefaultExternalWriteRepository(apis.create(ExternalWritesApi::class.java))
 
     fun machines() = DefaultMachinesRepository(apis.create(MachinesApi::class.java))
+
+    fun projects() = DefaultProjectRepository(apis.create(ProjectsApi::class.java))
 
     fun models() = ModelSelector(DefaultChatRepository(apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore())
 }

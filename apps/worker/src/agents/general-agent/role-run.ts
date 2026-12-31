@@ -84,6 +84,10 @@ export type RoleSetup = Pick<AgentRunSetup, "model" | "streamFn" | "instructions
 export interface MountedRole {
   readonly role: AppliedRole;
   readonly setup: RoleSetup;
+  /** As skills que o agente tem nesta execucao, pelo nome. */
+  readonly skills: readonly string[];
+  /** Os servidores MCP que conectaram. */
+  readonly servers: readonly string[];
   /**
    * Aborta quando o auth recusa a pessoa no meio (ADR 0061), com o motivo para a tela e sem nova tentativa: quem roda o laco o
    * junta ao sinal da execucao. Sem token do auth, nao ha.
@@ -361,6 +365,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
 
     // Os servidores MCP do papel conectam antes do laco (as tools sao um vetor fixo) e fecham no fim, qualquer que seja ele.
     let mcp: AgentCapability | undefined;
+    const servers: string[] = [];
     // O agente que nao usa o computador guarda os servidores e as skills do papel dele. O desligado nem conecta.
     const offers = features.offersRole ? env.roles.get(features.offersRole) : role.definition;
     if (!offers.mcpServers.some(features.allowsServer)) without(MCP_CAPABILITY);
@@ -388,7 +393,10 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
           : { servers: [], onUpdate: () => undefined },
       );
       opened.push(mcp);
-      for (const update of updates) await options.record(update);
+      for (const update of updates) {
+        await options.record(update);
+        if (update.type === "mcp.connected" && update.tools > 0) servers.push(update.server);
+      }
       // Os MCPs externos (busca, raspagem, GitHub) trazem conteudo de fora.
       mcp = guard(mcp, "mcp");
     }
@@ -459,7 +467,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
-    return { role, setup, ...(refused ? { refused } : {}), dispose: closeOpened };
+    return { role, setup, skills: usable.map(({ name }) => name), servers, ...(refused ? { refused } : {}), dispose: closeOpened };
   } catch (error) {
     await closeOpened();
     throw error;

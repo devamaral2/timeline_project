@@ -2,13 +2,15 @@
  * Fixtures do chat com o agente: as respostas de `POST/GET /api/requests*` validadas pelo `requestSchema` do
  * contrato e as saídas das funções do web que o chat usa (`answerChoices`, `choiceLabel`, `shortUrl`,
  * `remarkAnswer`, `parseChatCommand`, `parseCommand`, `agentChatStepsOf`, `traceDuration`, `timelineBars`,
- * `requestWithWindow`, `requestEntityRef`, os textos de erro, `parseClaudeCommand`, `isWholeClaudeCommand`).
+ * `requestWithWindow`, `messageWithWindow`, `requestEntityRef`, os textos de erro, `parseClaudeCommand`, `isWholeClaudeCommand`) e as da
+ * lista da barra "/" (`commandItems`, `appCommandsFor`, `personCommandsFor`, `commandOwnersText`).
  *
  * O `css-stub` vem primeiro: os componentes do chat importam módulos CSS, que o Node não lê.
  */
 import "../css-stub";
 import { effectiveEffort, effectiveSelection, MODEL_EFFORTS, type ModelCompanyDto, type ModelEffort } from "../../../packages/contracts/src/agent/model.dto";
-import { claudeCommandsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
+import { APP_CHAT_COMMANDS, CHAT_THEME_OPTIONS } from "../../../packages/contracts/src/chat-commands";
+import { claudeCommandsSchema, personChatCommandsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { CHAT_TEXT_MAX_LENGTH } from "../../../packages/contracts/src/agent/chat-text";
 import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-texts";
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
@@ -22,8 +24,10 @@ import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
 import { entityChangeLabel, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
-import { isWholeClaudeCommand, parseClaudeCommand, parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
-import { requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
+import {
+  appCommandsFor, commandGroup, type CommandItem, commandItems, commandOwnersText, completedCommand, isWholeClaudeCommand, isWholeCommand, parseClaudeCommand, parseCommand, personCommandOf, personCommandsFor,
+} from "../../../apps/web/src/components/hub/hub-commands";
+import { messageWithWindow, requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
 import { timelineBars, traceDuration } from "../../../apps/web/src/components/hub/agent-trace";
 import { optionsOf } from "./model-companies";
 import { PERSONAL_PROJECT } from "./project";
@@ -216,6 +220,30 @@ const CLAUDE_COMMAND_INPUTS = [
   "/", "/co", "/con", "/cont", "/context", "/CONTEXT", "/usa", "/usage", "/cost", "/code", "/eng", "/engineering:code-review", "/rev", "/review",
   "/tarefa", "/h", "/compact keep the plan", "/context ", "/context\u00a0", "compact", "/x", "",
 ];
+// Os comandos que a pessoa pode mandar como mensagem (ADR 0106): um da conversa, uma skill de um agente, uma de dois e um servidor MCP.
+const PROGRAMMER = { id: "ag-programmer", name: "Programador", icon: "code" };
+const RESEARCHER = { id: "ag-researcher", name: "Pesquisador", icon: "search" };
+const REVIEWER = { id: "ag-reviewer", name: "Revisor", icon: "glasses" };
+const personCommands = personChatCommandsSchema.parse({
+  commands: [
+    { name: "compact", source: "chat", label: "Resumir a conversa", description: "Libera espaço para continuar nela", argumentHint: "o que manter", agents: [] },
+    { name: "email", aliases: ["gmail"], source: "chat", label: "Usar o Gmail", description: "Liga o Gmail nesta conversa, sem os agentes", argumentHint: "o que fazer", agents: [] },
+    { name: "tdd", source: "skill", label: "tdd", description: "Test-driven development.", argumentHint: "o pedido", agents: [PROGRAMMER] },
+    { name: "code-review", source: "skill", label: "code-review", description: "Revisão em dois eixos.", argumentHint: "o pedido", agents: [PROGRAMMER, REVIEWER] },
+    { name: "research", source: "skill", label: "research", description: "Pesquisa em fontes primárias.", argumentHint: "o pedido", agents: [PROGRAMMER, RESEARCHER, REVIEWER] },
+    { name: "context7", source: "mcp", label: "Context7", description: "Documentação de bibliotecas.", argumentHint: "o pedido", agents: [PROGRAMMER] },
+  ],
+});
+const COMMAND_PROJECTS = [{ id: "p1", name: "diario" }, { id: "p2", name: "Braid" }, { id: "p3", name: "Casa nova" }];
+const LIST_INPUTS = [
+  "/", "/res", "/research", "/tdd", "/TDD", "/td", "/tdd ", "/tdd escreva um teste", "/review", "/comp", "/compact", "/gmail", "/context", "/context7", "/model", "/modelo oi", "/Conexões",
+  "/provedores agora", "/app_theme", "/app_theme ", "/tema dark", "/tema azul", "/tema pre", "/projects", "/projects ", "/projetos diário", "/projects nova", "/projects nenhum", "/app", "/xyz", "oi", " /tdd", "",
+];
+/** O que cada linha da lista mostra e faz: o tipo, o nome, o grupo, o que completar põe no campo e se o digitado já é o nome inteiro. */
+function commandRow(input: string, item: CommandItem) {
+  const name = item.kind === "option" ? item.option.value : item.kind === "app" ? item.command.slug : item.command.name;
+  return { kind: item.kind, name, group: commandGroup(item), completed: completedCommand(item), whole: isWholeCommand(input, item) };
+}
 const WHOLE_INPUTS = ["/cost", "/usage", "/USAGE", " /cost ", "/co", "/cost x", "cost", "/review", "/Review", "/engineering:code-review", "/code-review"];
 
 // A lista de pedidos abertos do servidor: as conversas (`chat`) com turno aberto vao para a faixa "Em andamento"; o pedido de
@@ -462,6 +490,8 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-claude-accepted": claudeAccepted,
     "chat-claude-done": claudeDone,
     "chat-claude-commands": claudeCommands,
+    "chat-person-commands": personCommands,
+    "chat-app-commands": { commands: APP_CHAT_COMMANDS, themes: CHAT_THEME_OPTIONS },
     "chat-request-list": listed,
     "chat-request-list-with-first": listedWithFirst,
     "chat-functions": {
@@ -483,6 +513,10 @@ export function chatFixtures(): Record<string, unknown> {
         };
       }),
       polishParagraph: POLISH_TEXTS.map((input) => ({ args: [input.text, input.nextIsList], result: polish(input.text, input.nextIsList) })),
+      messageWithWindow: ["/tdd escreva um teste", "  /TDD   dois\nitens ", "/compact", "/xyz oi", "/etc/hosts oi", "ler"].map((text) => {
+        const { text: _text, ...window } = WINDOW_CASES[1] as (typeof WINDOW_CASES)[number];
+        return { args: [window, text], result: messageWithWindow(window, text) };
+      }),
       requestWithWindow: WINDOW_CASES.map(({ text, ...window }) => ({ args: [window, text], result: requestWithWindow(window, text) })),
       entityRows: [...done.entities, ...CUSTOM_RECORDS].map((entity) => {
         const ref = requestEntityRef(entity as never);
@@ -515,6 +549,21 @@ export function chatFixtures(): Record<string, unknown> {
       parseClaudeCommand: CLAUDE_COMMAND_INPUTS.map((input) => ({ args: [input], result: parseClaudeCommand(input, claudeCommands.commands).map((command) => command.name) })),
       isWholeClaudeCommand: claudeCommands.commands.flatMap((command) =>
         WHOLE_INPUTS.map((input) => ({ args: [input, command.name], result: isWholeClaudeCommand(input, command) }))),
+      // A lista da barra "/", com e sem o Claude Code: os do app são os de quem entrou fora do modo modelo.
+      commandItems: [false, true].flatMap((claude) => LIST_INPUTS.map((input) => {
+        const sources = {
+          app: appCommandsFor({ signedIn: true, modelMode: false }), person: personCommands.commands, claude: claude ? claudeCommands.commands : [], projects: COMMAND_PROJECTS,
+        };
+        return { args: [input, claude], result: commandItems(input, sources).map((item) => commandRow(input, item)) };
+      })),
+      appCommandsFor: [[true, false], [true, true], [false, false], [false, true]].map(([signedIn = false, modelMode = false]) => ({
+        args: [signedIn, modelMode], result: appCommandsFor({ signedIn, modelMode }).map((command) => command.id),
+      })),
+      personCommandsFor: (["agents", "model", "claude", "local"] as const).map((reader) => ({ args: [reader], result: personCommandsFor(personCommands.commands, reader).map((command) => command.name) })),
+      commandOwnersText: ["/tdd oi", " /tdd oi", "/code-review", "/research o pi", "/compact", "/GMAIL lista", "/xyz oi", "tdd"].map((input) => {
+        const command = personCommandOf(input, personCommands.commands);
+        return { args: [input], result: command ? commandOwnersText(command.agents) : null };
+      }),
       failureText: FAILURE_CODES.map((code) => ({ args: [code], result: agentFailureText(code) })),
       pendingStepLabel: PENDING_STEP_CASES.map(({ messages, pending }) => ({ args: [messages, pending], result: pendingStepLabel(messages, pending) })),
     },

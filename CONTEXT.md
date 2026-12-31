@@ -35,7 +35,7 @@ A decisão, por turno de conversa, de para onde a mensagem vai e quem a atende: 
 _Avoid_: agente de roteamento, classificador, despacho
 
 **Roteador**:
-O único agente fixo do app, que só escolhe: um modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) que responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio. A lista tem o dado sensível, consulta, registro, configuração, `conversa` e um rótulo por **Agente da pessoa** que recebe pedidos, montado a cada pedido com o nome e o "Quando usar". Recebe também, como contexto, o pedido anterior e quem o respondeu. O que a pessoa escreveu é dado, nunca regra. Sem chave, fora do ar, com o prazo estourado, com resposta fora da lista ou com o agente escolhido já removido, responde a **Conversa**, com o app e a internet. A pessoa pode escolher outro modelo do OpenRouter para ele e para o caminho rápido do banco, com a chave dela (#481).
+O único agente fixo do app, que só escolhe: um modelo barato na nuvem (spec #432, porta `ChoiceCompletion`) que responde um rótulo de uma lista fechada, sem ferramentas e sem raciocínio. A lista tem o dado sensível, consulta, registro, configuração, `conversa` e um rótulo por **Agente da pessoa** que recebe pedidos, montado a cada pedido com o nome e o "Quando usar". Recebe também, como contexto, o pedido anterior e quem o respondeu. O que a pessoa escreveu é dado, nunca regra. Sem chave, fora do ar, com o prazo estourado, com resposta fora da lista ou com o agente escolhido já removido, responde a **Conversa**, com o app e a internet. Quando a mensagem abre com um **Comando do chat** que vários agentes têm, a lista é só a deles e, sem resposta, atende quem respondeu por último ou o primeiro deles; com um dono só, o Roteador nem é chamado (ADR 0106). A pessoa pode escolher outro modelo do OpenRouter para ele e para o caminho rápido do banco, com a chave dela (#481).
 _Avoid_: roteadora, classificador, despacho
 
 **Sanitizador**:
@@ -103,8 +103,12 @@ O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino s�
 _Avoid_: chave da API, sessão
 
 **Recursos do agente** (`features`):
-O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e comandos do chat (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096).
+O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e os comandos do servidor (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096).
 _Avoid_: permissão, feature flag
+
+**Comando do chat**:
+O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
+_Avoid_: atalho (que são os da tela inicial), ferramenta, slash command
 
 **Papel** (`role`):
 O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). Na conversa ele é o que o **Agente da pessoa** escolhido pode usar; na dúvida, `researcher`, o da **Conversa** (ADR 0075). Vai no token da execução e no box.

@@ -14,7 +14,7 @@ import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getChatCommands, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
@@ -222,6 +222,7 @@ const cases: Case[] = [
     sendModelMessage: () => sendModelMessage(anyBody()),
     getModelOptions: () => getModelOptions(),
     getClaudeCommands: () => getClaudeCommands(),
+    getChatCommands: () => getChatCommands(),
     startVoiceRequest: () => startVoiceRequest(anyBody()),
     getRequest: () => getRequest("ID"),
     listRequests: () => listRequests(),

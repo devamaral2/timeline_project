@@ -15,6 +15,8 @@ import {
   ROUTER_LABELS,
   type RoutingAgent,
   type RoutingDecision,
+  type RoutingDeps,
+  type RoutingInput,
   type SchemaCompletion,
   SensitiveDataError,
   toRunUpdate,
@@ -23,6 +25,7 @@ import { SENSITIVE_DATA_ERROR, sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } fr
 import { choiceWithRouter } from "../model-choice/router-model";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
 import { ASK_USER_META_KEY } from "./ask-user/ask-user";
+import { type CalledCommand, calledCommand } from "./called-command";
 import { hasEmailCommand, parseCompactCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
 import { usesGmail } from "./gmail";
@@ -172,7 +175,6 @@ async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefin
   return assignAgent(ctx, decision, option.agent.id);
 }
 
-
 /** O turno que continua os pedidos de outro responde com quem os fez, sem o Roteador: o texto dele nao e um pedido. */
 async function continuedDecision(ctx: TurnContext, runId: string): Promise<RoutingDecision> {
   const earlier = await recordedDecision(ctx, runId);
@@ -181,36 +183,20 @@ async function continuedDecision(ctx: TurnContext, runId: string): Promise<Routi
   return earlier?.role ? { ...forced, role: earlier.role } : forced;
 }
 
-async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
-  // Antes dos comandos: o texto de uma opcao nunca e lido como um.
-  const chosen = await chosenOption(ctx);
-  if (chosen) return chosen;
-  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
-
-  await ctx.setPhase("routing");
-  // A conversa com o Gmail segue sem agente: o Roteador nao os ve, para a decisao nao creditar quem nao vai responder.
-  const agents = (await usesGmail(ctx)) ? [] : await readRoutingAgents(ctx.domain.database, ctx.run.userId);
-  const { last, standing } = await earlierTurns(ctx);
-  const answering = answeredQuestion(standing, agents);
-  // Respondendo a uma pergunta, o pedido anterior e o dela: o texto de um turno que falhou depois nao vai como contexto.
-  const previous = previousExchange(answering ? standing : last, agents);
-  // So pergunta quem tem a quem perguntar e nunca duas vezes seguidas, seja a pergunta anterior do Roteador ou de um agente.
-  const canAsk = ctx.run.conversationId !== null && !last?.run.meta[ASK_USER_META_KEY] && !standing?.run.meta[ASK_USER_META_KEY];
-  let decision: RoutingDecision;
+/** A chamada do Roteador neste turno: com a chave da pessoa, e a recusa por dado sensivel como erro da execucao. */
+async function askRouter(ctx: TurnContext, deps: Required<ResolveDestinationDeps>, input: Omit<RoutingInput, "allowSensitive">, asking: Pick<RoutingDeps, "ask"> = {}): Promise<RoutingDecision> {
   try {
-    const complete = withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential()));
-    decision = await decideRoute(
-      { message: promptOf(ctx.turn.text), agents, ...(ctx.turn.allowSensitive ? { allowSensitive: true } : {}), ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
+    return await decideRoute(
+      { ...input, ...(ctx.turn.allowSensitive ? { allowSensitive: true } : {}) },
       {
-        complete,
-        ...(canAsk ? { ask: withContentRuleOnQuestion(ctx.freeSchema) } : {}),
+        complete: withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential())),
+        ...asking,
         // O que o modelo escreveu leu o texto da pessoa: sai sem dado sensivel e sem as chaves da execucao.
         clean: (text) => ctx.keys.mask.text(cleanForModel(text)),
         clock: deps.clock,
         signal: ctx.signal,
       },
     );
-    if (answering && standing) decision = { ...decision, replyTo: { runId: standing.run.id } };
   } catch (error) {
     // O rotulo SENSIVEL do Roteador (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
     // e escolhido. Ele nao diz o tipo do dado.
@@ -220,6 +206,57 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
     }
     throw error;
   }
+}
+
+/** O motivo da decisao que veio do comando de uma skill ou de um servidor MCP. */
+const COMMAND_REASON = "command";
+
+/**
+ * A mensagem que abre com o comando de uma skill ou de um servidor MCP vai a quem o tem (ADR 0106). Um agente so: direto a ele, sem
+ * o Roteador. Varios: o Roteador escolhe, so entre eles e sem perguntar; sem resposta dele, quem respondeu por ultimo ou o
+ * primeiro da lista. Nenhum, mas a Conversa o oferece: ela.
+ */
+async function commandDecision(ctx: TurnContext, deps: Required<ResolveDestinationDeps>, { command, argument }: CalledCommand): Promise<RoutingDecision> {
+  const forced: RoutingDecision = { ...forcedDecision("agent"), reason: COMMAND_REASON };
+  const agents = (await readRoutingAgents(ctx.domain.database, ctx.run.userId)).filter(({ id }) => command.agents.some((owner) => owner.id === id));
+  const [first] = agents;
+  if (!first) return forced;
+  if (agents.length === 1) return { ...forced, role: first.role, agent: portraitOf(first) };
+
+  await ctx.setPhase("routing");
+  const { last } = await earlierTurns(ctx);
+  const previous = previousExchange(last, agents);
+  const decision = await askRouter(ctx, deps, { message: argument || promptOf(ctx.turn.text), agents, onlyAgents: true, ...(previous ? { previous } : {}) });
+  if (decision.agent) return assignAgent(ctx, { ...decision, reason: COMMAND_REASON }, decision.agent.id);
+  const responder = agents.find(({ id }) => id === last?.decision?.agent?.id) ?? first;
+  return { ...decision, role: responder.role, agent: portraitOf(responder) };
+}
+
+async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
+  // Antes dos comandos: o texto de uma opcao nunca e lido como um.
+  const chosen = await chosenOption(ctx);
+  if (chosen) return chosen;
+  if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
+  const gmail = await usesGmail(ctx);
+  const called = gmail ? undefined : await calledCommand(ctx);
+  if (called) return commandDecision(ctx, deps, called);
+
+  await ctx.setPhase("routing");
+  // A conversa com o Gmail segue sem agente: o Roteador nao os ve, para a decisao nao creditar quem nao vai responder.
+  const agents = gmail ? [] : await readRoutingAgents(ctx.domain.database, ctx.run.userId);
+  const { last, standing } = await earlierTurns(ctx);
+  const answering = answeredQuestion(standing, agents);
+  // Respondendo a uma pergunta, o pedido anterior e o dela: o texto de um turno que falhou depois nao vai como contexto.
+  const previous = previousExchange(answering ? standing : last, agents);
+  // So pergunta quem tem a quem perguntar e nunca duas vezes seguidas, seja a pergunta anterior do Roteador ou de um agente.
+  const canAsk = ctx.run.conversationId !== null && !last?.run.meta[ASK_USER_META_KEY] && !standing?.run.meta[ASK_USER_META_KEY];
+  const routed = await askRouter(
+    ctx,
+    deps,
+    { message: promptOf(ctx.turn.text), agents, ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
+    canAsk ? { ask: withContentRuleOnQuestion(ctx.freeSchema) } : {},
+  );
+  const decision: RoutingDecision = answering && standing ? { ...routed, replyTo: { runId: standing.run.id } } : routed;
   // A configuracao entrega o turno ao modo modelo; sem modelo que de para usar ela vai ao agente geral, que falha dizendo por que.
   if (decision.destination === "config" && !(await modelModeAvailable(ctx))) return conversationFallback(decision, "model_unavailable");
   return decision.agent ? assignAgent(ctx, decision, decision.agent.id) : decision;
@@ -285,7 +322,7 @@ export async function recordedResponder(ctx: TurnContext): Promise<{ role: Agent
 
 /**
  * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
- * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
+ * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` e pelo comando de um agente so, que a pulam, e a decisao fica no
  * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao, agente geral e a pergunta (`ask`) sao os nomes da decisao. O titulo
  * da conversa (`ensureChatTitle`) e gerado para qualquer destino, so depois que a roteadora aceitou o texto: o que ela recusa
  * por dado sensivel nao vai ao modelo do titulo. Em novas tentativas da mesma execucao, o destino ja gravado em

@@ -4,9 +4,11 @@ import type { RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, chatCommandsFixture, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
+import { projectsArea } from "@/test/fake-api/projects";
 import { transcriptionArea } from "@/test/fake-api/transcription";
-import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
+import { resetPersonCommandsForTests } from "@/lib/agent-chat/person-commands";
+import { AgentChatPanel, agentEntityHref, messageWithWindow, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
 import { type FreeWindow, hubOpenEvent } from "./hub-open";
 
 const { session, requestAgendaRefresh, net } = vi.hoisted(() => ({
@@ -75,6 +77,7 @@ beforeEach(() => {
   session.user = { userId: "user-1" };
   session.ready = true;
   requestAgendaRefresh.mockReset();
+  resetPersonCommandsForTests();
 });
 
 test("sends the message as a request for the session user, from the agenda", async () => {
@@ -193,6 +196,12 @@ test("a free window from the agenda is attached to the field and travels with th
   const onClearFreeWindow = vi.fn();
   const freeWindow = { dayKey: "2026-09-14", startMs: Date.parse("2026-09-14T10:30:00-03:00"), endMs: Date.parse("2026-09-14T12:30:00-03:00"), minutes: 120, endsAtMidnight: false };
   expect(requestWithWindow(freeWindow, " caminhar ")).toBe("Sobre a janela livre de seg, 14 de set, das 10:30 às 12:30 (2 h): caminhar");
+  // Um comando continua abrindo a mensagem: é no começo dela que o servidor o procura.
+  expect(messageWithWindow(freeWindow, "/tdd escreva um teste")).toBe("/tdd Sobre a janela livre de seg, 14 de set, das 10:30 às 12:30 (2 h): escreva um teste");
+  expect(messageWithWindow(freeWindow, "/compact")).toBe("/compact");
+  // Também o que a lista não mostra (a skill desligada em todos): o servidor é que diz por quê. Um caminho é só texto.
+  expect(messageWithWindow(freeWindow, "/desligada oi")).toBe("/desligada Sobre a janela livre de seg, 14 de set, das 10:30 às 12:30 (2 h): oi");
+  expect(messageWithWindow(freeWindow, "/etc/hosts está errado")).toBe("Sobre a janela livre de seg, 14 de set, das 10:30 às 12:30 (2 h): /etc/hosts está errado");
 
   render(<Harness onCommand={vi.fn()} freeWindow={freeWindow} onClearFreeWindow={onClearFreeWindow} todayKey="2026-09-14" />);
   expect(screen.getByRole("heading", { name: "O que vamos fazer das 10:30 às 12:30?" })).toBeInTheDocument();
@@ -261,7 +270,7 @@ test("typing a slash lists the commands and Enter runs the highlighted one, noth
 
   fireEvent.change(textbox, { target: { value: "/" } });
   const commands = screen.getByRole("list", { name: "Comandos" });
-  expect(within(commands).getAllByRole("button").map((button) => button.textContent)).toEqual([
+  expect(within(commands).getAllByRole("button").slice(0, 5).map((button) => button.textContent)).toEqual([
     "Criar tarefaTipo, status, início e término/tarefa",
     "Criar notaA primeira linha vira o título/nota",
     "PesquisarTarefas e artefatos/buscar",
@@ -278,6 +287,90 @@ test("typing a slash lists the commands and Enter runs the highlighted one, noth
   expect(onCommand).toHaveBeenCalledWith("task", "comprar pão");
   expect(requestPosts()).toHaveLength(0);
   expect(textbox).toHaveValue("");
+});
+
+/** O painel com projetos na conta e o campo já à mão. */
+function renderWithCommands(onCommand = vi.fn()) {
+  api = createFakeApi({ areas: [requestsArea(), projectsArea, transcriptionArea] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  render(<Harness onCommand={onCommand} />);
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  const type = (value: string) => fireEvent.change(textbox, { target: { value } });
+  const rows = () => within(screen.getByRole("list", { name: "Comandos" })).getAllByRole("button").map((button) => button.textContent);
+  return { textbox, type, rows, onCommand, press: (key: string) => fireEvent.keyDown(textbox, { key }) };
+}
+
+test("the skills and MCP servers of the person's agents are listed with who has them, and the owner stays by the field while the request is written", async () => {
+  const { textbox, type, press } = renderWithCommands();
+
+  type("/");
+  const skill = await screen.findByRole("button", { name: /\/tdd/ });
+  expect(within(skill).getByRole("img", { name: "Vai para Programador" })).toBeInTheDocument();
+  expect(within(screen.getByRole("button", { name: /\/research/ })).getByRole("img", { name: "Vai para um destes: Programador ou Pesquisador" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /\/context7/ })).toHaveTextContent("Context7 · Documentação de bibliotecas.");
+  for (const group of ["App", "Conversa", "Skills", "MCPs"]) expect(within(screen.getByRole("list", { name: "Comandos" })).getByText(group)).toBeInTheDocument();
+
+  type("/td");
+  press("Enter");
+  expect(textbox).toHaveValue("/tdd ");
+  expect(screen.queryByRole("list", { name: "Comandos" })).not.toBeInTheDocument();
+  type("/tdd escreva um teste");
+  expect(screen.getByText("Vai para Programador")).toBeInTheDocument();
+
+  press("Enter");
+  await waitFor(() => expect(requestPosts()[0]?.body).toMatchObject({ text: "/tdd escreva um teste" }));
+  expect(screen.queryByText("Vai para Programador")).not.toBeInTheDocument();
+});
+
+test("Tab completes a command of the app too", () => {
+  const { textbox, type, press, onCommand } = renderWithCommands();
+  type("/prov");
+  press("Tab");
+  expect(textbox).toHaveValue("/providers");
+  expect(onCommand).not.toHaveBeenCalled();
+  press("Enter");
+  expect(onCommand).toHaveBeenCalledWith("providers", "");
+});
+
+test("/app_theme lists the themes and Enter applies the marked one", () => {
+  const { textbox, type, press, rows, onCommand } = renderWithCommands();
+  type("/app_theme");
+  press("Enter");
+  expect(textbox).toHaveValue("/app_theme ");
+  expect(rows()).toEqual(["Claro", "Escuro", "Preto"]);
+  press("ArrowDown");
+  press("Enter");
+  expect(onCommand).toHaveBeenCalledWith("theme", "dark");
+  expect(textbox).toHaveValue("");
+  expect(requestPosts()).toHaveLength(0);
+});
+
+test("/projects lists the person's projects; a name that does not exist never becomes a message", async () => {
+  const { type, press, rows, onCommand } = renderWithCommands();
+  type("/projects ");
+  expect(screen.getByText("Carregando os projetos…")).toBeInTheDocument();
+  await waitFor(() => expect(rows()).toEqual(["diario"]));
+
+  type("/projects nenhum");
+  expect(screen.getByText("Nenhum projeto com esse nome.")).toBeInTheDocument();
+  press("Enter");
+  expect(requestPosts()).toHaveLength(0);
+
+  type("/projects dia");
+  press("Enter");
+  expect(onCommand).toHaveBeenCalledWith("projects", "project-personal");
+});
+
+test("/new starts another conversation with the text already in the field", async () => {
+  const { textbox, type, press } = renderWithCommands();
+  ask("o que tenho hoje?");
+  await answer(1, finished);
+  await waitFor(() => expect(screen.getByText("Você tem um treino às 7h.")).toBeInTheDocument());
+
+  type("/new plano da semana");
+  press("Enter");
+  expect(screen.getByRole("heading", { name: "O que vamos fazer?" })).toBeInTheDocument();
+  expect(textbox).toHaveValue("plano da semana");
 });
 
 test("an unknown slash command is just a message", async () => {
@@ -304,10 +397,11 @@ test("with the Claude subscription chosen the slash list adds Claude Code comman
   fireEvent.change(textbox, { target: { value: "/" } });
   const commands = screen.getByRole("list", { name: "Comandos" });
   // Os do app primeiro, depois os do Claude Code (quando a lista chega da API).
-  await waitFor(() => expect(within(commands).getAllByRole("button")).toHaveLength(9));
-  expect(within(commands).getAllByRole("button")[5]).toHaveTextContent("/contextVisualize current context usage");
+  await waitFor(() => expect(within(commands).getByRole("button", { name: /\/context/ })).toHaveTextContent("/contextVisualize current context usage"));
+  // As skills são dos agentes: com o Claude Code quem responde é ele, com os comandos dele.
+  expect(within(commands).queryByRole("button", { name: /\/tdd/ })).not.toBeInTheDocument();
 
-  fireEvent.change(textbox, { target: { value: "/comp" } });
+  fireEvent.change(textbox, { target: { value: "/compa" } });
   fireEvent.keyDown(textbox, { key: "Tab" });
   expect(textbox).toHaveValue("/compact ");
 

@@ -488,10 +488,7 @@ class DocumentEditViewModelTest {
     @Test
     fun `the app offers to create only a text document or a food, with no way to make one of the new types`() {
         assertEquals(listOf(NewDocumentKind.Text, NewDocumentKind.Meal), NewDocumentKind.entries)
-        assertEquals(
-            listOf("tarefa", "nota", "buscar", "notificacoes", "configuracoes"),
-            ChatCommand.entries.map { it.slug },
-        )
+        assertEquals(listOf("tarefa", "nota"), ChatCommand.entries.filter { it.label.startsWith("Criar") }.map { it.slug })
     }
 
     @Test

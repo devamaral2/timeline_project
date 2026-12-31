@@ -3,7 +3,7 @@
  * com `import type`: o JS emitido aqui e vazio de proposito, para que nenhum
  * cliente carregue classe de dominio. A excecao sao os grupos de status
  * (`task-status-groups`, `request-status-groups`) e o teto de tentativas da execucao agendada
- * (`schedule`) e os limites e recursos dos agentes da pessoa (`person-agents`, `agent-features`, `agent-skills`): valores sem dependencia, que todo cliente
+ * (`schedule`) e os limites e recursos dos agentes da pessoa (`person-agents`, `agent-features`, `agent-skills`) e os comandos do chat (`chat-commands`): valores sem dependencia, que todo cliente
  * pergunta em vez de repetir.
  */
 export type { DataOrigin } from "./data-origin";
@@ -47,6 +47,7 @@ export type * from "./providers";
 export * from "./agent-features";
 export * from "./agent-skills";
 export * from "./person-agents";
+export * from "./chat-commands";
 export * from "./machines";
 export * from "./machine-turns";
 export * from "./external-writes";

@@ -57,6 +57,7 @@ export type * from "./skills/person-skill-store";
 export * from "./skills/person-skills";
 export * from "./skills/skill-file";
 export * from "./skills/skill.errors";
+export * from "./vault/usable-key-names";
 
 export * from "./time-zone";
 export * from "./transcription/reading-article";

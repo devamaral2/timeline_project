@@ -3,6 +3,8 @@ import type {
   ClaudeCommandsDto,
   ConversationSkipReviewDto,
   ModelOptionsDto,
+  PersonChatCommandDto,
+  PersonChatCommandsDto,
   RequestDto,
   StartEditRequestInput,
   StartModelRequestInput,
@@ -20,6 +22,7 @@ export const requestsRoutes = {
   sendModelMessage: "POST /api/requests/model",
   getModelOptions: "GET /api/requests/model/options",
   getClaudeCommands: "GET /api/requests/model/claude-code/commands",
+  getChatCommands: "GET /api/requests/commands",
   startVoiceRequest: "POST /api/requests/voice",
   getRequest: "GET /api/requests/{requestId}",
   listRequests: "GET /api/requests",
@@ -106,6 +109,11 @@ export async function getClaudeCommands(): Promise<ClaudeCommandDto[]> {
     if (error instanceof ApiRequestError && error.kind === "not_found") return [];
     throw error;
   }
+}
+
+/** Os comandos `/` que vão como mensagem ao servidor (ADR 0106), com os agentes da pessoa que atendem cada um. */
+export async function getChatCommands(): Promise<PersonChatCommandDto[]> {
+  return (await apiRequest<PersonChatCommandsDto>("GET", "/api/requests/commands")).commands;
 }
 
 /** Abre um pedido de voz. A tarefa criada aparece em `entities` do pedido quando ele termina. */

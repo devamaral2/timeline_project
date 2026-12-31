@@ -41,6 +41,7 @@ import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
+import app.braid.mobile.domain.settings.ThemeChoice
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
@@ -206,12 +207,16 @@ fun AppNavHost(
         }
     }
 
-    // Os comandos "/" do chat e os atalhos da tela inicial: cada ticket que entrega uma tela acrescenta a sua entrada
-    // (`/tarefa` e `/nota`, `/notificacoes`, `/configuracoes`).
+    // Os comandos "/" do chat e os atalhos da tela inicial (ADR 0106).
     val commands =
         remember(navController) {
+            val openFromChat = { route: Any ->
+                chat.close()
+                // Com a tela já à vista, só o chat se fecha.
+                if (navController.currentBackStackEntry?.destination?.hasRoute(route::class) != true) navController.navigate(route)
+            }
             ChatCommandHandlers(
-                mapOf(
+                mapOf<ChatCommand, (String) -> Unit>(
                     // `/tarefa comprar pão` abre a criação com o título já preenchido; o chat fecha para mostrá-la.
                     ChatCommand.Task to { argument ->
                         chat.close()
@@ -231,7 +236,14 @@ fun AppNavHost(
                         chat.close()
                         navController.navigate(NotificationsRoute)
                     },
-                ),
+                    // `/app_theme` troca o tema sem sair do chat; o argumento é o tema escolhido na lista.
+                    ChatCommand.Theme to { argument -> ThemeChoice.fromCode(argument)?.let(settings::selectTheme) },
+                    // `/projects` abre o projeto escolhido na lista.
+                    ChatCommand.Projects to { argument ->
+                        chat.close()
+                        navController.navigate(ProjectDetailRoute(argument))
+                    },
+                ) + COMMAND_SCREENS.mapValues { (_, route) -> { _: String -> openFromChat(route) } },
             )
         }
     val links =
@@ -535,11 +547,22 @@ fun AppNavHost(
                     chat.open()
                     settingsOpen = true
                 }
+                // O voltar de uma tela aberta pelo chat (um comando da barra "/", um atalho da conversa) reabre o chat.
+                val backToChat: () -> Unit = {
+                    navController.popBackStack()
+                    chat.open()
+                }
                 val openProvidersFromScreen = { navController.navigate(ProvidersRoute(fromScreen = true)) }
                 composable<ConnectionsRoute> { entry ->
                     val route = entry.toRoute<ConnectionsRoute>()
                     ConnectionsScreen(
-                        onBack = { if (route.fromScreen) navController.popBackStack() else backToSettings() },
+                        onBack = {
+                            when {
+                                route.fromScreen -> navController.popBackStack()
+                                route.fromChat -> backToChat()
+                                else -> backToSettings()
+                            }
+                        },
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
                 }
@@ -564,10 +587,7 @@ fun AppNavHost(
                         onBack = {
                             when {
                                 route.fromScreen -> navController.popBackStack()
-                                route.fromChat -> {
-                                    navController.popBackStack()
-                                    chat.open()
-                                }
+                                route.fromChat -> backToChat()
                                 else -> backToSettings()
                             }
                         },
@@ -579,24 +599,24 @@ fun AppNavHost(
                         onBack = {
                             when {
                                 route.fromScreen -> navController.popBackStack()
-                                route.fromChat -> {
-                                    navController.popBackStack()
-                                    chat.open()
-                                }
+                                route.fromChat -> backToChat()
                                 else -> backToSettings()
                             }
                         },
                     )
                 }
-                composable<VaultRoute> {
+                composable<VaultRoute> { entry ->
                     VaultScreen(
-                        onBack = backToSettings,
+                        onBack = if (entry.toRoute<VaultRoute>().fromChat) backToChat else backToSettings,
                         onOpenProviders = openProvidersFromScreen,
                         onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
                     )
                 }
-                composable<RepositoriesRoute> {
-                    RepositoriesScreen(onBack = backToSettings, onOpenProviders = openProvidersFromScreen)
+                composable<RepositoriesRoute> { entry ->
+                    RepositoriesScreen(
+                        onBack = if (entry.toRoute<RepositoriesRoute>().fromChat) backToChat else backToSettings,
+                        onOpenProviders = openProvidersFromScreen,
+                    )
                 }
                 composable<ConnectionDetailRoute> {
                     ConnectionDetailScreen(onBack = { navController.popBackStack() })
@@ -634,8 +654,8 @@ fun AppNavHost(
                                 SettingsLink.Connections -> navController.navigate(ConnectionsRoute())
                                 SettingsLink.Agents -> navController.navigate(AgentsRoute())
                                 SettingsLink.Providers -> navController.navigate(ProvidersRoute())
-                                SettingsLink.Vault -> navController.navigate(VaultRoute)
-                                SettingsLink.Repositories -> navController.navigate(RepositoriesRoute)
+                                SettingsLink.Vault -> navController.navigate(VaultRoute())
+                                SettingsLink.Repositories -> navController.navigate(RepositoriesRoute())
                             }
                         },
                     )
@@ -739,6 +759,18 @@ fun AppNavHost(
         }
     }
 }
+
+/** As telas que um comando da barra "/" abre; o voltar delas reabre o chat, menos o das Execuções. */
+private val COMMAND_SCREENS: Map<ChatCommand, Any> =
+    mapOf(
+        ChatCommand.Resume to ThreadsRoute,
+        ChatCommand.Providers to ProvidersRoute(fromChat = true),
+        ChatCommand.Connections to ConnectionsRoute(fromChat = true),
+        ChatCommand.Agents to AgentsRoute(fromChat = true),
+        ChatCommand.Computer to ComputerRoute(fromChat = true),
+        ChatCommand.Vault to VaultRoute(fromChat = true),
+        ChatCommand.Repositories to RepositoriesRoute(fromChat = true),
+    )
 
 /** O fade padrão do Navigation (700 ms no desenho), só do Android, na escala do Motion. */
 private val NAV_FADE_MS = Motion.ms(700)

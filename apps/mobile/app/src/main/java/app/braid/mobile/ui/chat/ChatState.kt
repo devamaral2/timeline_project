@@ -6,12 +6,16 @@ import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ClaudeCommand
+import app.braid.mobile.domain.chat.CommandProjects
+import app.braid.mobile.domain.chat.CommandReader
 import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
+import app.braid.mobile.domain.chat.PersonCommand
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
+import app.braid.mobile.domain.chat.personCommandsFor
 import app.braid.mobile.domain.externalwrite.CONTINUATION_PREFIX
 import app.braid.mobile.domain.externalwrite.ExternalWrite
 import app.braid.mobile.domain.project.Project
@@ -231,6 +235,10 @@ data class ChatUiState(
     val activations: Map<String, ScheduledActivation> = emptyMap(),
     /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
     val claudeCommands: List<ClaudeCommand> = emptyList(),
+    /** Os comandos que a pessoa pode mandar como mensagem (ADR 0106); a barra "/" mostra os de [personCommandsShown]. */
+    val personCommands: List<PersonCommand> = emptyList(),
+    /** Os projetos da pessoa, para o `/projects`. */
+    val commandProjects: CommandProjects = CommandProjects(),
     /**
      * O painel do assistente do celular: a mensagem fora de um modo fica no assistente da agenda mesmo com a assinatura do
      * Claude escolhida, porque o painel mostra um cartão por registro criado e o Claude Code não cria registros.
@@ -351,6 +359,18 @@ data class ChatUiState(
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
     val claudeCommandsShown: List<ClaudeCommand> get() = if (claudeCodeActive) claudeCommands else emptyList()
+
+    /** Quem lê a próxima mensagem: decide os comandos da pessoa que a barra "/" oferece. */
+    val commandReader: CommandReader
+        get() =
+            when {
+                model.local != null || localContinues -> CommandReader.Local
+                claudeCodeActive -> CommandReader.Claude
+                agentMode != null -> CommandReader.Model
+                else -> CommandReader.Agents
+            }
+
+    val personCommandsShown: List<PersonCommand> get() = personCommandsFor(personCommands, commandReader)
 
     /**
      * O seletor de modelo do campo: existe com as opções do servidor lidas, no assistente da agenda (a escolha vai em cada

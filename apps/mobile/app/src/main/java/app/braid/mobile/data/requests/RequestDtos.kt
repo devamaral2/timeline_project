@@ -4,6 +4,9 @@ import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ClaudeCommand
+import app.braid.mobile.domain.chat.CommandAgent
+import app.braid.mobile.domain.chat.PersonCommand
+import app.braid.mobile.domain.chat.PersonCommandSource
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.AnswerTo
@@ -402,6 +405,36 @@ data class ClaudeCommandDto(
 )
 
 fun ClaudeCommandDto.toDomain() = ClaudeCommand(name, description, argumentHint, aliases)
+
+/** `personChatCommandsSchema` (`GET /api/requests/commands`). */
+@Serializable
+data class PersonCommandsDto(
+    val commands: List<PersonCommandDto> = emptyList(),
+)
+
+@Serializable
+data class PersonCommandDto(
+    val name: String,
+    val aliases: List<String> = emptyList(),
+    val source: String,
+    val label: String,
+    val description: String = "",
+    val argumentHint: String = "",
+    val agents: List<CommandAgentDto> = emptyList(),
+)
+
+@Serializable
+data class CommandAgentDto(
+    val id: String,
+    val name: String,
+    val icon: String,
+)
+
+/** Nulo quando o comando é de um tipo que este app não conhece: ele não aparece. */
+fun PersonCommandDto.toDomain(): PersonCommand? {
+    val source = PersonCommandSource.entries.firstOrNull { it.code == source } ?: return null
+    return PersonCommand(name, aliases, source, label, description, argumentHint, agents.map { CommandAgent(it.id, it.name, it.icon) })
+}
 
 @Serializable
 data class StartRequestResponseDto(

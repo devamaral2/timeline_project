@@ -96,6 +96,7 @@ class ComputerConversationTest {
                 runLog = runLog(),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
+                projects = graph.projects(),
                 externalWrites = graph.externalWrites(),
             )
         try {

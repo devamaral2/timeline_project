@@ -897,6 +897,19 @@ export const claudeCommandsSchema = z.object({
   }).strict()),
 }).strict();
 
+/** `GET /api/requests/commands`. */
+export const personChatCommandsSchema = z.object({
+  commands: z.array(z.object({
+    name: z.string().min(1),
+    aliases: z.array(z.string()).optional(),
+    source: z.enum(["chat", "skill", "mcp"]),
+    label: z.string().min(1),
+    description: z.string(),
+    argumentHint: z.string(),
+    agents: z.array(z.object({ id: z.string(), name: z.string(), icon: z.enum(PERSON_AGENT_ICONS) }).strict()),
+  }).strict()),
+}).strict();
+
 export const freeUsageSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("off") }).strict(),
   z.object({ status: z.literal("limited"), model: z.string(), used: z.number().int().nonnegative(), limit: z.number().int().positive(), remaining: z.number().int().nonnegative() }).strict(),
