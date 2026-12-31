@@ -1,6 +1,6 @@
 import { CHAT_TEXT_MAX_LENGTH, findChoice, isOpenRequestStatus } from "@repo/contracts";
-import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
-import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
+import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, PersonChatCommandDto, RequestDto, RequestTurnDto } from "@repo/contracts";
+import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, personChatCommandsSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
@@ -84,6 +84,20 @@ export interface RequestsAreaOptions {
    * provedor `claude_code`. Padrão: `claudeCommandsFixture()`.
    */
   claudeCommands?: ClaudeCommandDto[];
+  /** Os comandos que a pessoa pode mandar como mensagem (ADR 0106). Padrão: `chatCommandsFixture()`. */
+  chatCommands?: PersonChatCommandDto[];
+}
+
+/** Um comando de cada tipo: da conversa, uma skill de um agente só, uma de dois, e um servidor MCP. */
+export function chatCommandsFixture(): PersonChatCommandDto[] {
+  const programmer = { id: "ag-programmer", name: "Programador", icon: "code" } as const;
+  const researcher = { id: "ag-researcher", name: "Pesquisador", icon: "search" } as const;
+  return [
+    { name: "compact", source: "chat", label: "Resumir a conversa", description: "Libera espaço para continuar nela", argumentHint: "o que manter", agents: [] },
+    { name: "tdd", source: "skill", label: "tdd", description: "Test-driven development.", argumentHint: "o pedido", agents: [programmer] },
+    { name: "research", source: "skill", label: "research", description: "Pesquisa em fontes primárias.", argumentHint: "o pedido", agents: [programmer, researcher] },
+    { name: "context7", source: "mcp", label: "Context7", description: "Documentação de bibliotecas.", argumentHint: "o pedido", agents: [programmer] },
+  ];
 }
 
 /** Uns comandos do Claude Code: dois nativos, uma skill e um comando de plugin. */
@@ -208,6 +222,8 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
       claudeCodeOn
         ? { method: "GET", path: "/api/requests/model/claude-code/commands", output: claudeCommandsSchema, handle: () => ({ status: 200, body: { commands: claudeCommands } }) }
         : { method: "GET", path: "/api/requests/model/claude-code/commands", handle: () => ({ status: 404 }) },
+      // Antes de `/api/requests/:requestId`, que também casaria.
+      { method: "GET", path: "/api/requests/commands", output: personChatCommandsSchema, handle: () => ({ status: 200, body: { commands: options.chatCommands ?? chatCommandsFixture() } }) },
       { method: "GET", path: "/api/ai/free-usage", output: freeUsageSchema, handle: () => ({ status: 200, body: options.freeUsage ?? { status: "off" } }) },
       { method: "POST", path: "/api/requests/voice", input: startVoiceBody, output: acceptedSchema, handle: startVoice },
       { method: "GET", path: "/api/requests", output: listSchema, handle: list },

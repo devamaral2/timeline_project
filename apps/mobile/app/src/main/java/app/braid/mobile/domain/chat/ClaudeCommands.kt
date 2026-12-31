@@ -19,22 +19,13 @@ data class ClaudeCommand(
 )
 
 /**
- * Os nomes que a barra do próprio app atende (os comandos de modo de [parseChatCommand] e os de [ChatCommand]): um comando do
- * Claude Code com um deles nunca aparece, porque a mensagem não chegaria a ele (`APP_SLUGS` do web).
+ * Os nomes que a barra do próprio app atende: um comando do Claude Code com um deles nunca aparece, porque a mensagem não chegaria a
+ * ele (`APP_SLUGS` do web). Os da pessoa ficam de fora: com o Claude Code quem os atende é ele (`/compact`).
  */
-private val APP_SLUGS =
-    setOf("modelo", "model", "claude", "openai", "openrouter", "app", "assistente", "sair") + ChatCommand.entries.map { it.slug }
-
-/** O `\s` do JS (o Unicode inteiro), que o `\s` da JVM não cobre. */
-private const val JS_SPACE = "[\\s\\p{Z}\\uFEFF]"
+private val APP_SLUGS = ChatCommand.entries.flatMap { it.names }.toSet()
 
 /** `/^\/\S*\s/` do web: já há um argumento depois do nome. */
 private val TYPED_ARGUMENT = Regex("^/[^\\s\\p{Z}\\uFEFF]*$JS_SPACE")
-
-private val JS_SPACE_CHAR = Regex(JS_SPACE)
-
-/** O `trim()` do JS: tira o espaço Unicode e o BOM das pontas. */
-private fun jsTrim(text: String): String = text.trim { JS_SPACE_CHAR.matches(it.toString()) }
 
 /** O `toLocaleLowerCase("en")` do web. */
 private fun lowerEn(text: String): String = text.lowercase(Locale.ENGLISH)
@@ -66,71 +57,6 @@ fun isWholeClaudeCommand(
     input: String,
     command: ClaudeCommand,
 ): Boolean = lowerEn(jsTrim(input).drop(1)) in namesOf(command)
-
-/** O que completar um comando do Claude Code põe no campo: o nome e um espaço, para o argumento. */
-fun completedClaudeCommand(command: ClaudeCommand): String = "/${command.name} "
-
-/** Uma linha da lista da barra "/": um comando do app (criar, pesquisar...) ou um do Claude Code da assinatura. */
-sealed interface ChatCommandItem {
-    data class App(
-        val command: ChatCommand,
-    ) : ChatCommandItem
-
-    data class Claude(
-        val command: ClaudeCommand,
-    ) : ChatCommandItem
-}
-
-private val PT_BR = Locale.forLanguageTag("pt-BR")
-
-/** Os do app primeiro, depois os do Claude Code; o que bate inteiro com o que foi digitado sobe para o topo (`commandItems` do web). */
-fun commandItems(
-    prompt: String,
-    app: List<ChatCommand>,
-    claude: List<ClaudeCommand>,
-): List<ChatCommandItem> {
-    val items = app.map { ChatCommandItem.App(it) } + claude.map { ChatCommandItem.Claude(it) }
-    val typed = jsTrim(prompt).drop(1).lowercase(PT_BR)
-    val whole = { item: ChatCommandItem ->
-        when (item) {
-            is ChatCommandItem.App -> item.command.slug == typed
-            is ChatCommandItem.Claude -> isWholeClaudeCommand(prompt, item.command)
-        }
-    }
-    return items.filter(whole) + items.filterNot(whole)
-}
-
-/** O que enviar faz com a linha marcada da lista (a primeira). */
-sealed interface CommandSubmit {
-    /** O comando do app roda, com o texto depois dele. */
-    data class Run(
-        val command: ChatCommand,
-    ) : CommandSubmit
-
-    /** O comando do Claude Code pela metade se completa no campo; quem envia é a pessoa. */
-    data class Complete(
-        val text: String,
-    ) : CommandSubmit
-
-    /** O nome inteiro do comando do Claude Code (ou nenhuma linha): o texto vai como mensagem. */
-    data object Send : CommandSubmit
-}
-
-/** Enviar com a lista aberta: o comando do app roda; o do Claude Code se completa ou, já digitado inteiro, segue como mensagem. */
-fun commandSubmit(
-    highlighted: ChatCommandItem?,
-    draft: String,
-): CommandSubmit =
-    when (highlighted) {
-        null -> CommandSubmit.Send
-        is ChatCommandItem.App -> CommandSubmit.Run(highlighted.command)
-        is ChatCommandItem.Claude ->
-            if (isWholeClaudeCommand(draft, highlighted.command)) {
-                CommandSubmit.Send
-            } else {
-                CommandSubmit.Complete(completedClaudeCommand(highlighted.command))
-            }
-    }
 
 /** A API já guarda a lista por cinco minutos; o app lê de novo no mesmo ritmo (uma skill nova aparece sem reabrir o app). */
 const val CLAUDE_COMMANDS_TTL_MS = 5 * 60 * 1000L

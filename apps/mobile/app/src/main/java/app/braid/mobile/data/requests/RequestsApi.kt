@@ -43,6 +43,10 @@ interface RequestsApi {
     @GET("api/requests/model/claude-code/commands")
     suspend fun claudeCommands(): ClaudeCommandsDto
 
+    /** Os comandos `/` que vão como mensagem ao servidor (ADR 0106), com os agentes da pessoa que atendem cada um. */
+    @GET("api/requests/commands")
+    suspend fun chatCommands(): PersonCommandsDto
+
     /** Sem parâmetros: os 20 mais novos, do mais novo para o mais antigo. */
     @GET("api/requests")
     suspend fun recent(): List<RequestDto>

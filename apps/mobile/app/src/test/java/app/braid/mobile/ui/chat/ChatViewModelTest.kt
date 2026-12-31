@@ -127,6 +127,7 @@ class ChatViewModelTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            projects = graph.projects(),
             externalWrites = graph.externalWrites(),
         ).also {
             models = selector

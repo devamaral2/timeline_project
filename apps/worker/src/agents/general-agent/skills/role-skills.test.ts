@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT_FEATURES, type AgentFeatureCover, featuresOf } from "@repo/contracts";
+import { AGENT_FEATURES, type AgentFeatureCover, APP_SKILL_NEEDS, featuresOf } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { createRoleCatalog, loadRoleCatalog, ROLE_NAMES, type RoleDefinition } from "../roles/catalog";
 import { assertRoleSkills } from "./role-skills";
@@ -79,6 +79,12 @@ describe("as skills que o worker entrega", () => {
     expect(skills.get("agent-desktop")?.requiresTool).toBe("desktop_snapshot");
     expect(skills.get("implement")?.onlyWhenAsked).toBe(true);
     expect(skills.get("tdd")?.onlyWhenAsked).toBe(false);
+  });
+
+  it("o que a lista de comandos do chat diz que cada uma exige e o que a montagem confere (ADR 0106)", () => {
+    const needs = skills.list().flatMap(({ name, hasScripts, requiresTool }) =>
+      requiresTool?.startsWith("desktop_") ? [[name, "computer.desktop"]] : hasScripts ? [[name, "computer"]] : requiresTool ? [[name, requiresTool]] : []);
+    expect(Object.fromEntries(needs)).toEqual(APP_SKILL_NEEDS);
   });
 
   it("toda skill da pasta serve a algum papel (nenhuma fica sem uso)", () => {

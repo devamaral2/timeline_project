@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -26,15 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,8 +65,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -82,25 +76,27 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidBrand
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatCommand
-import app.braid.mobile.domain.chat.ChatCommandItem
-import app.braid.mobile.domain.chat.ClaudeCommand
+import app.braid.mobile.domain.chat.CommandAgent
+import app.braid.mobile.domain.chat.CommandSources
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
+import app.braid.mobile.domain.chat.appCommandsFor
+import app.braid.mobile.domain.chat.choosingCommand
 import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
-import app.braid.mobile.domain.chat.completedClaudeCommand
+import app.braid.mobile.domain.chat.commandTap
 import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.modelWaiting
-import app.braid.mobile.domain.chat.parseClaudeCommand
-import app.braid.mobile.domain.chat.parseCommand
+import app.braid.mobile.domain.chat.personCommandOf
 import app.braid.mobile.domain.chat.replierOf
 import app.braid.mobile.domain.chat.replyFooter
+import app.braid.mobile.domain.chat.sentCommand
 import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.request.chatOffText
@@ -265,15 +261,23 @@ fun ChatScreen(
     val listening = state.voice.listening
     val written = if (listening && state.voice.heard.isNotEmpty()) joinTranscript(prompt, state.voice.heard) else prompt
     val shown = shownChatText(written)
-    val query = if (listening) null else parseCommand(shown, commands.available)
-    // Com a assinatura do Claude na conversa, a barra "/" oferece também os comandos do Claude Code (ADR 0037), depois dos do
-    // app: a mensagem com um deles vai ao `claude` como está.
+    // A barra "/" (ADR 0106): os comandos do app, os da pessoa que quem lê a próxima mensagem entende e, com a assinatura do
+    // Claude na conversa, os do Claude Code.
+    val appCommands = appCommandsFor(!state.signedOut, state.agentMode == ChatAgent.Model, commands.available)
     val matches =
         if (listening) {
             emptyList()
         } else {
-            commandItems(shown, query?.matches.orEmpty(), parseClaudeCommand(shown, state.claudeCommandsShown))
+            commandItems(
+                shown,
+                CommandSources(appCommands, state.personCommandsShown, state.claudeCommandsShown, state.commandProjects.items),
+            )
         }
+    // Com uma escolha aberta (`/projects `) a lista fica à vista mesmo sem linhas, para dizer por quê.
+    val choosing = if (listening) null else choosingCommand(shown, appCommands)
+    val commandsOpen = matches.isNotEmpty() || choosing != null
+    // Com o pedido já sendo escrito a lista some; quem vai atender continua à vista, junto do campo.
+    val calledBy = if (listening || commandsOpen) emptyList() else personCommandOf(shown, state.personCommandsShown)?.agents.orEmpty()
     val density = LocalDensity.current
     // Com o teclado aberto a barra inferior fica atrás dele e o campo sobe até logo acima das teclas.
     val keyboard = WindowInsets.ime.getBottom(density)
@@ -298,33 +302,49 @@ fun ChatScreen(
     }
 
     val status = chatStatus(state)
-    val statusInLog = state.isConversation && matches.isEmpty() && state.pane != ChatPane.Process
+    val statusInLog = state.isConversation && !commandsOpen && state.pane != ChatPane.Process
 
-    fun submit() {
-        // A primeira linha da lista é a marcada: o comando do app roda; o do Claude Code se completa ou, inteiro, vai como mensagem.
-        when (val choice = commandSubmit(matches.firstOrNull(), shown)) {
-            is CommandSubmit.Run -> {
-                commands.run(choice.command, query?.argument.orEmpty())
-                prompt = ""
-                return
-            }
-            is CommandSubmit.Complete -> {
-                prompt = choice.text
-                return
-            }
-            CommandSubmit.Send -> Unit
-        }
-        // `/model` abre a folha da escolha do modelo, que o campo não mostra; não vira mensagem. Numa conversa que já começou a
-        // troca vale dali em diante. Sem provedor ligado, o campo já explica e leva a Configurações.
-        if (isModelCommand(shown)) {
-            prompt = ""
-            if (!modelOff) {
-                pickerAsked = true
-                if (picker == null) model.onLoad()
-            }
+    // A folha da escolha do modelo, que o campo não mostra. Numa conversa que já começou a troca vale dali em diante. Sem provedor
+    // ligado, o campo já explica e leva a Configurações.
+    fun openModels() {
+        if (modelOff) return
+        pickerAsked = true
+        if (picker == null) model.onLoad()
+    }
+
+    fun runCommand(
+        command: ChatCommand,
+        argument: String,
+    ) {
+        if (command.sends) {
+            if (onSend(sentCommand(command, shown))) prompt = ""
             return
         }
-        if (shown.isNotBlank() && onSend(shown)) prompt = ""
+        prompt = ""
+        when (command) {
+            ChatCommand.Model -> openModels()
+            ChatCommand.New -> {
+                onNewConversation()
+                prompt = argument
+            }
+            else -> commands.run(command, argument)
+        }
+    }
+
+    fun act(choice: CommandSubmit) {
+        when (choice) {
+            is CommandSubmit.Run -> runCommand(choice.command, choice.argument)
+            is CommandSubmit.Complete -> prompt = choice.text
+            CommandSubmit.Stay -> Unit
+            CommandSubmit.Send ->
+                // `/model` com espaço antes não abre a lista, e também não vira mensagem.
+                if (isModelCommand(shown)) {
+                    prompt = ""
+                    openModels()
+                } else if (shown.isNotBlank() && onSend(shown)) {
+                    prompt = ""
+                }
+        }
     }
 
     Box(
@@ -344,21 +364,9 @@ fun ChatScreen(
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
-                    matches.isNotEmpty() ->
-                        CommandList(
-                            matches,
-                            onRun = {
-                                commands.run(it, query?.argument.orEmpty())
-                                prompt = ""
-                            },
-                            // Tocar num comando do Claude Code o completa no campo (`/review `), para o argumento; quem envia é a pessoa.
-                            onComplete = { prompt = completedClaudeCommand(it) },
-                        )
+                    commandsOpen -> CommandList(matches, choosing?.chooses, state.commandProjects) { act(commandTap(it, shown)) }
                     !state.isConversation ->
-                        ChatHome(state, commands) {
-                            commands.run(it, "")
-                            prompt = ""
-                        }
+                        ChatHome(state, commands) { runCommand(it, "") }
                     state.pane == ChatPane.Process -> AgentTraceView(state.turns, Modifier.padding(top = 20.dp))
                     else ->
                         Conversation(
@@ -392,6 +400,7 @@ fun ChatScreen(
                 prompt = shown,
                 cutNotice = chatTextCutNotice(written),
                 modelNotice = modelWaiting,
+                calledBy = calledBy,
                 onPrompt = {
                     val kept = keepChatText(it)
                     // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
@@ -400,7 +409,8 @@ fun ChatScreen(
                     prompt = kept
                 },
                 canSend = state.ready && !state.readOnly && state.pending == null && (shown.isNotBlank() || matches.isNotEmpty()),
-                onSubmit = ::submit,
+                // A primeira linha da lista é a marcada.
+                onSubmit = { act(commandSubmit(matches.firstOrNull(), shown)) },
                 onCancel = onCancel,
                 onClearWindow = onClearWindow,
                 onOpenModels =
@@ -603,12 +613,12 @@ private fun ChatHome(
                 }
             }
             // Com uma janela anexada a pergunta já é o convite: os atalhos de criar saem.
-            if (commands.available.isNotEmpty() && window == null) {
+            if (commands.shortcuts.isNotEmpty() && window == null) {
                 Column(
                     Modifier.fillMaxWidth().semantics { contentDescription = "Criar, pesquisar e ajustar" },
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for (pair in commands.available.chunked(2)) {
+                    for (pair in commands.shortcuts.chunked(2)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (command in pair) {
                                 Row(
@@ -638,151 +648,6 @@ private fun ChatHome(
                     }
                 }
             }
-        }
-    }
-}
-
-private fun commandIcon(command: ChatCommand): List<SvgPart> =
-    when (command) {
-        ChatCommand.Task -> BraidIcons.calendarDays
-        ChatCommand.Document -> BraidIcons.fileText
-        ChatCommand.Search -> BraidIcons.search
-        ChatCommand.Notifications -> ChatIcons.bell
-        ChatCommand.Settings -> ChatIcons.settings
-    }
-
-/**
- * Os comandos que ainda casam com o que foi digitado depois da barra: os do app e, com a assinatura do Claude, os do Claude
- * Code (dezenas, então a lista rola em vez de empurrar a conversa). A primeira linha é a que enviar escolhe.
- */
-@Composable
-private fun CommandList(
-    matches: List<ChatCommandItem>,
-    onRun: (ChatCommand) -> Unit,
-    onComplete: (ClaudeCommand) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val containerShape = RoundedCornerShape(14.dp)
-    val scroll = rememberScrollState()
-    // A linha marcada (a primeira) fica sempre à vista quando a lista muda com o que é digitado.
-    val highlighted = matches.firstOrNull()
-    LaunchedEffect(highlighted) { scroll.scrollTo(0) }
-    BoxWithConstraints(Modifier.fillMaxSize().semantics { contentDescription = "Comandos" }) {
-        // O argumento de um comando do Claude Code não passa de 40% da linha: o resto termina em reticências.
-        val hintMax = maxWidth * 0.4f
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .heightIn(max = CommandListMaxHeight)
-                    .fillMaxWidth()
-                    .clip(containerShape)
-                    .background(scheme.surface, containerShape)
-                    .border(1.dp, scheme.outline, containerShape)
-                    .verticalScroll(scroll)
-                    .padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                for ((index, item) in matches.withIndex()) {
-                    when (item) {
-                        is ChatCommandItem.App -> AppCommandRow(item.command, index == 0) { onRun(item.command) }
-                        is ChatCommandItem.Claude -> ClaudeCommandRow(item.command, index == 0, hintMax) { onComplete(item.command) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A altura máxima da lista da barra "/" (`max-height: min(52vh, 440px)` do web): o resto rola. */
-private val CommandListMaxHeight = 440.dp
-
-private val CommandRowShape = RoundedCornerShape(9.dp)
-
-@Composable
-private fun CommandRow(
-    highlighted: Boolean,
-    onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(CommandRowShape)
-            .background(
-                if (highlighted) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                CommandRowShape,
-            ).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
-/** Um comando do app: o ícone, o nome e a dica, e o `/slug` na cor da marca. */
-@Composable
-private fun AppCommandRow(
-    command: ChatCommand,
-    highlighted: Boolean,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    CommandRow(highlighted, onClick) {
-        SvgIcon(commandIcon(command), size = 18.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
-        Column(Modifier.weight(1f)) {
-            Text(text = command.label, color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(text = command.hint, color = scheme.onSurfaceVariant, fontSize = 12.sp)
-        }
-        Text(text = "/${command.slug}", color = braidTokens().brandAccent, fontFamily = BraidMonoFont, fontSize = 11.5.sp)
-    }
-}
-
-/**
- * Um comando do Claude Code da assinatura: o prompt de terminal, o `/nome` em mono, a descrição numa linha e o argumento que
- * ele espera, apagado; o texto longo termina em reticências.
- */
-@Composable
-private fun ClaudeCommandRow(
-    command: ClaudeCommand,
-    highlighted: Boolean,
-    hintMax: Dp,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    CommandRow(highlighted, onClick) {
-        SvgIcon(ChatIcons.terminal, size = 18.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "/${command.name}",
-                color = scheme.onBackground,
-                fontFamily = BraidMonoFont,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (command.description.isNotEmpty()) {
-                Text(
-                    text = command.description,
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (command.argumentHint.isNotEmpty()) {
-            Text(
-                text = command.argumentHint,
-                modifier = Modifier.widthIn(max = hintMax),
-                color = scheme.onSurfaceVariant,
-                fontFamily = BraidMonoFont,
-                fontSize = 11.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -1032,6 +897,8 @@ private fun ChatField(
     cutNotice: String?,
     /** O seletor pedido que ainda não tem a lista. */
     modelNotice: String?,
+    /** Os agentes que atendem o comando do começo da mensagem; vazio sem um comando de agente. */
+    calledBy: List<CommandAgent>,
     onPrompt: (String) -> Unit,
     canSend: Boolean,
     onSubmit: () -> Unit,
@@ -1088,6 +955,7 @@ private fun ChatField(
             )
         }
         if (status != null) ChatStatusLine(status, agents)
+        if (calledBy.isNotEmpty()) CommandOwners(calledBy, Modifier.padding(start = 6.dp))
         HermesComposer(
             draft =
                 HermesDraft(

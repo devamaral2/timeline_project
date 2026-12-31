@@ -1,6 +1,8 @@
-import { type AgentFeatureId, enabledFeatures } from "@repo/contracts";
+import { type AgentFeatureId, enabledFeatures, isReachable } from "@repo/contracts";
+import { isVaultKeyName } from "@repo/contracts/vault";
 import { readPersonAgents } from "@repo/domain";
-import { SqlitePersonAgentStore } from "@repo/domain/persistence";
+import { SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { calledCommand } from "./called-command";
 import { hasEmailCommand, parseCompactCommand } from "./commands";
 import type { TurnContext } from "./destination";
 import { GMAIL_META_KEY } from "./gmail";
@@ -36,14 +38,32 @@ async function lastAgentId(ctx: TurnContext): Promise<string | undefined> {
 }
 
 /**
- * O que responder no lugar de um comando com barra que a pessoa desligou no agente; `undefined` quando o comando pode seguir. O
- * comando chega antes de haver agente para o turno, entao vale o ultimo que respondeu na conversa, como esta agora; sem nenhum (ou
- * com ele removido) o comando e livre, como na conversa com um modelo ou com o Gmail, que nao tem agente.
+ * O que responder no lugar do comando de uma skill ou de um servidor MCP que ninguem pode atender (ADR 0106): dizer por que, antes
+ * de o Roteador entregar o pedido a um agente sem ele. A conversa com o Gmail nao tem agente (ADR 0049), e o servico com chave
+ * precisa dela no vault.
+ */
+async function refusedAgentCommand(ctx: TurnContext): Promise<string | undefined> {
+  const called = await calledCommand(ctx);
+  if (!called) return undefined;
+  const { name, source, target, label } = called.command;
+  if (await alreadyWithGmail(ctx)) return `Esta conversa usa o Gmail, e nela os seus agentes não atendem. Para usar o /${name}, comece outra conversa.`;
+  if (!isReachable(called.command)) return `Nenhum agente seu pode usar o /${name} agora. Ligue em Agentes o que ele precisa e mande de novo.`;
+  if (source !== "mcp" || !isVaultKeyName(target)) return undefined;
+  const key = await new SqliteVaultKeyStore(ctx.domain.database).findUsable(ctx.run.userId, target);
+  return key ? undefined : `O /${name} precisa da sua chave do serviço ${label}. Salve no Vault e mande de novo.`;
+}
+
+/**
+ * O que responder no lugar de um comando com barra que nao pode seguir; `undefined` quando pode. O `/email` e o `/compact` chegam
+ * antes de haver agente para o turno, entao vale o ultimo que respondeu na conversa, como esta agora: se a pessoa desligou o
+ * comando nele, ele nao roda. Sem nenhum (ou com ele removido) o comando e livre, como na conversa com um modelo ou com o Gmail,
+ * que nao tem agente.
  */
 export async function refusedCommand(ctx: TurnContext): Promise<string | undefined> {
   if (ctx.turn.route === "model") return undefined;
   const command = commandOf(ctx.turn.text);
-  if (!command || (await alreadyWithGmail(ctx))) return undefined;
+  if (!command) return refusedAgentCommand(ctx);
+  if (await alreadyWithGmail(ctx)) return undefined;
   const id = await lastAgentId(ctx);
   if (!id) return undefined;
   const { agents } = await readPersonAgents(new SqlitePersonAgentStore(ctx.domain.database), ctx.run.userId);

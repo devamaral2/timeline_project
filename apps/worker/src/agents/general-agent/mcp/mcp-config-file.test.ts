@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { isVaultKeyName } from "@repo/contracts/vault";
 import { describe, expect, it } from "vitest";
 import { readMcpConfigFile, resolveServer } from "./config";
 import { loadPiMcp } from "./pi-mcp";
@@ -42,6 +43,10 @@ describe("config/mcp.json", () => {
     expect(specs.get("firecrawl")?.url).toBe("https://mcp.firecrawl.dev/v2/mcp");
     // O MCP do app nao e um servidor deste arquivo: o token da execucao chega a ele pelo auth, nunca por variavel (#470).
     expect(specs.has(APP)).toBe(false);
+  });
+
+  it("a chave de cada um tem o nome do servidor: e por ele que os comandos do chat sabem se esta ligado (ADR 0106)", async () => {
+    for (const { name, vaultKey } of (await specsOfFile()).values()) expect(vaultKey, name).toBe(isVaultKeyName(name) ? name : undefined);
   });
 
   it("nenhum servidor e um processo do worker: todos sao remotos por HTTP (#486)", () => {

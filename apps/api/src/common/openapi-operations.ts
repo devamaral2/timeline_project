@@ -64,6 +64,7 @@ import {
   requestSchema,
   modelOptionsSchema,
   claudeCommandsSchema,
+  personChatCommandsSchema,
   placeSuggestionSchema,
   composioConnectionsSchema,
   composioToolkitDetailSchema,
@@ -208,6 +209,7 @@ export const documentedSchemas = {
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   ClaudeCommands: claudeCommandsSchema,
+  PersonChatCommands: personChatCommandsSchema,
   StartVoiceRequestInput: startVoiceRequestBody,
   SetConversationProjectInput: setConversationProjectBody,
   ConversationProjectResult: conversationProjectResultSchema,
@@ -1051,6 +1053,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Os comandos que o `claude` desta máquina anuncia (nativos, skills e comandos do usuário, do projeto e dos plugins), sem os que só funcionam no terminal dele (ADR 0037). Só o dono desta máquina os vê: o usuário que o auth devolve para a chave de acesso que a máquina guarda (ADR 0037).",
     success: { status: 200, description: "Os comandos.", schema: "ClaudeCommands" },
     errors: { 404: "O Claude Code da assinatura não está ligado neste servidor, o `claude` não tem login, ou quem pede não é o dono desta máquina." },
+  },
+  "GET /api/requests/commands": {
+    tag: "Pedidos ao agente",
+    summary: "Lista os comandos / que a pessoa pode mandar no chat",
+    description: "Os comandos que vão como mensagem em `POST /api/requests` e o servidor entende (ADR 0106): os da conversa (`/compact` e, com a chave do Composio no vault, `/email`) e um por skill e por servidor MCP que algum agente da pessoa tem ligado; o servidor MCP que pede chave só aparece com ela aceita no vault. `agents` diz os agentes que têm o comando, e só um deles atende a mensagem; vazio quando ele não é de um agente. A skill com o nome de outro comando sai como `skill:nome`. Os comandos que a própria tela executa (`/model`, `/tarefa`) não estão aqui.",
+    success: { status: 200, description: "Os comandos.", schema: "PersonChatCommands" },
   },
   "POST /api/requests/model": {
     tag: "Pedidos ao agente",

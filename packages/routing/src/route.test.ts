@@ -193,6 +193,20 @@ describe("decideRoute", () => {
     expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "router_out_of_list" });
   });
 
+  it("com `onlyAgents` a resposta e um dos agentes dados: sem destino do app, sem Conversa e sem pergunta", async () => {
+    const { complete, port } = router("agente_2");
+    const ask = vi.fn();
+    const decision = await decideRoute({ message: "x", agents: AGENTS, onlyAgents: true }, { complete: port, ask: ask as unknown as SchemaCompletion, clock });
+    expect(complete.mock.calls[0]?.[0].choices).toEqual(["SENSIVEL", "agente_1", "agente_2"]);
+    expect(decision).toMatchObject({ source: "router", agent: { name: "Nutrição" } });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it.each(["consulta", "conversa", "perguntar"])("com `onlyAgents`, o rotulo %s, que nao foi oferecido, conta como sem resposta", async (label) => {
+    const decision = await decideRoute({ message: "x", agents: AGENTS, onlyAgents: true }, { complete: router(label).port, clock });
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "router_out_of_list" });
+  });
+
   it.each(["no_key", "no_provider", "unavailable", "timeout", "out_of_list", "cancelled"] as const)(
     "sem resposta (%s) responde a Conversa, com o motivo",
     async (reason) => {

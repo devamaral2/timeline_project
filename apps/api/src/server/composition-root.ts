@@ -61,6 +61,7 @@ import { freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../ap
 import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
+import { listChatCommandsRoute } from "../features/list-chat-commands/list-chat-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
 import { GetRecurrenceUseCase } from "../features/get-recurrence/get-recurrence.usecase";
 import { getRequestRoute } from "../features/get-request/get-request.route";
@@ -429,7 +430,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
     const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
-    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
+    const personAgentStore = new SqlitePersonAgentStore(database);
+    const personAgents = new PersonAgentsUseCase(personAgentStore, routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -612,6 +614,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeUsageOf(freeSources, actor)),
       getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
+      listChatCommandsRoute(personAgentStore, personSkillStore, vaultKeys),
       listRequestsRoute(agentRequests),
       startRequestRoute(chatRequests, modelSources.catalog, freeOffer),
       startEditRequestRoute(standaloneRequests, modelSources.catalog, freeOffer),

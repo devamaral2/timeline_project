@@ -44,6 +44,11 @@ export interface RoutingInput {
   answering?: AnsweredQuestion;
   /** A pessoa leu o aviso de dado sensivel e mandou enviar mesmo assim: o rotulo `SENSIVEL` nao para o pedido. */
   allowSensitive?: boolean;
+  /**
+   * O pedido chama algo que so `agents` tem (o comando de uma skill, ADR 0106): a resposta e um deles, sem os destinos do app, sem a
+   * Conversa e sem pergunta. Quem chama trata a falta de resposta, que segue vindo como a Conversa.
+   */
+  onlyAgents?: boolean;
   /** Outro modelo para a roteadora (a escolha da pessoa, #434); sem valor, o da porta. */
   model?: string;
   /** A chave que vai com `model`; sem valor, a da porta. */
@@ -108,18 +113,21 @@ export function portraitOf({ id, name, icon, role, how, model, features, program
  * 4. `conversa` vai ao agente geral com acesso ao app e a internet, sem agente;
  * 5. `perguntar`, oferecido so com agentes, com quem escreva a pergunta (`deps.ask`) e fora da resposta de uma pergunta, chama o
  *    modelo de novo e devolve o destino `ask` com a pergunta; se ela nao vier, responde a Conversa (`question_<motivo>`).
- * Sem resposta do modelo (ou com um rotulo que nao existe), responde a Conversa, nunca com codigo, com o motivo
+ * Com `onlyAgents` so valem os rotulos dos agentes (e o `SENSIVEL`).
+ * Sem resposta do modelo (ou com um rotulo que nao foi oferecido), responde a Conversa, nunca com codigo, com o motivo
  * (`router_<motivo>`). O sanitizador ja rodou em quem chama (#446), mas o que so o rotulo pega passa nesse caso. Cancelado
  * por quem pediu, lanca o motivo do cancelamento. Nao escreve nada: o worker grava `toRunUpdate(decision)` na execucao.
  */
 export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promise<RoutingDecision> {
   const startedAt = deps.clock();
   const agents = routableAgents(input.agents ?? []);
-  const ask = agents.length > 0 && !input.answering ? deps.ask : undefined;
+  const ask = agents.length > 0 && !input.answering && !input.onlyAgents ? deps.ask : undefined;
+  const fixed = input.onlyAgents ? [SENSITIVE_LABEL] : ROUTER_LABEL_NAMES;
+  const choices = [...fixed.filter((name) => !input.allowSensitive || name !== SENSITIVE_LABEL), ...agents.map((_, index) => agentLabel(index)), ...(ask ? [ASK_LABEL] : [])];
   const result = await deps.complete({
     system: ROUTER_SYSTEM_PROMPT,
     user: routerUserText(input.message, agents, input.previous, input.answering),
-    choices: [...ROUTER_LABEL_NAMES.filter((name) => !input.allowSensitive || name !== SENSITIVE_LABEL), ...agents.map((_, index) => agentLabel(index)), ...(ask ? [ASK_LABEL] : [])],
+    choices,
     timeoutMs: ROUTING_CONFIG.timeoutMs,
     ...(deps.signal ? { signal: deps.signal } : {}),
     ...(input.model ? { model: input.model } : {}),
@@ -145,12 +153,9 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   }
   const agent = agents.find((_, index) => agentLabel(index) === label);
   if (agent) return { ...answered, destination: "agent", role: agent.role, roleSource: "router", agent: portraitOf(agent) };
-  if (!isFixedLabel(label)) return conversationFallback(unanswered, "router_out_of_list");
+  if (!isFixedLabel(label) || !choices.includes(label)) return conversationFallback(unanswered, "router_out_of_list");
   const meaning = ROUTER_LABELS[label];
-  if ("sensitive" in meaning) {
-    if (input.allowSensitive) return conversationFallback(unanswered, "router_out_of_list");
-    throw new SensitiveDataError();
-  }
+  if ("sensitive" in meaning) throw new SensitiveDataError();
   // Criar ou mudar um tipo de artefato e do agente geral, mesmo quando o Roteador ve so os dados que vieram junto. Na resposta
   // de uma pergunta dele, o que se pediu esta no pedido original.
   if (label === "registro" && [input.message, input.answering?.request ?? ""].some(asksForArtifactType)) {

@@ -6,6 +6,7 @@ import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.machines.MachinesRepository
+import app.braid.mobile.domain.project.ProjectRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.speech.MicrophonePermission
@@ -40,6 +41,8 @@ interface AssistantEntryPoint {
     fun personAgents(): PersonAgentsStore
 
     fun machines(): MachinesRepository
+
+    fun projects(): ProjectRepository
 
     /** O link de vídeo do YouTube sozinho no chat vai ao pedido de transcrição. */
     fun transcription(): TranscriptionRepository
