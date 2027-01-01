@@ -18,6 +18,7 @@
 #include "agenda.h"
 #include "appengine.h"
 #include "artifactlist.h"
+#include "background.h"
 #include "chat.h"
 #include "claudefake.h"
 #include "claudeopener.h"
@@ -71,7 +72,7 @@ QString fakeHyprctl(const QString &directory);
 // use the QVERIFY_NO_QML_WARNINGS(h) macro.
 class Harness {
 public:
-    Harness();
+    explicit Harness(bool startHidden = false); // true: as `candeia --background`, load() leaves the window closed
     ~Harness();
 
     // The objects Main.qml sees as `theme`, `translator`, `session`, `workspace`.
@@ -132,6 +133,11 @@ public:
     // Ticket 298: the drawings of the project mark, as `markCatalog` (its copy is kept in `settings`;
     // the fake server has no catalog until `api.setMarkCatalog`).
     MarkCatalog marks;
+    // ADR 0101: starting with the computer and staying open, as `backgroundMode` (every window has a
+    // `background` of its own), off until a test turns it on. Its autostart file is
+    // `autostartFile`, in `dir`, never the user's.
+    QString autostartFile;
+    Background background;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

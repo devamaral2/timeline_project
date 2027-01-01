@@ -30,6 +30,7 @@ export async function runModelMode(ctx: TurnContext, choice: ModelChoice | undef
   const provider = choice.provider;
   if (gmail && provider === "claude_code") throw new RunFailedError(GMAIL_NOT_IN_CLAUDE_CODE, false);
   const providerTurn = ctx.providers.require(provider);
-  const history = await ctx.history();
+  // O `claude_code` nao e do pi, e a janela dele e grande.
+  const history = await ctx.history(provider === "claude_code" ? undefined : (await ctx.model.resolve(choice)).model.contextWindow);
   return providerTurn.run(ctx, { choice, prompt: withoutEmailCommand(ctx.turn.text), history });
 }

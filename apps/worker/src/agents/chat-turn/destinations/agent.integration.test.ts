@@ -1,4 +1,5 @@
 import { RunFailedError } from "@repo/agents";
+import { AgentsStore } from "@repo/agents/store";
 import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { createPersonAgent, installPersonSkill, readPersonAgents } from "@repo/domain";
@@ -7,8 +8,10 @@ import { type ChoiceCompletion, toRunUpdate } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { loadRoleCatalog } from "../../general-agent/roles/catalog";
+import { CHAT_TITLE_TOOL } from "../prompts/chat-title";
 import { createResolveDestination } from "../route";
 import { openTurnHost, type TurnHost } from "../test-host";
+import { ensureChatTitle } from "../title/chat-title";
 import { agentDestination } from "./agent";
 import { fixedModels } from "../../model-choice/testing";
 
@@ -506,6 +509,78 @@ test("provedor do catalogo: o turno registra quem respondeu e o uso (answered.by
   const log = await host.log(id);
   expect(log.find((entry) => entry.type === "answered.by")?.payload).toEqual({ provider: "openrouter", model: "x/y", effort: "medium" });
   expect(log.find((entry) => entry.type === "usage")?.payload).toMatchObject({ provider: "openrouter", model: "x/y" });
+});
+
+test("o titulo conta em usage com purpose title, sem tomar o lugar da primeira rodada do agente", async () => {
+  const model = await createFauxModel();
+  model.faux.setResponses([
+    model.ai.fauxAssistantMessage([model.ai.fauxToolCall(CHAT_TITLE_TOOL, { title: "Dentista" }, { id: "title-1" })], { stopReason: "toolUse" }),
+    model.ai.fauxAssistantMessage([model.ai.fauxToolCall("list_tasks", {}, { id: "call-0" })], { stopReason: "toolUse" }),
+    model.ai.fauxAssistantMessage("Nada marcado."),
+  ]);
+  const { conversation } = await host.store.conversations.create({ userId: USER });
+  const id = await turn("tenho dentista marcado?", { model: { provider: "openrouter", model: "x/y", effort: "medium" } }, conversation.id);
+
+  const run = await host.runTurn(id, {
+    destinations: [agentDestination],
+    resolveDestination: async (ctx) => {
+      await ensureChatTitle(ctx);
+      return "agent";
+    },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
+  });
+
+  expect(run.status).toBe("succeeded");
+  const log = await host.log(id);
+  expect(log.find((entry) => entry.type === "title")?.payload).toEqual({ text: "Dentista" });
+  const usage = log.filter((entry) => entry.type === "usage").map((entry) => entry.payload as Record<string, unknown>);
+  expect(usage.map((row) => [row.round, row.purpose])).toEqual([[undefined, "title"], [1, undefined], [2, undefined]]);
+});
+
+test.each(["antes", "depois"])("a retomada de um turno que caiu %s de gravar a rodada 1 conta o titulo e cada rodada uma vez", async (when) => {
+  host.store = new AgentsStore(host.temp.database, { retryDelayMs: () => 0, cancelPollMs: 20 });
+  const model = await createFauxModel();
+  model.faux.setResponses([
+    model.ai.fauxAssistantMessage([model.ai.fauxToolCall(CHAT_TITLE_TOOL, { title: "Dentista" }, { id: "title-1" })], { stopReason: "toolUse" }),
+    model.ai.fauxAssistantMessage([model.ai.fauxToolCall("list_tasks", {}, { id: "call-0" })], { stopReason: "toolUse" }),
+    model.ai.fauxAssistantMessage("Nada marcado."),
+  ]);
+  let fell = false;
+  const flaky: typeof agentDestination = {
+    ...agentDestination,
+    run: (ctx) =>
+      agentDestination.run({
+        ...ctx,
+        runAgent: (options) =>
+          ctx.runAgent({
+            ...options,
+            onAssistantMessage: async (...args) => {
+              if (fell) return options.onAssistantMessage?.(...args);
+              fell = true;
+              if (when === "depois") await options.onAssistantMessage?.(...args);
+              throw new Error("o worker caiu");
+            },
+          }),
+      }),
+  };
+  const { conversation } = await host.store.conversations.create({ userId: USER });
+  const id = await turn("tenho dentista marcado?", { model: { provider: "openrouter", model: "x/y", effort: "medium" } }, conversation.id);
+  const options: Partial<ChatTurnHandlerOptions> = {
+    destinations: [flaky],
+    resolveDestination: async (ctx) => {
+      await ensureChatTitle(ctx);
+      return "agent";
+    },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
+  };
+
+  await host.runTurn(id, options);
+  const run = await host.runTurn(id, options);
+
+  expect(run.status).toBe("succeeded");
+  expect((await host.store.jobs.forRun(id))?.attempts).toBe(2);
+  const usage = (await host.log(id)).filter((entry) => entry.type === "usage").map((entry) => entry.payload as Record<string, unknown>);
+  expect(usage.map((row) => [row.round, row.purpose])).toEqual([[undefined, "title"], [1, undefined], [2, undefined]]);
 });
 
 test("compactacao: o resumo conta em usage com purpose compaction e a primeira chamada depois dela e marcada", async () => {

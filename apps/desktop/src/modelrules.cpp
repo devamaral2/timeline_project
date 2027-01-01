@@ -1,7 +1,6 @@
 #include "modelrules.h"
 
 #include <QCoreApplication>
-#include <QLocale>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -97,16 +96,6 @@ bool isAlias(const CompanyModel &model) {
         return true;
     return std::all_of(model.connections.begin(), model.connections.end(),
                        [](const ModelConnection &connection) { return connection.model.startsWith('~'); });
-}
-
-QString gigabytes(qint64 bytes) {
-    return tr("%1 GB").arg(QLocale().toString(double(bytes) / 1e9, 'f', 1));
-}
-
-int percentOf(const MachineModelInfo &model) {
-    if (model.downloadedBytes < 0 || model.bytes <= 0)
-        return 0;
-    return int(qMin<qint64>(99, model.downloadedBytes * 100 / model.bytes));
 }
 
 } // namespace
@@ -349,7 +338,8 @@ Subtitle pickerSubtitle(const QString &kind, const ModelChoice &asked, const Com
     if (asked.isValid()) {
         if (const Found found = findChoice(companies, asked))
             return {found.company->id, found.model->name, found.connection->name};
-        return {{}, asked.model, asked.provider};
+        // A computer that is off leaves the options: its id says nothing to whoever reads.
+        return {{}, asked.model, asked.provider.startsWith(kMachineProviderPrefix) ? tr("Computer") : asked.provider};
     }
     if (isRestricted(kind) || kind == "default")
         return {{}, tr("The app's model"), {}};
@@ -396,9 +386,7 @@ QList<Block> modelBlocks(const Companies &companies, const QStringList &favorite
     return QList<Block>{starred} + providers;
 }
 
-QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked, std::optional<bool> computer) {
-    if (computer)
-        return *computer ? kFavoritesBlock : kComputerBlock;
+QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked) {
     for (const Block &block : blocks)
         for (const Entry &entry : block.rows)
             if (isChosen(entry.model, asked))
@@ -458,94 +446,6 @@ QStringList toggleFavorite(const QStringList &favorites, const QString &id) {
     return next;
 }
 
-QString computerFavoriteId(const QString &machineId, const QString &modelId) {
-    return QStringLiteral("computer|%1|%2").arg(machineId, modelId);
-}
-
-ComputerGroup computerGroup(const MachineList &list, bool choosable) {
-    ComputerGroup group;
-    const QString title = tr("On your computer");
-    QList<MachineInfo> usable;
-    bool reported = false;
-    for (const bool online : {true, false})
-        for (const MachineInfo &machine : list.machines) {
-            if (machine.online != online)
-                continue;
-            reported = reported || !machine.models.isEmpty();
-            MachineInfo kept{machine.id, machine.name, machine.online, {}};
-            for (const MachineModelInfo &model : machine.models)
-                if (model.state != "available" || model.fit != "no")
-                    kept.models << model;
-            if (!kept.models.isEmpty())
-                usable << kept;
-        }
-    if (usable.isEmpty()) {
-        // A computer that told its models, none of which fits, does not offer the catalog again.
-        if (list.catalog.isEmpty() || reported)
-            return {};
-        group.title = title;
-        group.explanation = tr("These models run on your computer. Install the Candeia app on it, sign in with the same account and download a "
-                               "model in Models on this computer, at the foot of the left bar.");
-        for (const MachineModelInfo &model : list.catalog)
-            group.rows << ComputerRow{'|' + model.id, {}, model.id, model.name, model.companyId, false, {}, {},
-                                      gigabytes(model.bytes) + ", " + tr("to download")};
-        return group;
-    }
-    group.title = title;
-    bool toInstall = false;
-    for (const char *state : {"ready", "downloading", "available"})
-        for (const MachineInfo &machine : std::as_const(usable))
-            for (const MachineModelInfo &model : machine.models) {
-                if (model.state != QLatin1String(state))
-                    continue;
-                const bool ready = model.state == "ready";
-                toInstall = toInstall || model.state == "available";
-                QString detail = gigabytes(model.bytes);
-                if (usable.size() > 1)
-                    detail += ", " + tr("on %1").arg(machine.name);
-                if (!machine.online)
-                    detail += ", " + tr("off");
-                if (!ready)
-                    detail += ", " + (model.state == "downloading" ? tr("downloading, %1%").arg(percentOf(model)) : tr("to download"));
-                group.rows << ComputerRow{machine.id + '|' + model.id,
-                                          machine.id,
-                                          model.id,
-                                          model.name,
-                                          model.companyId,
-                                          choosable && ready && machine.online,
-                                          choosable && ready ? computerFavoriteId(machine.id, model.id) : QString(),
-                                          choosable && ready && !machine.online
-                                              ? tr("Off: open the Candeia app on it to use this model.")
-                                              : QString(),
-                                          detail};
-            }
-    group.explanation = choosable ? tr("These models run on your computer: the message goes to it and the answer comes back here. Text only, "
-                                       "without files or tools.")
-                                  : tr("Choose these models in the conversation: the message goes to your computer and the answer comes back "
-                                       "here. In this place they are only shown, for you to know what is there.");
-    if (toInstall)
-        group.explanation += ' ' + tr("The ones not installed yet are downloaded in Models on this computer, at the foot of the left bar.");
-    return group;
-}
-
-QList<ComputerRow> favoriteComputerRows(const ComputerGroup &group, const QStringList &favorites) {
-    QList<ComputerRow> rows;
-    for (const QString &id : favorites)
-        for (const ComputerRow &row : group.rows)
-            if (!row.favoriteId.isEmpty() && row.favoriteId == id)
-                rows << row;
-    return rows;
-}
-
-QList<ComputerRow> searchComputerRows(const QList<ComputerRow> &rows, const QString &query) {
-    const QStringList terms = searchTerms(query);
-    QList<ComputerRow> found;
-    for (const ComputerRow &row : rows)
-        if (matchesTerms(normalised(row.companyId + ' ' + row.name), terms))
-            found << row;
-    return found;
-}
-
 QString freeRowNote(const FreeUsage &free, const ModelConnection &connection) {
     if (connection.provider != kFreeProvider || free.model != connection.model || free.status.isEmpty() || free.status == "off")
         return {};
@@ -592,6 +492,10 @@ QString providerModel(const Companies &companies, const QString &provider, const
 }
 
 ModelChoice resolveSelection(const ModelOptions &options, const ModelChoice &chosen) {
+    // A computer that is off leaves the options, but what was picked on it stays: the server says why it cannot answer, and no other
+    // model answers in its place (ADR 0107).
+    if (chosen.provider.startsWith(kMachineProviderPrefix) && connectionsOf(options.companies, chosen.provider).isEmpty())
+        return chosen;
     const QString model = chosen.isValid() ? providerModel(options.companies, chosen.provider, chosen.model) : QString();
     if (model.isEmpty())
         return options.defaults;

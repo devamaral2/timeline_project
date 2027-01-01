@@ -22,7 +22,6 @@
 #include "claudestore.h"
 #include "folderlinks.h"
 #include "localchatreporter.h"
-#include "localmodels.h"
 
 // ---- TurnModel ----
 
@@ -70,12 +69,10 @@ void TurnModel::setTurns(const QVariantList &turns) {
 
 namespace {
 
-// The refusals only the server can explain: which sensitive data, which provider, how many requests (the web's `chat-failures.ts` and
-// `local-turn.ts`).
-const QStringList kExplained = {"model_key_missing", "model_key_refused", "model_retired",        "model_no_credit",
-                                "free_limit_reached", "free_step_limit",  "free_unavailable",     "admin_only_model",
-                                "open_run_limit",     "machine_offline",  "conversation_elsewhere", "turn_open",
-                                "model_not_ready",    "turn_id_reused",   "model_no_room"};
+// The refusals only the server can explain: which sensitive data, which provider, how many requests (the web's `chat-failures.ts`).
+const QStringList kExplained = {"model_key_missing",  "model_key_refused", "model_retired",    "model_no_credit",
+                                "free_limit_reached", "free_step_limit",   "free_unavailable", "admin_only_model",
+                                "open_run_limit",     "machine_offline",   "machine_failed",   "model_no_room"};
 
 QString newMessageId() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -335,15 +332,13 @@ QString Chat::effectiveRoute(const Tab &candidate) const {
         return "local";
     if (!candidate.id.isEmpty()) // a conversation of the removed `hermes` route goes on as the Assistant's
         return candidate.request.route == "hermes" ? QStringLiteral("steps") : candidate.request.route;
-    if (m_picker->computerOf(candidate.key).isValid())
-        return "local";
     return ChatRules::routeOf(candidate.mode, {}, m_picker->sent(candidate.key).provider);
 }
 
 bool Chat::elsewhere() const {
     const Tab *current = front();
     return current && !current->isClaude() && !current->id.isEmpty() && current->request.route == "local"
-           && m_picker->onComputer(current->key) && !m_picker->computerOf(current->key).isValid();
+           && m_picker->onComputer(current->key);
 }
 
 QString Chat::activeProgram() const {
@@ -358,8 +353,7 @@ QString Chat::activeProgram() const {
 }
 
 QString Chat::programName(const QString &program) const {
-    const AgentProgram *row = AgentPrograms::find(program);
-    return row ? row->displayName() : program;
+    return AgentPrograms::nameOf(program);
 }
 
 QString Chat::programLabel(const QString &program) const {
@@ -755,7 +749,6 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"fresh", t.fresh},
             {"worktree", t.startWorktree},
             {"creatingWorktree", t.live && t.live->creatingWorktree()},
-            {"opening", t.live && t.live->opening()},
             {"startError", startError},
             {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)},
             {"elapsed", t.live ? t.live->elapsedSeconds() : 0}};
@@ -950,8 +943,6 @@ bool Chat::addImage(const PreparedImage &image, const QString &name) {
     Tab *current = front();
     if (!current || !current->isClaude() || !claudeWritable(*current))
         return false;
-    if (const AgentProgram *info = AgentPrograms::find(current->program); info && !info->needsFolder)
-        return false; // a model chat is text only: no image, no file
     if (!image.ok || current->images.size() >= kMaxImages) {
         m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
         emit composerChanged();
@@ -1090,8 +1081,6 @@ void Chat::dispatch(bool allowSensitive) {
     } else if (command.kind == "model") {
         out.text = command.text;
         enterModelMode(out, command.provider);
-    } else if (m_picker->computerOf(out.key).isValid()) {
-        sendToComputer(out);
     } else {
         sendToServer(out);
     }
@@ -1150,8 +1139,6 @@ void Chat::failWith(const Outgoing &out, const ApiError &error, const QString &r
             t->mode = ChatRules::Mode::Follow;
         m_picker->noteOff();
         fail(out, "modelOff");
-    } else if (route == "local" && error.kind == ApiError::NotFound) {
-        fail(out, "machineGone");
     } else if (error.kind == ApiError::Forbidden && route == "model") {
         fail(out, "forbidden");
     } else {
@@ -1214,7 +1201,7 @@ QString Chat::messageIdFor(Tab &t, const QString &signature) {
     return t.pendingId;
 }
 
-// A conversation of a computer goes on only there (ADR 0093): a message to a model of the list starts another, in the same project.
+// A conversation of a computer is only read here: a message to a model of the list starts another, in the same project.
 void Chat::leaveConversation(Tab &t) {
     const Project project = t.request.project;
     t.id.clear();
@@ -1223,7 +1210,6 @@ void Chat::leaveConversation(Tab &t) {
     t.request.project = project;
     t.loaded = false;
     t.gaveUp = false;
-    t.viaMachine = false;
     t.openTraces.clear();
     m_picker->leaveComputer(t.key);
 }
@@ -1282,51 +1268,6 @@ void Chat::sendToServer(const Outgoing &out) {
             fresh.status = route == "steps" ? "preparing" : "queued";
             accepted(out, reply.value, fresh, messageId);
         });
-    });
-}
-
-// The API opens the turn and hands it to the app of that computer (this one's too), which runs the model there; from here on the
-// conversation is followed like any other. Only the text goes.
-void Chat::sendToComputer(const Outgoing &out) {
-    Tab *t = tab(out.key);
-    const ComputerTarget target = m_picker->computerOf(out.key);
-    // Of another computer, or of the server: the message starts one there.
-    if (!t->id.isEmpty() && (t->request.route != "local" || t->request.machineId != target.machineId)) {
-        leaveConversation(*t);
-        m_picker->useComputer(out.key, target);
-    }
-    MachineTurn turn;
-    turn.id = messageIdFor(*t, "local\n" + target.machineId + '\n' + target.modelId + '\n' + out.text);
-    turn.modelId = target.modelId;
-    turn.message = out.text;
-    turn.sessionId = t->id;
-    turn.allowSensitive = out.allowSensitive;
-    const bool startsConversation = t->id.isEmpty();
-    if (startsConversation) {
-        turn.projectId = t->request.project.id;
-        emit m_workspace->chatRunStarted(turn.id, out.text.section('\n', -1).left(60), t->request.project);
-    }
-    m_api->sendMachineTurn(target.machineId, turn, [this, out, target, startsConversation, messageId = turn.id](const ApiReply<RequestDto> &reply) {
-        if (startsConversation) {
-            if (reply.ok())
-                emit m_workspace->chatRunIdentified(messageId, reply.value.id);
-            else
-                emit m_workspace->chatRunFailed(messageId);
-        }
-        if (!reply.ok()) {
-            failWith(out, reply.error, "local");
-            return;
-        }
-        if (Tab *t = tab(out.key))
-            t->viaMachine = true;
-        RequestDto fresh;
-        fresh.route = "local";
-        fresh.status = "queued";
-        fresh.localProgram = "local-model";
-        fresh.localModel = target.name;
-        fresh.machineId = target.machineId;
-        fresh.machineOnline = true;
-        accepted(out, reply.value, fresh, messageId);
     });
 }
 
@@ -1411,17 +1352,10 @@ AgentClient *Chat::clientOf(const QString &program) const {
     return m_clients.value(program, nullptr);
 }
 
-bool Chat::holdsLocalSession(const QString &sessionId) const {
-    for (const Tab &t : m_tabs)
-        if (t.program == QLatin1String("local-model") && t.live && t.live->sessionId() == sessionId)
-            return true;
-    return false;
-}
-
 QVariantList Chat::availablePrograms() const {
     QVariantList out;
     for (const AgentProgram &program : AgentPrograms::all())
-        if (AgentClient *client = clientOf(program.id); client && client->offered())
+        if (clientOf(program.id))
             out << program.toVariant();
     return out;
 }
@@ -1477,7 +1411,6 @@ AgentSession *Chat::ensureLive(Tab &t) {
         options.resumeId = t.claudeId;
     }
     options.permissionMode = t.permissionMode;
-    options.model = t.localModel;
     AgentSession *live = client->openSession(t.conversation, options, this);
     t.live = live;
     const QString key = t.key;
@@ -1771,12 +1704,6 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
         report.effort = t.live->effort();
     }
     const QVariantMap usage = t.conversation ? t.conversation->usageOf(turn.id) : QVariantMap();
-    if (const AgentProgram *info = AgentPrograms::find(t.program); info && !info->needsFolder) {
-        // The contract asks the model on every turn of a local model, also the ones still running or failed.
-        const QString value = t.live && !t.live->modelValue().isEmpty() ? t.live->modelValue() : t.localModel;
-        const LocalModel *chosen = LocalModels::find(value);
-        report.model = chosen ? chosen->name : value;
-    }
     if (!usage.isEmpty()) {
         if (!usage.value("model").toString().isEmpty())
             report.model = usage.value("model").toString();
@@ -1795,18 +1722,11 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
 // session and the folder of its project is here, the session is resumed; else it is only read.
 void Chat::afterRequestRead(const QString &key) {
     Tab *t = tab(key);
-    if (!t || t->isClaude() || t->viaMachine || t->request.route != "local" || t->request.localSessionId.isEmpty())
+    if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
         return;
     const QString program = t->request.localProgram;
     if (!AgentPrograms::find(program) || !clientOf(program))
         return;
-    // A program with no folder (a model of this computer) is resumed from the history this computer keeps, with no folder to find.
-    if (!AgentPrograms::find(program)->needsFolder) {
-        if (!clientOf(program)->canResume(t->request.localSessionId))
-            return;
-        adoptLocal(key);
-        return;
-    }
     // Claude Code's session is read from its files; another program's is resumed by the program itself.
     if ((program == "claude" && !m_store) || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
         return;
@@ -1825,8 +1745,6 @@ void Chat::adoptLocal(const QString &key) {
         const QString cwd = row.value("cwd").toString();
         if (!row.value("hasTranscript").toBool() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
             return;
-    } else if (!AgentPrograms::find(program)->needsFolder) {
-        row = {{"id", sessionId}, {"cwd", QString()}, {"open", false}, {"status", QString()}, {"transcriptPath", QString()}};
     } else {
         const QString folder = m_folderLinks->folderOf(t->request.project.id);
         if (folder.isEmpty() || !QFileInfo(folder).isDir())
@@ -1908,12 +1826,10 @@ void Chat::setClaudePermissionMode(const QString &mode) {
 }
 
 QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name,
-                               bool useWorktree, const QString &worktree, const QString &model) {
+                               bool useWorktree, const QString &worktree) {
     const AgentProgram *info = AgentPrograms::find(program);
-    if (!info || !clientOf(program) || (info->needsFolder && folder.isEmpty()))
+    if (!info || !clientOf(program) || folder.isEmpty())
         return {};
-    if (!info->needsFolder && !LocalModels::find(model))
-        return {}; // a model chat opens on a model of the catalog
     const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
                           {"cwd", folder},
                           {"open", false},
@@ -1930,7 +1846,6 @@ QString Chat::openNewLocalChat(const Project &project, const QString &folder, co
     target->request.project = project;
     target->local = !project.id.isEmpty();
     target->folder = target->local ? folder : QString();
-    target->localModel = info->needsFolder ? QString() : model;
     target->fresh = true;
     target->sessionPending = !info->appMakesSessionId;
     target->startName = info->startOptions ? name : QString();

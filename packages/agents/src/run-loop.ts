@@ -1,5 +1,5 @@
 import { assembleAgent, type AssembleAgentOptions } from "./assemble-agent";
-import { type CompactionSettings, resolveCompactionSettings } from "./compaction";
+import { type CompactionSettings, compactionForWindow, resolveCompactionSettings } from "./compaction";
 import { type CompactionInfo, type CompactionSeed, createContextCompactor } from "./context-compactor";
 import { RunFailedError } from "./errors";
 import { type AgentMessage, type AgentToolResult, type AssistantMessage, loadPi, type ToolCall } from "./pi";
@@ -49,7 +49,7 @@ export interface RunLoopOptions extends Omit<AssembleAgentOptions, "messages" | 
   maxTurns?: number;
   /** Cancelamento, perda do lease ou desligamento. A razao do abort e o erro que sobe. */
   signal?: AbortSignal;
-  /** A compactacao deste laco (do papel): o que falta vale o padrao do TDD. Sem `sink.compaction` ela nao roda. */
+  /** A compactacao deste laco (do papel): o que falta vale o padrao do TDD, na proporcao da janela do modelo. Sem `sink.compaction` ela nao roda. */
   compaction?: Partial<CompactionSettings>;
   /** A ultima compactacao gravada, na retomada: o contexto do modelo parte do resumo dela. */
   compactionSeed?: CompactionSeed;
@@ -103,7 +103,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
   const seqOf = new WeakMap<object, number>();
 
   const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS;
-  const compactionSettings = resolveCompactionSettings(options.compaction);
+  const compactionSettings = compactionForWindow(resolveCompactionSettings(options.compaction), options.model.contextWindow);
   // Compactar sem gravar faria a retomada ver outro contexto: sem `sink.compaction` o laco nao compacta.
   const compactionEnabled = compactionSettings.enabled && sink.compaction !== undefined;
   const compactor = createContextCompactor({

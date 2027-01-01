@@ -1,7 +1,7 @@
 import { providerLabel } from "@repo/agents/catalog";
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
-  MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE, MODEL_RETIRED_CODE, type RequestErrorCode, type RequestStatus,
+  MACHINE_FAILED_CODE, MACHINE_OFFLINE_CODE, MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE, MODEL_RETIRED_CODE, type RequestErrorCode, type RequestStatus,
 } from "@repo/contracts";
 
 /**
@@ -67,7 +67,7 @@ export const ENTITY_LABELS: Record<"task" | "artifact", string> = { task: "Taref
 
 const MODEL_ERROR_CODES: readonly RequestErrorCode[] = [
   MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE,
-  FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
+  MACHINE_OFFLINE_CODE, MACHINE_FAILED_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
 ];
 const ERROR_CODES: readonly RequestErrorCode[] = ["invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled", "internal", ...MODEL_ERROR_CODES];
 

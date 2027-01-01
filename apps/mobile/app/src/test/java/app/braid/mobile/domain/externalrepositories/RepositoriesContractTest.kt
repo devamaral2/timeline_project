@@ -12,6 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
@@ -31,12 +32,12 @@ class RepositoriesContractTest {
     @Test
     fun `the lists and the chosen repository open, with every visibility`() {
         assertEquals(
-            listOf(ChosenRepository("ana/app", false), ChosenRepository("ana/site", true), ChosenRepository("zed/lib", null)),
+            listOf(ChosenRepository("ana/app", false, at), ChosenRepository("ana/site", true, at), ChosenRepository("zed/lib", null, at)),
             chosen("external-repositories-mixed"),
         )
         assertEquals(emptyList<ChosenRepository>(), chosen("external-repositories-empty"))
         assertEquals(
-            ChosenRepository("ana/blog", null),
+            ChosenRepository("ana/blog", null, at),
             BraidJson.decodeFromString<ChosenRepositoryDto>(Fixtures.text("external-repository-chosen-unknown")).toDomain(),
         )
         assertEquals(
@@ -67,37 +68,25 @@ class RepositoriesContractTest {
         assertEquals(
             plain,
             mapOf(
-                "eyebrow" to RepositoryTexts.EYEBROW,
-                "title" to RepositoryTexts.TITLE,
-                "settingsHint" to RepositoryTexts.SETTINGS_HINT,
+                "autonomous" to RepositoryTexts.AUTONOMOUS,
                 "intro" to RepositoryTexts.INTRO,
                 "advice" to RepositoryTexts.ADVICE,
                 "openProviders" to RepositoryTexts.OPEN_PROVIDERS,
-                "field" to RepositoryTexts.FIELD,
-                "placeholder" to RepositoryTexts.PLACEHOLDER,
-                "add" to RepositoryTexts.ADD,
-                "adding" to RepositoryTexts.ADDING,
-                "invalid" to RepositoryTexts.INVALID,
-                "addFailed" to RepositoryTexts.ADD_FAILED,
+                "autonomyFailed" to RepositoryTexts.AUTONOMY_FAILED,
+                "autonomyUnknown" to RepositoryTexts.AUTONOMY_UNKNOWN,
+                "busy" to RepositoryTexts.BUSY,
                 "publicWarning" to RepositoryTexts.PUBLIC_WARNING,
                 "unknownWarning" to RepositoryTexts.UNKNOWN_WARNING,
                 "confirm" to RepositoryTexts.CONFIRM,
                 "cancel" to RepositoryTexts.CANCEL,
-                "listTitle" to RepositoryTexts.LIST_TITLE,
-                "empty" to RepositoryTexts.EMPTY,
-                "publicRow" to RepositoryTexts.PUBLIC_ROW,
-                "unknownRow" to RepositoryTexts.UNKNOWN_ROW,
-                "remove" to RepositoryTexts.REMOVE,
                 "permissionsTitle" to RepositoryTexts.PERMISSIONS_TITLE,
                 "permissionsIntro" to RepositoryTexts.PERMISSIONS_INTRO,
-                "permissionsEmpty" to RepositoryTexts.PERMISSIONS_EMPTY,
-                "publicPermission" to RepositoryTexts.PUBLIC_PERMISSION,
+                "permissionsFailed" to RepositoryTexts.PERMISSIONS_FAILED,
+                "chosenAction" to RepositoryTexts.CHOSEN_ACTION,
+                "publicRow" to RepositoryTexts.PUBLIC_ROW,
+                "unknownRow" to RepositoryTexts.UNKNOWN_ROW,
                 "stillChosen" to RepositoryTexts.STILL_CHOSEN,
-                "loading" to RepositoryTexts.LOADING,
-                "listFailure" to RepositoryTexts.LIST_FAILURE,
-                "retry" to RepositoryTexts.RETRY,
-                "sessionExpired" to RepositoryTexts.SESSION_EXPIRED,
-                "signInAgain" to RepositoryTexts.SIGN_IN_AGAIN,
+                "remove" to RepositoryTexts.REMOVE,
             ),
         )
     }
@@ -110,15 +99,10 @@ class RepositoriesContractTest {
         ) = fixtureCases(TEXTS, function).forEach { assertEquals(it.toString(), it.resultString, say(it)) }
 
         same("confirmTitle") { RepositoryTexts.confirmTitle(it.string(0)) }
-        same("removeLabel") { RepositoryTexts.removeLabel(it.string(0)) }
-        same("removeFailed") { RepositoryTexts.removeFailed(it.string(0)) }
-        same("added") { RepositoryTexts.added(it.string(0)) }
-        same("removed") { RepositoryTexts.removed(it.string(0)) }
         same("since") { RepositoryTexts.since(it.string(0)) }
-        same("removePermissionLabel") { RepositoryTexts.removePermissionLabel(it.string(0), it.string(1)) }
-        same("removePermissionFailed") { RepositoryTexts.removePermissionFailed(it.string(0), it.string(1)) }
-        same("permissionRemoved") { RepositoryTexts.permissionRemoved(it.string(0), it.string(1)) }
-        same("permissionRemovedStillChosen") { RepositoryTexts.permissionRemovedStillChosen(it.string(0), it.string(1)) }
+        same("removeLabel") { RepositoryTexts.removeLabel(it.string(0), it.string(1)) }
+        same("removeFailed") { RepositoryTexts.removeFailed(it.string(0), it.string(1)) }
+        same("removed") { RepositoryTexts.removed(it.string(0), it.string(1)) }
     }
 
     @Test
@@ -126,6 +110,23 @@ class RepositoriesContractTest {
         fixtureCases("external-repositories-names", "githubRepository").forEach {
             assertEquals(it.toString(), it.result.jsonPrimitive.contentOrNull, githubRepository(it.string(0), it.string(1)))
         }
+    }
+
+    @Test
+    fun `the grants are the chosen repositories by name and then the permissions, and a free line under a chosen repository says so`() {
+        val rows = grantRows(chosen("external-repositories-mixed"), permissions("external-permissions-mixed"))
+
+        assertEquals(
+            listOf("chosen/ana/app", "chosen/ana/site", "chosen/zed/lib") +
+                permissions("external-permissions-mixed").map { "github/${it.operation}/${it.target}" },
+            rows.map { it.key },
+        )
+        assertEquals(List(3) { RepositoryTexts.CHOSEN_ACTION }, rows.take(3).map { it.action })
+        assertEquals(listOf(false, true, null), rows.take(3).map { it.isPublic })
+        // `ana/app` está escolhido e `issue.comment` é da linha livre; `commit.default_branch` não é.
+        assertEquals(listOf(false, false, false, false, true, false, false), rows.map { it.stillChosen })
+        assertNull(rows.first().permission)
+        assertEquals("issue.comment", rows[4].permission?.operation)
     }
 
     @Test

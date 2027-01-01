@@ -75,7 +75,7 @@ data class WritePermissionsDto(
     val permissions: List<WritePermissionDto>,
 )
 
-internal fun ChosenRepositoryDto.toDomain() = ChosenRepository(repository, isPublic)
+internal fun ChosenRepositoryDto.toDomain() = ChosenRepository(repository, isPublic, Instant.parse(createdAt))
 
 internal fun WritePermissionDto.toDomain() =
     WritePermission(service, operation, target, action, isPublic, Instant.parse(createdAt), freeLine)

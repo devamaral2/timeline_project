@@ -191,6 +191,13 @@ test("permite editar o glifo predefinido e a cor específica clicando no ícone 
   const resetMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
   expect(resetMark).toHaveAttribute("data-project-glyph", "wave");
   expect(resetMark).toHaveAttribute("data-neutral", "true");
+
+  // A cor de antes não pode voltar ao formulário, nem ao que se salva depois.
+  fireEvent.click(screen.getByRole("button", { name: "Editar aparência" }));
+  expect(screen.getByRole("button", { name: "Automática" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument());
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: null, color: null } });
 });
 
 test("falha ao salvar aparência avisa e cancelar descarta sem gravar", async () => {

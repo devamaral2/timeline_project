@@ -1,7 +1,7 @@
 import type { MachineModelReport, MachineModelSpec, MachineReport, MachineRequestAction } from "@repo/contracts";
 
 /** Uma maquina como o banco a guarda: o relato (sem o `handledRequestId`, que so serve para resolver pedidos) e o ultimo sinal. */
-export interface StoredMachine extends Omit<MachineReport, "models" | "handledRequestId"> {
+export interface StoredMachine extends Omit<MachineReport, "models" | "handledRequestId" | "linkedProjectIds"> {
   id: string;
   models: MachineModelReport[];
   lastSeenAt: Date;
@@ -32,13 +32,17 @@ export type RequestOutcome = { found: false } | { found: true; machine: StoredMa
 export interface MachineStore {
   /** As da pessoa, a que deu sinal por ultimo primeiro, cada uma com os pedidos pendentes (os vencidos tambem). */
   list(userId: string): Promise<StoredMachineWithRequests[]>;
+  /** O computador passou a ter uma pasta do projeto (ADR 0103); repetir nao muda nada, e o relato seguinte do app vale mais. */
+  linkProject(userId: string, machineId: string, projectId: string): Promise<void>;
   /**
    * Grava o relato: a mesma maquina so se atualiza (nao duplica); uma nova so entra se a pessoa tem menos de `max`. Na mesma
    * transacao: o contador de pedidos nunca fica atras de `handledRequestId` (uma maquina nova comeca nele); somem os pedidos ja
    * tratados (`id <= handledRequestId`) e os que venceram (feitos antes de `validFrom`). Devolve os pedidos que sobraram, do mais
-   * antigo ao mais novo, ou `null` quando o limite recusou.
+   * antigo ao mais novo, ou `null` quando o limite recusou. Sem `linkedProjectIds`, ficam os que havia.
    */
-  save(userId: string, machine: StoredMachine, handledRequestId: number, validFrom: Date, max: number, now: Date): Promise<StoredRequest[] | null>;
+  save(
+    userId: string, machine: StoredMachine, handledRequestId: number, validFrom: Date, max: number, now: Date, linkedProjectIds?: readonly string[],
+  ): Promise<StoredRequest[] | null>;
   /**
    * Um pedido de longe, numa transacao: le a maquina e o pedido pendente do modelo, chama `decide` (as regras do dominio) e, se
    * ele mandar gravar, troca a linha do modelo por uma com o proximo numero da maquina. `found: false` quando a pessoa nao tem a maquina.

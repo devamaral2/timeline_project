@@ -385,6 +385,17 @@ test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra
   expect(row("Anthropic").closest("li")).not.toHaveTextContent("(local)");
 });
 
+test("no computador com Linux dá para abrir o Candeia, só enquanto nenhum computador está ligado", async () => {
+  const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36");
+  const first = await open({ machines: [machineFixture({ online: false })] });
+  expect(screen.getByRole("link", { name: "Abrir o Candeia" })).toHaveAttribute("href", "candeia://open");
+  first.unmount();
+
+  await open({ machines: [machineFixture()] });
+  expect(screen.queryByRole("link", { name: "Abrir o Candeia" })).toBeNull();
+  agent.mockRestore();
+});
+
 test("enquanto lê os computadores a seção diz que carrega, e a página já funciona", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => { release = resolve; });

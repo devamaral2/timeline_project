@@ -97,8 +97,8 @@ export interface FoldedExternalWrite {
   data: AgentRunUpdateData<"external.write">;
 }
 
-/** O gasto das chamadas que fizeram o resumo das compactacoes: soma nos totais do turno, mas nao e rodada nem cache. */
-export interface FoldedCompactionUsage {
+/** O gasto das chamadas que nao sao rodada do agente (o resumo de uma compactacao, o titulo): soma nos totais do turno, sem cache. */
+export interface FoldedSideUsage {
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
@@ -130,7 +130,7 @@ export interface FoldedUpdates {
   routing?: FoldedRouting;
   usage: FoldedUsage;
   compactions: FoldedCompaction[];
-  compactionUsage: FoldedCompactionUsage;
+  sideUsage: FoldedSideUsage;
   writes: FoldedExternalWrite[];
   answeredBy?: { provider: ModelProvider; model: string; effort: ModelEffort };
   /** A ultima frase de andamento que o handler publicou. */
@@ -161,7 +161,7 @@ function mergeTouch(into: FoldedTouch, next: FoldedTouch): void {
 export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
   const folded: FoldedUpdates = {
     steps: [], tools: [], comments: [], thoughts: [], touched: [], compactions: [], writes: [],
-    compactionUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+    sideUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
     usage: {
       inputTokens: 0,
       outputTokens: 0,
@@ -247,11 +247,11 @@ export function foldUpdates(updates: readonly CompatUpdate[]): FoldedUpdates {
       case "usage": {
         const data = typed(update, "usage");
         if (!data) break;
-        if (data.purpose === "compaction") {
-          // A chamada do resumo gasta, mas nao e uma rodada do agente: nao entra na conta do cache nem na lista de rodadas.
-          folded.compactionUsage.inputTokens += data.inputTokens;
-          folded.compactionUsage.outputTokens += data.outputTokens;
-          folded.compactionUsage.costUsd += data.costUsd;
+        if (data.purpose) {
+          // O resumo e o titulo gastam, mas nao sao rodada do agente: nao entram na conta do cache nem na lista de rodadas.
+          folded.sideUsage.inputTokens += data.inputTokens;
+          folded.sideUsage.outputTokens += data.outputTokens;
+          folded.sideUsage.costUsd += data.costUsd;
           break;
         }
         const cacheRead = data.cacheReadTokens ?? 0;

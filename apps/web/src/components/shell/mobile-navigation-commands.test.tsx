@@ -39,7 +39,7 @@ test.each([
   ["agents", "/user-1/agentes"],
   ["computer", "/user-1/computador"],
   ["vault", "/user-1/vault"],
-  ["repositories", "/user-1/repositorios"],
+  ["repositories", "/user-1/projetos"],
   ["task", "/user-1/tarefas/nova"],
 ])("%s opens %s", (command, href) => {
   run(command);

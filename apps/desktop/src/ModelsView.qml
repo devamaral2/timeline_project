@@ -97,6 +97,8 @@ Rectangle {
         case "old":
             return qsTr("The llama.cpp on this computer is too old for these models. The app can download the official version (%1 MB) and use it, without changing yours.").arg(mb(p.packageBytes));
         default:
+            if (!p.asking)
+                return qsTr("The models downloaded here need the llama.cpp program to answer. The app can download the official version (%1 MB) from GitHub, check it and keep it in its own folder. Nothing else on this computer changes.").arg(mb(p.packageBytes));
             return qsTr("To run %1 this computer needs the llama.cpp program. The app can download the official version (%2 MB) from GitHub, check it and keep it in its own folder. Nothing else on this computer changes.").arg(p.wanted).arg(mb(p.packageBytes));
         }
     }
@@ -163,12 +165,13 @@ Rectangle {
                 wrapMode: Text.Wrap
             }
 
-            // The program that runs them: asked about only when a model waits for it.
+            // The program that runs them: asked about when a model waits for it, and shown while a downloaded one has none to run it.
             Rectangle {
                 id: programCard
                 objectName: "modelsProgram"
                 Layout.fillWidth: true
                 visible: modelLibrary.program.asking || ["downloading", "checking", "unpacking", "failed"].indexOf(modelLibrary.program.state) >= 0
+                         || (modelLibrary.anyReady && ["missing", "old"].indexOf(modelLibrary.program.state) >= 0)
                 implicitHeight: programColumn.implicitHeight + 24
                 radius: theme.corners[8]
                 color: theme.surfaceAlt
@@ -223,7 +226,7 @@ Rectangle {
                         }
                         DialogButton {
                             objectName: "modelsProgramNo"
-                            visible: !programCard.working
+                            visible: !programCard.working && (modelLibrary.program.asking || modelLibrary.program.state === "failed")
                             label: qsTr("Not now")
                             onClicked: modelLibrary.declineProgram()
                         }
@@ -360,7 +363,7 @@ Rectangle {
                                         Accessible.name: qsTr("Start a chat with %1").arg(row.entry.name)
                                         onClicked: {
                                             workspace.modelsOpen = false;
-                                            workspace.newChatOpen = true;
+                                            newChat.showWithModel(row.entry.id);
                                         }
                                     }
                                     DialogButton {

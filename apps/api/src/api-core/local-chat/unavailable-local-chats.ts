@@ -8,6 +8,4 @@ const unavailable = (): never => {
 /** O que a API usa quando nao abriu o `agents.db`: a rota existe e responde 503, em vez de sumir do documento. */
 export const unavailableLocalChats: LocalChats = {
   report: async () => unavailable(),
-  conversationOf: async () => unavailable(),
-  closeTurn: async () => unavailable(),
 };

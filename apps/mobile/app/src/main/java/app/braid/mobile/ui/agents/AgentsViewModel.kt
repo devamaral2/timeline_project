@@ -16,6 +16,7 @@ import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.allowedCompanies
+import app.braid.mobile.domain.chat.providerName
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.DefaultModel
@@ -219,7 +220,8 @@ class AgentsViewModel
                                 .orEmpty()
                         val name = modelName(model.provider.code, model.model, it.providers, companies)
                         val service = it.providers.firstOrNull { entry -> entry.id == model.provider.code }?.name
-                        it.copy(chosen = saved, notice = ProvidersTexts.modelSaved(name, service ?: model.provider.code))
+                        val via = service ?: providerName(it.picker?.options, model.provider)
+                        it.copy(chosen = saved, notice = ProvidersTexts.modelSaved(name, via))
                     }
                     // Sem esperar a releitura: "Trocar" volta assim que o padrão foi gravado.
                     viewModelScope.launch {

@@ -72,7 +72,7 @@ private const val PERCENT_FULL = 100f
 /**
  * O que a linha "Modelos no computador" abre (spec #524, ticket #533; ADR 0100), como o `computer-models-row.tsx` do web: a nota,
  * a busca de outros modelos no Ollama e, por computador, o que ele tem de modelos, o que cada um pede e em que ponto está, e os
- * pedidos de baixar, parar e excluir; sem computador, os sugeridos. O modelo pronto se escolhe no seletor da conversa (ADR 0093).
+ * pedidos de baixar, parar e excluir; sem computador, os sugeridos. O modelo pronto se escolhe no seletor, como o de qualquer provedor (ADR 0107).
  */
 @Composable
 internal fun ComputerWays(

@@ -39,7 +39,6 @@ public:
     void setRequests(const QList<RequestDto> &requests);
     void setModelOptions(const ModelOptions &options) { m_modelOptions = options; }
     void setFreeUsage(const FreeUsage &usage) { m_freeUsage = usage; }
-    void setMachines(const MachineList &machines) { m_machines = machines; }
     void setPersonAgents(const PersonAgents &agents) { m_personAgents = agents; }
     PersonAgents personAgentsNow() const { return m_personAgents; }
     void setArtifactChoices(const QList<ArtifactChoice> &choices) { m_artifactChoices = choices; }
@@ -107,8 +106,6 @@ public:
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
     void freeUsage(ApiCallback<FreeUsage> done) override;
-    void listMachines(ApiCallback<MachineList> done) override;
-    void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) override;
     void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) override;
     void personAgents(ApiCallback<PersonAgents> done) override;
     void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) override;
@@ -154,17 +151,26 @@ public:
         MachineReport report;
     };
     const QList<MachineCall> &machineReports() const { return m_machineReports; }
-    // ADR 0093: the orders the person gave this computer from the web. `pushOrder` is the web sending a message (a turn order) or
-    // stopping one (a stop order): it gets the next id and waits `pending`; the poll answers the pending orders at once, or, with none,
-    // empty after `orderWait` (the real wait is 25 s), and keeps answering the same order until `acceptMachineOrder` says yes to it.
-    // `state` is pending, accepted, cancelled or expired (the last two are what the accept says "no" with: `expireOrder`, `cancelOrder`).
-    qint64 pushOrder(MachineOrder order);
-    void expireOrder(qint64 id) { setOrderState(id, QStringLiteral("expired")); }
-    void cancelOrder(qint64 id) { setOrderState(id, QStringLiteral("cancelled")); }
-    QString orderState(qint64 id) const { return m_orderStates.value(id, QStringLiteral("unknown")); }
+    // ADR 0107: what the server asks of this computer. `pushGeneration` is a turn of the agent needing a model call: the poll answers it
+    // (with the folder requests) until it is claimed; with nothing pending the poll is answered empty after `orderWait` (the real wait is
+    // 25 s). `cancelGeneration` is the person stopping: it is not offered any more, and the next output is answered `wanted: false`.
+    QString pushGeneration(const QString &modelId, const QJsonObject &request);
+    void cancelGeneration(const QString &id);
+    // The pieces the server took, in order, and the text of them put together.
+    QList<MachineGenerationOutput> generationOutputs(const QString &id) const { return m_generations.value(id).outputs; }
+    QString generationText(const QString &id) const;
     void setOrderWait(int milliseconds) { m_orderWaitMs = milliseconds; }
     void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
-    void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
+    void claimGeneration(const QString &machineId, const QString &id, ApiCallback<MachineGenerationJob> done) override;
+    void sendGenerationOutput(const QString &machineId, const QString &id, const MachineGenerationOutput &output,
+                              ApiCallback<MachineGenerationReceipt> done) override;
+    // ADR 0102: the web asking for the folders of this computer (or to link one). It is in every poll until it is answered or, as when the
+    // person stops waiting, `forgetFolderRequest`; an answer to one nobody waits for is a 404. `folderAnswer` is what the web got.
+    void pushFolderRequest(const MachineOrder &order) { m_folderRequests << order; }
+    void forgetFolderRequest(const QString &requestId);
+    std::optional<QJsonObject> folderAnswer(const QString &requestId) const;
+    void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                             ApiCallback<Unit> done) override;
     // What the person asked from afar (ticket #532): in every answer until a report confirms its id, as the server does.
     void setMachineRequests(const QList<MachineModelRequest> &requests) { m_machineRequests = requests; }
     // The statuses the server holds of the turns of a conversation, in order ("id:status").
@@ -212,7 +218,6 @@ private:
     QList<RequestDto> m_requests;
     ModelOptions m_modelOptions;
     FreeUsage m_freeUsage;
-    MachineList m_machines;
     PersonAgents m_personAgents;
     QStringList m_transcriptions;
     QList<ArtifactChoice> m_artifactChoices;
@@ -228,13 +233,19 @@ private:
     QList<LocalReport> m_localReports;
     QList<MachineCall> m_machineReports;
     QList<MachineModelRequest> m_machineRequests;
-    QList<MachineOrder> m_orders;
-    QMap<qint64, QString> m_orderStates;
-    qint64 m_lastOrderId = 0;
+    struct Generation {
+        MachineGenerationJob job;
+        bool claimed = false;
+        bool wanted = true;
+        QList<MachineGenerationOutput> outputs;
+    };
+    QHash<QString, Generation> m_generations;
+    QStringList m_generationOrder;
+    QList<MachineOrder> m_folderRequests;
+    QHash<QString, QJsonObject> m_folderAnswers;
     int m_orderWaitMs = 40;
     QHash<QString, QString> m_localTasks; // session id -> task id
     int m_localCount = 0;
-    void setOrderState(qint64 id, const QString &state);
     QList<MachineOrder> pendingOrders() const;
     LocalChatResult applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error);
     QList<Call> m_calls;

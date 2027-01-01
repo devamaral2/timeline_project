@@ -5,7 +5,7 @@ import {
 import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { localTurnStateOf, localTurnStatusOf } from "../../api-core/local-chat/local-turn-state";
-import type { LocalChats, LocalConversationState } from "../../api-core/local-chat/local-chats";
+import type { LocalChats } from "../../api-core/local-chat/local-chats";
 import { localChatTitleOf } from "../../api-core/local-chat/local-chat-title";
 
 /** O tipo da execucao de um turno local, o do contrato (`agentRunPayloadSchemas`). */
@@ -79,49 +79,6 @@ export class AgentsStoreLocalChats implements LocalChats {
     return { taskId: conversation.id, created, turns };
   }
 
-  /** O que a API sabe da conversa local: o programa, a sessao, o computador que a guarda e o turno aberto, se ha. */
-  async conversationOf(input: { userId: string; conversationId: string }): Promise<LocalConversationState | undefined> {
-    const conversation = await this.store.conversations.get(input.conversationId, input.userId);
-    if (!conversation || conversation.kind !== CONVERSATION_KIND) return undefined;
-    const meta = conversation.meta as { program?: unknown; localSessionId?: unknown; machineId?: unknown };
-    if (typeof meta.program !== "string" || typeof meta.localSessionId !== "string") return undefined;
-    const open = (await this.openRuns({ userId: input.userId, conversationId: conversation.id })).at(0);
-    const openTurnId = (open?.meta as { turnId?: unknown } | undefined)?.turnId;
-    return {
-      conversationId: conversation.id,
-      program: meta.program as LocalProgram,
-      sessionId: meta.localSessionId,
-      machineId: typeof meta.machineId === "string" ? meta.machineId : null,
-      projectId: conversation.projectId,
-      ...(open && typeof openTurnId === "string" ? { openTurn: { id: openTurnId, status: localTurnStatusOf(open) } } : {}),
-    };
-  }
-
-  /**
-   * Fecha, do lado da API, o turno aberto de um `local-model` que o computador nao vai (ou nao quis) rodar: a ordem venceu, foi
-   * cancelada ou a pessoa pediu para parar. O texto que o modelo ja escreveu fica como resposta do `cancelled`; no `failed`, o texto
-   * e o motivo, que a pessoa le. Um turno ja fechado nunca e reaberto nem trocado.
-   */
-  async closeTurn(input: Parameters<LocalChats["closeTurn"]>[0]): Promise<LocalChatTurnStatus | undefined> {
-    const { userId, conversationId, turnId, status, text } = input;
-    const conversation = await this.store.conversations.get(conversationId, userId);
-    if (!conversation || conversation.kind !== CONVERSATION_KIND) return undefined;
-    const run = await this.store.runs.findByExternalKey(userId, TURN_KIND, externalKeyOf("local-model", turnId));
-    if (!run || run.conversationId !== conversation.id) return undefined;
-    if (!isOpen(run)) return localTurnStatusOf(run);
-    const payload = (run.payload ?? {}) as { message?: unknown; model?: unknown; draft?: unknown };
-    const answer = status === "failed" ? text : typeof payload.draft === "string" && payload.draft ? payload.draft : text;
-    const context: Report = {
-      userId, program: "local-model", conversationId: conversation.id, projectId: conversation.projectId, title: conversation.title, written: new Set(),
-    };
-    const report: LocalChatTurnReport = {
-      id: turnId, message: typeof payload.message === "string" ? payload.message : "", status,
-      ...(answer ? { answer } : {}), ...(typeof payload.model === "string" ? { model: payload.model } : {}),
-      finishedAt: new Date().toISOString(),
-    };
-    return this.advance(context, run, report);
-  }
-
   private async create(userId: string, sessionId: string, report: LocalChatReport) {
     if (!report.projectId) throw new InvalidInputError("projectId is required on the first report of a local chat");
     if (!(await this.projects.find(userId, report.projectId))) throw new ProjectNotFoundError();
@@ -130,8 +87,7 @@ export class AgentsStoreLocalChats implements LocalChats {
       userId, kind: CONVERSATION_KIND, externalKey: externalKeyOf(report.program, sessionId), projectId: report.projectId,
       title: report.title?.trim() || localChatTitleOf(first.message),
       // A sessao crua e o que o desktop de origem usa para retomar.
-      // O computador que guarda o historico (`local-model`, ADR 0093): so a primeira chamada o define.
-      meta: { program: report.program, localSessionId: sessionId, ...(report.machineId ? { machineId: report.machineId } : {}) },
+      meta: { program: report.program, localSessionId: sessionId },
     });
   }
 

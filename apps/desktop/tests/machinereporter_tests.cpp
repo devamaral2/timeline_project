@@ -7,6 +7,7 @@
 #include "claudeagent.h"
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
+#include "folderlinks.h"
 #include "machineprograms.h"
 #include "machinereporter.h"
 #include "session.h"
@@ -265,6 +266,32 @@ private slots:
         QVERIFY(!text.contains("mariana", Qt::CaseInsensitive));
         QVERIFY(!text.contains('/'));
         QVERIFY(!text.contains("@"));
+    }
+
+    // ADR 0103: which projects have a folder here, so the web can say it. Another tab in front is not news.
+    void theProjectsWithAFolderAreToldWithoutThePath() {
+        Rig rig;
+        rig.reporter->setHeartbeatInterval(100000);
+        rig.reporter->setSoonInterval(10);
+        FolderLinks links(&rig.session, nullptr, &rig.settings);
+        rig.reporter->setLinks(&links);
+        rig.signIn();
+        QTRY_COMPARE(rig.reports(), 1);
+        const auto told = [&rig] { return rig.api.machineReports().last().report.toJson().value("linkedProjectIds"); };
+        QCOMPARE(told(), QJsonValue(QJsonArray()));
+
+        QVERIFY(links.link("01B", rig.dir.path()));
+        QVERIFY(links.link("01A", rig.dir.path()));
+        QTRY_COMPARE(told(), QJsonValue(QJsonArray{"01A", "01B"}));
+        QVERIFY(!QJsonDocument(rig.api.machineReports().last().report.toJson()).toJson().contains(rig.dir.path().toUtf8()));
+
+        const int before = rig.reports();
+        links.refresh();
+        QTest::qWait(60);
+        QCOMPARE(rig.reports(), before);
+
+        links.unlink("01B");
+        QTRY_COMPARE(told(), QJsonValue(QJsonArray{"01A"}));
     }
 
     // ---- The Claude adapter ----

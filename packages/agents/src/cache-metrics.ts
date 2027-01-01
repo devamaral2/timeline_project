@@ -14,6 +14,9 @@ export interface CacheSavingsInfo {
   cacheWritePremiumUsd?: number;
 }
 
+/** As chamadas que gastam numa execucao sem serem rodada do agente: o resumo de uma compactacao e o titulo da conversa. */
+export type UsagePurpose = "compaction" | "title";
+
 export interface UsageUpdatePayload<P extends string = string> {
   provider: P;
   model: string;
@@ -30,8 +33,8 @@ export interface UsageUpdatePayload<P extends string = string> {
   cacheTtlSeconds?: number;
   cacheExpiresAt?: string;
   cacheTtlKind?: CacheTtlKind;
-  /** A chamada do resumo de uma compactacao, e nao um turno do agente: conta nos totais, mas nao e uma rodada. */
-  purpose?: "compaction";
+  /** O que a chamada fez, quando nao e um turno do agente: conta nos totais, mas nao e uma rodada. */
+  purpose?: UsagePurpose;
   /** E a primeira chamada depois de uma compactacao: o prompt mudou, entao ela le menos do cache e escreve mais. */
   afterCompaction?: true;
 }
@@ -124,7 +127,7 @@ export interface BuildUsageUpdateInput<P extends string = string> {
   model?: Pick<Model<Api>, "id" | "api" | "provider" | "cost" | "promptCache" | "compat">;
   usage: CacheUsageInput;
   round?: number;
-  purpose?: "compaction";
+  purpose?: UsagePurpose;
   afterCompaction?: boolean;
   at?: Date;
   cacheRetention?: CacheRetention;

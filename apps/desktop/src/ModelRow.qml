@@ -1,39 +1,36 @@
 import QtQuick
 import QtQuick.Layouts
 
-// A row of the model sheet (see ModelPicker::rows): a model with its star and, when it is the chosen one, its connections; a model of a
-// computer; the heading of a tab; a sentence; or the choice of following the conversation.
+// A row of the model sheet (see ModelPicker::rows): a model with its star and, when it is the chosen one, its connections; the heading of
+// a tab; a sentence; or the choice of following the conversation.
 Item {
     id: root
 
     required property var row
     required property int index
     readonly property var picker: chat.picker
-    readonly property bool model: row.type === "model" || row.type === "computer"
-    readonly property bool choosable: row.type === "model" || (row.type === "computer" && row.selectable)
+    readonly property bool model: row.type === "model"
     // The first of a search: the one Enter picks.
     readonly property bool first: picker.searching && index === 0 && model
 
     function pick() {
-        if (row.type === "model")
+        if (model)
             picker.pickModel(row.modelId);
-        else if (row.type === "computer" && row.selectable)
-            picker.pickComputer(row.machineId, row.modelId);
         else if (row.type === "follow")
             picker.follow();
     }
 
-    objectName: model ? "modelRow_" + (row.machineId || "") + row.modelId : "modelRow_" + row.id
+    objectName: model ? "modelRow_" + row.modelId : "modelRow_" + row.id
     implicitHeight: column.implicitHeight
 
     Accessible.role: row.type === "head" || row.type === "text" ? Accessible.StaticText : Accessible.Button
-    Accessible.name: row.name + (row.note ? ", " + row.note : "") + (row.reason ? ". " + row.reason : "")
+    Accessible.name: row.name + (row.note ? ", " + row.note : "")
 
     Rectangle {
         anchors.fill: parent
         anchors.leftMargin: -8
         anchors.rightMargin: -8
-        visible: root.first || ring.visible || (root.choosable && hover.hovered) || (root.row.type === "follow" && hover.hovered)
+        visible: root.first || ring.visible || (root.model && hover.hovered) || (root.row.type === "follow" && hover.hovered)
         radius: theme.corners[10]
         color: root.first ? theme.surfaceAlt : theme.hover
     }
@@ -101,7 +98,7 @@ Item {
             spacing: 12
 
             BrandMark {
-                visible: root.model
+                visible: root.model && mark !== ""
                 mark: root.row.mark || ""
             }
             Icon {
@@ -124,8 +121,8 @@ Item {
                 text: root.row.note || ""
                 textFormat: Text.PlainText
                 color: theme.muted
-                font.family: root.row.type === "model" ? theme.mono : theme.sans
-                font.pixelSize: root.row.type === "model" ? theme.textSmall : theme.textBody
+                font.family: theme.mono
+                font.pixelSize: theme.textSmall
                 elide: Text.ElideRight
             }
             Icon {
@@ -170,18 +167,6 @@ Item {
             }
         }
 
-        // Why an installed model cannot be chosen now.
-        Text {
-            visible: !!root.row.reason
-            width: parent.width
-            bottomPadding: 8
-            text: root.row.reason || ""
-            textFormat: Text.PlainText
-            color: theme.muted
-            font.pixelSize: theme.textBody
-            wrapMode: Text.Wrap
-        }
-
         Flow {
             visible: connections.count > 0
             width: parent.width
@@ -219,8 +204,16 @@ Item {
 
                         BrandMark {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: mark !== ""
                             mark: pill.modelData.mark
                             size: 16
+                        }
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: pill.modelData.mark === "" // a computer of the person
+                            name: "computer"
+                            size: 16
+                            color: theme.muted
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -251,10 +244,10 @@ Item {
 
     HoverHandler {
         id: hover
-        cursorShape: root.choosable || root.row.type === "follow" ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: root.model || root.row.type === "follow" ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
     TapHandler {
-        enabled: root.choosable || root.row.type === "follow"
+        enabled: root.model || root.row.type === "follow"
         onTapped: root.pick()
     }
 }

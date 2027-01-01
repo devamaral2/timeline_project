@@ -6,8 +6,7 @@
 
 // The programs of this computer the app knows how to talk to (spec #501, ADR 0089): ONE list, read by every
 // place that needs to say a program's name, find its executable or tell the API which one answered. A new
-// program (Codex, a local model server) is a row here and a client behind `AgentClient`; nothing else in the
-// window names a program.
+// program is a row here and a client behind `AgentClient`; nothing else in the window names a program.
 struct AgentProgram {
     // What the app and the report call it: `program` of PUT /api/requests/local (ADR 0032).
     QString id;
@@ -31,11 +30,6 @@ struct AgentProgram {
     // What to run in a terminal to update the program, shown when the installed version is older than the app can open ("" for one that
     // is not offered an update from here).
     QString updateCommand;
-    // The program is told to the API as an agent of this computer (`MachineReporter`: Claude, OpenCode, Codex). A local model is not
-    // one: the contract has no such program, and the models of a computer are the next ticket's report (#532).
-    bool reportedAsAgent = true;
-    // The chat needs a folder of this computer to run in (the programs that read and write files). A model chat is pure.
-    bool needsFolder = true;
 
     // `name` and `label` in the language of the window (a brand name has no entry in the catalogs and shows as it is).
     QString displayName() const;
@@ -52,6 +46,8 @@ const AgentProgram *find(const QString &id);
 QString defaultId();
 // "Claude (local)" for `claude`, "OpenCode (local)" for `opencode`, the id itself for one this build does not know.
 QString labelOf(const QString &id);
+// The program's name ("Claude Code"), the id itself for one this build does not know.
+QString nameOf(const QString &id);
 // The path of the executable: the variable of the program when set, else the first in PATH, else the bare name (which then fails to start and says so).
 QString executableOf(const AgentProgram &program);
 

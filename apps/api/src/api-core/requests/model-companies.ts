@@ -15,6 +15,8 @@ export interface ConnectionModel {
   ultracode: boolean;
   /** O id completo do modelo, quando `id` e um apelido (Claude local). */
   canonical?: string | undefined;
+  /** Quem fez o modelo, quando quem o lista ja o diz (os do computador da pessoa). */
+  company?: { id: string; name: string } | undefined;
   /** O modelo que o app escolheu para o uso gratis: fica na empresa que o fez, sem se juntar ao mesmo modelo que a pessoa paga. */
   apart?: boolean;
 }
@@ -98,7 +100,7 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
   for (const provider of connected) {
     for (const model of provider.models) {
       const key = model.apart ? `${provider.provider}/${model.id}` : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
-      const company = prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key);
+      const company = model.company ?? prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key);
       const group = company ? groupOf(company.id, company.name) : groupOf(provider.provider, MODEL_COMPANIES.find((item) => item.id === provider.provider)?.name ?? provider.name);
       let entry = group.entries.get(key);
       // Dois modelos do mesmo provedor com o mesmo id sem prefixo sao dois modelos.

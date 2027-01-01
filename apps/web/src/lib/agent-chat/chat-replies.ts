@@ -1,4 +1,4 @@
-import type { LocalResponderDto, ModelCompanyDto, TurnAgentDto, TurnResponderDto } from "@repo/contracts";
+import { isMachineProviderId, type LocalResponderDto, MACHINE_PROVIDER_LABEL, type ModelCompanyDto, type TurnAgentDto, type TurnResponderDto } from "@repo/contracts";
 import type { AgentIconId } from "@/components/marks/agent-icons.data";
 import { findChoice } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
@@ -42,7 +42,9 @@ export function replyFooter(companies: readonly ModelCompanyDto[], responder: Tu
   if (local) return [model, localName({ program: local.program })].filter(Boolean).join(" · ").toLowerCase();
   if (!model) return undefined;
   const choice = findChoice(companies, { provider, model });
-  const connection = choice?.connection.name ?? (provider === "claude_code" ? "Claude (local)" : undefined);
+  // O computador que desligou sai das opções; dele ainda se sabe que foi um computador.
+  const away = provider === "claude_code" ? "Claude (local)" : isMachineProviderId(provider) ? MACHINE_PROVIDER_LABEL : undefined;
+  const connection = choice?.connection.name ?? away;
   return [choice?.model.name ?? model, effort ? EFFORT_LABELS[effort] : undefined, connection].filter(Boolean).join(" · ").toLowerCase();
 }
 

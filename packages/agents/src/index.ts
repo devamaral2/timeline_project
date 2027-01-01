@@ -9,6 +9,8 @@ export * from "./capabilities";
 export * from "./builtin-model";
 export * from "./provider-model";
 export * from "./custom-provider";
+export * from "./machine-provider";
+export * from "./machine-model";
 export * from "./offered-providers";
 export * from "./provider-key-check";
 export type { AgentMessage, AgentToolResult, AnyAgentTool, Api, AssistantMessage, Model, Usage } from "./pi";

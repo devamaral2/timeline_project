@@ -1,9 +1,11 @@
 package app.braid.mobile.ui.chat
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -14,7 +16,10 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.ui.settings.SettingsIcons
 
 /*
  * As marcas dos provedores do modo modelo, numa cor só, para os quadrados da folha da escolha. Os desenhos são os do web
@@ -122,6 +127,13 @@ internal fun ProviderMark(
     modifier: Modifier = Modifier,
     fitIn: DpSize? = null,
 ) {
+    // Um computador da pessoa não tem marca: vale o ícone de computador (ADR 0107).
+    if (isMachineProviderId(provider.code)) {
+        val size = fitIn?.let { minOf(it.width, it.height) } ?: 24.dp
+        return Box(modifier.size(fitIn ?: DpSize(size, size)), contentAlignment = Alignment.Center) {
+            SvgIcon(SettingsIcons.monitor, size = size, color = color)
+        }
+    }
     val mark = remember(provider) { markOf(provider) }
     val paths =
         remember(mark) {

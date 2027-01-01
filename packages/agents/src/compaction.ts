@@ -130,6 +130,21 @@ export function estimateContextTokens(messages: readonly AgentMessage[], usageVa
   return { tokens: estimated, usageTokens: 0, trailingTokens: estimated, lastUsageIndex: null };
 }
 
+/** Abaixo disto, a reserva e o fim intacto pensados para os modelos da nuvem nao deixariam lugar para a conversa. */
+const SMALL_WINDOW = 65_536;
+/** Um modelo em que o agente inteiro nao cabe com folga: ver `general-agent/small-window.ts` no worker. */
+export const isSmallWindow = (contextWindow: number): boolean => contextWindow < SMALL_WINDOW;
+
+/** Os numeros de um papel na janela deste modelo: numa pequena (um modelo do computador da pessoa), a mesma proporcao. */
+export function compactionForWindow(settings: CompactionSettings, contextWindow: number): CompactionSettings {
+  if (!isSmallWindow(contextWindow)) return settings;
+  return {
+    ...settings,
+    reserveTokens: Math.min(settings.reserveTokens, Math.floor(contextWindow / 8)),
+    keepRecentTokens: Math.min(settings.keepRecentTokens, Math.floor(contextWindow / 8)),
+  };
+}
+
 /** O contexto passou do limite: a fracao da janela, e nunca mais do que a janela menos a reserva da resposta. */
 export function shouldCompact(contextTokens: number, contextWindow: number, settings: CompactionSettings): boolean {
   if (!settings.enabled) return false;

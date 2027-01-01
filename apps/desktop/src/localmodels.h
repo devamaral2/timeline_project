@@ -68,8 +68,9 @@ namespace LocalModels {
 // The oldest llama.cpp build the app uses for any model: the one the newest card of the catalog asks for (Bonsai 2's, b11556, whose
 // older builds "give wrong output without any warning").
 constexpr int kMinServerBuild = 11556;
-// The context the app opens a model with unless the catalog says otherwise.
-constexpr int kDefaultContext = 16384;
+// The context the app opens a model with: the instructions and the tools of the server's agent take about 12 thousand tokens of it
+// (`LOCAL_MODEL_CONTEXT_TOKENS`, ADR 0107), and `ModelFit::needed` counts with it (`MODEL_MEMORY_OVERHEAD_BYTES`).
+constexpr int kDefaultContext = 32768;
 // The most models the app knows (the catalog and the remembered ones): what a report of this computer may carry.
 constexpr int kMaxModels = 100;
 

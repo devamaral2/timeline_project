@@ -1,7 +1,7 @@
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { AgentRunUpdateDto } from "@repo/contracts";
 import { expect, test } from "vitest";
-import { applyUpdates, emptyTimeline } from "./timeline";
+import { applyUpdates, emptyTimeline, spentOf } from "./timeline";
 
 let next = 0;
 const update = (type: string, data: unknown, seq = ++next): AgentRunUpdateDto => ({ seq, type, at: "2026-12-11T12:00:00.000Z", data });
@@ -296,8 +296,30 @@ test("o contexto resumido vira uma linha do processo e a chamada do resumo nao e
   expect(state.entries[1]).toMatchObject({ kind: "compaction", tokensBefore: 120_000, tokensAfter: 24_000, trigger: "auto" });
   expect(state.entries[2]).toMatchObject({ kind: "round", round: 2, afterCompaction: true });
   expect(state.usage).toMatchObject({ rounds: 2, inputTokens: 145_000, outputTokens: 150 });
-  // O resumo gasta dinheiro, mas nao mexe nas rodadas nem na conta do cache.
-  expect(state.usage?.costUsd).toBeCloseTo(0.37, 6);
+  // O resumo gasta, mas nao mexe nas rodadas nem na conta do cache: so o total da execucao o soma.
+  expect(state.usage?.costUsd).toBeCloseTo(0.35, 6);
+  expect(spentOf(state)).toMatchObject({ inputTokens: 150_000, outputTokens: 850 });
+  expect(spentOf(state)?.costUsd).toBeCloseTo(0.37, 6);
+});
+
+test("o titulo nao vira rodada, e soma no total da execucao mesmo sem rodada nenhuma", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["usage", { provider: "openrouter", model: "barato", purpose: "title", inputTokens: 900, outputTokens: 20, costUsd: 0.01 }],
+    ["usage", { provider: "anthropic", model: "m", round: 1, inputTokens: 14_000, outputTokens: 100, costUsd: 0.3 }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+
+  const title = applyUpdates(emptyTimeline(), [update(...wire[0]!)]);
+  expect(title).toMatchObject({ entries: [], usage: null });
+  expect(spentOf(emptyTimeline())).toBeNull();
+  expect(spentOf(title)).toEqual({ inputTokens: 900, outputTokens: 20, costUsd: 0.01 });
+
+  const state = applyUpdates(title, [update(...wire[1]!)]);
+  expect(state.entries).toMatchObject([{ kind: "round", round: 1, model: "m", costUsd: 0.3 }]);
+  expect(state.usage).toMatchObject({ rounds: 1, model: "m", inputTokens: 14_000 });
+  expect(spentOf(state)).toMatchObject({ inputTokens: 14_900, outputTokens: 120 });
+  expect(spentOf(state)?.costUsd).toBeCloseTo(0.31, 6);
 });
 
 test("uma atualizacao compaction sem os tamanhos nao quebra a lista", () => {

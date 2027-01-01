@@ -11,8 +11,9 @@
 #include "fileserverfake.h"
 #include "llamafake.h"
 #include "llamahost.h"
-#include "localmodelclient.h"
 #include "localmodels.h"
+#include "machinemodels.h"
+#include "machinereporter.h"
 #include "testsupport.h"
 
 using testsupport::Harness;
@@ -102,11 +103,9 @@ struct Mv {
     QByteArray bodyA = bodyOf(180 * 1024, 'a');
     QByteArray bodyB = bodyOf(90 * 1024, 'k');
     std::unique_ptr<LocalModels::CatalogOverride> catalog;
-    LlamaHost chatHost;
-    LocalModelClient client;
     Harness h;
 
-    Mv() : client(&chatHost) {
+    Mv() {
         QDir().mkpath(dir.filePath("bin"));
         const QString script = dir.filePath("script.json");
         writeLlamaScript(script, QJsonObject{{"version", 13368}});
@@ -118,7 +117,6 @@ struct Mv {
         catalog = std::make_unique<LocalModels::CatalogOverride>(
             QList<LocalModel>{tiny("tiny-a", bodyA, server.base()), tiny("tiny-b", bodyB, server.base()), huge});
         h.api.setProjects({kDiario});
-        h.chat.setAgentClient(&client);
     }
     void start() {
         QVERIFY(h.load());
@@ -249,8 +247,7 @@ private slots:
     void aModelThatIsReadyShowsInTheNewChatWithoutRestartingTheApp() {
         Mv m;
         m.start();
-        // Nobody has a model: the chat of a project with no folder is the server's, and the new chat dialog says how to get one.
-        QVERIFY(!m.h.claudeOpen.openForProjectWithoutFolder(kDiario));
+        // Nobody has a model: the new chat dialog says how to get one.
         m.h.workspace.setNewChatOpen(true);
         QTRY_VERIFY(laidOut(m.h, "newChatModels"));
         m.h.click(m.h.find("newChatModelsOpen"));
@@ -260,15 +257,34 @@ private slots:
         m.h.click(m.h.find("modelDownload-tiny-a"));
         QTRY_COMPARE_WITH_TIMEOUT(m.state("tiny-a"), QString("ready"), 20000);
 
-        QVERIFY(m.h.claudeOpen.openForProjectWithoutFolder(kDiario));
-        QStringList programs;
-        for (const QVariant &program : m.h.claudeOpen.programs())
-            programs << program.toMap().value("id").toString();
-        QVERIFY(programs.contains("local-model"));
-        m.h.claudeOpen.setProgram("local-model");
-        QCOMPARE(m.h.claudeOpen.model(), QString("tiny-a"));
-        QCOMPARE(m.h.claudeOpen.models().size(), qsizetype(1));
+        m.h.workspace.setNewChatOpen(true);
+        QTRY_VERIFY(laidOut(m.h, "newChat"));
+        QVERIFY(!m.h.shown("newChatModels"));
         QVERIFY_NO_QML_WARNINGS(m.h);
+    }
+
+    // `main.cpp` reads the model options again on this: the server offers a model of this computer only after it was told of it.
+    void theReporterSaysWhenTheServerWasToldOfAnotherSetOfReadyModels() {
+        Mv m;
+        m.start();
+        MachineReporter reporter(&m.h.api, &m.h.session, &m.h.settings, {"mesa", "me", "0.4.0"}, {});
+        MachineModels models(&m.h.modelLibrary);
+        QSignalSpy told(&reporter, &MachineReporter::modelsTold);
+        reporter.setSoonInterval(10);
+        reporter.setHeartbeatInterval(40);
+        reporter.setModels(&models);
+        QTRY_COMPARE(told.count(), 1); // the first report of the session
+        const int reports = int(m.h.api.machineReports().size());
+        QTRY_VERIFY(int(m.h.api.machineReports().size()) > reports + 2);
+        QCOMPARE(told.count(), 1); // a beat with the same models says nothing
+
+        m.open(); // the screen looks at the program, which a download waits for
+        QTRY_COMPARE(m.h.modelLibrary.program().value("state").toString(), QString("ready"));
+        QCOMPARE(m.h.modelLibrary.download("tiny-a"), ModelLibrary::Answer::Accepted);
+        QTRY_COMPARE_WITH_TIMEOUT(m.state("tiny-a"), QString("ready"), 20000);
+        QTRY_COMPARE(told.count(), 2);
+        m.h.modelLibrary.remove("tiny-a");
+        QTRY_COMPARE(told.count(), 3);
     }
 
     void theScreenSaysInUseWhileAChatAnswersAndLetsGoWhenItEndsWithoutBeingReopened() {
@@ -291,7 +307,8 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(m.h);
     }
 
-    void theChatButtonOfAReadyModelClosesTheScreenAndOpensTheNewChat() {
+    // ADR 0107: "Chat" opens a new conversation of the Assistant with that model chosen.
+    void theChatButtonOfAReadyModelOpensAnAssistantChatWithThatModel() {
         Mv m;
         QVERIFY(placeModel(*LocalModels::find("tiny-a")));
         m.start();
@@ -301,6 +318,42 @@ private slots:
         QTRY_VERIFY(!m.h.shown("modelsView"));
         QTRY_VERIFY(laidOut(m.h, "newChat"));
         QVERIFY(!m.h.shown("newChatModels")); // a model is there now
+        QCOMPARE(textOf(m.h, "newChatModel"), QString("The Assistant answers with Tiny tiny-a, which runs on this computer."));
+        QTRY_VERIFY(laidOut(m.h, "newChatProject-0"));
+        m.h.click(m.h.find("newChatStart"));
+        QTRY_VERIFY(!m.h.shown("newChat"));
+        QTRY_VERIFY(m.h.find("composerInput")->hasActiveFocus());
+        m.h.type("oi");
+        m.h.key(Qt::Key_Return);
+        QTRY_COMPARE(m.h.api.callCount("sendRequest"), 1);
+        QVariantMap sent;
+        for (const FakeApiClient::Call &call : m.h.api.calls())
+            if (call.method == "sendRequest")
+                sent = call.args;
+        QCOMPARE(sent.value("route").toString(), QString("steps"));
+        QCOMPARE(sent.value("model").toMap().value("provider").toString(), QString("machine-00000000-0000-4000-8000-0000000000aa"));
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("tiny-a"));
+
+        // Opened again by hand, the dialog asks for no model.
+        m.h.workspace.setNewChatOpen(true);
+        QTRY_VERIFY(laidOut(m.h, "newChat"));
+        QVERIFY(!m.h.shown("newChatModel"));
+        QVERIFY_NO_QML_WARNINGS(m.h);
+    }
+
+    void aDownloadedModelWithNoProgramOffersToSetItUp() {
+        Mv m;
+        QVERIFY(placeModel(*LocalModels::find("tiny-a")));
+        QDir().mkpath(m.dir.filePath("empty"));
+        m.env.remove("CANDEIA_LLAMA_SERVER");
+        m.env.set("PATH", m.dir.filePath("empty"));
+        m.start();
+        m.open();
+        QTRY_VERIFY(laidOut(m.h, "modelsProgram"));
+        QVERIFY(textOf(m.h, "modelsProgramText").startsWith("The models downloaded here need the llama.cpp program to answer."));
+        QVERIFY(laidOut(m.h, "modelsProgramOk"));
+        QVERIFY(!m.h.shown("modelsProgramNo")); // nothing was asked, so there is nothing to drop
+        QVERIFY(m.server.requests().isEmpty());
     }
 
     void deletingAsksFirstAndFreesTheModelOnlyAfterTheOk() {
@@ -324,7 +377,6 @@ private slots:
         QTRY_VERIFY(!LocalModels::isDownloaded(*model));
         QVERIFY(!QFileInfo::exists(QFileInfo(LocalModels::pathOf(*model)).absolutePath()));
         QTRY_VERIFY(laidOut(m.h, "modelDownload-tiny-a"));
-        QVERIFY(m.h.claudeOpen.models().isEmpty());
         QVERIFY_NO_QML_WARNINGS(m.h);
     }
 

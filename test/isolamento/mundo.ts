@@ -67,6 +67,8 @@ export interface Mundo {
   perguntar(pessoa: Credenciais, conversa: string): Promise<string>;
   /** Grava um pedido de aprovacao de escrita da pessoa, como o worker faria, e devolve o id dele. */
   reter(pessoa: Credenciais, runId: string, threadId: string): Promise<string>;
+  /** Grava o que o agente da pessoa pede a um modelo do computador dela, como o worker faria, e devolve o id. */
+  gerar(pessoa: Credenciais, maquina: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -130,7 +132,7 @@ export async function montarMundo(): Promise<Mundo> {
   const trust = trustAuth();
   const api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, AGENT_FILES_DIR: join(dir, "arquivos") },
-    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 }, machineOrders: { waitMs: 300, recheckMs: 50 }, skillRepository: SKILLS_DE_TESTE },
+    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 }, machineOrders: { waitMs: 300, recheckMs: 50 }, machineFoldersWaitMs: 100, skillRepository: SKILLS_DE_TESTE },
   );
   const mcp = await startFakeHttpServer(() => ({ status: 200, body: "mcp" }));
   const auth = await createTestApp(
@@ -183,6 +185,12 @@ export async function montarMundo(): Promise<Mundo> {
       await agentsDatabase.execute(sql`UPDATE agent_jobs SET status = 'succeeded' WHERE run_id = ${run.id}`);
       await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
       return run.id;
+    },
+    async gerar(pessoa, maquina) {
+      const id = await agents.machineGenerations.create({ userId: pessoa.userId, machineId: maquina, modelId: "bonsai-2-4b", request: { messages: [{ role: "user", content: MARCA }] } });
+      // Nao ha worker aqui para dizer que segue esperando a resposta: a geracao vale o teste inteiro.
+      await agentsDatabase.execute(sql`UPDATE machine_generations SET read_at = ${new Date(Date.now() + 3_600_000)} WHERE id = ${id}`);
+      return id;
     },
     async reter(pessoa, runId, threadId) {
       const agora = new Date();

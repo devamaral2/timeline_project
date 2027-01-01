@@ -211,7 +211,7 @@ describe("quem ve e quem remove", () => {
     const [row] = (await ctx.query<{ programs: string; name: string }>("SELECT name, programs FROM machines WHERE user_id = 'ana'")).rows;
     expect(JSON.parse(row?.programs ?? "[]")).toEqual(report().programs);
     expect(Object.keys((await ctx.query("SELECT * FROM machines")).rows[0] ?? {}).sort()).toEqual(
-      ["app_version", "created_at", "id", "last_seen_at", "models", "name", "os", "programs", "request_seq", "user_id"],
+      ["app_version", "created_at", "id", "last_seen_at", "linked_projects", "models", "name", "os", "programs", "request_seq", "user_id"],
     );
     await ctx.database.execute(sql`SELECT 1`);
   });
@@ -344,7 +344,7 @@ describe("a busca no Ollama", () => {
     expect(ollamaSearchSchema.parse(found.json).models).toEqual([{ name: "qwen3", description: "Achado por modelo pequeno", sizes: ["8b"], capabilities: ["tools"], downloads: 12 }]);
 
     const tags = await call("GET", "/api/ai/ollama-models/tags?name=qwen3");
-    expect(ollamaTagsSchema.parse(tags.json)).toEqual({ name: "qwen3", tags: [{ tag: "8b", id: "ollama~qwen3~8b", bytes: 5_200_000_000, ramGb: 12 }] });
+    expect(ollamaTagsSchema.parse(tags.json)).toEqual({ name: "qwen3", tags: [{ tag: "8b", id: "ollama~qwen3~8b", bytes: 5_200_000_000, ramGb: 16 }] });
   });
 
   it("recusa a busca curta, longa ou o nome invalido, e diz quando o Ollama nao responde", async () => {

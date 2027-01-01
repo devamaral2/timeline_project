@@ -2,7 +2,7 @@
 
 import type { ModelProvider } from "@repo/contracts";
 import { useEffect } from "react";
-import { BrandMark, providerMark } from "@/components/marks/brand-mark";
+import { ProviderMark } from "@/components/marks/brand-mark";
 import { modelName, providerName } from "@/lib/agent-chat/model-selection";
 import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -31,7 +31,7 @@ export function ModelFacts({ provider, model }: ModelFactsProps) {
     <>
       <DetailFact label="Provedor">
         <span className={styles.provider}>
-          <BrandMark mark={providerMark(provider)} />
+          <ProviderMark provider={provider} />
           {PROVIDER_NAMES[provider] ?? providerName(options, provider)}
         </span>
       </DetailFact>

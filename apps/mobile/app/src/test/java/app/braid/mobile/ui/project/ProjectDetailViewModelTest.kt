@@ -1,8 +1,6 @@
 package app.braid.mobile.ui.project
 
 import androidx.lifecycle.SavedStateHandle
-import app.braid.mobile.data.projects.DefaultProjectRepository
-import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.domain.project.AutomaticProjectMark
 import app.braid.mobile.domain.project.markPreview
 import app.braid.mobile.domain.time.AppClock
@@ -64,7 +62,10 @@ class ProjectDetailViewModelTest {
     private fun newViewModel(): ProjectDetailViewModel =
         ProjectDetailViewModel(
             SavedStateHandle(mapOf("projectId" to ID)),
-            DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
+            graph.projects(),
+            graph.externalRepositories(),
+            graph.machineFolders(),
+            graph.machines(),
             AppClock { now },
         ).also(created::add)
 

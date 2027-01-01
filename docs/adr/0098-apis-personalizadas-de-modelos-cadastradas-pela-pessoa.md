@@ -53,7 +53,7 @@ mandar (SSRF), e uma chave salva para um serviço poderia ser levada a outro só
 - **Cabeçalhos livres.** Um cabeçalho escrito pela pessoa é onde uma segunda chave ficaria guardada às claras. Quem precisar de um
   pede, e ele entra como campo próprio.
 - **Rede local, `http` e outra porta.** O worker de produção só sai na 443 para endereço público ([ADR 0086](./0086-cada-pod-so-fala-com-quem-precisa.md)).
-  O modelo que roda no computador da pessoa já tem o seu caminho ([ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md)).
+  O modelo que roda no computador da pessoa já tem o seu caminho ([ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md)).
 - **Importar o `models.json`** e **ler a lista de modelos do serviço** (`GET /models`): cada modelo é escrito à mão.
 - **Preço.** Não há custo por token de uma API personalizada: o app não sabe o preço dela.
 

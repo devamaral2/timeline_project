@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
-import app.braid.mobile.domain.machines.MachineTurnTexts
+import app.braid.mobile.domain.machines.MACHINE_PROVIDER_LABEL
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.providers.CUSTOM_PROVIDER_LABEL
 import app.braid.mobile.domain.providers.isCustomProviderId
 import app.braid.mobile.domain.request.FreeUsageTexts
@@ -43,7 +44,7 @@ const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 /** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores" ou a "Agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
-/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores. */
+/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave e os computadores, em Provedores. */
 enum class ModelSettingsTarget { Providers, Agents }
 
 /** O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. */
@@ -72,7 +73,7 @@ fun modelName(
     selection: ModelSelection,
 ): String = options?.let { findChoice(it.companies, selection) }?.model?.name ?: selection.model
 
-/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id ou, numa API personalizada, o que ela é. */
+/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id ou, numa API personalizada ou num computador, o que ele é. */
 fun providerName(
     options: ModelOptions?,
     id: ModelProvider,
@@ -82,7 +83,11 @@ fun providerName(
         ?.firstOrNull()
         ?.name
         ?.takeIf { it.isNotEmpty() }
-        ?: if (isCustomProviderId(id.code)) CUSTOM_PROVIDER_LABEL else id.code
+        ?: when {
+            isCustomProviderId(id.code) -> CUSTOM_PROVIDER_LABEL
+            isMachineProviderId(id.code) -> MACHINE_PROVIDER_LABEL
+            else -> id.code
+        }
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode
@@ -96,9 +101,7 @@ fun pendingLabelOf(
 ): String =
     when (agent) {
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
-        // O modelo do computador escreve na máquina da pessoa (ADR 0093); os outros programas locais só se leem.
-        ChatAgent.Local ->
-            if (local?.program == LOCAL_MODEL_PROGRAM) MachineTurnTexts.pending(localName(local)) else "Lendo ${localName(local)}"
+        ChatAgent.Local -> "Lendo ${localName(local)}"
     }
 
 /** O modelo de um provedor: o lembrado, se ele ainda o oferece; senão o padrão dele, ou o primeiro. */
@@ -116,7 +119,8 @@ private fun providerModel(
 /**
  * A escolha inicial é o padrão da pessoa (`options.default`). Confere a escolha da pessoa contra o que o servidor oferece:
  * provedor desconhecido volta ao padrão do servidor; modelo desconhecido vira o padrão do provedor. O nível pedido segue:
- * quem o ajusta ao modelo é `effectiveSelection`, no envio. Sem escolha, o padrão.
+ * quem o ajusta ao modelo é `effectiveSelection`, no envio. Sem escolha, o padrão. O computador que desligou sai da lista, mas a
+ * escolha fica (ADR 0107): o pedido diz que ele está desligado, e a conversa não passa para outro modelo sem a pessoa pedir.
  */
 fun resolveSelection(
     options: ModelOptions,
@@ -124,7 +128,11 @@ fun resolveSelection(
 ): StoredModelSelection {
     val models = stored?.models.orEmpty()
     val current = stored?.current
-    val model = current?.let { providerModel(options.connectionsOf(it.provider), it.model) }
+    val connections = current?.let { options.connectionsOf(it.provider) }.orEmpty()
+    if (current != null && connections.isEmpty() && isMachineProviderId(current.provider.code)) {
+        return StoredModelSelection(current, models)
+    }
+    val model = current?.let { providerModel(connections, it.model) }
     if (current == null || model == null) {
         return StoredModelSelection(options.default, models + (options.default.provider to options.default.model))
     }

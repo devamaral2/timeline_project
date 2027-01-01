@@ -116,12 +116,6 @@ private slots:
         QVERIFY(variables.contains("LLAMA_API_KEY="));
         QVERIFY(!variables.contains("LLAMA_ARG_HOST"));
 
-        // The tokenizer the trimming uses.
-        QNetworkReply *tokens = host.post("/tokenize", {{"content", "hello world"}}, false);
-        QTRY_VERIFY_WITH_TIMEOUT(tokens->isFinished(), 10000);
-        QCOMPARE(tokens->error(), QNetworkReply::NoError);
-        QVERIFY(QJsonDocument::fromJson(tokens->readAll()).object().value("tokens").toArray().size() > 0);
-
         // A stream answers in pieces and ends with the usage.
         QNetworkReply *stream = host.post("/v1/chat/completions",
                                           {{"model", "tiny"}, {"messages", QJsonArray{QJsonObject{{"role", "user"}, {"content", "hi"}}}},

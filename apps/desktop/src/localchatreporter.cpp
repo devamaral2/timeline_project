@@ -108,13 +108,6 @@ int LocalChatReporter::unsent() const {
     return count;
 }
 
-void LocalChatReporter::setMachineId(const QString &machineId) {
-    if (m_machineId == machineId)
-        return;
-    m_machineId = machineId;
-    pump();
-}
-
 // ---- What the chat tells ----
 
 void LocalChatReporter::report(const QString &program, const QString &sessionId, const QString &projectId, const LocalTurnReport &turn,
@@ -192,15 +185,11 @@ void LocalChatReporter::pump() {
     if (m_inFlight || m_retry.isActive() || m_session->state() != "signedIn")
         return;
     // The first conversation with something the API has not accepted.
-    // A conversation with a model of this computer waits for the computer's id: the API refuses it without one, for good.
     Chat *chat = nullptr;
-    for (Chat &candidate : m_chats) {
-        if (candidate.program == QLatin1String("local-model") && m_machineId.isEmpty())
-            continue;
+    for (Chat &candidate : m_chats)
         for (const Entry &entry : candidate.turns)
             if (entry.dirty && !chat)
                 chat = &candidate;
-    }
     if (!chat)
         return;
     QList<int> picked;
@@ -210,8 +199,6 @@ void LocalChatReporter::pump() {
     LocalChatReport body;
     body.program = chat->program;
     body.projectId = chat->projectId;
-    if (chat->program == QLatin1String("local-model"))
-        body.machineId = m_machineId;
     if (chat->taskId.isEmpty())
         body.title = chat->title;
     const auto build = [&](int count) {

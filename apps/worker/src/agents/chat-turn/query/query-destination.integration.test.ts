@@ -77,8 +77,8 @@ async function startWorker() {
   return worker;
 }
 
-async function runTurn(text: string, userId = "user-a") {
-  const { run } = await store.enqueueRun({ userId, kind: "chat-turn", payload: { text, route: "steps" } });
+async function runTurn(text: string, userId = "user-a", model?: { provider: string; model: string; effort: string }) {
+  const { run } = await store.enqueueRun({ userId, kind: "chat-turn", payload: { text, route: "steps", ...(model ? { model } : {}) } });
   const worker = await startWorker();
   await worker.idle();
   const done = await store.runs.get(run.id);
@@ -94,6 +94,26 @@ const queryCall = (sql: string, id: string) => faux.ai.fauxToolCall("query_sql",
 const toolUse = (...calls: ReturnType<typeof queryCall>[]) => faux.ai.fauxAssistantMessage(calls, { stopReason: "toolUse" });
 
 describe("o destino query", () => {
+  test("cada rodada grava o gasto, e o log diz quem respondeu, tambem quando a consulta falha", async () => {
+    const choice = { provider: "openrouter", model: "x/y", effort: "medium" };
+    const logOf = async (runId: string) =>
+      (await store.log.read(runId)).flatMap((entry) => {
+        const payload = entry.payload as Record<string, unknown>;
+        if (entry.type === "answered.by") return [["answered.by", payload.provider, payload.model]];
+        return entry.type === "usage" ? [["usage", payload.round, payload.model]] : [];
+      });
+
+    faux.faux.setResponses([toolUse(queryCall("SELECT name FROM tasks", "call-1")), faux.ai.fauxAssistantMessage("Duas tarefas.")]);
+    const done = await runTurn("quais tarefas tenho?", "user-a", choice);
+    expect(done.status).toBe("succeeded");
+    expect(await logOf(done.id)).toEqual([["answered.by", "openrouter", "x/y"], ["usage", 1, "x/y"], ["usage", 2, "x/y"]]);
+
+    faux.faux.setResponses([toolUse(queryCall("DELETE FROM tasks", "call-1")), faux.ai.fauxAssistantMessage("Nao deu.")]);
+    const failed = await runTurn("apague tudo", "user-a", choice);
+    expect(failed.status).toBe("failed");
+    expect(await logOf(failed.id)).toEqual([["answered.by", "openrouter", "x/y"], ["usage", 1, "x/y"], ["usage", 2, "x/y"]]);
+  });
+
   test("o modelo consulta, o passo fecha com colunas e linhas e a resposta dele e o texto do turno", async () => {
     let seen: { text: string; tools: string[] } | undefined;
     let prompt = "";

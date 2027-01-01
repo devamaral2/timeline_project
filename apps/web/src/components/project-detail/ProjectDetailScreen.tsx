@@ -21,6 +21,7 @@ import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardWhenLabel } from "@/lib/tasks/card-text";
 import { useNow } from "@/lib/tasks/use-now";
 import { ProjectAppearanceForm } from "./ProjectAppearanceForm";
+import { ProjectCodeSection } from "./ProjectCodeSection";
 import { ProjectDescriptionForm } from "./ProjectDescriptionForm";
 import styles from "./project-detail.module.css";
 
@@ -37,10 +38,10 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o projeto. Tente n
 /**
  * Os detalhes de um projeto, no molde dos outros detalhes. No topo: voltar para a tarefa ou o artefato de onde se veio
  * e a marca à esquerda do nome na serifa (clicar nela ou escolher no menu abre a edição de aparência). Depois: a
- * aparência (apenas enquanto edita), a descrição, as tarefas, os artefatos e o Registro. Cada lista abre com 10, da
+ * aparência (apenas enquanto edita), a descrição, o código, as tarefas, os artefatos e o Registro. Cada lista abre com 10, da
  * mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
  *
- * Só se chega aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`).
+ * Chega-se aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`) e pela tela "Projetos" (ADR 0103).
  */
 export function ProjectDetailScreen({ userId, projectId, from }: { userId: string; projectId: string; from?: string }) {
   const readOnly = useReadOnly();
@@ -185,8 +186,13 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
   }
 
   function applySaved(saved: ProjectInfoDto) {
-    setProject((current) => (current ? { ...saved, tasks: current.tasks, artifacts: current.artifacts } : current));
+    setProject((current) => (current ? withInfo(current, saved) : current));
     setEditing("none");
+  }
+
+  /** O repositório muda sem fechar o que a pessoa estiver editando em outra parte da tela. */
+  function applyCode(change: (current: ProjectDetailDto) => ProjectDetailDto) {
+    setProject((current) => (current ? change(current) : current));
   }
 
   return (
@@ -245,12 +251,28 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
         )}
       </DetailSection>
 
+      <ProjectCodeSection
+        userId={userId}
+        project={project}
+        readOnly={readOnly}
+        onSaved={(saved) => applyCode((current) => withInfo(current, saved))}
+        onLinked={(computer) => applyCode((current) => ({ ...current, computers: [...current.computers.filter(({ id }) => id !== computer.id), computer] }))}
+      />
+
       {list("taskLimit", "Tarefas", "Nenhuma tarefa neste projeto.", project.tasks, taskRow)}
       {list("artifactLimit", "Artefatos", "Nenhum artefato neste projeto.", project.artifacts, artifactRow)}
 
       <RecordSection createdAt={project.createdAt} updatedAt={project.updatedAt} />
     </DetailFrame>
   );
+}
+
+/**
+ * O que a API gravou no lugar do que havia, com as listas e os computadores que a resposta não traz. Não é uma soma dos dois: a cor automática vem
+ * sem o campo `color`, e a antiga não pode sobrar.
+ */
+function withInfo({ computers, tasks, artifacts }: ProjectDetailDto, saved: ProjectInfoDto): ProjectDetailDto {
+  return { ...saved, computers, tasks, artifacts };
 }
 
 /** O projeto de outro usuário e o que não existe respondem igual; o visitante do link recebe 403. */

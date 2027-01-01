@@ -1,5 +1,6 @@
 import {
-  type CompanyModelDto, effectiveEffort, effectiveSelection, findChoice, FREE_PROVIDER_ID, helperRunsOn, MODEL_EFFORTS, type ModelCompanyDto,
+  type CompanyModelDto, effectiveEffort, effectiveSelection, findChoice, FREE_PROVIDER_ID, helperRunsOn, isMachineProviderId, MACHINE_PROVIDER_LABEL,
+  MODEL_EFFORTS, type ModelCompanyDto,
   type ModelConnectionDto, type ModelEffort, type ModelProvider, type ModelSelection, type PersonAgentIcon, type PersonAgentOrigin,
 } from "@repo/contracts";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
@@ -266,7 +267,8 @@ export function pickerSubtitle(
     const choice = findChoice(companies, asked);
     return choice
       ? { company: choice.company.id, name: choice.model.name, note: choice.connection.name }
-      : { name: asked.model, note: asked.provider };
+      // O computador desligado sai das opções: o id dele não diz nada a quem lê.
+      : { name: asked.model, note: isMachineProviderId(asked.provider) ? MACHINE_PROVIDER_LABEL : asked.provider };
   }
   if (isRestricted(kind) || kind === "default") return { name: TEXTS.appModel };
   const followed = conversation && findChoice(conversation.companies, conversation.sent);
@@ -275,8 +277,6 @@ export function pickerSubtitle(
 }
 
 export const FAVORITES_BLOCK = "favorites";
-/** A aba "Computador": os modelos que os computadores da pessoa têm ou podem instalar (tickets #532 e ADR 0093). */
-export const COMPUTER_BLOCK = "computer";
 
 /** Uma aba do seletor: "Favoritos" ou um provedor que a pessoa ligou. A lista mostra uma de cada vez. */
 export interface ModelBlock {
@@ -337,10 +337,9 @@ export function modelBlocks(companies: readonly ModelCompanyDto[], favorites: re
 
 /**
  * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
- * primeiro provedor. `computer`: a conversa usa um modelo do computador, que também pode ser um favorito.
+ * primeiro provedor.
  */
-export function openingBlock(blocks: readonly ModelBlock[], asked: Pick<ModelSelection, "provider" | "model"> | null, computer: { favorite: boolean } | null = null): string {
-  if (computer) return computer.favorite ? FAVORITES_BLOCK : COMPUTER_BLOCK;
+export function openingBlock(blocks: readonly ModelBlock[], asked: Pick<ModelSelection, "provider" | "model"> | null): string {
   const chosen = blocks.find((block) => block.rows.some((row) => isChosen(row.model, asked)));
   return (chosen ?? blocks.find((block) => block.rows.length > 0))?.id ?? FAVORITES_BLOCK;
 }

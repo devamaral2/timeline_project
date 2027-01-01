@@ -132,6 +132,18 @@ describe("history", () => {
       expect(script.state.callCount).toBe(1);
     });
 
+    test("num modelo de janela pequena, so um oitavo dela vai para a conversa anterior", async () => {
+      const { faux: script, ai, extra } = await faux();
+      const { conversation } = await store.conversations.create({ userId: "u1" });
+      await answered(conversation.id, 1, 6);
+      script.setResponses([ai.fauxAssistantMessage("RESUMO UM")]);
+      const current = await turnContext(conversation.id, payload("agora"), "t7", extra);
+
+      const history = await current.ctx.history(80);
+
+      expect(history.map((entry) => entry.role)).toEqual(["summary"]);
+    });
+
     test("o resumo guardado vale nos turnos seguintes: nao se gera de novo enquanto o que ficou de fora nao passa do gatilho", async () => {
       const { faux: script, ai, extra } = await faux();
       const { conversation } = await store.conversations.create({ userId: "u1" });

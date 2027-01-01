@@ -6,12 +6,19 @@
   "hue": 227,
   "glyphChosen": false,
   "description": "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  "repository": "ana/braid",
   "automatic": {
     "glyph": "sun",
     "hue": 227
   },
   "createdAt": "2026-09-01T12:00:00.000Z",
   "updatedAt": "2026-09-14T12:12:00.000Z",
+  "computers": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "mesa-linux"
+    }
+  ],
   "tasks": {
     "items": [
       {

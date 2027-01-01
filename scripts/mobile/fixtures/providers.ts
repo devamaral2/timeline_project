@@ -84,6 +84,10 @@ const FULL = [
   one("together", "Together", "llama-5", "Llama 5", []),
   one("xai", "xAI", "grok-5", "Grok 5", ["low", "high"]),
 ];
+/** Um computador da pessoa entre os provedores (ADR 0107): a página não o lista como serviço, e o cartão do padrão o nomeia. */
+const MACHINE = "machine-00000000-0000-4000-8000-000000000001";
+const ON_COMPUTER = one(MACHINE, "mesa-linux", "bonsai-2-9b", "Bonsai 2 9B", ["none", "medium"], { connected: true });
+
 const PLAN_REFUSED = replace(FULL, "opencode-go", { connected: false, current: key("rejected", "go09") });
 const PLAN_CHECKING = replace(FULL, "opencode-go", { connected: false, current: null, candidate: key("checking", "go10") });
 const PLAN_EMPTY = replace(FULL, "opencode-go", { connected: false, current: null });
@@ -97,6 +101,7 @@ const CATALOGS: [string, ProviderDto[]][] = [
   ["plan-empty", PLAN_EMPTY],
   ["only-plan", [FULL.find((entry) => entry.id === "opencode-go") as ProviderDto]],
   ["empty", []],
+  ["computer", [...MIXED, ON_COMPUTER]],
   /** Uma API personalizada (ADR 0098), sem chave e com a chave aceita. */
   ["custom", [customApiRow(), ...MIXED]],
   ["custom-connected", [customApiRow({ connected: true, current: key("valid", "cu11") }), ...MIXED]],
@@ -206,6 +211,8 @@ const DEFAULT_STATES: [string, DefaultModelDto][] = [
   ["missing-key-gone", defaultModel(choice("sumiu", "modelo-x", "low"), "missing_key")],
   ["retired", defaultModel(choice("groq", "velho", "low"), "retired")],
   ["retired-provider", defaultModel(choice("sumiu", "modelo-x", "low"), "retired")],
+  ["ready-computer", defaultModel(choice(MACHINE, "bonsai-2-9b", "medium"), "ready")],
+  ["ready-computer-gone", defaultModel(choice("machine-00000000-0000-4000-8000-000000000009", "bonsai-2-9b", "none"), "ready")],
 ];
 
 /** Os estados que os testes de tela servem como resposta do `GET`; os demais só existem nos casos das regras. */
@@ -331,17 +338,17 @@ export function providersFixtures() {
         result: serviceNews(serviceList(asDto(previous), []), serviceList(asDto(next), [])),
       })),
       /** O catálogo e as empresas dos casos de `currentModel` e `modelName`, uma vez só para a fixture não inchar. */
-      catalog: asDto(FULL),
+      catalog: asDto([...FULL, ON_COMPUTER]),
       companies: COMPANIES,
       currentModel: DEFAULT_STATES.flatMap(([name, chosen]) => FREE.flatMap(([freeName, free]) => [false, true].map((named) => ({
         name: `${name}, ${freeName}${named ? ", com as empresas" : ""}`,
         chosen,
         free,
         named,
-        result: card(currentModel(chosen, asDto(FULL), free, named ? COMPANIES : [])),
+        result: card(currentModel(chosen, asDto([...FULL, ON_COMPUTER]), free, named ? COMPANIES : [])),
       })))),
       modelName: cases(
-        (provider: string, model: string) => modelName({ provider, model }, asDto(FULL), COMPANIES),
+        (provider: string, model: string) => modelName({ provider, model }, asDto([...FULL, ON_COMPUTER]), COMPANIES),
         [["anthropic", "claude-opus-5-5"], ["openrouter", "deepseek/v5-flash"], ["openrouter", "sumiu"], ["sumiu", "modelo-x"]],
       ),
     },
