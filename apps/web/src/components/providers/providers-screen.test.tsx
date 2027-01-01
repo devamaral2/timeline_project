@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { MachineDto, ModelOptionsDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetModelSelectionStore } from "@/lib/agent-chat/model-selection-store";
@@ -15,6 +15,14 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
   ...(await original<typeof import("@/lib/api/authed-fetch")>()),
   authedFetch: net.authedFetch,
 }));
+
+/**
+ * Na tela as partes da linha ficam em flex, e o navegador separa as palavras no nome do botão ("Anthropic Claude (local)").
+ * Os testes rodam sem o CSS: sem esta regra os `span` ficam em linha, e o nome sai grudado.
+ */
+const layout = document.createElement("style");
+layout.textContent = "[data-service] span { display: block }";
+document.head.append(layout);
 
 let api: FakeApi;
 
@@ -62,6 +70,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   setReadOnly(false);
+  // Um quadro que fica pendente no relógio falso trava o `requestAnimationFrame` do jsdom nos testes seguintes. Desmontar
+  // a tela também pede um (o elemento com foco sai), por isso vem antes.
+  cleanup();
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
