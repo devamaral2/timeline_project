@@ -65,14 +65,18 @@
       "name": "Bonsai 2 9B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 2556640128
+      "description": "Conversa e tarefas gerais.",
+      "bytes": 2556640128,
+      "ramGb": 8
     },
     {
       "id": "bonsai-2-4b",
       "name": "Bonsai 2 4B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 1212103520
+      "description": "O mais leve da lista.",
+      "bytes": 1212103520,
+      "ramGb": 8
     }
   ]
 }

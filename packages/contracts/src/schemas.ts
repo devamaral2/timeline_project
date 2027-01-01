@@ -8,6 +8,7 @@ import {
   MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
+import { MAX_OLLAMA_RESULTS, MAX_OLLAMA_TAGS, OLLAMA_NAME_PATTERN, OLLAMA_TAG_PATTERN } from "./ollama-models";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
@@ -1368,15 +1369,19 @@ const machineModelShape = {
 };
 const modelRules = (model: { bytes: number; state: string; downloadedBytes: number | null; failure: string | null }) =>
   (model.state === "downloading" ? model.downloadedBytes !== null && model.downloadedBytes <= model.bytes : model.downloadedBytes === null)
-  && (model.failure === null || model.state === "available");
-const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on a model that is not downloaded" };
+  && (model.failure === null || model.state === (model.failure === "in_use" ? "ready" : "available"));
+const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on the state it is about" };
 const uniqueIds = (models: readonly { id: string }[]) => new Set(models.map(({ id }) => id)).size === models.length;
 
 const machineModelReportSchema = z.object(machineModelShape).strict().refine(modelRules, MODEL_RULES_MESSAGE);
 const machineRequestIdSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const ramGb = z.number().int().min(1);
 const machineModelDtoSchema = z
   .object({
     ...machineModelShape,
+    fit: machineModelShape.fit.nullable(),
+    description: z.string().min(1).nullable(),
+    ramGb,
     request: z.object({ id: machineRequestIdSchema, action: z.enum(MACHINE_REQUEST_ACTIONS), requestedAt: z.string() }).strict().nullable(),
   })
   .strict()
@@ -1410,9 +1415,32 @@ export const machineDtoSchema = z
   })
   .strict();
 
-/** O catalogo que o app sabe baixar (`local-models.json`), como a API o entrega: so o que a tela mostra. */
+/** O que o computador baixa: so partes conferidas de um endereco, nunca o endereco (`machineModelUrl` o monta). */
+export const machineModelSpecSchema = z
+  .object({
+    id: machineModelShape.id,
+    name: machineName,
+    company: machineName,
+    companyId: machineModelShape.companyId,
+    bytes: machineModelShape.bytes,
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    source: z.discriminatedUnion("kind", [
+      z
+        .object({
+          kind: z.literal("huggingface"),
+          repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/),
+          revision: z.string().regex(/^[0-9a-f]{40}$/),
+          file: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/),
+        })
+        .strict(),
+      z.object({ kind: z.literal("ollama"), name: z.string().regex(OLLAMA_NAME_PATTERN), tag: z.string().regex(OLLAMA_TAG_PATTERN) }).strict(),
+    ]),
+  })
+  .strict();
+
+/** Os modelos sugeridos (`local-models.json`), como a API os entrega: so o que a tela mostra. */
 const machineCatalogModelSchema = z
-  .object({ id: z.string().regex(MACHINE_MODEL_ID_PATTERN), name: machineName, company: machineName, companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN), bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES) })
+  .object({ id: machineModelShape.id, name: machineName, company: machineName, companyId: machineModelShape.companyId, description: z.string().min(1), bytes: machineModelShape.bytes, ramGb })
   .strict();
 export const machinesSchema = z
   .object({ machines: z.array(machineDtoSchema), catalog: z.array(machineCatalogModelSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is listed once" }) })
@@ -1421,14 +1449,40 @@ export const machineReportResultSchema = z
   .object({
     machine: machineDtoSchema,
     requests: z
-      .array(z.object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict())
-      .max(MAX_MACHINE_MODELS),
+      .array(
+        z
+          .object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS), model: machineModelSpecSchema.nullable() })
+          .strict()
+          .refine((request) => request.action === "download" || request.model === null, { message: "only a download says what to download" }),
+      ),
   })
   .strict();
 
-/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e o do proprio computador, nunca um arquivo ou endereco. */
+/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e um sugerido ou o do proprio computador, nunca um arquivo ou endereco. */
 export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
 export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
+
+/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0100). */
+export const ollamaSearchSchema = z
+  .object({
+    models: z
+      .array(
+        z
+          .object({
+            name: z.string().regex(OLLAMA_NAME_PATTERN), description: z.string().min(1).nullable(), sizes: z.array(z.string().min(1)),
+            capabilities: z.array(z.string().min(1)), downloads: z.number().int().min(0).nullable(),
+          })
+          .strict(),
+      )
+      .max(MAX_OLLAMA_RESULTS),
+  })
+  .strict();
+export const ollamaTagsSchema = z
+  .object({
+    name: z.string().regex(OLLAMA_NAME_PATTERN),
+    tags: z.array(z.object({ tag: z.string().regex(OLLAMA_TAG_PATTERN), id: machineModelShape.id, bytes: machineModelShape.bytes, ramGb }).strict()).max(MAX_OLLAMA_TAGS),
+  })
+  .strict();
 
 /** `POST /api/ai/machines/:machineId/turns` (ADR 0093): a mensagem, de um modelo pronto, a um computador ligado. */
 export const machineTurnInputSchema = z

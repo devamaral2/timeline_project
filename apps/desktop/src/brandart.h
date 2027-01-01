@@ -8,7 +8,7 @@
 namespace BrandArt {
 
 // What of the web's drawings this file and the PNGs came from.
-inline const QString kSource = QStringLiteral("ab46214cfea664e14db6153fe23816d3b943deb801f88d5f37dc876c6688f759");
+inline const QString kSource = QStringLiteral("395ae090a718672532bd0a2a9b8626d329a308b0a0d91b34ce35edf380a8ad33");
 
 struct Art {
     bool dark;   // has a drawing of its own for the dark theme
@@ -41,6 +41,7 @@ inline const QHash<QString, Art> kLogos = {
     {"longcat", {true, false}},
     {"mais", {false, true}},
     {"meta", {false, false}},
+    {"microsoft", {false, false}},
     {"minimax", {false, false}},
     {"mistral", {false, false}},
     {"moonshot", {false, true}},

@@ -53,6 +53,7 @@ const AGENT_FEATURES = "0040_recursos_dos_agentes.sql";
 const PERSON_SKILLS = "0041_skills_da_pessoa.sql";
 const CUSTOM_PROVIDERS = "0042_outros_provedores.sql";
 const CUSTOM_APIS = "0043_apis_personalizadas.sql";
+const OLLAMA_MODELS = "0044_modelos_do_ollama.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
   test("um banco que parou na 0018 so tem as que vieram depois pendentes, sem ser visto como mais novo ou editado", () => {
@@ -63,7 +64,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, WRITE_PERMISSIONS, WRITE_REQUESTS, WRITE_CONTINUATION, WRITE_PINNED_STATE, AGENT_FEATURES, PERSON_SKILLS, CUSTOM_PROVIDERS, CUSTOM_APIS]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, PERSON_AGENTS, MODEL_EFFORTS, CUSTOM_TYPES, CONTENT_ORIGIN, CUSTOM_TYPE_ORIGIN, MACHINES, MACHINE_MODELS, MACHINE_ORDERS, WRITE_PERMISSIONS, WRITE_REQUESTS, WRITE_CONTINUATION, WRITE_PINNED_STATE, AGENT_FEATURES, PERSON_SKILLS, CUSTOM_PROVIDERS, CUSTOM_APIS, OLLAMA_MODELS]);
   });
 });
 
