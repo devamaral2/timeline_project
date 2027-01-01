@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, resolve, sep } from "node:path";
-import ts from "typescript";
+import * as ast from "typescript/ast";
+import { API } from "typescript/sync";
 
 /**
  * As fronteiras do monorepo (spec #346): o dominio do produto e os agentes nao se conhecem, a API e o worker sao apps
@@ -281,27 +282,58 @@ function proibe(raiz: string, regra: Regra, arquivo: string, especificador: stri
   );
 }
 
-/** `import`, `export from`, `import()` e `require()`, lidos pelo proprio TypeScript: comentario nao conta. */
-function importados(codigo: string): string[] {
-  return ts.preProcessFile(codigo, true, true).importedFiles.map((importado) => importado.fileName);
-}
+/** O compilador roda num processo so dele, que a API abre no primeiro uso e termina junto com o do teste. */
+const typescript = new API();
 
 /** Percorre a arvore do arquivo, lida pelo TypeScript: comentario nao e no. */
-function percorrer(arquivo: string, codigo: string, ver: (no: ts.Node) => void): void {
-  const visitar = (no: ts.Node) => {
+function percorrer(arquivo: string, codigo: string, ver: (no: ast.Node) => void): void {
+  const visitar = (no: ast.Node) => {
     ver(no);
-    ts.forEachChild(no, visitar);
+    no.forEachChild(visitar);
   };
-  visitar(ts.createSourceFile(arquivo, codigo, ts.ScriptTarget.Latest, true));
+  using lido = typescript.createSourceFile(resolve(arquivo), codigo);
+  visitar(lido.sourceFile);
+}
+
+/** Um texto sem nada a calcular: entre aspas ou num template sem `${}`. */
+const ehTexto = (no: ast.Node) => ast.isStringLiteral(no) || ast.isNoSubstitutionTemplateLiteral(no);
+
+/** Os pedacos de texto em volta dos `${}` de um template. */
+const ehPedacoDeTemplate = (no: ast.Node) => ast.isTemplateHead(no) || ast.isTemplateMiddle(no) || ast.isTemplateTail(no);
+
+/** Varias regras olham a mesma area: cada arquivo e lido uma vez. */
+const importadosPorArquivo = new Map<string, readonly string[]>();
+
+/** `import`, `export from`, `import()`, `require()` e `import("x").Tipo`, lidos pelo proprio TypeScript: comentario nao conta. */
+function importados(arquivo: string, codigo: string): readonly string[] {
+  const chave = `${arquivo}\0${codigo}`;
+  const jaLidos = importadosPorArquivo.get(chave);
+  if (jaLidos) return jaLidos;
+  const modulos: string[] = [];
+  const anotar = (no: ast.Node | undefined) => {
+    if (no && ehTexto(no)) modulos.push(no.text);
+  };
+  percorrer(arquivo, codigo, (no) => {
+    if (ast.isImportDeclaration(no) || ast.isExportDeclaration(no)) anotar(no.moduleSpecifier);
+    else if (ast.isExternalModuleReference(no)) anotar(no.expression);
+    else if (ast.isImportTypeNode(no)) anotar(ast.isLiteralTypeNode(no.argument) ? no.argument.literal : undefined);
+    else if (ast.isCallExpression(no)) {
+      const { expression: chamada } = no;
+      const carrega = chamada.kind === ast.SyntaxKind.ImportKeyword || (ast.isIdentifier(chamada) && chamada.text === "require");
+      if (carrega) anotar(no.arguments[0]);
+    }
+  });
+  importadosPorArquivo.set(chave, modulos);
+  return modulos;
 }
 
 /** Referencias a globais; um campo ou uma declaracao com o mesmo nome nao e referencia. */
 function globaisUsados(arquivo: string, codigo: string, globais: ReadonlySet<string>): string[] {
   const usados = new Set<string>();
   percorrer(arquivo, codigo, (no) => {
-    if (ts.isIdentifier(no) && globais.has(no.text)) {
-      const pai = no.parent as ts.Node & { name?: ts.Node; right?: ts.Node };
-      if (pai.name !== no && !(ts.isQualifiedName(pai) && pai.right === no)) usados.add(no.text);
+    if (ast.isIdentifier(no) && globais.has(no.text)) {
+      const pai = no.parent as ast.Node & { name?: ast.Node; right?: ast.Node };
+      if (pai.name !== no && !(ast.isQualifiedName(pai) && pai.right === no)) usados.add(no.text);
     }
   });
   return [...usados];
@@ -311,7 +343,7 @@ function globaisUsados(arquivo: string, codigo: string, globais: ReadonlySet<str
 function nomesCitados(arquivo: string, codigo: string, nomes: readonly string[]): string[] {
   const citados = new Set<string>();
   percorrer(arquivo, codigo, (no) => {
-    const texto = ts.isIdentifier(no) || ts.isStringLiteralLike(no) || ts.isTemplateLiteralToken(no) ? no.text : "";
+    const texto = ast.isIdentifier(no) || ehTexto(no) || ehPedacoDeTemplate(no) ? no.text : "";
     for (const nome of nomes) if (texto.includes(nome)) citados.add(nome);
   });
   return [...citados];
@@ -327,7 +359,7 @@ function alcancados(raiz: string, { entrada, naoAlcanca }: (typeof ENTRADAS)[num
     const arquivo = [`${modulo}.ts`, `${modulo}/index.ts`].find((caminho) => existsSync(join(raiz, caminho)));
     if (vistos.has(modulo) || !arquivo) return;
     vistos.add(modulo);
-    for (const especificador of importados(readFileSync(join(raiz, arquivo), "utf8"))) {
+    for (const especificador of importados(arquivo, readFileSync(join(raiz, arquivo), "utf8"))) {
       if (especificador.startsWith(".")) visitar(semExtensao(join(dirname(arquivo), especificador)));
       if (especificador.startsWith("@repo/vault/")) visitar(`packages/vault/src/${especificador.slice("@repo/vault/".length)}`);
     }
@@ -348,7 +380,7 @@ export function violacoes(raiz: string): Violacao[] {
       .filter((arquivo) => !(regra.semNode && TESTE.test(arquivo)))
       .flatMap((arquivo) => {
         const codigo = readFileSync(join(raiz, arquivo), "utf8");
-        const alvos = importados(codigo).filter((especificador) => proibe(raiz, regra, arquivo, especificador));
+        const alvos = importados(arquivo, codigo).filter((especificador) => proibe(raiz, regra, arquivo, especificador));
         if (regra.semNode) alvos.push(...globaisUsados(arquivo, codigo, GLOBAIS_DO_NODE));
         if (regra.globais) alvos.push(...globaisUsados(arquivo, codigo, new Set(regra.globais)));
         if (regra.nomes && !TESTE.test(arquivo)) alvos.push(...nomesCitados(arquivo, codigo, regra.nomes));
