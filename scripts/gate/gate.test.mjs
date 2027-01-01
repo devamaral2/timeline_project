@@ -15,7 +15,8 @@ import { scriptTests } from "./script-tests.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
-const VITEST_CONFIGS = readdirSync(REPO).filter((name) => /^vitest\..*config\.mts$/.test(name));
+// As configs das suites. A da avaliacao chama modelos pagos: so roda a pedido.
+const VITEST_CONFIGS = readdirSync(REPO).filter((name) => /^vitest\..*config\.mts$/.test(name) && name !== "vitest.eval.config.mts");
 let base;
 let repo;
 
@@ -295,9 +296,7 @@ test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e
   // A vaga do e2e e pedida na bateria e no script: os dois precisam pedir o mesmo.
   const e2eNeeds = all.find((step) => step.name === "e2e").args.slice(1, 5).join(" ");
   assert.ok(scripts["test:e2e"].includes(`slot.sh ${e2eNeeds} playwright`), e2eNeeds);
-  // Os testes de avaliacao chamam modelos pagos: so rodam a pedido.
-  const onRequest = new Set(["vitest.eval.config.mts"]);
-  for (const file of VITEST_CONFIGS.filter((name) => !onRequest.has(name))) {
+  for (const file of VITEST_CONFIGS) {
     // O `vitest run` sem `--config` e o da `vitest.config.mts`.
     const run = file === "vitest.config.mts" ? /vitest run (?!.*--config )/ : new RegExp(`vitest run .*--config ${file} `);
     assert.ok(commands.split("\n").some((command) => run.test(command)), `nenhuma etapa da bateria roda ${file}`);
@@ -307,7 +306,7 @@ test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e
 test("nenhum arquivo de teste do git fica fora das suites", () => {
   const lines = (command, ...args) => execFileSync(command, args, { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
   // `[projeto] caminho`, relativo a raiz.
-  const listed = ["vitest.config.mts", "vitest.integration.config.mts"].flatMap((config) =>
+  const listed = VITEST_CONFIGS.flatMap((config) =>
     lines("pnpm", "exec", "vitest", "list", "--filesOnly", "--config", config).map((line) => line.replace(/^\[[^\]]*\] /, "")),
   );
   const covered = new Set([...listed, ...scriptTests(REPO).node, ...scriptTests(REPO).shell]);

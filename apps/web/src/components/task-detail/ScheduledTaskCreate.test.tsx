@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
-import { chooseValue, fieldValue, getField, pickTime, setField } from "@/components/edit/edit-test-helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseValue, fieldValue, getField, pickTime, setDeviceZone, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
@@ -38,18 +38,14 @@ function fact(label: string): string {
   return screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent ?? "";
 }
 
-/** O fuso do aparelho. Simulado antes do relogio falso, que guarda uma copia do `Intl` de quando liga. */
-const deviceZone = (timeZone: string) => ({ timeZone }) as Intl.ResolvedDateTimeFormatOptions;
-let timeZone: MockInstance<Intl.DateTimeFormat["resolvedOptions"]>;
-
 beforeEach(() => {
-  timeZone = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue(deviceZone("America/Sao_Paulo"));
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   back.mockReset();
   replace.mockReset();
   Object.defineProperty(window.history, "length", { configurable: true, value: 2 });
+  setDeviceZone("America/Sao_Paulo");
   api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [] } });
   net.authedFetch.mockImplementation(api.authedFetch);
 });
@@ -91,7 +87,7 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
   });
 
   it("Salvar cria com nome, instrução e agendamento no fuso do aparelho, e abre a tarefa agendada na área das execuções", async () => {
-    timeZone.mockReturnValue(deviceZone("America/Manaus"));
+    setDeviceZone("America/Manaus");
     await openScheduled();
     setField("Título", "Resumo da manhã");
     setField("Instrução", "Resuma o que está marcado para hoje.");

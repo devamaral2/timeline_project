@@ -1,6 +1,7 @@
 import type { Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setDeviceZone } from "@/components/edit/edit-test-helpers";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { projectsArea } from "@/test/fake-api/projects";
 import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
@@ -36,7 +37,7 @@ function install(scheduled: ScheduledTaskDto[] = [parent]) {
 beforeEach(() => {
   for (const fn of Object.values(router)) fn.mockReset();
   net.authedFetch.mockReset();
-  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
+  setDeviceZone("America/Sao_Paulo");
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   install();
