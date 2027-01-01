@@ -186,8 +186,12 @@ export async function montarMundo(): Promise<Mundo> {
       await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
       return run.id;
     },
-    gerar: (pessoa, maquina) =>
-      agents.machineGenerations.create({ userId: pessoa.userId, machineId: maquina, modelId: "bonsai-2-4b", request: { messages: [{ role: "user", content: MARCA }] } }),
+    async gerar(pessoa, maquina) {
+      const id = await agents.machineGenerations.create({ userId: pessoa.userId, machineId: maquina, modelId: "bonsai-2-4b", request: { messages: [{ role: "user", content: MARCA }] } });
+      // Nao ha worker aqui para dizer que segue esperando a resposta: a geracao vale o teste inteiro.
+      await agentsDatabase.execute(sql`UPDATE machine_generations SET read_at = ${new Date(Date.now() + 3_600_000)} WHERE id = ${id}`);
+      return id;
+    },
     async reter(pessoa, runId, threadId) {
       const agora = new Date();
       const { id } = await new SqliteWriteRequestStore(ctx.db).create({
