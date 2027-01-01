@@ -211,7 +211,7 @@ paridade do `AGENTS.md` não se aplica.
 Validação da mudança:
 
 ```bash
-pnpm exec vitest run --workspace vitest.workspace.ts --project extension
+pnpm exec vitest run --project extension
 ```
 
 ```bash

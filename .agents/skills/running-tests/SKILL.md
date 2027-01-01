@@ -62,7 +62,7 @@ full Web → Auth → API flow.
 
 ## Workspace behavior
 
-`vitest.workspace.ts` resolves `@repo/*` packages directly from TypeScript
+`vitest.shared.mts` resolves `@repo/*` packages directly from TypeScript
 source, so unit tests do not require a build first. Its `name` fields are the values `--project` takes. A new package
 needs an entry there: the battery fails when a test file is in no suite.
 

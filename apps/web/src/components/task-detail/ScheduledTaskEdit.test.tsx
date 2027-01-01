@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import type { Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { getField, pickDate, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -43,12 +43,16 @@ async function open() {
   await screen.findByRole("heading", { level: 1, name: "Editar tarefa" });
 }
 
+/** O fuso do aparelho. Simulado antes do relogio falso, que guarda uma copia do `Intl` de quando liga. */
+const deviceZone = (timeZone: string) => ({ timeZone }) as Intl.ResolvedDateTimeFormatOptions;
+let timeZone: MockInstance<Intl.DateTimeFormat["resolvedOptions"]>;
+
 beforeEach(() => {
+  timeZone = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue(deviceZone("America/Sao_Paulo"));
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   router.replace.mockReset();
-  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
   api = createFakeApi({ areas: [scheduledTasksArea], seed: { scheduled: [finished] } });
   net.authedFetch.mockImplementation(api.authedFetch);
 });
@@ -83,7 +87,7 @@ describe("a edição da tarefa agendada", () => {
   });
 
   it("um horário novo, no fuso do aparelho, faz a encerrada voltar a aguardar", async () => {
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Manaus" } as Intl.ResolvedDateTimeFormatOptions);
+    timeZone.mockReturnValue(deviceZone("America/Manaus"));
     await open();
 
     pickDate("Data", "2026-12-09");

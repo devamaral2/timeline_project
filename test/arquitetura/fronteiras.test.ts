@@ -8,8 +8,9 @@ const repositorio = resolve(__dirname, "../..");
 
 describe("fronteiras do monorepo", () => {
   it("nenhum pacote ou app atravessa uma fronteira", () => {
+    // Le o monorepo inteiro: sozinho leva segundos, e com a maquina cheia passa do prazo padrao.
     expect(violacoes(repositorio)).toEqual([]);
-  });
+  }, 120_000);
 
   it("so o worker importa a entrada de abrir do vault, em qualquer app ou pacote que venha a existir", () => {
     const areas = ["apps", "packages"].flatMap((raizDe) => readdirSync(join(repositorio, raizDe)).map((nome) => `${raizDe}/${nome}`));

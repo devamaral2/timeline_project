@@ -316,7 +316,7 @@ Both the result and the error message of a tool are checked ([ADR 0062](../adr/0
 ## Avaliação com o modelo de verdade
 
 A avaliação da spec #432 (`test/model-eval/`) mede, com casos sintéticos, a conferência de conteúdo, o roteador, o caminho
-rápido do banco e o dado sensível. Ela fica fora da suíte comum (`vitest.eval.workspace.ts`), é rodada a pedido e, menos a
+rápido do banco e o dado sensível. Ela fica fora da suíte comum (`vitest.eval.config.mts`), é rodada a pedido e, menos a
 parte `padroes`, faz chamadas pagas.
 
 ```sh
@@ -440,7 +440,7 @@ again, which migrates first. `pnpm worktree:new` ends with web, api and auth lis
 
 ## Tests
 
-`pnpm exec vitest run --workspace vitest.integration.workspace.ts --project supervisor` (`test/supervisor/pod.test.ts`) runs the
+`pnpm exec vitest run --config vitest.integration.config.mts --project supervisor` (`test/supervisor/pod.test.ts`) runs the
 commands of the manifest and of the image as separate processes, over temporary databases: one migration run before the two, a
 migration failure, each one going down without the other, `SIGTERM` and `SIGINT` with a job in progress, the probe of the worker
 and both writing to both files. It builds the apps first (cached by turbo). Run vitest inside the pipeline lock:

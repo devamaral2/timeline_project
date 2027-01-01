@@ -698,6 +698,9 @@ importers:
       '@repo/normalization':
         specifier: workspace:*
         version: link:../normalization
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
       typescript:
         specifier: ^7.1.2
         version: 7.1.2

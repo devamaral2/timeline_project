@@ -15,6 +15,7 @@ import { scriptTests } from "./script-tests.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
+const VITEST_CONFIGS = readdirSync(REPO).filter((name) => /^vitest\..*config\.mts$/.test(name));
 let base;
 let repo;
 
@@ -295,17 +296,19 @@ test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio, e
   const e2eNeeds = all.find((step) => step.name === "e2e").args.slice(1, 5).join(" ");
   assert.ok(scripts["test:e2e"].includes(`slot.sh ${e2eNeeds} playwright`), e2eNeeds);
   // Os testes de avaliacao chamam modelos pagos: so rodam a pedido.
-  const onRequest = new Set(["vitest.eval.workspace.ts"]);
-  for (const file of readdirSync(REPO).filter((name) => /^vitest.*workspace\.ts$/.test(name) && !onRequest.has(name))) {
-    assert.ok(commands.includes(`--workspace ${file} `), `nenhuma etapa da bateria roda ${file}`);
+  const onRequest = new Set(["vitest.eval.config.mts"]);
+  for (const file of VITEST_CONFIGS.filter((name) => !onRequest.has(name))) {
+    // O `vitest run` sem `--config` e o da `vitest.config.mts`.
+    const run = file === "vitest.config.mts" ? /vitest run (?!.*--config )/ : new RegExp(`vitest run .*--config ${file} `);
+    assert.ok(commands.split("\n").some((command) => run.test(command)), `nenhuma etapa da bateria roda ${file}`);
   }
 });
 
 test("nenhum arquivo de teste do git fica fora das suites", () => {
   const lines = (command, ...args) => execFileSync(command, args, { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
   // `[projeto] caminho`, relativo a raiz.
-  const listed = ["vitest.workspace.ts", "vitest.integration.workspace.ts"].flatMap((workspace) =>
-    lines("pnpm", "exec", "vitest", "list", "--filesOnly", "--workspace", workspace).map((line) => line.replace(/^\[[^\]]*\] /, "")),
+  const listed = ["vitest.config.mts", "vitest.integration.config.mts"].flatMap((config) =>
+    lines("pnpm", "exec", "vitest", "list", "--filesOnly", "--config", config).map((line) => line.replace(/^\[[^\]]*\] /, "")),
   );
   const covered = new Set([...listed, ...scriptTests(REPO).node, ...scriptTests(REPO).shell]);
   // O Playwright pega todo `*.e2e.spec.ts` da pasta dele.
@@ -313,7 +316,7 @@ test("nenhum arquivo de teste do git fica fora das suites", () => {
   const orphans = lines("git", "ls-files")
     .filter((file) => /\.(test|spec)\.([cm]?[jt]sx?|sh)$/.test(file))
     .filter((file) => !covered.has(file) && !e2e.test(file));
-  assert.deepEqual(orphans, [], "ponha a pasta no workspace do vitest ou na bateria (scripts/gate/battery.mjs)");
+  assert.deepEqual(orphans, [], "ponha a pasta numa config do vitest ou na bateria (scripts/gate/battery.mjs)");
 });
 
 test("os testes de script sao achados no git, inclusive o que ainda nao foi commitado, menos os do vitest", () => {

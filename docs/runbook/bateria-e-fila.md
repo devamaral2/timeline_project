@@ -39,7 +39,7 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. As suítes esperam vaga na fila, menos `scripts`, que é
 leve. No grupo 4 a integração e o e2e usam os `dist/` do grupo 2 (`BRAID_DIST_READY=1`) em vez de compilar de novo: um apagaria o
 que o outro está lendo. Os testes que chamam modelos pagos
-(`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.
+(`vitest.eval.config.mts`) ficam de fora: rodam a pedido.
 
 - **`desktop`:** usa o CMake e o Qt 6 da máquina ou, sem eles, um container Ubuntu 24.04 com os pacotes do
   `apps/desktop/bin/setup-mint`. A primeira vez monta a imagem (uns 3 minutos, 1,9 GB) e compila tudo (outros 3); depois,
