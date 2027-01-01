@@ -66,6 +66,9 @@ test("a session that expires in the middle of use leads to the login with a mess
   page.on("pageerror", (error) => errors.push(error.message));
   await signInThroughLogin(page);
   await createTaskThroughApi(page, { name: `Tarefa da sessao ${Date.now()}`, status: "todo" });
+  // Com a agenda ainda carregando, um pedido dela leva o 401 logo depois da saida e a pagina apaga os cookies antes do teste.
+  // O `reload` e porque a espera so recomeca num documento novo, e o login troca de tela no mesmo.
+  await page.reload({ waitUntil: "networkidle" });
 
   // A sessao acaba como acaba para quem a usa: o acesso (15 minutos) vence e o refresh ja foi revogado, aqui por
   // uma saida da conta em outro navegador que tinha a mesma sessao.
