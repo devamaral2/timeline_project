@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QTimer>
 
+#include "domain.h"
 #include "llamahost.h"
 
 namespace {
@@ -23,6 +24,13 @@ QString existingFolder(const QString &path) {
 
 QString folderOf(const LocalModel &model) {
     return QFileInfo(LocalModels::pathOf(model)).absolutePath();
+}
+
+// The mark first: a file without its mark is a model that is not ready, never a mark of a file that is gone.
+void eraseFiles(const LocalModel &model) {
+    QFile::remove(LocalModels::markPathOf(model));
+    QFile::remove(LocalModels::pathOf(model));
+    QFile::remove(FileDownload::partialPath(folderOf(model), model.file));
 }
 
 } // namespace
@@ -69,6 +77,7 @@ ModelLibrary::ModelLibrary(LlamaHost *host, const Options &options, QObject *par
     connect(m_host, &LlamaHost::stateChanged, this, &ModelLibrary::touched);
     connect(m_host, &LlamaHost::programChanged, this, &ModelLibrary::touched);
     connect(m_host, &LlamaHost::leasesChanged, this, &ModelLibrary::touched);
+    LocalModels::reloadRemembered(); // the ones the person asked for from the web, from the disk (a start is the one place that reads them)
     for (const LocalModel &model : LocalModels::downloaded())
         m_ready << model.id;
     refreshMemory();
@@ -336,6 +345,30 @@ ModelLibrary::Answer ModelLibrary::download(const QString &id) {
     return Answer::Accepted;
 }
 
+ModelLibrary::Answer ModelLibrary::download(const QString &id, const MachineModelSpec &spec) {
+    if (LocalModels::inCatalog(id))
+        return download(id);
+    const std::optional<LocalModel> wanted = LocalModels::fromSpec(id, spec);
+    if (!wanted)
+        return Answer::Unknown;
+    if (const LocalModel *known = LocalModels::remembered(id)) {
+        // What it is doing (ready, running, waiting) is judged by the file it has now, and goes on: another sha256 for the same id
+        // (a tag that moved) changes nothing under it.
+        const QString state = stateOf(*known);
+        if (state == QLatin1String("ready") || state == QLatin1String("downloading") || state == QLatin1String("verifying")
+            || state == QLatin1String("queued"))
+            return download(id);
+        if (known->sha256 != wanted->sha256 || known->bytes != wanted->bytes || known->url() != wanted->url()) {
+            eraseFiles(*known); // the piece it left is of another file
+            m_failed.remove(id);
+            m_notices.remove(id);
+        }
+    }
+    if (!LocalModels::remember(id, spec))
+        return Answer::Unknown;
+    return download(id);
+}
+
 void ModelLibrary::pump() {
     if (m_current || m_program != Program::Ready)
         return;
@@ -395,24 +428,25 @@ bool ModelLibrary::stop(const QString &id) {
 }
 
 ModelLibrary::Removal ModelLibrary::remove(const QString &id) {
-    const LocalModel *model = modelFor(id);
-    if (!model)
+    const LocalModel *found = modelFor(id);
+    if (!found)
         return Removal::Unknown;
+    // By value: forgetting a model that is not in the catalog frees the entry `found` points to.
+    const LocalModel model = *found;
     // A turn that is answering with this model is never cut off by a deletion.
     if (m_host->leases() > 0 && m_host->modelId() == id)
         return Removal::InUse;
     stop(id);
     if (m_host->modelId() == id)
         m_host->stop(); // loaded in memory but nobody is using it: give it back before its file goes
-    const QString folder = folderOf(*model);
-    // The mark first: a file without its mark is a model that is not ready, never a mark of a file that is gone.
-    QFile::remove(LocalModels::markPathOf(*model));
-    QFile::remove(LocalModels::pathOf(*model));
-    QFile::remove(FileDownload::partialPath(folder, model->file));
-    QDir().rmdir(folder);
+    eraseFiles(model);
+    const bool gone = !QFileInfo::exists(LocalModels::pathOf(model)) && !QFileInfo::exists(LocalModels::markPathOf(model));
+    // One that is not in the catalog is forgotten only when its file is gone: else it stays in the list, to be deleted again.
+    if (gone && model.remembered)
+        LocalModels::forget(id);
+    QDir().rmdir(folderOf(model));
     m_failed.remove(id);
     m_notices.remove(id);
-    const bool gone = !QFileInfo::exists(LocalModels::pathOf(*model)) && !QFileInfo::exists(LocalModels::markPathOf(*model));
     settle();
     return gone ? Removal::Removed : Removal::Failed;
 }

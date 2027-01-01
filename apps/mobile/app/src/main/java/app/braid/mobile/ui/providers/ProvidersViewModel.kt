@@ -7,14 +7,21 @@ import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.MACHINES_BUSY_POLL_MS
 import app.braid.mobile.domain.machines.MACHINES_POLL_MS
+import app.braid.mobile.domain.machines.MAX_OLLAMA_QUERY
 import app.braid.mobile.domain.machines.MachineNotFoundException
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.machines.MachinesSessionExpiredException
 import app.braid.mobile.domain.machines.ModelDoesNotFitException
+import app.braid.mobile.domain.machines.ModelLimitReachedException
 import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
+import app.braid.mobile.domain.machines.OLLAMA_TYPING_MS
+import app.braid.mobile.domain.machines.OllamaRefusedException
+import app.braid.mobile.domain.machines.OllamaVersion
 import app.braid.mobile.domain.machines.isCatalogModel
+import app.braid.mobile.domain.machines.ollamaWords
+import app.braid.mobile.domain.machines.searchesOllama
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.CustomApiDraft
 import app.braid.mobile.domain.providers.CustomApiInput
@@ -46,14 +53,19 @@ import app.braid.mobile.domain.vault.VaultSessionExpiredException
 import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** O `code` com que o Ollama diz que não tem mais o modelo pedido. */
+private const val OLLAMA_NOT_FOUND = "ollama_model_not_found"
 
 /**
  * A página "Provedores" (spec #509), como o `providers-screen.tsx` do web: os serviços ligados, todos os que dá para ligar, as
@@ -81,6 +93,10 @@ class ProvidersViewModel
         private val busyMachinesPolling = PollingLoop(viewModelScope, MACHINES_BUSY_POLL_MS)
         private var visible = false
         private var left = false
+
+        /** A busca no Ollama que espera a pessoa parar de digitar, e a leitura das versões da família aberta. */
+        private var ollamaJob: Job? = null
+        private var versionsJob: Job? = null
 
         /** Sobe a cada leitura e a cada gravação que deu certo: uma leitura mais velha que isso é descartada. */
         private var round = 0
@@ -190,10 +206,21 @@ class ProvidersViewModel
          * O computador lê o pedido no próximo relato dele; o desfecho é o estado que ele relatar, nunca um palpite daqui.
          */
         fun requestModel(model: ComputerModel) {
-            val action = model.action?.kind ?: return
+            act(model, model.action?.kind ?: return)
+        }
+
+        /** O botão de lixeira de um modelo: excluir o arquivo do computador (com confirmação) ou tirar da lista o que veio do Ollama. */
+        fun discardModel(model: ComputerModel) {
+            act(model, model.discard?.kind ?: return)
+        }
+
+        private fun act(
+            model: ComputerModel,
+            action: ModelRequestAction,
+        ) {
             val key = model.key
             if (key in mutableState.value.sending) return
-            // O catálogo é de computador nenhum: sem um que o receba, "Baixar" só explica o que fazer, sem ir à rede.
+            // O catálogo é de computador nenhum: não há a quem pedir, e o modelo diz que falta o app.
             if (isCatalogModel(model)) {
                 mutableState.update {
                     it.copy(
@@ -203,63 +230,186 @@ class ProvidersViewModel
                 }
                 return
             }
+            // Excluir um modelo pronto tira gigabytes do computador: pede a confirmação antes.
+            if (action == ModelRequestAction.Delete && model.ready) {
+                mutableState.update { it.copy(modelRemoval = ModelRemoval(model), announcement = "") }
+                return
+            }
+            viewModelScope.launch { ask(model.machineId, model.id, model.name, action, focus = key) }
+        }
+
+        /** A confirmação de excluir um modelo pronto: só agora o pedido vai ao computador. */
+        fun confirmRemoveModel() {
+            val removal = mutableState.value.modelRemoval ?: return
+            if (removal.busy) return
+            val model = removal.model
+            mutableState.update { it.copy(modelRemoval = removal.copy(busy = true, failed = false)) }
+            viewModelScope.launch {
+                val sent = ask(model.machineId, model.id, model.name, ModelRequestAction.Delete, focus = model.key)
+                mutableState.update {
+                    it.copy(
+                        modelRemoval =
+                            if (sent ||
+                                it.phase == ProvidersPhase.Expired
+                            ) {
+                                null
+                            } else {
+                                removal.copy(busy = false, failed = true)
+                            },
+                    )
+                }
+            }
+        }
+
+        /** Cancelar fecha a confirmação e o foco volta à lixeira de onde ela saiu. */
+        fun cancelRemoveModel() {
+            val removal = mutableState.value.modelRemoval ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(modelRemoval = null, discardFocus = removal.model.key) }
+        }
+
+        fun discardFocused() {
+            mutableState.update { it.copy(discardFocus = null) }
+        }
+
+        /**
+         * Pede ao computador, de longe, e devolve se o pedido foi aceito. [focus] é o modelo da lista que recebe o foco depois: o
+         * botão que tomou o lugar do que pediu, ou a linha dele.
+         */
+        private suspend fun ask(
+            machineId: String,
+            modelId: String,
+            name: String,
+            action: ModelRequestAction,
+            focus: String?,
+        ): Boolean {
+            val key = "$machineId|$modelId"
             mutableState.update {
                 it.copy(sending = it.sending + key, modelErrors = it.modelErrors - key, announcement = "")
             }
-            viewModelScope.launch {
-                try {
-                    val machine = machines.requestModel(model.machineId, model.id, action)
-                    machinesRound++
-                    mutableState.update {
-                        val current = it.machines
-                        it.copy(
-                            machines =
-                                if (current is MachinesState.Ready) {
-                                    current.copy(
-                                        machines =
-                                            current.machines.map { entry ->
-                                                if (entry.id ==
-                                                    machine.id
-                                                ) {
-                                                    machine
-                                                } else {
-                                                    entry
-                                                }
-                                            },
-                                    )
-                                } else {
-                                    current
-                                },
-                            now = clock.now(),
-                            announcement =
-                                if (action == ModelRequestAction.Download) {
-                                    ComputerModelTexts.requested(model.name)
-                                } else {
-                                    ComputerModelTexts.stopRequested(model.name)
-                                },
-                            // O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo.
-                            modelFocus = key,
-                        )
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: MachinesSessionExpiredException) {
-                    expire()
-                } catch (_: ModelNotOnMachineException) {
-                    // O computador mudou de lista: a lista de agora é a que vale.
-                    failRequest(key, ComputerModelTexts.REQUEST_GONE)
-                    loadMachines()
-                } catch (_: ModelDoesNotFitException) {
-                    failRequest(key, ComputerModelTexts.REQUEST_DOES_NOT_FIT)
-                    loadMachines()
-                } catch (_: Exception) {
-                    failRequest(key, ComputerModelTexts.REQUEST_FAILED)
-                } finally {
-                    mutableState.update { it.copy(sending = it.sending - key) }
+            var accepted = false
+            try {
+                val machine = machines.requestModel(machineId, modelId, action)
+                machinesRound++
+                accepted = true
+                mutableState.update {
+                    val current = it.machines
+                    it.copy(
+                        machines =
+                            if (current is MachinesState.Ready) {
+                                current.copy(machines = current.machines.map { entry -> if (entry.id == machine.id) machine else entry })
+                            } else {
+                                current
+                            },
+                        now = clock.now(),
+                        announcement =
+                            when (action) {
+                                ModelRequestAction.Download -> ComputerModelTexts.requested(name)
+                                ModelRequestAction.Stop -> ComputerModelTexts.stopRequested(name)
+                                ModelRequestAction.Delete -> ComputerModelTexts.deleteRequested(name)
+                            },
+                        modelFocus = focus ?: it.modelFocus,
+                    )
                 }
-                syncMachinesPolling()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: MachinesSessionExpiredException) {
+                expire()
+            } catch (_: ModelNotOnMachineException) {
+                // O computador mudou de lista: a lista de agora é a que vale.
+                failRequest(key, ComputerModelTexts.REQUEST_GONE)
+                loadMachines()
+            } catch (_: ModelDoesNotFitException) {
+                failRequest(key, ComputerModelTexts.REQUEST_DOES_NOT_FIT)
+                loadMachines()
+            } catch (_: ModelLimitReachedException) {
+                failRequest(key, ComputerModelTexts.REQUEST_LIMIT)
+            } catch (refused: OllamaRefusedException) {
+                failRequest(key, ComputerModelTexts.ollamaError(refused.code))
+                if (refused.code == OLLAMA_NOT_FOUND) loadMachines()
+            } catch (_: Exception) {
+                failRequest(key, ComputerModelTexts.REQUEST_FAILED)
+            } finally {
+                mutableState.update { it.copy(sending = it.sending - key) }
             }
+            syncMachinesPolling()
+            return accepted
         }
+
+        /** O texto do campo da busca no Ollama; com [MIN_OLLAMA_QUERY] letras ou mais a busca sai quando a pessoa para de digitar. */
+        fun searchOllama(text: String) {
+            val query = text.take(MAX_OLLAMA_QUERY)
+            ollamaJob?.cancel()
+            versionsJob?.cancel()
+            val reads = searchesOllama(query)
+            mutableState.update {
+                it.copy(ollama = it.ollama.copy(query = query, found = OllamaRead.Loading.takeIf { reads }, open = null))
+            }
+            if (!reads) return
+            val words = ollamaWords(query)
+            ollamaJob =
+                viewModelScope.launch {
+                    delay(OLLAMA_TYPING_MS)
+                    val found = readOllama { machines.searchOllama(words) } ?: return@launch
+                    mutableState.update { it.copy(ollama = it.ollama.copy(found = found)) }
+                }
+        }
+
+        /** Abre as versões de uma família (e fecha a que estava aberta); fechar a aberta a fecha. */
+        fun toggleOllamaFamily(name: String) {
+            versionsJob?.cancel()
+            if (mutableState.value.ollama.open
+                    ?.name == name
+            ) {
+                mutableState.update { it.copy(ollama = it.ollama.copy(open = null)) }
+                return
+            }
+            mutableState.update { it.copy(ollama = it.ollama.copy(open = OllamaFamily(name))) }
+            versionsJob =
+                viewModelScope.launch {
+                    val versions = readOllama { machines.ollamaTags(name) } ?: return@launch
+                    mutableState.update {
+                        val open = it.ollama.open?.takeIf { family -> family.name == name } ?: return@update it
+                        it.copy(ollama = it.ollama.copy(open = open.copy(versions = versions)))
+                    }
+                }
+        }
+
+        /** "Mostrar as outras N versões". */
+        fun showAllOllamaVersions() {
+            mutableState.update { it.copy(ollama = it.ollama.copy(open = it.ollama.open?.copy(all = true))) }
+        }
+
+        /** Com mais de um computador, em qual baixar. */
+        fun chooseOllamaTarget(machineId: String) {
+            mutableState.update { it.copy(ollama = it.ollama.copy(target = machineId)) }
+        }
+
+        /** "Baixar" de uma versão achada no Ollama, no computador escolhido; sem computador nenhum diz que falta o app. */
+        fun downloadOllama(version: OllamaVersion) {
+            val target = mutableState.value.ollamaTarget
+            if (target == null) {
+                mutableState.update { it.copy(modelErrors = it.modelErrors + ("|${version.id}" to ComputerModelTexts.REQUEST_NEEDS_APP)) }
+                return
+            }
+            if ("${target.machineId}|${version.id}" in mutableState.value.sending) return
+            viewModelScope.launch { ask(target.machineId, version.id, version.name, ModelRequestAction.Download, focus = null) }
+        }
+
+        /** Uma leitura do Ollama; nula quando a sessão acabou (a página já foi para o login). */
+        private suspend fun <T> readOllama(block: suspend () -> T): OllamaRead<T>? =
+            try {
+                OllamaRead.Ready(block())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: MachinesSessionExpiredException) {
+                expire()
+                null
+            } catch (refused: OllamaRefusedException) {
+                OllamaRead.Failed(ComputerModelTexts.ollamaReadError(refused.code))
+            } catch (_: Exception) {
+                OllamaRead.Failed(ComputerModelTexts.ollamaReadError(null))
+            }
 
         fun modelFocused() {
             mutableState.update { it.copy(modelFocus = null) }
@@ -304,8 +454,18 @@ class ProvidersViewModel
 
         /** Sair da página apaga o que foi digitado sem enviar e fecha o que estava por cima. */
         fun leave() {
+            closeOllama()
             mutableState.update {
-                it.copy(forms = emptyMap(), sent = null, removal = null, machineRemoval = null, apiForm = null, apiRemoval = null)
+                it.copy(
+                    forms = emptyMap(),
+                    sent = null,
+                    removal = null,
+                    machineRemoval = null,
+                    modelRemoval = null,
+                    apiForm = null,
+                    apiRemoval = null,
+                    ollama = OllamaSearch(),
+                )
             }
         }
 
@@ -537,7 +697,16 @@ class ProvidersViewModel
 
         /** Abrir ou fechar uma linha descarta o formulário e a confirmação. */
         private fun show(row: OpenRow?) {
-            mutableState.update { it.copy(open = row, forms = emptyMap(), sent = null, removal = null, apiForm = null) }
+            closeOllama()
+            mutableState.update {
+                it.copy(open = row, forms = emptyMap(), sent = null, removal = null, apiForm = null, ollama = OllamaSearch())
+            }
+        }
+
+        /** A busca no Ollama é da linha aberta: fechada a linha, a busca e a leitura das versões param. */
+        private fun closeOllama() {
+            ollamaJob?.cancel()
+            versionsJob?.cancel()
         }
 
         private fun fail(
@@ -560,6 +729,7 @@ class ProvidersViewModel
                     machineRemoval = null,
                     apiForm = null,
                     apiRemoval = null,
+                    modelRemoval = null,
                 )
             }
             syncMachinesPolling()

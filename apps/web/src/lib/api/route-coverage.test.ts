@@ -9,6 +9,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
 import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listOllamaTags, ollamaModelsRoutes, searchOllamaModels } from "./ollama-models";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -69,6 +70,7 @@ const declaredRoutes: string[] = [
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
+  ...Object.values(ollamaModelsRoutes),
   ...Object.values(externalWritesRoutes),
 ];
 
@@ -305,6 +307,10 @@ const cases: Case[] = [
     approveExternalWrite: () => approveExternalWrite("ID"),
     rejectExternalWrite: () => rejectExternalWrite("ID"),
     allowExternalWrite: () => allowExternalWrite("ID"),
+  }),
+  ...casesOf("modelos do Ollama", ollamaModelsRoutes, {
+    searchOllamaModels: () => searchOllamaModels("qwen"),
+    listOllamaTags: () => listOllamaTags("qwen3"),
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),

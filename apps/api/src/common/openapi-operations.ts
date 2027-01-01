@@ -12,7 +12,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
@@ -130,6 +130,8 @@ export const documentedSchemas = {
   RouterModel: routerModelSchema,
   SetRouterModelInput: routerModelSelectionSchema,
   Machines: machinesSchema,
+  OllamaSearch: ollamaSearchSchema,
+  OllamaTags: ollamaTagsSchema,
   MachineReport: machineReportSchema,
   MachineReportResult: machineReportResultSchema,
   MachineModelRequest: machineModelRequestSchema,
@@ -718,14 +720,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/machines": {
     tag: "Computadores da pessoa",
     summary: "Lista os computadores da pessoa",
-    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. A resposta traz também `catalog`: os modelos que o app sabe instalar (`id`, nome, empresa e tamanho), os mesmos de qualquer computador e na ordem do app, para a tela listá-los antes de existir computador (só nome e tamanho: endereço, revisão e hash do arquivo ficam no app). Só sessão.",
+    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). O modelo que a pessoa pediu e o computador ainda não relatou aparece com `fit: null`. Cada modelo traz `ramGb` (a memória recomendada, em GB) e, quando é um sugerido, uma `description` curta. Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. A resposta traz também `catalog`: os modelos sugeridos (`id`, nome, empresa, `description`, tamanho no disco e `ramGb`), os mesmos para todos, para a tela listá-los antes de existir computador. O endereço e o hash do arquivo só vão no pedido ao computador. Só sessão.",
     success: { status: 200, description: "Os computadores e o catálogo de modelos que o app instala.", schema: "Machines" },
   },
 
   "PUT /api/ai/machines/{machineId}": {
     tag: "Computadores da pessoa",
     summary: "O app do computador relata a máquina",
-    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão), `models` (obrigatório, pode ser vazio, até 24, sem repetir o `id`) e `handledRequestId` (o maior número de pedido de longe que o app já tratou, 0 se nenhum). Campo a mais é recusado e o formato sem `models` também. A resposta traz `requests`: os pedidos de baixar ou parar que o app deve cumprir (os não confirmados que ainda valem, por 24 h), que voltam a cada relato até o app confirmar com `handledRequestId`. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
+    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão), `models` (obrigatório, pode ser vazio, até 100, sem repetir o `id`) e `handledRequestId` (o maior número de pedido de longe que o app já tratou, 0 se nenhum). Campo a mais é recusado e o formato sem `models` também. A resposta traz `requests`: os pedidos de baixar, parar ou apagar que o app deve cumprir (o de baixar traz em `model` o arquivo: tamanho, `sha256` e de onde vem) (os não confirmados que ainda valem, por 24 h), que voltam a cada relato até o app confirmar com `handledRequestId`. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
     body: "MachineReport",
     success: { status: 200, description: "O computador como ficou guardado.", schema: "MachineReportResult" },
     errors: {
@@ -736,14 +738,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
 
   "PUT /api/ai/machines/{machineId}/models/{modelId}/request": {
     tag: "Computadores da pessoa",
-    summary: "Pede de longe que o computador baixe um modelo ou pare o download",
-    description: "A pessoa grava um desejo, um por modelo (o último vale): `{ action: \"download\" | \"stop\" }`. O modelo é o `id` que o próprio app relatou; não há como mandar endereço, arquivo ou caminho, nem instalar programa, apagar ou escolher o modelo. O app lê o pedido na resposta do próximo relato e confirma com `handledRequestId`; o resultado é o estado do modelo no relato seguinte (baixando, pronto, parado ou parado com a `failure`). Repetir o mesmo pedido devolve o mesmo, sem número novo; baixar o que já está pronto ou baixando e parar o que não baixa não grava nada. Sem o app lendo por 24 h o pedido vence. Só sessão.",
+    summary: "Pede de longe que o computador baixe ou apague um modelo, ou pare o download",
+    description: "A pessoa grava um desejo, um por modelo (o último vale): `{ action: \"download\" | \"stop\" | \"delete\" }`. Para baixar, o `id` é o de um modelo sugerido, o de um que o próprio computador relatou ou o de uma versão do Ollama (`ollama~nome~versão`, como em `GET /api/ai/ollama-models/tags`), que a API confere no registro do Ollama; parar e apagar valem no modelo que o computador relatou ou que já se pediu. Não há como mandar endereço, arquivo ou caminho. O app lê o pedido na resposta do próximo relato e confirma com `handledRequestId`; o resultado é o estado do modelo no relato seguinte (baixando, pronto, parado ou parado com a `failure`; o apagado sai do relato, ou fica `ready` com `in_use` se estava respondendo). Repetir o mesmo pedido devolve o mesmo, sem número novo; baixar o que já está pronto ou baixando e parar o que não baixa não grava nada. Sem o app lendo por 24 h o pedido vence. Só sessão.",
     body: "MachineModelRequest",
     success: { status: 200, description: "O computador como ficou, com o pedido no modelo.", schema: "MachineRequestResult" },
     errors: {
       400: "Corpo inválido, id de computador que não é um UUID ou id de modelo fora do formato.",
-      404: "O computador não existe para esta pessoa, ou ele não relatou esse modelo (`code: model_not_on_machine`).",
-      409: "O modelo não cabe nesse computador (`code: model_does_not_fit`).",
+      404: "O computador não existe para esta pessoa, o modelo não está nele nem é conhecido (`code: model_not_on_machine`) ou não existe no Ollama (`code: ollama_model_not_found`).",
+      409: "O modelo não cabe na memória livre desse computador (`code: model_does_not_fit`) ou ele já tem o máximo de modelos (`code: model_limit_reached`).",
+      422: "A versão do Ollama não é um arquivo que o computador roda (`code: ollama_model_not_supported`).",
+      502: "O Ollama não respondeu (`code: ollama_unavailable`).",
     },
   },
 
@@ -783,6 +787,28 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Só a dona remove, e remover é esquecer: se o app daquele computador continua aberto, o próximo sinal o põe de volta na lista. Só sessão.",
     success: { status: 204, description: "Removido." },
     errors: { 404: "O computador não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/ollama-models": {
+    tag: "Computadores da pessoa",
+    summary: "Procura modelos no Ollama",
+    description: "Os modelos da biblioteca pública do Ollama que casam com as palavras, na ordem dela, até 30: nome, descrição (em inglês, como o Ollama a escreve), tamanhos, capacidades e downloads. Os que só rodam na nuvem do Ollama ficam de fora. A API lê a página do Ollama com as palavras e mais nada, e a guarda por 10 minutos. Só sessão.",
+    query: { q: { description: "As palavras, de 2 a 60 letras." } },
+    success: { status: 200, description: "Os modelos achados; a lista pode ser vazia.", schema: "OllamaSearch" },
+    errors: { 400: "A busca é curta ou longa demais.", 502: "O Ollama não respondeu (`code: ollama_unavailable`)." },
+  },
+
+  "GET /api/ai/ollama-models/tags": {
+    tag: "Computadores da pessoa",
+    summary: "Lista as versões de um modelo do Ollama",
+    description: "As versões que o computador consegue baixar, até 60, cada uma com o `id` que o pedido de baixar leva, o tamanho no disco e a memória recomendada (`ramGb`). As de nuvem e as que só rodam em MLX ficam de fora. Só sessão.",
+    query: { name: { description: "O nome como a busca o devolve: `modelo` ou `autor/modelo`." } },
+    success: { status: 200, description: "As versões.", schema: "OllamaTags" },
+    errors: {
+      400: "O nome não é válido.",
+      404: "O modelo não existe no Ollama (`code: ollama_model_not_found`).",
+      502: "O Ollama não respondeu (`code: ollama_unavailable`).",
+    },
   },
 
   "GET /api/ai/agents": {

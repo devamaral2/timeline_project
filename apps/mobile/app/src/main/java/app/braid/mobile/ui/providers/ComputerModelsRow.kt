@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.machines.ComputerGroup
@@ -53,8 +54,10 @@ import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.machines.computerHint
 import app.braid.mobile.domain.machines.isCatalogGroup
 import app.braid.mobile.domain.machines.narrowToQuery
+import app.braid.mobile.domain.machines.searchesOllama
 import app.braid.mobile.domain.providers.ComputerModelsInput
 import app.braid.mobile.ui.picker.BrandMark
+import app.braid.mobile.ui.taskdetail.DetailIcons
 
 private val PlateShape = RoundedCornerShape(10.dp)
 
@@ -67,9 +70,9 @@ private const val FULL_TURN = 360f
 private const val PERCENT_FULL = 100f
 
 /**
- * O que a linha "Modelos no computador" abre (spec #524, ticket #533), como o `computer-models-row.tsx` do web: a nota, e por
- * computador o que ele tem de modelos, o estado de cada um e os pedidos de baixar e parar; sem computador, o catálogo. O modelo
- * pronto se escolhe no seletor da conversa (ADR 0093).
+ * O que a linha "Modelos no computador" abre (spec #524, ticket #533; ADR 0100), como o `computer-models-row.tsx` do web: a nota,
+ * a busca de outros modelos no Ollama e, por computador, o que ele tem de modelos, o que cada um pede e em que ponto está, e os
+ * pedidos de baixar, parar e excluir; sem computador, os sugeridos. O modelo pronto se escolhe no seletor da conversa (ADR 0093).
  */
 @Composable
 internal fun ComputerWays(
@@ -79,9 +82,14 @@ internal fun ComputerWays(
     actions: ServiceRowActions,
 ) {
     val groups = if (state.query.isNotBlank()) narrowToQuery(computer.groups, state.query) else computer.groups
+    // Com a busca no Ollama andando, os resultados tomam o lugar da lista.
+    val listing = state.query.isNotBlank() || !searchesOllama(state.ollama.query)
     WaysFrame(reduced) {
-        Way { Hint(computerHint(computer.groups, computer.machines)) }
-        for (group in groups) key(group.machineId) { MachineModels(group, state, actions) }
+        Way {
+            Hint(computerHint(computer.groups, computer.machines))
+            if (state.query.isBlank()) OllamaSearchBox(state, actions)
+        }
+        if (listing) for (group in groups) key(group.machineId) { MachineModels(group, state, actions) }
     }
 }
 
@@ -125,7 +133,16 @@ private fun MachineModels(
             }
         Column(Modifier.fillMaxWidth().semantics { contentDescription = listLabel }) {
             for (model in group.models) {
-                key(model.key) { ModelItem(model, model.key in state.sending, state.errors[model.key], state.focus == model.key, actions) }
+                key(model.key) {
+                    ModelItem(
+                        model,
+                        model.key in state.sending,
+                        state.errors[model.key],
+                        state.focus == model.key,
+                        state.discardFocus == model.key,
+                        actions,
+                    )
+                }
             }
         }
     }
@@ -138,11 +155,13 @@ private fun ModelItem(
     sending: Boolean,
     error: String?,
     takesFocus: Boolean,
+    discardTakesFocus: Boolean,
     actions: ServiceRowActions,
 ) {
     val scheme = MaterialTheme.colorScheme
     val row = remember { FocusRequester() }
     val button = remember { FocusRequester() }
+    val trash = remember { FocusRequester() }
     val action = model.action
     // O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo.
     LaunchedEffect(takesFocus) {
@@ -150,6 +169,13 @@ private fun ModelItem(
         withFrameNanos {}
         runCatching { if (action != null) button.requestFocus() else row.requestFocus() }
         actions.onModelFocused()
+    }
+    // A confirmação de excluir foi cancelada: o foco volta à lixeira de onde ela saiu.
+    LaunchedEffect(discardTakesFocus) {
+        if (!discardTakesFocus) return@LaunchedEffect
+        withFrameNanos {}
+        runCatching { trash.requestFocus() }
+        actions.onDiscardFocused()
     }
     Row(
         Modifier
@@ -164,11 +190,13 @@ private fun ModelItem(
         ModelPlate(model)
         Column(Modifier.weight(1f)) {
             Text(model.name, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            model.description?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp) }
+            Text(model.needs, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
             // O leitor de tela lê o estado quando ele muda, menos o percentual: a cada releitura seria um aviso novo.
             Column(
                 Modifier.semantics(mergeDescendants = true) { if (model.percent == null) liveRegion = LiveRegionMode.Polite },
             ) {
-                Text(model.status, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+                model.status?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp) }
                 model.pending?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp) }
                 model.failure?.let { Text(it, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp) }
             }
@@ -195,8 +223,23 @@ private fun ModelItem(
                         description = action.label,
                         enabled = !sending,
                     )
-                ModelRequestAction.Stop -> CancelButton(action.label, !sending, click, Modifier.focusRequester(button))
+                ModelRequestAction.Stop, ModelRequestAction.Delete ->
+                    CancelButton(
+                        action.label,
+                        !sending,
+                        click,
+                        Modifier.focusRequester(button),
+                    )
             }
+        }
+        model.discard?.let { discard ->
+            IconButton(
+                DetailIcons.trash,
+                discard.label,
+                !sending,
+                { if (!sending) actions.onDiscardModel(model) },
+                Modifier.focusRequester(trash),
+            )
         }
     }
 }
@@ -204,6 +247,16 @@ private fun ModelItem(
 /** O X que para o download ou cancela o pedido: só o ícone, com o nome acessível do botão. */
 @Composable
 private fun CancelButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) = IconButton(BraidIcons.close, label, enabled, onClick, modifier)
+
+/** Um botão só de ícone, de 48 dp, com o nome acessível [label]. */
+@Composable
+private fun IconButton(
+    icon: List<SvgPart>,
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -217,7 +270,7 @@ private fun CancelButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(BraidIcons.close, size = 18.dp, color = MaterialTheme.colorScheme.onBackground)
+        SvgIcon(icon, size = 18.dp, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 

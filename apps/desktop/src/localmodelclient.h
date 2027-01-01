@@ -97,6 +97,9 @@ public:
     // How many older turns were left out of the last request because the model's context could not hold them.
     int droppedTurns() const { return m_dropped; }
 
+    // What every request tells the model first: where it runs and what it cannot do here. Without it a model answers from its training,
+    // that it runs in the cloud of the company that made it.
+    static QString instructions(const QString &modelName);
     // The bound on the number of tokens of a text that needs no answer from the server: no token is shorter than a byte.
     static qint64 tokenBound(const QString &text);
     // The room kept for the answer and for what the template adds around the messages, in tokens, for a context of `window`.
@@ -135,6 +138,8 @@ private:
     void commit();
     void commitSoon();
     QList<Pair> pairsOf() const;
+    // The instructions, the history from the pair `dropped` on, and the question.
+    QJsonArray messagesOf(const QList<Pair> &pairs, int dropped, const QString &question) const;
     const LocalModel *model() const { return LocalModels::find(m_modelId); }
 
     LlamaHost *m_host;

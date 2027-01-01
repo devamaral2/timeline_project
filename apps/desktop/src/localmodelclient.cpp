@@ -48,6 +48,27 @@ qint64 LocalModelSession::tokenBound(const QString &text) {
     return text.toUtf8().size();
 }
 
+QString LocalModelSession::instructions(const QString &modelName) {
+    // Not shown to the person, so not translated. The history does go to the account (`LocalChatReporter`): the model must not promise
+    // that nothing leaves the computer.
+    return QStringLiteral(
+               "You are %1, a language model installed on the person's own computer and run there by the Candeia app. Your answers are "
+               "written on this computer, not in the cloud. The messages are also saved on the Candeia server, in the person's "
+               "account, so that they can read the conversation on other devices. Here you only read and write text: you cannot see files, folders or programs, search the internet, or change "
+               "anything. If asked to, say that you cannot do it in this conversation. Answer in the language the person writes in.")
+        .arg(modelName);
+}
+
+QJsonArray LocalModelSession::messagesOf(const QList<Pair> &pairs, int dropped, const QString &question) const {
+    QJsonArray messages{QJsonObject{{"role", "system"}, {"content", instructions(model() ? model()->name : m_modelId)}}};
+    for (int i = dropped; i < pairs.size(); ++i) {
+        messages << QJsonObject{{"role", "user"}, {"content", pairs[i].user}};
+        messages << QJsonObject{{"role", "assistant"}, {"content", pairs[i].assistant}};
+    }
+    messages << QJsonObject{{"role", "user"}, {"content", question}};
+    return messages;
+}
+
 qint64 LocalModelSession::answerReserve(qint64 window) {
     return qMax<qint64>(256, window / 4);
 }
@@ -391,15 +412,9 @@ void LocalModelSession::prepareRequest(int seq) {
             return;
         }
         m_dropped = dropped;
-        QJsonArray messages;
-        for (int i = dropped; i < pairs.size(); ++i) {
-            messages << QJsonObject{{"role", "user"}, {"content", pairs[i].user}};
-            messages << QJsonObject{{"role", "assistant"}, {"content", pairs[i].assistant}};
-        }
-        messages << QJsonObject{{"role", "user"}, {"content", question}};
         if (dropped > 0 && m_conversation)
             m_conversation->addThought(tr("%n older messages did not fit the context of the model and were left out of this answer", "", dropped * 2));
-        sendRequest(seq, messages);
+        sendRequest(seq, messagesOf(pairs, dropped, question));
     });
 }
 
@@ -409,19 +424,14 @@ void LocalModelSession::prepareRequest(int seq) {
 void LocalModelSession::fits(int seq, const QList<Pair> &pairs, int dropped, const QString &question, std::function<void(int)> done) {
     const qint64 window = m_contextTokens > 0 ? m_contextTokens : (model() ? model()->contextTokens : LocalModels::kDefaultContext);
     const qint64 budget = window - answerReserve(window) - kTemplateMargin;
-    QJsonArray messages;
-    qint64 bound = tokenBound(question) + 8;
-    for (int i = dropped; i < pairs.size(); ++i) {
-        messages << QJsonObject{{"role", "user"}, {"content", pairs[i].user}};
-        messages << QJsonObject{{"role", "assistant"}, {"content", pairs[i].assistant}};
+    qint64 bound = tokenBound(instructions(model() ? model()->name : m_modelId)) + tokenBound(question) + 16;
+    for (int i = dropped; i < pairs.size(); ++i)
         bound += tokenBound(pairs[i].user) + tokenBound(pairs[i].assistant) + 16;
-    }
-    messages << QJsonObject{{"role", "user"}, {"content", question}};
     if (bound <= budget) {
         done(1);
         return;
     }
-    QNetworkReply *template_ = m_host->post(QStringLiteral("/apply-template"), {{"messages", messages}}, false);
+    QNetworkReply *template_ = m_host->post(QStringLiteral("/apply-template"), {{"messages", messagesOf(pairs, dropped, question)}}, false);
     if (!template_) {
         done(-1);
         return;
