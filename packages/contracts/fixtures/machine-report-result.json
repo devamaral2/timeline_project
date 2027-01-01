@@ -27,7 +27,13 @@
         "state": "ready",
         "downloadedBytes": null,
         "failure": null,
-        "request": null
+        "description": "Leve e rápido, para perguntas e textos curtos.",
+        "ramGb": 8,
+        "request": {
+          "id": 10,
+          "action": "delete",
+          "requestedAt": "2026-12-24T11:59:40.000Z"
+        }
       },
       {
         "id": "gemma-4-e4b",
@@ -39,6 +45,8 @@
         "state": "downloading",
         "downloadedBytes": 2600000000,
         "failure": null,
+        "description": null,
+        "ramGb": 12,
         "request": {
           "id": 8,
           "action": "stop",
@@ -55,6 +63,8 @@
         "state": "available",
         "downloadedBytes": null,
         "failure": "no_space",
+        "description": null,
+        "ramGb": 8,
         "request": {
           "id": 7,
           "action": "download",
@@ -71,7 +81,27 @@
         "state": "available",
         "downloadedBytes": null,
         "failure": null,
+        "description": null,
+        "ramGb": 64,
         "request": null
+      },
+      {
+        "id": "ollama~qwen3~8b",
+        "name": "qwen3 8b",
+        "company": "Ollama",
+        "companyId": "ollama",
+        "bytes": 5225376192,
+        "fit": null,
+        "state": "available",
+        "downloadedBytes": null,
+        "failure": null,
+        "description": null,
+        "ramGb": 12,
+        "request": {
+          "id": 9,
+          "action": "download",
+          "requestedAt": "2026-12-24T11:59:30.000Z"
+        }
       }
     ],
     "online": true,
@@ -81,12 +111,51 @@
     {
       "id": 7,
       "modelId": "qwen-3-4b",
-      "action": "download"
+      "action": "download",
+      "model": {
+        "id": "qwen-3-4b",
+        "name": "Qwen 3 4B",
+        "company": "Alibaba",
+        "companyId": "alibaba",
+        "bytes": 2500000000,
+        "sha256": "7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a7f8a",
+        "source": {
+          "kind": "huggingface",
+          "repository": "Qwen/Qwen3-4B-GGUF",
+          "revision": "0123456789abcdef0123456789abcdef01234567",
+          "file": "Qwen3-4B-Q4_K_M.gguf"
+        }
+      }
     },
     {
       "id": 8,
       "modelId": "gemma-4-e4b",
-      "action": "stop"
+      "action": "stop",
+      "model": null
+    },
+    {
+      "id": 9,
+      "modelId": "ollama~qwen3~8b",
+      "action": "download",
+      "model": {
+        "id": "ollama~qwen3~8b",
+        "name": "qwen3 8b",
+        "company": "Ollama",
+        "companyId": "ollama",
+        "bytes": 5225376192,
+        "sha256": "a3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3dea3de",
+        "source": {
+          "kind": "ollama",
+          "name": "qwen3",
+          "tag": "8b"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "modelId": "gemma-4-e2b",
+      "action": "delete",
+      "model": null
     }
   ]
 }

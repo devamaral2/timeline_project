@@ -17,6 +17,8 @@
           "state": "ready",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": null
         },
         {
@@ -29,6 +31,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": null
         }
       ],
@@ -58,6 +62,8 @@
           "state": "ready",
           "downloadedBytes": null,
           "failure": null,
+          "description": "Conversa e tarefas gerais.",
+          "ramGb": 8,
           "request": null
         },
         {
@@ -70,6 +76,8 @@
           "state": "downloading",
           "downloadedBytes": 2600000000,
           "failure": null,
+          "description": null,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -82,6 +90,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": "Bom em código e em português.",
+          "ramGb": 8,
           "request": null
         },
         {
@@ -94,6 +104,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 64,
           "request": null
         },
         {
@@ -106,6 +118,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": "no_space",
+          "description": null,
+          "ramGb": 8,
           "request": null
         },
         {
@@ -118,6 +132,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 12,
           "request": {
             "id": 7,
             "action": "download",
@@ -134,6 +150,8 @@
           "state": "downloading",
           "downloadedBytes": 1100000000,
           "failure": null,
+          "description": null,
+          "ramGb": 16,
           "request": {
             "id": 8,
             "action": "stop",
@@ -150,6 +168,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": {
             "id": 9,
             "action": "stop",
@@ -183,14 +203,18 @@
       "name": "Bonsai 2 9B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 2556640128
+      "description": "Conversa e tarefas gerais.",
+      "bytes": 2556640128,
+      "ramGb": 8
     },
     {
       "id": "bonsai-2-4b",
       "name": "Bonsai 2 4B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 1212103520
+      "description": "O mais leve da lista.",
+      "bytes": 1212103520,
+      "ramGb": 8
     }
   ]
 }

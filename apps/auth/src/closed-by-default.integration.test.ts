@@ -274,6 +274,7 @@ describe("quem nao se identificou", () => {
     ["POST", "/api/tasks/daily-reading"],
     ["POST", "/api/artifacts"],
     ["PUT", "/api/requests/local/sessao"],
+    ["PUT", "/api/ai/machines/mesa-linux"],
     ["POST", "/api/transcription-worker/deliver"],
     ["POST", "/api/deploy-report/runs"],
     ["PUT", "/api/deploy-report/runs/run-1/steps/unit/log"],

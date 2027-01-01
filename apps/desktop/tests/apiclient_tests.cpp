@@ -507,12 +507,70 @@ private slots:
 
         const MachineReportResult answer = MachineReportResult::fromJson(fixture("machine-report-result.json"));
         QVERIFY(!answer.machineId.isEmpty());
-        QCOMPARE(answer.requests.size(), 2);
+        QCOMPARE(answer.requests.size(), 4);
+        // A download of a model from Hugging Face says where it is; the app builds the link from these parts.
         QCOMPARE(answer.requests[0].id, qint64(7));
         QCOMPARE(answer.requests[0].modelId, QString("qwen-3-4b"));
         QCOMPARE(answer.requests[0].action, QString("download"));
+        QVERIFY(answer.requests[0].model.has_value());
+        const MachineModelSpec &hugging = *answer.requests[0].model;
+        QCOMPARE(hugging.id, QString("qwen-3-4b"));
+        QCOMPARE(hugging.name, QString("Qwen 3 4B"));
+        QCOMPARE(hugging.company, QString("Alibaba"));
+        QCOMPARE(hugging.companyId, QString("alibaba"));
+        QCOMPARE(hugging.bytes, qint64(2500000000));
+        QCOMPARE(hugging.sha256, QString("7f8a").repeated(16));
+        QCOMPARE(hugging.kind, QString("huggingface"));
+        QCOMPARE(hugging.repository, QString("Qwen/Qwen3-4B-GGUF"));
+        QCOMPARE(hugging.revision, QString("0123456789abcdef0123456789abcdef01234567"));
+        QCOMPARE(hugging.file, QString("Qwen3-4B-Q4_K_M.gguf"));
+        // A stop carries no model.
         QCOMPARE(answer.requests[1].id, qint64(8));
         QCOMPARE(answer.requests[1].action, QString("stop"));
+        QVERIFY(!answer.requests[1].model.has_value());
+        // A model of the Ollama library: its name and version, no address.
+        QCOMPARE(answer.requests[2].id, qint64(9));
+        QCOMPARE(answer.requests[2].modelId, QString("ollama~qwen3~8b"));
+        QVERIFY(answer.requests[2].model.has_value());
+        const MachineModelSpec &ollama = *answer.requests[2].model;
+        QCOMPARE(ollama.name, QString("qwen3 8b"));
+        QCOMPARE(ollama.companyId, QString("ollama"));
+        QCOMPARE(ollama.bytes, qint64(5225376192));
+        QCOMPARE(ollama.kind, QString("ollama"));
+        QCOMPARE(ollama.ollamaName, QString("qwen3"));
+        QCOMPARE(ollama.ollamaTag, QString("8b"));
+        QVERIFY(ollama.repository.isEmpty());
+        // What the app reads is what it keeps: the same parts, written the same way.
+        QCOMPARE(MachineModelSpec::fromJson(ollama.toJson()).toJson(), ollama.toJson());
+        QCOMPARE(MachineModelSpec::fromJson(hugging.toJson()).toJson(), hugging.toJson());
+        // A delete.
+        QCOMPARE(answer.requests[3].id, qint64(10));
+        QCOMPARE(answer.requests[3].modelId, QString("gemma-4-e2b"));
+        QCOMPARE(answer.requests[3].action, QString("delete"));
+        QVERIFY(!answer.requests[3].model.has_value());
+    }
+
+    // A part of a spec that is not the type of the schema is an empty one, never its text: nothing downstream guesses.
+    void aSpecWithPartsOfTheWrongTypeReadsAsEmpty() {
+        const QJsonObject body{{"machine", QJsonObject{{"id", "x"}, {"online", true}}},
+                               {"requests", QJsonArray{QJsonObject{{"id", 1},
+                                                                   {"modelId", "m"},
+                                                                   {"action", "download"},
+                                                                   {"model", QJsonObject{{"id", 5},
+                                                                                         {"bytes", 12.5},
+                                                                                         {"sha256", QJsonValue::Null},
+                                                                                         {"source", "huggingface"}}}},
+                                                       QJsonObject{{"id", 2}, {"modelId", "m"}, {"action", "download"}, {"model", "x"}}}}};
+        const MachineReportResult answer = MachineReportResult::fromJson(body);
+        QCOMPARE(answer.requests.size(), 2);
+        QVERIFY(answer.requests[0].model.has_value());
+        QCOMPARE(answer.requests[0].model->id, QString());
+        QCOMPARE(answer.requests[0].model->bytes, qint64(-1));
+        QCOMPARE(answer.requests[0].model->sha256, QString());
+        QCOMPARE(answer.requests[0].model->kind, QString());
+        QVERIFY(!answer.requests[1].model.has_value());
+        // The request itself is still read: it is confirmed, so it does not come back for ever.
+        QCOMPARE(answer.requests[1].id, qint64(2));
     }
 
     void theBaseUrlIsNormalised() {

@@ -1,4 +1,4 @@
-import type { MachineModelReport, MachineReport, MachineRequestAction } from "@repo/contracts";
+import type { MachineModelReport, MachineModelSpec, MachineReport, MachineRequestAction } from "@repo/contracts";
 
 /** Uma maquina como o banco a guarda: o relato (sem o `handledRequestId`, que so serve para resolver pedidos) e o ultimo sinal. */
 export interface StoredMachine extends Omit<MachineReport, "models" | "handledRequestId"> {
@@ -12,6 +12,8 @@ export interface StoredRequest {
   id: number;
   modelId: string;
   action: MachineRequestAction;
+  /** O que baixar: so no `download`. */
+  model: MachineModelSpec | null;
   requestedAt: Date;
 }
 
@@ -21,7 +23,7 @@ export interface StoredMachineWithRequests extends StoredMachine {
 }
 
 /** O que o dominio decide, dentro da transacao do store, sobre um pedido de longe (uma recusa e uma excecao, que desfaz a transacao). */
-export type RequestDecision = { kind: "write"; action: MachineRequestAction } | { kind: "keep" };
+export type RequestDecision = { kind: "write"; action: MachineRequestAction; model: MachineModelSpec | null } | { kind: "keep" };
 
 /** O que o store devolve de um pedido de longe: a maquina como ficou, ou que ela nao e da pessoa. */
 export type RequestOutcome = { found: false } | { found: true; machine: StoredMachineWithRequests };
@@ -33,8 +35,8 @@ export interface MachineStore {
   /**
    * Grava o relato: a mesma maquina so se atualiza (nao duplica); uma nova so entra se a pessoa tem menos de `max`. Na mesma
    * transacao: o contador de pedidos nunca fica atras de `handledRequestId` (uma maquina nova comeca nele); somem os pedidos ja
-   * tratados (`id <= handledRequestId`), os que venceram (feitos antes de `validFrom`) e os de modelo que saiu do relato. Devolve os
-   * pedidos que sobraram, do mais antigo ao mais novo, ou `null` quando o limite recusou.
+   * tratados (`id <= handledRequestId`) e os que venceram (feitos antes de `validFrom`). Devolve os pedidos que sobraram, do mais
+   * antigo ao mais novo, ou `null` quando o limite recusou.
    */
   save(userId: string, machine: StoredMachine, handledRequestId: number, validFrom: Date, max: number, now: Date): Promise<StoredRequest[] | null>;
   /**

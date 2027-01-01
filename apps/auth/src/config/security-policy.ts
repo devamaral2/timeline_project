@@ -4,6 +4,7 @@ import {
   LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
 } from "@repo/contracts/device-key";
+import { MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 
 /** Security durations and limits are deliberately not deployment knobs. */
 export const SECURITY_POLICY = {
@@ -58,6 +59,8 @@ export const SECURITY_POLICY = {
    * em `maxRequestBodyBytes`.
    */
   maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  /** O relato do computador da pessoa: leva ate `MAX_MACHINE_MODELS` modelos (ADR 0100). */
+  maxMachineReportBodyBytes: MACHINE_REPORT_BODY_LIMIT_BYTES,
   /**
    * Senhas erradas de um mesmo e-mail somando todos os enderecos (ADR 0083). O limite curto e o do par e-mail e endereco
    * (`AUTH_PASSWORD_EMAIL_LIMIT`); este pega o ataque espalhado. Passado dele, so tenta quem ainda nao errou dali.

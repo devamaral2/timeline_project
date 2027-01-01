@@ -1,6 +1,6 @@
 "use client";
 
-import type { MachineDto } from "@repo/contracts";
+import type { MachineDto, MachineRequestAction } from "@repo/contracts";
 import type { ProviderDto, ProvidersDto } from "@repo/contracts/providers";
 import { Plus, Search, X } from "lucide-react";
 import Link from "next/link";
@@ -10,16 +10,17 @@ import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { listMachines, removeMachine, requestMachineModel } from "@/lib/api/machines";
+import { removeMachine } from "@/lib/api/machines";
 import { createCustomProvider, listProviders, removeCustomProvider, updateCustomProvider } from "@/lib/api/providers";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError } from "@/lib/api/vault";
 import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, isCatalogGroup, listedGroups, searchCount } from "@/lib/machines/models";
+import { type ComputerModel, formatGb, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { type CustomApiDraft, customApiInput, customApiProvider } from "@/lib/providers/custom";
 import { CUSTOM_API_TEXTS } from "@/lib/providers/custom-texts";
 import { customApiFailure } from "@/lib/providers/custom-failure";
+import { useComputers } from "@/lib/machines/use-computers";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { type KeyWay, pageTools, pendingCheck, searchServices, type Service, serviceList, serviceNews } from "@/lib/providers/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -30,18 +31,13 @@ import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { CustomApiForm } from "./custom-api-form";
 import type { UnsavedKey } from "./key-form";
-import { type MachinesState, MachinesSection } from "./machines-section";
+import { MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
 import { ServiceRow } from "./service-row";
 import styles from "./providers-screen.module.css";
 
 /** De quanto em quanto se relê enquanto alguma chave confere. */
 const POLL_MS = 1000;
-/** De quanto em quanto se relê os computadores: o "ligado" e o "visto há" mudam sozinhos. */
-const MACHINES_POLL_MS = 30_000;
-/** Enquanto um modelo baixa ou um pedido espera o computador, o estado muda mais depressa. */
-const MACHINES_BUSY_POLL_MS = 10_000;
-
 /** O catálogo de modelos com as ferramentas dos agentes no fim: as duas listas têm chave no mesmo vault. */
 type Data = ProvidersDto;
 
@@ -70,9 +66,21 @@ interface ApiRemoval {
   failed: boolean;
 }
 
+/** O modelo pronto que a pessoa pediu para excluir, à espera da confirmação. */
+interface ModelRemoval {
+  model: ComputerModel;
+  busy: boolean;
+  failed: boolean;
+}
+
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 const reloadOptions = () => loadModelOptions(true).then(() => undefined, () => undefined);
 const focusSelector = (selector: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+/** O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo. */
+const focusModel = (key: string) => requestAnimationFrame(() => {
+  const model = CSS.escape(key);
+  (document.querySelector<HTMLElement>(`[data-model-action="${model}"]`) ?? document.querySelector<HTMLElement>(`[data-model="${model}"]`))?.focus();
+});
 const focusService = (id: string) => document.querySelector<HTMLElement>(`[data-service="${CSS.escape(id)}"]`)?.focus();
 
 /**
@@ -97,12 +105,11 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   /** A API foi cadastrada, mas a chave enviada junto não foi salva: fica aqui só até o campo da linha dela a receber de volta. */
   const [unsavedKey, setUnsavedKey] = useState<(UnsavedKey & { id: string }) | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
+  const expire = useCallback(() => setState("expired"), []);
+  const computers = useComputers({ enabled: !readOnly, onExpired: expire, announce: setAnnouncement });
+  const { load: loadMachines, now } = computers;
+  const [modelRemoval, setModelRemoval] = useState<ModelRemoval | null>(null);
   const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
-  /** Os pedidos de baixar e parar a caminho (`computador|modelo`) e a falha do último de cada modelo. */
-  const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
-  const [modelErrors, setModelErrors] = useState<Readonly<Record<string, string>>>({});
-  const [now, setNow] = useState(() => new Date());
 
   const roundRef = useRef(0);
   const previousRef = useRef<Data | null>(null);
@@ -121,19 +128,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       if (sessionExpired(error)) return setState("expired");
       // Uma falha na releitura por trás mantém o que já está na tela.
       setState((current) => (current === "ready" ? current : "error"));
-    }
-  }, []);
-
-  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
-  const loadMachines = useCallback(async () => {
-    try {
-      const { machines: list, catalog } = await listMachines();
-      setMachines({ status: "ready", machines: list, catalog });
-      setNow(new Date());
-    } catch (error) {
-      if (sessionExpired(error)) return setState("expired");
-      // Uma falha na releitura por trás mantém a lista que já está na tela.
-      setMachines((current) => (current.status === "ready" ? current : { status: "error" }));
     }
   }, []);
 
@@ -159,14 +153,6 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     void loadMachines();
   }, [load, loadMachines, readOnly]);
 
-  const busyComputers = machines.status === "ready" && machines.machines.some((machine) =>
-    machine.models.some((model) => model.state === "downloading" || model.request !== null));
-  useEffect(() => {
-    if (readOnly) return;
-    const timer = window.setInterval(() => void loadMachines(), busyComputers ? MACHINES_BUSY_POLL_MS : MACHINES_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [busyComputers, loadMachines, readOnly]);
-
   usePullRefresh(refresh, !readOnly);
 
   const providers = data?.providers ?? [];
@@ -184,13 +170,11 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     if (provider && !provider.candidate && provider.current?.status === "valid") setSent(null);
   }, [data, sent]);
 
-  const computers = useMemo(() => (machines.status === "ready" ? machines.machines : []), [machines]);
   const onHost = useMemo(() => claudeOnHost(options?.companies ?? []), [options]);
-  const locals = useMemo(() => [...new Set([...servicesWithLocalProgram(computers), ...(onHost ? ["anthropic"] : [])])], [computers, onHost]);
-  const groups = useMemo(() => listedGroups(computerGroups(computers, now), machines.status === "ready" ? machines.catalog : []), [computers, machines, now]);
+  const locals = useMemo(() => [...new Set([...servicesWithLocalProgram(computers.machines), ...(onHost ? ["anthropic"] : [])])], [computers.machines, onHost]);
   const services = useMemo(
-    () => serviceList(data?.providers ?? [], locals, { groups, machines: computers.length }),
-    [data, locals, groups, computers],
+    () => serviceList(data?.providers ?? [], locals, { groups: computers.groups, machines: computers.machines.length }),
+    [data, locals, computers.groups, computers.machines],
   );
 
   /** A linha aberta não muda de seção enquanto a chave dela confere. */
@@ -375,7 +359,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     setMachineRemoval({ ...machineRemoval, busy: true, failed: false });
     try {
       await removeMachine(machine.id);
-      setMachines((current) => current.status === "ready" ? { ...current, machines: current.machines.filter((entry) => entry.id !== machine.id) } : current);
+      computers.forget(machine.id);
       setMachineRemoval(null);
       setAnnouncement(MACHINE_TEXTS.removed(machine.name));
       // O botão saiu junto com a linha: o foco vai para o título da seção.
@@ -392,42 +376,25 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     }
   }
 
-  /** Pede ao computador, de longe, que baixe um modelo ou pare o download. O computador o lê no próximo relato dele. */
-  async function askComputer(model: ComputerModel, action: "download" | "stop") {
-    if (isCatalogGroup(model)) return setModelErrors((current) => ({ ...current, [model.key]: COMPUTER_MODEL_TEXTS.requestNeedsApp }));
-    setSending((current) => new Set(current).add(model.key));
-    setModelErrors(({ [model.key]: _gone, ...rest }) => rest);
-    setAnnouncement("");
-    try {
-      const { machine } = await requestMachineModel(model.machineId, model.id, action);
-      setMachines((current) => current.status === "ready"
-        ? { ...current, machines: current.machines.map((entry) => (entry.id === machine.id ? machine : entry)) }
-        : current);
-      setNow(new Date());
-      setAnnouncement(action === "download" ? COMPUTER_MODEL_TEXTS.requested(model.name) : COMPUTER_MODEL_TEXTS.stopRequested(model.name));
-      // O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo.
-      requestAnimationFrame(() => {
-        const key = CSS.escape(model.key);
-        (document.querySelector<HTMLElement>(`[data-model-action="${key}"]`) ?? document.querySelector<HTMLElement>(`[data-model="${key}"]`))?.focus();
-      });
-    } catch (error) {
-      if (sessionExpired(error)) return setState("expired");
-      const refused = error instanceof ApiRequestError ? error : null;
-      const gone = refused?.kind === "not_found";
-      const tooBig = refused?.code === "model_does_not_fit";
-      setModelErrors((current) => ({
-        ...current,
-        [model.key]: gone ? COMPUTER_MODEL_TEXTS.requestGone : tooBig ? COMPUTER_MODEL_TEXTS.requestDoesNotFit : COMPUTER_MODEL_TEXTS.requestFailed,
-      }));
-      // O computador mudou de lista (ou o modelo não cabe mais): a lista de agora é a que vale.
-      if (gone || tooBig) void loadMachines();
-    } finally {
-      setSending((current) => {
-        const next = new Set(current);
-        next.delete(model.key);
-        return next;
-      });
-    }
+  /** Excluir um modelo pronto pede confirmação. */
+  async function askComputer(model: ComputerModel, action: MachineRequestAction) {
+    if (action === "delete" && model.ready) return setModelRemoval({ model, busy: false, failed: false });
+    if (await computers.ask(model.machineId, model, action)) focusModel(model.key);
+  }
+
+  async function removeModel() {
+    if (!modelRemoval) return;
+    const { model } = modelRemoval;
+    setModelRemoval({ model, busy: true, failed: false });
+    const sent = await computers.ask(model.machineId, model, "delete");
+    setModelRemoval(sent ? null : { model, busy: false, failed: true });
+    if (sent) focusModel(model.key);
+  }
+
+  function cancelModelRemoval() {
+    const key = modelRemoval?.model.key;
+    setModelRemoval(null);
+    if (key) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-model-discard="${CSS.escape(key)}"]`)?.focus());
   }
 
   function cancelMachineRemoval() {
@@ -442,19 +409,21 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       service={service}
       open={open?.id === service.id}
       query={query.trim()}
-      sending={sending}
-      errors={modelErrors}
+      sending={computers.sending}
+      errors={computers.errors}
+      targets={computers.targets}
       onToggle={() => {
         show(open?.id === service.id ? null : { id: service.id, connected: service.connected });
         requestAnimationFrame(() => focusService(service.id));
       }}
       onRequest={(model, action) => void askComputer(model, action)}
+      onDownload={(machineId, model) => void computers.ask(machineId, model, "download")}
     />
   ) : (
     <ServiceRow
       key={service.id}
       service={service}
-      localWays={SERVICE_PROGRAM[service.id] ? localWays(SERVICE_PROGRAM[service.id]!, computers) : []}
+      localWays={SERVICE_PROGRAM[service.id] ? localWays(SERVICE_PROGRAM[service.id]!, computers.machines) : []}
       now={now}
       open={open?.id === service.id}
       onHost={onHost && service.id === "anthropic"}
@@ -562,11 +531,11 @@ export function ProvidersScreen({ userId }: { userId: string }) {
         ) : null}
 
         <MachinesSection
-          state={machines}
+          state={computers.state}
           now={now}
           removing={machineRemoval?.machine.id ?? null}
           onRemove={(machine) => setMachineRemoval({ machine, busy: false, failed: false })}
-          onRetry={() => { setMachines({ status: "loading" }); void loadMachines(); }}
+          onRetry={computers.retry}
         />
       </>
     );
@@ -608,6 +577,23 @@ export function ProvidersScreen({ userId }: { userId: string }) {
       ) : null}
 
       <p className={styles.srOnly} role="status" aria-live="polite">{announcement}</p>
+
+      {modelRemoval ? (
+        <ConfirmRemoveDialog
+          texts={{
+            title: COMPUTER_MODEL_TEXTS.deleteQuestion(modelRemoval.model.name),
+            note: COMPUTER_MODEL_TEXTS.deleteNote(formatGb(modelRemoval.model.bytes), modelRemoval.model.machineName),
+            confirm: COMPUTER_MODEL_TEXTS.deleteConfirm,
+            busy: COMPUTER_MODEL_TEXTS.deleting,
+            failed: COMPUTER_MODEL_TEXTS.deleteFailed,
+            cancel: TEXTS.cancel,
+          }}
+          busy={modelRemoval.busy}
+          failed={modelRemoval.failed}
+          onConfirm={() => void removeModel()}
+          onCancel={cancelModelRemoval}
+        />
+      ) : null}
 
       {machineRemoval ? (
         <ConfirmRemoveDialog
