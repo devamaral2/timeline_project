@@ -15,25 +15,15 @@
 
 #include "llamahost.h"
 #include "localmodels.h"
+#include "testsupport.h"
+
+using testsupport::alive;
 
 // The REAL `llama-server` (llama.cpp), by hand: this test is skipped in the suite, which never runs a real server or a real model. To
 // run it, point CANDEIA_REAL_LLAMA_SERVER at the program and CANDEIA_REAL_LLAMA_MODEL at a small public .gguf (the proof of ticket
 // #530 used the b13368 CPU release and ggml-org/test-model-stories260K, 1.1 MB): `LlamaHost` starts it as the app does, with the
 // key in the environment, and the HTTP the sessions use is tried against it. It never downloads anything.
 namespace {
-
-bool alive(qint64 pid) {
-    QFile stat(QStringLiteral("/proc/%1/stat").arg(pid));
-    if (pid <= 0 || !stat.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray text = stat.readAll();
-    const int close = text.lastIndexOf(')');
-    if (close < 0 || close + 2 >= text.size())
-        return false;
-    // Z: dead, not collected yet. X: being collected, for an instant before the file is gone.
-    const char state = text.at(close + 2);
-    return state != 'Z' && state != 'X';
-}
 
 // A model that is the small file the person gave: not one of the catalog (nothing of the catalog is ever loaded here).
 LocalModel tinyModel(const QString &file) {

@@ -17,6 +17,7 @@
 #include "workspace.h"
 #include "worktree.h"
 
+using testsupport::alive;
 using testsupport::Harness;
 
 namespace {
@@ -53,17 +54,6 @@ QStringList transcript(const Terminal &terminal) {
         lines << terminal.data(terminal.index(row), Terminal::KindRole).toString() + ":"
                      + terminal.data(terminal.index(row), Terminal::TextRole).toString();
     return lines;
-}
-
-// A process counts as gone once it is a zombie (Z, nobody reaped it yet) or is being reaped (X).
-bool alive(qint64 pid) {
-    QFile stat(QString("/proc/%1/stat").arg(pid));
-    if (!stat.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray text = stat.readAll();
-    const qsizetype close = text.lastIndexOf(')');
-    const QByteArray state = text.mid(close + 2, 1);
-    return close > 0 && state != "Z" && state != "X";
 }
 
 void git(const QString &dirPath, const QStringList &args) {
