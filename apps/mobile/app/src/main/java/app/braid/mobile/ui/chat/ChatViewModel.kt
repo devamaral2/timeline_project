@@ -9,14 +9,20 @@ import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommandCatalog
+import app.braid.mobile.domain.chat.CommandChoice
+import app.braid.mobile.domain.chat.CommandProjects
+import app.braid.mobile.domain.chat.CommandReader
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.Picked
-import app.braid.mobile.domain.chat.requestWithWindow
+import app.braid.mobile.domain.chat.choosingCommand
+import app.braid.mobile.domain.chat.messageWithWindow
+import app.braid.mobile.domain.chat.parseChatCommand
 import app.braid.mobile.domain.externalwrite.ExternalWriteDecision
 import app.braid.mobile.domain.externalwrite.ExternalWriteFilter
 import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
 import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.MachinesRepository
+import app.braid.mobile.domain.project.ProjectRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.speech.GrantedMicrophone
@@ -32,10 +38,13 @@ import app.braid.mobile.ui.externalwrite.ExternalWritesController
 import app.braid.mobile.ui.taskedit.ScheduledActivation
 import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -56,7 +65,7 @@ import javax.inject.Inject
 class ChatViewModel
     @Inject
     constructor(
-        repository: ChatRepository,
+        private val repository: ChatRepository,
         private val session: SessionRepository,
         private val clock: AppClock,
         polling: ChatPolling,
@@ -68,6 +77,7 @@ class ChatViewModel
         runLog: RunLog = RunLog.None,
         personAgents: PersonAgentsStore,
         machines: MachinesRepository,
+        private val projects: ProjectRepository,
         externalWrites: ExternalWriteRepository,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
@@ -91,6 +101,12 @@ class ChatViewModel
         /** O texto novo do campo quando a voz o muda (a transcrição, ou o campo limpo ao enviar o que foi dito). */
         val promptEdits: SharedFlow<String> = voice.promptEdits
 
+        /** O campo começa com "/" (a barra de comandos aberta). */
+        private val askingCommands = MutableStateFlow(false)
+
+        /** O campo tem `/projects ` (a escolha do projeto aberta). */
+        private val askingProjects = MutableStateFlow(false)
+
         init {
             store.onCommitted = voice::tryAutoListen
             voice.observe()
@@ -105,6 +121,7 @@ class ChatViewModel
                     .distinctUntilChanged()
                     .collect { active -> if (active) loadClaudeCommands() }
             }
+            observeCommandLists()
             viewModelScope.launch {
                 session.state.collect { current ->
                     val id = (current as? SessionState.SignedIn)?.user?.userId
@@ -117,7 +134,13 @@ class ChatViewModel
                             models.forget()
                             personAgents.forget()
                             follower.stopBackground()
-                            mutableState.update { it.copy(claudeCommands = emptyList()) }
+                            mutableState.update {
+                                it.copy(
+                                    claudeCommands = emptyList(),
+                                    personCommands = emptyList(),
+                                    commandProjects = CommandProjects(),
+                                )
+                            }
                         }
                         store.userId = id
                         // A sessão que chega com o chat já aberto lê as opções que a abertura não pôde ler.
@@ -187,9 +210,7 @@ class ChatViewModel
          */
         private fun loadClaudeCommands() {
             val user = store.userId ?: return
-            val signedIn = session.state.value as? SessionState.SignedIn ?: return
-            if (signedIn.user.userId != user) return
-            val current = { session.state.value === signedIn }
+            val current = currentSession() ?: return
             viewModelScope.launch {
                 val commands =
                     try {
@@ -201,8 +222,61 @@ class ChatViewModel
             }
         }
 
-        /** O campo começa com "/" (a barra de comandos aberta). */
-        private var askingCommands = false
+        /** Diz se a sessão de agora ainda é a do app; `null` sem ninguém. */
+        private fun currentSession(): (() -> Boolean)? {
+            val signedIn = session.state.value as? SessionState.SignedIn ?: return null
+            if (signedIn.user.userId != store.userId) return null
+            return { session.state.value === signedIn }
+        }
+
+        /**
+         * Os comandos da pessoa e os projetos são lidos cada vez que a barra "/" os pede: a skill que ela acabou de ligar em Agentes
+         * já aparece. Enquanto a leitura anda vale a anterior, e uma falha a deixa como estava.
+         */
+        private fun observeCommandLists() {
+            viewModelScope.launch {
+                val readable =
+                    mutableState.map {
+                        it.open &&
+                            it.ready &&
+                            !it.agendaAssistantOnly &&
+                            (it.commandReader == CommandReader.Agents || it.commandReader == CommandReader.Model)
+                    }
+                combine(askingCommands, readable) { asking, reads -> asking && reads }
+                    .distinctUntilChanged()
+                    .collect { asked -> if (asked) loadPersonCommands() }
+            }
+            viewModelScope.launch { askingProjects.collect { asked -> if (asked) loadCommandProjects() } }
+        }
+
+        private fun loadPersonCommands() {
+            val current = currentSession() ?: return
+            viewModelScope.launch {
+                val commands =
+                    try {
+                        repository.personCommands()
+                    } catch (_: ChatRequestException) {
+                        return@launch
+                    }
+                if (current()) mutableState.update { it.copy(personCommands = commands) }
+            }
+        }
+
+        private fun loadCommandProjects() {
+            val current = currentSession() ?: return
+            viewModelScope.launch {
+                val read =
+                    try {
+                        CommandProjects(CommandProjects.Status.Ready, projects.list())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        mutableState.value.commandProjects
+                            .takeIf { it.status == CommandProjects.Status.Ready } ?: CommandProjects(CommandProjects.Status.Failed)
+                    }
+                if (current()) mutableState.update { it.copy(commandProjects = read) }
+            }
+        }
 
         /**
          * O chat do painel do assistente do celular: a mensagem fora de um modo vai sempre ao assistente da agenda, nunca ao
@@ -256,11 +330,12 @@ class ChatViewModel
         }
 
         private fun sendWithWindow(text: String): Boolean {
-            val window = mutableState.value.freeWindow
-            val message = if (window != null) requestWithWindow(window, text) else text
+            // Um comando de modo (`/modelo`, `/app`) só é lido no começo da mensagem: vai sem a janela.
+            val window = mutableState.value.freeWindow.takeIf { parseChatCommand(text) == null }
+            val message = if (window != null) messageWithWindow(window, text) else text
             if (window != null) store.windowDraft = message.trim() to text
             val sent = send(message)
-            if (sent) clearFreeWindow()
+            if (sent && window != null) clearFreeWindow()
             return sent
         }
 
@@ -357,8 +432,9 @@ class ChatViewModel
             // de novo (a lista guardada torna isso barato).
             val asking = text.trimStart().startsWith("/")
             val active = mutableState.value.let { it.open && it.ready && it.claudeCodeActive }
-            if (asking && !askingCommands && active) loadClaudeCommands()
-            askingCommands = asking
+            if (asking && !askingCommands.value && active) loadClaudeCommands()
+            askingCommands.value = asking
+            askingProjects.value = choosingCommand(text)?.chooses == CommandChoice.Project
         }
 
         /** A pessoa digitou: a primeira tecla desliga o microfone, sem entregar a fala, e ele não liga mais sozinho. */

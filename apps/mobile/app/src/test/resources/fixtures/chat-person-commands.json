@@ -1,0 +1,94 @@
+{
+  "commands": [
+    {
+      "name": "compact",
+      "source": "chat",
+      "label": "Resumir a conversa",
+      "description": "Libera espaço para continuar nela",
+      "argumentHint": "o que manter",
+      "agents": []
+    },
+    {
+      "name": "email",
+      "aliases": [
+        "gmail"
+      ],
+      "source": "chat",
+      "label": "Usar o Gmail",
+      "description": "Liga o Gmail nesta conversa, sem os agentes",
+      "argumentHint": "o que fazer",
+      "agents": []
+    },
+    {
+      "name": "tdd",
+      "source": "skill",
+      "label": "tdd",
+      "description": "Test-driven development.",
+      "argumentHint": "o pedido",
+      "agents": [
+        {
+          "id": "ag-programmer",
+          "name": "Programador",
+          "icon": "code"
+        }
+      ]
+    },
+    {
+      "name": "code-review",
+      "source": "skill",
+      "label": "code-review",
+      "description": "Revisão em dois eixos.",
+      "argumentHint": "o pedido",
+      "agents": [
+        {
+          "id": "ag-programmer",
+          "name": "Programador",
+          "icon": "code"
+        },
+        {
+          "id": "ag-reviewer",
+          "name": "Revisor",
+          "icon": "glasses"
+        }
+      ]
+    },
+    {
+      "name": "research",
+      "source": "skill",
+      "label": "research",
+      "description": "Pesquisa em fontes primárias.",
+      "argumentHint": "o pedido",
+      "agents": [
+        {
+          "id": "ag-programmer",
+          "name": "Programador",
+          "icon": "code"
+        },
+        {
+          "id": "ag-researcher",
+          "name": "Pesquisador",
+          "icon": "search"
+        },
+        {
+          "id": "ag-reviewer",
+          "name": "Revisor",
+          "icon": "glasses"
+        }
+      ]
+    },
+    {
+      "name": "context7",
+      "source": "mcp",
+      "label": "Context7",
+      "description": "Documentação de bibliotecas.",
+      "argumentHint": "o pedido",
+      "agents": [
+        {
+          "id": "ag-programmer",
+          "name": "Programador",
+          "icon": "code"
+        }
+      ]
+    }
+  ]
+}

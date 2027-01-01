@@ -1,0 +1,77 @@
+<!doctype html><title>Ollama</title><a href="/download">Download</a>
+<div hidden data-result-count="4" data-has-more="false"></div>
+<ul role="list">
+<li  class="border-t-[0.5px] border-line first:border-t-0">
+  <a href="/library/qwen3.5" class="group grid grid-cols-1 gap-x-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] md:px-7">
+    <div class="flex min-w-0 items-baseline gap-2.5">
+      <h2 class="min-w-0 truncate text-xl font-medium leading-7 underline-offset-4 group-hover:underline" title="qwen3.5">
+        <span >qwen3.5</span>
+      </h2>
+      <span class="flex-none text-[15px] tabular-nums text-muted" title="Updated October 13, 2026">2mo</span>
+    </div>
+    <div class="order-last mt-3 flex flex-wrap items-center gap-2 text-[13px] leading-5 sm:order-none sm:mt-0 sm:max-w-[20rem] sm:justify-end sm:self-center"><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">vision</span><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">tools</span><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">thinking</span>
+    </div>
+    <p class="mt-1 line-clamp-2 text-[15px] leading-6 text-black sm:col-span-2">Qwen 3.5 is a family of open-source multimodal models that delivers exceptional utility and performance.</p>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-black/60 sm:col-span-2 [&_svg]:size-[15px]">
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1" title="32,042,829 downloads"><span >32M</span></span>
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1"><span >72 tags</span></span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">0.8b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">2b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">4b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">9b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">27b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">35b</span>
+      <span  class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2 py-0.5 text-xs font-medium text-blue-600 sm:text-[13px]">122b</span>
+    </div>
+  </a>
+</li>
+<li  class="border-t-[0.5px] border-line first:border-t-0">
+  <a href="/library/qwen4" class="group grid grid-cols-1 gap-x-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] md:px-7">
+    <div class="flex min-w-0 items-baseline gap-2.5">
+      <h2 class="min-w-0 truncate text-xl font-medium leading-7 underline-offset-4 group-hover:underline" title="qwen4">
+        <span >qwen4</span>
+      </h2>
+      <span class="flex-none text-[15px] tabular-nums text-muted" title="Updated December 15, 2026">1w</span>
+    </div>
+    <div class="order-last mt-3 flex flex-wrap items-center gap-2 text-[13px] leading-5 sm:order-none sm:mt-0 sm:max-w-[20rem] sm:justify-end sm:self-center"><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">vision</span><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">tools</span><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">thinking</span>
+    </div>
+    <p class="mt-1 line-clamp-2 text-[15px] leading-6 text-black sm:col-span-2">Qwen 4 is Alibaba&#39;s newest open model, is fast and efficient, built for long, multi-step work like coding, agents and everyday knowledge tasks.</p>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-black/60 sm:col-span-2 [&_svg]:size-[15px]">
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1" title="2,325,390 downloads"><span >2.3M</span></span>
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1"><span >8 tags</span></span>
+    </div>
+  </a>
+</li>
+<li  class="border-t-[0.5px] border-line first:border-t-0">
+  <a href="/teex/amalia" class="group grid grid-cols-1 gap-x-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] md:px-7">
+    <div class="flex min-w-0 items-baseline gap-2.5">
+      <h2 class="min-w-0 truncate text-xl font-medium leading-7 underline-offset-4 group-hover:underline" title="amalia">
+        <span >teex/amalia</span>
+      </h2>
+      <span class="flex-none text-[15px] tabular-nums text-muted" title="Updated July 7, 2026">5mo</span>
+    </div>
+    <p class="mt-1 line-clamp-2 text-[15px] leading-6 text-black sm:col-span-2">The first fully open large language model built natively for European Portuguese (pt-PT) - quantized and benchmarked by TEEX for fast local inference.</p>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-black/60 sm:col-span-2 [&_svg]:size-[15px]">
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1" title="912 downloads"><span >912</span></span>
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1"><span >4 tags</span></span>
+    </div>
+  </a>
+</li>
+<li  class="border-t-[0.5px] border-line first:border-t-0">
+  <a href="/library/nomic-embed-text" class="group grid grid-cols-1 gap-x-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] md:px-7">
+    <div class="flex min-w-0 items-baseline gap-2.5">
+      <h2 class="min-w-0 truncate text-xl font-medium leading-7 underline-offset-4 group-hover:underline" title="nomic-embed-text">
+        <span >nomic-embed-text</span>
+      </h2>
+      <span class="flex-none text-[15px] tabular-nums text-muted" title="Updated February 21, 2024">2y</span>
+    </div>
+    <div class="order-last mt-3 flex flex-wrap items-center gap-2 text-[13px] leading-5 sm:order-none sm:mt-0 sm:max-w-[20rem] sm:justify-end sm:self-center"><span  class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 sm:text-[13px]">embedding</span>
+    </div>
+    <p class="mt-1 line-clamp-2 text-[15px] leading-6 text-black sm:col-span-2">A high-performing open embedding model with a large token context window.</p>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-black/60 sm:col-span-2 [&_svg]:size-[15px]">
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1" title="101,978,189 downloads"><span >102M</span></span>
+      <span class="inline-flex items-center gap-1.5 tabular-nums text-ink sm:mr-1"><span >3 tags</span></span>
+    </div>
+  </a>
+</li>
+</ul>

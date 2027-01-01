@@ -1,0 +1,208 @@
+{
+  "commands": [
+    {
+      "id": "task",
+      "slug": "tarefa",
+      "aliases": [
+        "task"
+      ],
+      "label": "Criar tarefa",
+      "hint": "Tipo, status, início e término",
+      "shortcut": true,
+      "takesText": true
+    },
+    {
+      "id": "note",
+      "slug": "nota",
+      "aliases": [
+        "note"
+      ],
+      "label": "Criar nota",
+      "hint": "A primeira linha vira o título",
+      "shortcut": true,
+      "takesText": true
+    },
+    {
+      "id": "search",
+      "slug": "buscar",
+      "aliases": [
+        "search"
+      ],
+      "label": "Pesquisar",
+      "hint": "Tarefas e artefatos",
+      "shortcut": true,
+      "takesText": true
+    },
+    {
+      "id": "notifications",
+      "slug": "notificacoes",
+      "aliases": [
+        "notifications"
+      ],
+      "label": "Notificações",
+      "hint": "Avisos recentes e próximos",
+      "shortcut": true
+    },
+    {
+      "id": "settings",
+      "slug": "configuracoes",
+      "aliases": [
+        "settings"
+      ],
+      "label": "Configurações",
+      "hint": "Tema e conta",
+      "shortcut": true
+    },
+    {
+      "id": "new",
+      "slug": "new",
+      "aliases": [
+        "nova",
+        "clear"
+      ],
+      "label": "Nova conversa",
+      "hint": "A atual continua em Execuções",
+      "takesText": true
+    },
+    {
+      "id": "resume",
+      "slug": "resume",
+      "aliases": [
+        "execucoes",
+        "conversas"
+      ],
+      "label": "Conversas anteriores",
+      "hint": "Abre Execuções para continuar uma delas"
+    },
+    {
+      "id": "model",
+      "slug": "model",
+      "aliases": [],
+      "label": "Escolher o modelo",
+      "hint": "Modelo e esforço desta conversa"
+    },
+    {
+      "id": "direct",
+      "slug": "modelo",
+      "aliases": [
+        "claude",
+        "openai",
+        "openrouter"
+      ],
+      "label": "Falar direto com o modelo",
+      "hint": "Sem o Roteador e sem os agentes",
+      "sends": true,
+      "takesText": true
+    },
+    {
+      "id": "leave",
+      "slug": "app",
+      "aliases": [
+        "assistente",
+        "sair"
+      ],
+      "label": "Voltar ao assistente",
+      "hint": "Sai da conversa direta com o modelo",
+      "sends": true
+    },
+    {
+      "id": "theme",
+      "slug": "app_theme",
+      "aliases": [
+        "tema",
+        "theme"
+      ],
+      "label": "Tema do app",
+      "hint": "Claro, Escuro ou Preto",
+      "chooses": "theme"
+    },
+    {
+      "id": "projects",
+      "slug": "projects",
+      "aliases": [
+        "projetos"
+      ],
+      "label": "Projetos",
+      "hint": "Escolha um para abrir",
+      "chooses": "project"
+    },
+    {
+      "id": "providers",
+      "slug": "providers",
+      "aliases": [
+        "provedores"
+      ],
+      "label": "Provedores",
+      "hint": "Chaves e modelos de IA"
+    },
+    {
+      "id": "connections",
+      "slug": "connections",
+      "aliases": [
+        "conexoes"
+      ],
+      "label": "Conexões",
+      "hint": "Contas ligadas para os agentes"
+    },
+    {
+      "id": "agents",
+      "slug": "agents",
+      "aliases": [
+        "agentes",
+        "skills"
+      ],
+      "label": "Agentes",
+      "hint": "O que cada um pode usar, e as skills"
+    },
+    {
+      "id": "computer",
+      "slug": "computer",
+      "aliases": [
+        "computador"
+      ],
+      "label": "Computador",
+      "hint": "A tela em que o agente trabalha"
+    },
+    {
+      "id": "vault",
+      "slug": "vault",
+      "aliases": [
+        "chaves"
+      ],
+      "label": "Vault",
+      "hint": "Chaves dos serviços que os agentes usam"
+    },
+    {
+      "id": "repositories",
+      "slug": "repositories",
+      "aliases": [
+        "repositorios"
+      ],
+      "label": "Repositórios",
+      "hint": "Onde o agente trabalha sozinho"
+    }
+  ],
+  "themes": [
+    {
+      "value": "light",
+      "aliases": [
+        "claro"
+      ],
+      "label": "Claro"
+    },
+    {
+      "value": "dark",
+      "aliases": [
+        "escuro"
+      ],
+      "label": "Escuro"
+    },
+    {
+      "value": "black",
+      "aliases": [
+        "preto"
+      ],
+      "label": "Preto"
+    }
+  ]
+}

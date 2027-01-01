@@ -103,6 +103,7 @@ class ChatClaudeCodeTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            projects = graph.projects(),
             externalWrites = graph.externalWrites(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }

@@ -51,4 +51,6 @@ achava uma permissão, e não achava os próprios projetos em lugar nenhum.
 - O agente vê o repositório e a descrição quando lista os projetos (`GET /api/projects`, `list_projects`); eles não entram sozinhos no pedido.
 - O app do computador que manda `linkedProjectIds` precisa de uma API que já tenha este campo: o corpo do relato é fechado, e a API anterior o
   recusa. A API sai antes do app.
+- O comando `/repositories` do chat ([ADR 0106](./0106-comandos-da-barra-do-chat-e-os-agentes-que-os-atendem.md)) abre "Projetos", onde fica o que o
+  agente faz no GitHub sem perguntar; o voltar dele reabre o chat no Android.
 - O mesmo repositório pode estar em dois projetos; a permissão é uma só, do repositório, e tirá-lo de um projeto a revoga para os dois.

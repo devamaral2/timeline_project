@@ -61,6 +61,7 @@ import { freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../ap
 import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
+import { listChatCommandsRoute } from "../features/list-chat-commands/list-chat-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
 import { GetRecurrenceUseCase } from "../features/get-recurrence/get-recurrence.usecase";
 import { getRequestRoute } from "../features/get-request/get-request.route";
@@ -145,6 +146,9 @@ import {
 } from "../features/machines/machines.route";
 import { MachineFolderRequests } from "../features/machines/machine-folder-requests";
 import { MachineFoldersUseCase } from "../features/machines/machine-folders.usecase";
+import { listOllamaTagsRoute, searchOllamaModelsRoute } from "../features/ollama-models/ollama-models.route";
+import { OllamaModelsUseCase } from "../features/ollama-models/ollama-models.usecase";
+import { HttpOllamaLibraryGateway, type OllamaLibraryGateway } from "../infrastructure/ollama/ollama-library.gateway";
 import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
@@ -291,6 +295,8 @@ export interface CreateApiRuntimeOptions {
   machineOrders?: { waitMs?: number; recheckMs?: number };
   /** Quanto se espera o computador responder um pedido de pasta (ADR 0102); so o teste muda. */
   machineFoldersWaitMs?: number;
+  /** A biblioteca do Ollama; os testes entregam uma de mentira. */
+  ollamaLibrary?: OllamaLibraryGateway;
   /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
   skillRepository?: SkillRepository;
 }
@@ -430,10 +436,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
     const customProviders = new CustomProvidersUseCase(customProviderStore);
-    const machines = new MachinesUseCase(new SqliteMachineStore(database), options.clock);
+    // A API so le a biblioteca do Ollama (ADR 0100): quem baixa e o computador da pessoa.
+    const ollamaModels = new OllamaModelsUseCase(options.ollamaLibrary ?? new HttpOllamaLibraryGateway());
+    const machines = new MachinesUseCase(new SqliteMachineStore(database), ollamaModels, options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
     const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
-    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
+    const personAgentStore = new SqlitePersonAgentStore(database);
+    const personAgents = new PersonAgentsUseCase(personAgentStore, routerModel, modelSources, claudeLocalProblem(serverEnv), personSkillStore);
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -602,6 +611,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       openMachineFolderRoute(machineFolders),
       answerMachineFolderRoute(machineFolders),
       removeMachineRoute(machines),
+      searchOllamaModelsRoute(ollamaModels),
+      listOllamaTagsRoute(ollamaModels),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),
       updatePersonAgentRoute(personAgents),
@@ -623,6 +634,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeUsageOf(freeSources, actor)),
       getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
+      listChatCommandsRoute(personAgentStore, personSkillStore, vaultKeys),
       listRequestsRoute(agentRequests),
       startRequestRoute(chatRequests, modelSources.catalog, freeOffer),
       startEditRequestRoute(standaloneRequests, modelSources.catalog, freeOffer),

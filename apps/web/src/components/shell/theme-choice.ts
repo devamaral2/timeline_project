@@ -1,5 +1,8 @@
 /** Os três temas que a pessoa pode fixar: Névoa (`light`), Noite (`dark`) e Preto (`black`), o escuro de fundo puro. */
-export type ThemeChoice = "light" | "dark" | "black";
+const THEME_CHOICES = ["light", "dark", "black"] as const;
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
+
+export const isThemeChoice = (value: string): value is ThemeChoice => (THEME_CHOICES as readonly string[]).includes(value);
 
 export const THEME_STORAGE_KEY = "braid-theme";
 

@@ -5,6 +5,9 @@
   "stop": {
     "action": "stop"
   },
+  "delete": {
+    "action": "delete"
+  },
   "result": {
     "machine": {
       "id": "00000000-0000-4000-8000-000000000004",
@@ -29,6 +32,8 @@
           "state": "ready",
           "downloadedBytes": null,
           "failure": null,
+          "description": "Conversa e tarefas gerais.",
+          "ramGb": 8,
           "request": null
         },
         {
@@ -41,6 +46,8 @@
           "state": "downloading",
           "downloadedBytes": 2600000000,
           "failure": null,
+          "description": null,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -53,6 +60,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": "Bom em código e em português.",
+          "ramGb": 8,
           "request": null
         },
         {
@@ -65,6 +74,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 64,
           "request": null
         },
         {
@@ -77,6 +88,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": "no_space",
+          "description": null,
+          "ramGb": 8,
           "request": null
         },
         {
@@ -89,6 +102,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 12,
           "request": {
             "id": 7,
             "action": "download",
@@ -105,6 +120,8 @@
           "state": "downloading",
           "downloadedBytes": 1100000000,
           "failure": null,
+          "description": null,
+          "ramGb": 16,
           "request": {
             "id": 8,
             "action": "stop",
@@ -121,6 +138,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": {
             "id": 9,
             "action": "stop",

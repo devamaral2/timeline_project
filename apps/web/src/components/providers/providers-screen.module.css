@@ -162,10 +162,31 @@
 .page .modelPlate .ring { position: absolute; inset: -3px; width: 42px; height: 42px; transform: rotate(-90deg); fill: none; stroke: var(--foreground); stroke-width: 2; stroke-linecap: round; }
 .modelTexts { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .modelState { display: flex; flex-direction: column; color: var(--muted-foreground); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
-.modelStatus, .modelNote, .modelFailure { text-wrap: pretty; }
+.modelDescription { font-size: 14px; line-height: 20px; text-wrap: pretty; overflow-wrap: anywhere; }
+.modelStatus { color: var(--muted-foreground); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.modelStatus, .modelFit, .modelNote, .modelFailure { text-wrap: pretty; }
 .modelFailure { color: var(--foreground); }
 .model .outline, .model .clear { flex: none; }
 .model .clear { color: var(--foreground); }
 .model [aria-disabled="true"] { opacity: .6; cursor: default; }
 .outline:focus-visible, .model .clear:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .page .modelPlate .ring { transition: none; } }
+
+/* A busca de outros modelos no Ollama: a família abre e mostra as versões. */
+.ollama { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.family { border-bottom: 1px solid var(--hairline); }
+.family:last-child { border-bottom: 0; }
+.familyHead { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.familyHead:hover .name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.familyHead[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.familyHead .modelDescription { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.familyHead[aria-expanded="true"] .modelDescription { display: block; }
+.versions { margin: 0; padding: 0 0 8px 16px; list-style: none; }
+.version { display: flex; min-height: 56px; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--hairline); }
+.version > .outline { flex: none; }
+.version [aria-disabled="true"] { opacity: .6; cursor: default; }
+.versionTag { font-family: var(--font-mono); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.modelNote { color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.ollamaTarget { display: flex; align-items: center; gap: 12px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.select { min-width: 0; height: 44px; flex: 1; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: 16px; }
+.familyHead:focus-visible, .select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

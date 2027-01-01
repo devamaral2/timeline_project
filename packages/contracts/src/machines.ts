@@ -51,8 +51,8 @@ export function machineOnline(lastSeenAt: string | Date, now: Date): boolean {
 }
 
 /**
- * Os modelos que a maquina roda sozinha (spec #524, ticket #532, ADR 0090 e 0091). O catalogo mora so no app do computador: o
- * TypeScript nao nomeia modelo, so conta o que o app relata. Nome, empresa e tamanho vem no relato.
+ * Os modelos que a maquina roda sozinha (spec #524, ticket #532, ADR 0090, 0091 e 0100). Os sugeridos moram num arquivo de dados
+ * (`local-models.json`) e os outros vem da busca no Ollama: o TypeScript nao nomeia modelo, so conta o que o computador relata.
  */
 
 /** Se o modelo cabe na maquina, como o app a mede (memoria da placa e do computador): "roda bem", "fica lento" e "nao cabe". */
@@ -66,21 +66,25 @@ export type MachineModelState = (typeof MACHINE_MODEL_STATES)[number];
 /**
  * Por que o ultimo pedido de baixar nao andou, dito pelo app: `no_space` sem espaco em disco, `needs_program` falta o programa que
  * roda o modelo e o ok da pessoa para instala-lo (de longe nao ha quem de o ok), `does_not_fit` o modelo nao cabe na maquina e
- * `failed` a rede ou a conferencia do arquivo falhou. So vale num modelo `available`.
+ * `failed` a rede ou a conferencia do arquivo falhou: estes so valem num modelo `available`. `in_use` e o pedido de apagar recusado
+ * porque o modelo esta respondendo, e so vale num `ready`.
  */
-export const MACHINE_MODEL_FAILURES = ["no_space", "needs_program", "does_not_fit", "failed"] as const;
+export const MACHINE_MODEL_FAILURES = ["no_space", "needs_program", "does_not_fit", "failed", "in_use"] as const;
 export type MachineModelFailure = (typeof MACHINE_MODEL_FAILURES)[number];
 
-/** O que a pessoa pede de longe: baixar um modelo ou parar o download que esta andando. Nao ha "apagar" nem "usar" de longe. */
-export const MACHINE_REQUEST_ACTIONS = ["download", "stop"] as const;
+/** O que a pessoa pede de longe: baixar um modelo, parar o download que esta andando ou apagar o arquivo do computador. */
+export const MACHINE_REQUEST_ACTIONS = ["download", "stop", "delete"] as const;
 export type MachineRequestAction = (typeof MACHINE_REQUEST_ACTIONS)[number];
 
-/** Quantos modelos uma maquina relata. O catalogo do app e bem menor; o teto so limita o corpo. */
-export const MAX_MACHINE_MODELS = 24;
+/** Quantos modelos uma maquina relata: os sugeridos e os que a pessoa trouxe do Ollama. O teto so limita o corpo. */
+export const MAX_MACHINE_MODELS = 100;
 /** Quantos projetos com pasta um computador conta. */
 export const MAX_MACHINE_LINKED_PROJECTS = 500;
-/** O id do catalogo ("bonsai-2-9b") e o da empresa ("prismml", o que o seletor usa para a marca): minusculas, numeros e poucos sinais. */
-export const MACHINE_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+/** O teto do corpo do relato da maquina, no gateway e na API: cabe `MAX_MACHINE_MODELS` com os maiores nomes e `MAX_MACHINE_LINKED_PROJECTS`. */
+export const MACHINE_REPORT_BODY_LIMIT_BYTES = 128 * 1024;
+export const MAX_MACHINE_MODEL_ID = 120;
+/** O id do modelo ("bonsai-2-9b", ou `ollamaModelId`) e o da empresa ("prismml", o que o seletor usa para a marca). */
+export const MACHINE_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._~-]{0,119}$/;
 /** Um arquivo de modelo pesa gigabytes; mais de 1 TiB e engano. */
 export const MAX_MACHINE_MODEL_BYTES = 2 ** 40;
 /**
@@ -94,6 +98,40 @@ export const MACHINE_REQUEST_VALID_SECONDS = 24 * 60 * 60;
 export function requestValid(requestedAt: string | Date, now: Date): boolean {
   const asked = typeof requestedAt === "string" ? Date.parse(requestedAt) : requestedAt.getTime();
   return now.getTime() - asked <= MACHINE_REQUEST_VALID_SECONDS * 1000;
+}
+
+const GIB = 1024 ** 3;
+/**
+ * O que um modelo ocupa na memoria alem do arquivo: a conversa (16 mil tokens a 128 KiB) e a area de trabalho. A mesma conta do
+ * computador (`ModelFit::needed` no app Candeia).
+ */
+export const MODEL_MEMORY_OVERHEAD_BYTES = 16384 * 128 * 1024 + 512 * 1024 * 1024;
+/** As memorias que os computadores costumam ter, em GB. */
+const RAM_SIZES_GB = [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
+
+/**
+ * A memoria RAM recomendada para um modelo, em GB: a do menor computador em que cabem o modelo, a conversa e 3 GiB do sistema e dos
+ * outros programas. Sai so do tamanho do arquivo, entao vale para qualquer modelo; quem tem placa de video usa a memoria dela antes.
+ */
+export function recommendedRamGb(bytes: number): number {
+  const needed = (bytes + MODEL_MEMORY_OVERHEAD_BYTES) / GIB + 3;
+  return RAM_SIZES_GB.find((size) => size >= needed) ?? Math.ceil(needed);
+}
+
+/** De onde sai o arquivo de um modelo. Sao so partes conferidas: o computador monta o endereco (`machineModelUrl`), nunca o recebe. */
+export type MachineModelSource =
+  | { kind: "huggingface"; repository: string; revision: string; file: string }
+  | { kind: "ollama"; name: string; tag: string };
+
+/** Tudo o que o computador precisa para baixar um modelo e conferir que veio o certo. */
+export interface MachineModelSpec {
+  id: string;
+  name: string;
+  company: string;
+  companyId: string;
+  bytes: number;
+  sha256: string;
+  source: MachineModelSource;
 }
 
 /** Um modelo como o app o relata. O corpo e fechado: nao ha onde caiba caminho, endereco, hash nem revisao. */
@@ -123,8 +161,14 @@ export interface MachineModelRequestView {
   requestedAt: string;
 }
 
-/** Um modelo na leitura: o relato e o pedido de longe ainda nao cumprido (`null` quando nao ha). */
-export interface MachineModelDto extends MachineModelReport {
+/**
+ * Um modelo na leitura: o relato, a memoria recomendada, a descricao (`null` fora dos sugeridos) e o pedido de longe ainda nao cumprido
+ * (`null` quando nao ha). Um modelo pedido que o computador ainda nao leu aparece com `fit: null`: ninguem mediu se ele cabe.
+ */
+export interface MachineModelDto extends Omit<MachineModelReport, "fit"> {
+  fit: MachineModelFit | null;
+  description: string | null;
+  ramGb: number;
   request: MachineModelRequestView | null;
 }
 
@@ -133,9 +177,14 @@ export interface MachineRequestToFulfil {
   id: number;
   modelId: string;
   action: MachineRequestAction;
+  /** O que baixar; so no `download`. `null` nos outros e no `download` de um modelo que so o computador conhece: foi ele que o relatou. */
+  model: MachineModelSpec | null;
 }
 
-/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: o que a pessoa pede de longe. */
+/**
+ * `PUT /api/ai/machines/:machineId/models/:modelId/request`: o que a pessoa pede de longe. O modelo e um sugerido, um que o computador
+ * relatou ou, para baixar, um achado na busca do Ollama (`ollamaModelId`).
+ */
 export interface MachineModelRequestInput {
   action: MachineRequestAction;
 }
@@ -180,18 +229,21 @@ export interface MachineDto extends Omit<MachineReport, "models" | "handledReque
   lastSeenAt: string;
 }
 
-/** Um modelo do catalogo do app, como a API o entrega antes de existir computador: o que a tela mostra, nada para baixar. */
+/** Um modelo sugerido, como a API o entrega antes de existir computador: o que a tela mostra, nada para baixar. */
 export interface MachineCatalogModelDto {
   id: string;
   name: string;
   company: string;
   companyId: string;
+  /** Uma frase sobre para que o modelo serve. */
+  description: string;
   bytes: number;
+  ramGb: number;
 }
 
 /**
- * `GET /api/ai/machines`: as da pessoa, a mais recente primeiro, e o `catalog` dos modelos que o app sabe baixar (o mesmo
- * `local-models.json` que ele embute), para a tela mostra-los mesmo sem nenhum computador.
+ * `GET /api/ai/machines`: as da pessoa, a mais recente primeiro, e o `catalog` dos modelos sugeridos (`local-models.json`),
+ * para a tela mostra-los mesmo sem nenhum computador.
  */
 export interface MachinesDto {
   machines: MachineDto[];
@@ -199,7 +251,7 @@ export interface MachinesDto {
 }
 
 /**
- * O que o relato devolve: a maquina como ficou guardada e os pedidos de longe que o app deve cumprir (baixar ou parar), todos os
+ * O que o relato devolve: a maquina como ficou guardada e os pedidos de longe que o app deve cumprir (baixar, parar ou apagar), todos os
  * que ainda valem e que ele ainda nao confirmou, do mais antigo ao mais novo. Entregar o mesmo pedido de novo e normal.
  */
 export interface MachineReportResult {
@@ -213,10 +265,11 @@ export interface MachineRequestResult {
 }
 
 /** Os `code` das recusas do registro, que as telas traduzem. */
-export const MACHINE_ERROR_CODES = ["machine_limit_reached", "model_not_on_machine", "model_does_not_fit"] as const;
+export const MACHINE_ERROR_CODES = ["machine_limit_reached", "model_not_on_machine", "model_does_not_fit", "model_limit_reached"] as const;
 export type MachineErrorCode = (typeof MACHINE_ERROR_CODES)[number];
 export const MACHINE_ERROR_MESSAGES: Record<MachineErrorCode, string> = {
   machine_limit_reached: `Você já tem ${MAX_MACHINES} computadores na lista. Remova um que não usa mais.`,
   model_not_on_machine: "Esse computador não tem esse modelo na lista dele. Abra o app no computador e tente de novo.",
-  model_does_not_fit: "Esse modelo não cabe nesse computador.",
+  model_does_not_fit: "Esse modelo não cabe na memória livre desse computador agora.",
+  model_limit_reached: "Esse computador já tem modelos demais na lista. Apague um que não usa mais.",
 };

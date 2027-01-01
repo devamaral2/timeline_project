@@ -400,7 +400,20 @@
           "nota",
           "buscar",
           "notificacoes",
-          "configuracoes"
+          "configuracoes",
+          "new",
+          "resume",
+          "model",
+          "modelo",
+          "app",
+          "app_theme",
+          "projects",
+          "providers",
+          "connections",
+          "agents",
+          "computer",
+          "vault",
+          "repositories"
         ],
         "argument": ""
       }
@@ -411,7 +424,8 @@
       ],
       "result": {
         "slugs": [
-          "tarefa"
+          "tarefa",
+          "app_theme"
         ],
         "argument": ""
       }
@@ -456,7 +470,8 @@
       "result": {
         "slugs": [
           "nota",
-          "notificacoes"
+          "notificacoes",
+          "new"
         ],
         "argument": ""
       }
@@ -611,7 +626,12 @@
       "args": [
         "/tema"
       ],
-      "result": null
+      "result": {
+        "slugs": [
+          "app_theme"
+        ],
+        "argument": ""
+      }
     },
     {
       "args": [
@@ -1317,6 +1337,86 @@
           }
         ]
       }
+    }
+  ],
+  "messageWithWindow": [
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "/tdd escreva um teste"
+      ],
+      "result": "/tdd Sobre a janela livre de ter, 15 de set, das 10:00 às 10:45 (45 min): escreva um teste"
+    },
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "  /TDD   dois\nitens "
+      ],
+      "result": "/TDD Sobre a janela livre de ter, 15 de set, das 10:00 às 10:45 (45 min): dois\nitens"
+    },
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "/compact"
+      ],
+      "result": "/compact"
+    },
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "/xyz oi"
+      ],
+      "result": "/xyz Sobre a janela livre de ter, 15 de set, das 10:00 às 10:45 (45 min): oi"
+    },
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "/etc/hosts oi"
+      ],
+      "result": "Sobre a janela livre de ter, 15 de set, das 10:00 às 10:45 (45 min): /etc/hosts oi"
+    },
+    {
+      "args": [
+        {
+          "dayKey": "2026-09-15",
+          "startMs": 1789477200000,
+          "endMs": 1789479900000,
+          "minutes": 45,
+          "endsAtMidnight": false
+        },
+        "ler"
+      ],
+      "result": "Sobre a janela livre de ter, 15 de set, das 10:00 às 10:45 (45 min): ler"
     }
   ],
   "requestWithWindow": [
@@ -5718,6 +5818,1537 @@
         "tarefa"
       ],
       "result": false
+    }
+  ],
+  "commandItems": [
+    {
+      "args": [
+        "/",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "tarefa",
+          "group": "App",
+          "completed": "/tarefa ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "nota",
+          "group": "App",
+          "completed": "/nota ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "buscar",
+          "group": "App",
+          "completed": "/buscar ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "notificacoes",
+          "group": "App",
+          "completed": "/notificacoes",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "configuracoes",
+          "group": "App",
+          "completed": "/configuracoes",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "new",
+          "group": "App",
+          "completed": "/new ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "resume",
+          "group": "App",
+          "completed": "/resume",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "model",
+          "group": "App",
+          "completed": "/model",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "projects",
+          "group": "App",
+          "completed": "/projects ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "providers",
+          "group": "App",
+          "completed": "/providers",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "connections",
+          "group": "App",
+          "completed": "/connections",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "agents",
+          "group": "App",
+          "completed": "/agents",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "computer",
+          "group": "App",
+          "completed": "/computer",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "vault",
+          "group": "App",
+          "completed": "/vault",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "repositories",
+          "group": "App",
+          "completed": "/repositories",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "email",
+          "group": "Conversa",
+          "completed": "/email ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "code-review",
+          "group": "Skills",
+          "completed": "/code-review ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/res",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "resume",
+          "group": "App",
+          "completed": "/resume",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/research",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tdd",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/TDD",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/td",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tdd ",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/tdd escreva um teste",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/review",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "code-review",
+          "group": "Skills",
+          "completed": "/code-review ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/comp",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "computer",
+          "group": "App",
+          "completed": "/computer",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/compact",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/gmail",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "email",
+          "group": "Conversa",
+          "completed": "/email ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/context",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/context7",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/model",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "model",
+          "group": "App",
+          "completed": "/model",
+          "whole": true
+        },
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/modelo oi",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/Conexões",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "connections",
+          "group": "App",
+          "completed": "/connections",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/provedores agora",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "providers",
+          "group": "App",
+          "completed": "/providers",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/app_theme",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/app_theme ",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "light",
+          "group": "Tema do app",
+          "completed": "/app_theme Claro",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "dark",
+          "group": "Tema do app",
+          "completed": "/app_theme Escuro",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "black",
+          "group": "Tema do app",
+          "completed": "/app_theme Preto",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tema dark",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "dark",
+          "group": "Tema do app",
+          "completed": "/app_theme Escuro",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tema azul",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/tema pre",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "black",
+          "group": "Tema do app",
+          "completed": "/app_theme Preto",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "projects",
+          "group": "App",
+          "completed": "/projects ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects ",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p1",
+          "group": "Projetos",
+          "completed": "/projects diario",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "p2",
+          "group": "Projetos",
+          "completed": "/projects Braid",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "p3",
+          "group": "Projetos",
+          "completed": "/projects Casa nova",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projetos diário",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p1",
+          "group": "Projetos",
+          "completed": "/projects diario",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects nova",
+        false
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p3",
+          "group": "Projetos",
+          "completed": "/projects Casa nova",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects nenhum",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/app",
+        false
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/xyz",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "oi",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        " /tdd",
+        false
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "",
+        false
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "tarefa",
+          "group": "App",
+          "completed": "/tarefa ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "nota",
+          "group": "App",
+          "completed": "/nota ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "buscar",
+          "group": "App",
+          "completed": "/buscar ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "notificacoes",
+          "group": "App",
+          "completed": "/notificacoes",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "configuracoes",
+          "group": "App",
+          "completed": "/configuracoes",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "new",
+          "group": "App",
+          "completed": "/new ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "resume",
+          "group": "App",
+          "completed": "/resume",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "model",
+          "group": "App",
+          "completed": "/model",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "projects",
+          "group": "App",
+          "completed": "/projects ",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "providers",
+          "group": "App",
+          "completed": "/providers",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "connections",
+          "group": "App",
+          "completed": "/connections",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "agents",
+          "group": "App",
+          "completed": "/agents",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "computer",
+          "group": "App",
+          "completed": "/computer",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "vault",
+          "group": "App",
+          "completed": "/vault",
+          "whole": false
+        },
+        {
+          "kind": "app",
+          "name": "repositories",
+          "group": "App",
+          "completed": "/repositories",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "email",
+          "group": "Conversa",
+          "completed": "/email ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "code-review",
+          "group": "Skills",
+          "completed": "/code-review ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "compact",
+          "group": "Claude Code",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "context",
+          "group": "Claude Code",
+          "completed": "/context ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "cost",
+          "group": "Claude Code",
+          "completed": "/cost ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "engineering:code-review",
+          "group": "Claude Code",
+          "completed": "/engineering:code-review ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "Review",
+          "group": "Claude Code",
+          "completed": "/Review ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/res",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "resume",
+          "group": "App",
+          "completed": "/resume",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/research",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "research",
+          "group": "Skills",
+          "completed": "/research ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tdd",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/TDD",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/td",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tdd ",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/tdd escreva um teste",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/review",
+        true
+      ],
+      "result": [
+        {
+          "kind": "claude",
+          "name": "Review",
+          "group": "Claude Code",
+          "completed": "/Review ",
+          "whole": true
+        },
+        {
+          "kind": "person",
+          "name": "code-review",
+          "group": "Skills",
+          "completed": "/code-review ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/comp",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "computer",
+          "group": "App",
+          "completed": "/computer",
+          "whole": false
+        },
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": false
+        },
+        {
+          "kind": "claude",
+          "name": "compact",
+          "group": "Claude Code",
+          "completed": "/compact ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/compact",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "compact",
+          "group": "Conversa",
+          "completed": "/compact ",
+          "whole": true
+        },
+        {
+          "kind": "claude",
+          "name": "compact",
+          "group": "Claude Code",
+          "completed": "/compact ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/gmail",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "email",
+          "group": "Conversa",
+          "completed": "/email ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/context",
+        true
+      ],
+      "result": [
+        {
+          "kind": "claude",
+          "name": "context",
+          "group": "Claude Code",
+          "completed": "/context ",
+          "whole": true
+        },
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/context7",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "context7",
+          "group": "MCPs",
+          "completed": "/context7 ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/model",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "model",
+          "group": "App",
+          "completed": "/model",
+          "whole": true
+        },
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/modelo oi",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "modelo",
+          "group": "App",
+          "completed": "/modelo ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/Conexões",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "connections",
+          "group": "App",
+          "completed": "/connections",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/provedores agora",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "providers",
+          "group": "App",
+          "completed": "/providers",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/app_theme",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/app_theme ",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "light",
+          "group": "Tema do app",
+          "completed": "/app_theme Claro",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "dark",
+          "group": "Tema do app",
+          "completed": "/app_theme Escuro",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "black",
+          "group": "Tema do app",
+          "completed": "/app_theme Preto",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tema dark",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "dark",
+          "group": "Tema do app",
+          "completed": "/app_theme Escuro",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/tema azul",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/tema pre",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "black",
+          "group": "Tema do app",
+          "completed": "/app_theme Preto",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "projects",
+          "group": "App",
+          "completed": "/projects ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects ",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p1",
+          "group": "Projetos",
+          "completed": "/projects diario",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "p2",
+          "group": "Projetos",
+          "completed": "/projects Braid",
+          "whole": false
+        },
+        {
+          "kind": "option",
+          "name": "p3",
+          "group": "Projetos",
+          "completed": "/projects Casa nova",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projetos diário",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p1",
+          "group": "Projetos",
+          "completed": "/projects diario",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects nova",
+        true
+      ],
+      "result": [
+        {
+          "kind": "option",
+          "name": "p3",
+          "group": "Projetos",
+          "completed": "/projects Casa nova",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/projects nenhum",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/app",
+        true
+      ],
+      "result": [
+        {
+          "kind": "app",
+          "name": "app_theme",
+          "group": "App",
+          "completed": "/app_theme ",
+          "whole": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "/xyz",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "oi",
+        true
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        " /tdd",
+        true
+      ],
+      "result": [
+        {
+          "kind": "person",
+          "name": "tdd",
+          "group": "Skills",
+          "completed": "/tdd ",
+          "whole": true
+        }
+      ]
+    },
+    {
+      "args": [
+        "",
+        true
+      ],
+      "result": []
+    }
+  ],
+  "appCommandsFor": [
+    {
+      "args": [
+        true,
+        false
+      ],
+      "result": [
+        "task",
+        "note",
+        "search",
+        "notifications",
+        "settings",
+        "new",
+        "resume",
+        "model",
+        "direct",
+        "theme",
+        "projects",
+        "providers",
+        "connections",
+        "agents",
+        "computer",
+        "vault",
+        "repositories"
+      ]
+    },
+    {
+      "args": [
+        true,
+        true
+      ],
+      "result": [
+        "task",
+        "note",
+        "search",
+        "notifications",
+        "settings",
+        "new",
+        "resume",
+        "model",
+        "leave",
+        "theme",
+        "projects",
+        "providers",
+        "connections",
+        "agents",
+        "computer",
+        "vault",
+        "repositories"
+      ]
+    },
+    {
+      "args": [
+        false,
+        false
+      ],
+      "result": [
+        "task",
+        "note",
+        "search",
+        "notifications",
+        "settings",
+        "direct",
+        "theme"
+      ]
+    },
+    {
+      "args": [
+        false,
+        true
+      ],
+      "result": [
+        "task",
+        "note",
+        "search",
+        "notifications",
+        "settings",
+        "leave",
+        "theme"
+      ]
+    }
+  ],
+  "personCommandsFor": [
+    {
+      "args": [
+        "agents"
+      ],
+      "result": [
+        "compact",
+        "email",
+        "tdd",
+        "code-review",
+        "research",
+        "context7"
+      ]
+    },
+    {
+      "args": [
+        "model"
+      ],
+      "result": [
+        "compact",
+        "email"
+      ]
+    },
+    {
+      "args": [
+        "claude"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "local"
+      ],
+      "result": []
+    }
+  ],
+  "commandOwnersText": [
+    {
+      "args": [
+        "/tdd oi"
+      ],
+      "result": "Vai para Programador"
+    },
+    {
+      "args": [
+        " /tdd oi"
+      ],
+      "result": "Vai para Programador"
+    },
+    {
+      "args": [
+        "/code-review"
+      ],
+      "result": "Vai para um destes: Programador ou Revisor"
+    },
+    {
+      "args": [
+        "/research o pi"
+      ],
+      "result": "Vai para um destes: Programador, Pesquisador ou Revisor"
+    },
+    {
+      "args": [
+        "/compact"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        "/GMAIL lista"
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        "/xyz oi"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "tdd"
+      ],
+      "result": null
     }
   ],
   "failureText": [

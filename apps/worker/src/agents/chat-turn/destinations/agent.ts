@@ -11,6 +11,7 @@ import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../gen
 import { installedSkills } from "../../general-agent/skills/installed-skills";
 import { ASK_USER_CAPABILITY, askedOwner } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
+import { calledCommand, commandNote } from "../called-command";
 import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
@@ -31,12 +32,12 @@ function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
   return custom ? [screenedCustomArtifacts(custom, ctx)] : [];
 }
 
-/** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora e o pedido. */
-function agentMessage(input: TurnRequest & { history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
+/** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora, o pedido e o que o comando dele manda (`note`). */
+function agentMessage(input: TurnRequest & { history: readonly HistoryEntry[]; now: Date; note?: string }): { context?: string; prompt: string } {
   const context = [historyBlock(input.history), input.results].filter((part) => part !== undefined).join("\n\n");
   return {
     ...(context ? { context } : {}),
-    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}`,
+    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}${input.note ? `\n\n${input.note}` : ""}`,
   };
 }
 
@@ -121,6 +122,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
   const history = await ctx.history();
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
   if (choice) await recordAnsweredBy(ctx, choice);
+  const called = await calledCommand(ctx);
 
   // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele,
   // a menos que o MCP do app ja tenha a tool de mesmo nome (`mountRole` tira a repetida).
@@ -162,7 +164,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
         ...mounted.setup,
         // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
         instructions: `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
-        ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt }),
+        ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, ...(called ? { note: commandNote(called, mounted) } : {}) }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
       },

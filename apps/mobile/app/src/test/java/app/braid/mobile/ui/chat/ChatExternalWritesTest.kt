@@ -82,6 +82,7 @@ class ChatExternalWritesTest {
                 DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 personAgents = graph.personAgents(),
                 machines = graph.machines(),
+                projects = graph.projects(),
                 externalWrites = DefaultExternalWriteRepository(graph.apis.create(ExternalWritesApi::class.java)),
             ).also { created += it }
         chat.state.first { it.ready }

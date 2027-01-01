@@ -5,14 +5,18 @@
       "name": "Bonsai 2 9B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 2556640128
+      "description": "Conversa e tarefas gerais.",
+      "bytes": 2556640128,
+      "ramGb": 8
     },
     {
       "id": "bonsai-2-4b",
       "name": "Bonsai 2 4B",
       "company": "PrismML",
       "companyId": "prism-ml",
-      "bytes": 1212103520
+      "description": "O mais leve da lista.",
+      "bytes": 1212103520,
+      "ramGb": 8
     }
   ],
   "groups": [
@@ -27,6 +31,7 @@
           "name": "Bonsai 2 9B",
           "company": "PrismML",
           "companyId": "prism-ml",
+          "description": "Conversa e tarefas gerais.",
           "bytes": 2556640128,
           "key": "|bonsai-2-9b",
           "machineId": "",
@@ -34,12 +39,14 @@
           "state": "available",
           "ready": false,
           "percent": null,
-          "status": "2,6 GB",
+          "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+          "status": null,
           "action": {
             "kind": "download",
             "label": "Baixar o Bonsai 2 9B, 2,6 GB",
             "text": "Baixar"
           },
+          "discard": null,
           "pending": null,
           "failure": null
         },
@@ -48,6 +55,7 @@
           "name": "Bonsai 2 4B",
           "company": "PrismML",
           "companyId": "prism-ml",
+          "description": "O mais leve da lista.",
           "bytes": 1212103520,
           "key": "|bonsai-2-4b",
           "machineId": "",
@@ -55,18 +63,20 @@
           "state": "available",
           "ready": false,
           "percent": null,
-          "status": "1,2 GB",
+          "needs": "1,2 GB no disco, 8 GB de RAM recomendados",
+          "status": null,
           "action": {
             "kind": "download",
             "label": "Baixar o Bonsai 2 4B, 1,2 GB",
             "text": "Baixar"
           },
+          "discard": null,
           "pending": null,
           "failure": null
         }
       ]
     }
   ],
-  "note": "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
-  "noteWithMachine": "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso."
+  "note": "Instale o app Candeia no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
+  "noteWithMachine": "O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso."
 }

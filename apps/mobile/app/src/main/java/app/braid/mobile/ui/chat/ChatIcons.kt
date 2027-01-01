@@ -2,6 +2,8 @@ package app.braid.mobile.ui.chat
 
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.core.designsystem.svgLine
+import app.braid.mobile.core.designsystem.svgRect
 
 /** Os ícones do chat: os mesmos SVG do web (lucide), na grade de 24, com o `d` copiado. */
 internal object ChatIcons {
@@ -25,6 +27,55 @@ internal object ChatIcons {
 
     /** O `Terminal` do lucide: a linha de um comando do Claude Code da assinatura na barra "/". */
     val terminal = listOf(SvgPart("M12 19h8"), SvgPart("m4 17 6-6-6-6"))
+
+    // Os comandos da barra "/" (lucide), nos nomes do web.
+    val newConversation =
+        listOf(
+            SvgPart("M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"),
+            SvgPart("M12 8v6"),
+            SvgPart("M9 11h6"),
+        )
+    val history = listOf(SvgPart("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"), SvgPart("M3 3v5h5"), SvgPart("M12 7v5l4 2"))
+    val sliders =
+        listOf("M10 5H3", "M12 19H3", "M14 3v4", "M16 17v4", "M21 12h-9", "M21 19h-5", "M21 5h-7", "M8 10v4", "M8 12H3").map { SvgPart(it) }
+    val messageCircle =
+        listOf(
+            SvgPart(
+                "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+            ),
+        )
+    val undo = listOf(SvgPart("M9 14 4 9l5-5"), SvgPart("M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"))
+    val palette =
+        listOf(
+            SvgPart(
+                "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+            ),
+            SvgPart(svgCircle(13.5f, 6.5f, 0.5f), fill = true),
+            SvgPart(svgCircle(17.5f, 10.5f, 0.5f), fill = true),
+            SvgPart(svgCircle(6.5f, 12.5f, 0.5f), fill = true),
+            SvgPart(svgCircle(8.5f, 7.5f, 0.5f), fill = true),
+        )
+    val folder =
+        listOf(
+            SvgPart(
+                "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+            ),
+            SvgPart("M2 10h20"),
+        )
+    val bookOpen =
+        listOf(
+            SvgPart("M12 7v14"),
+            SvgPart(
+                "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+            ),
+        )
+    val server =
+        listOf(
+            SvgPart(svgRect(2f, 2f, 20f, 8f, 2f)),
+            SvgPart(svgRect(2f, 14f, 20f, 8f, 2f)),
+            SvgPart(svgLine(6f, 6f, 6.01f, 6f)),
+            SvgPart(svgLine(6f, 18f, 6.01f, 18f)),
+        )
 
     val bell = listOf(SvgPart("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"), SvgPart("M10.3 21a1.94 1.94 0 0 0 3.4 0"))
     val settings =

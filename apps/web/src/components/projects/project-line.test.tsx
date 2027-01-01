@@ -54,7 +54,8 @@ test("o lado e o traço do glifo vão no estilo inline, que vence o `.shell svg`
 
   expect(svg.style.width).toBe("16px");
   expect(svg.style.height).toBe("16px");
-  expect(svg.style.strokeWidth).toBe(`${frame.strokeWidth}`);
+  // O navegador guarda o número do CSS com seis algarismos.
+  expect(Number(svg.style.strokeWidth)).toBeCloseTo(frame.strokeWidth, 5);
 });
 
 test("o glifo dentro da marca também leva o tamanho e o traço do G1 no estilo inline", () => {
@@ -64,7 +65,7 @@ test("o glifo dentro da marca também leva o tamanho e o traço do G1 no estilo 
 
   expect(svg.style.width).toBe("16px");
   expect(svg.style.height).toBe("16px");
-  expect(svg.style.strokeWidth).toBe(`${frame.strokeWidth}`);
+  expect(Number(svg.style.strokeWidth)).toBeCloseTo(frame.strokeWidth, 5);
   expect(svg).toHaveAttribute("stroke-width", `${frame.strokeWidth}`);
 });
 

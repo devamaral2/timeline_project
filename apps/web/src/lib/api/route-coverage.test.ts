@@ -9,12 +9,13 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
 import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listOllamaTags, ollamaModelsRoutes, searchOllamaModels } from "./ollama-models";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, connectWithKey, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getChatCommands, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
@@ -69,6 +70,7 @@ const declaredRoutes: string[] = [
   ...Object.values(personAgentsRoutes),
   ...Object.values(personSkillsRoutes),
   ...Object.values(machinesRoutes),
+  ...Object.values(ollamaModelsRoutes),
   ...Object.values(externalWritesRoutes),
 ];
 
@@ -224,6 +226,7 @@ const cases: Case[] = [
     sendModelMessage: () => sendModelMessage(anyBody()),
     getModelOptions: () => getModelOptions(),
     getClaudeCommands: () => getClaudeCommands(),
+    getChatCommands: () => getChatCommands(),
     startVoiceRequest: () => startVoiceRequest(anyBody()),
     getRequest: () => getRequest("ID"),
     listRequests: () => listRequests(),
@@ -306,6 +309,10 @@ const cases: Case[] = [
     approveExternalWrite: () => approveExternalWrite("ID"),
     rejectExternalWrite: () => rejectExternalWrite("ID"),
     allowExternalWrite: () => allowExternalWrite("ID"),
+  }),
+  ...casesOf("modelos do Ollama", ollamaModelsRoutes, {
+    searchOllamaModels: () => searchOllamaModels("qwen"),
+    listOllamaTags: () => listOllamaTags("qwen3"),
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),

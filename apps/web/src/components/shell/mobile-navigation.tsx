@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Check, ChevronDown, FileText, Plus, Search, X 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type CSSProperties, type KeyboardEvent as KeyDownArgs, type MouseEvent as ClickArgs, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { AppChatCommandId } from "@repo/contracts";
 import { creatableItemTypes, ICON_STROKE_WIDTH, visualForItemType } from "@/components/tasks/task-visuals";
 import { AgentChatPanel, agentEntityHref, useAgendaChat } from "@/components/hub/agent-chat-panel";
 import { EXAMPLE_TODAY, exampleTasksOn, type ExampleStatus } from "@/components/agenda/agenda-examples";
@@ -13,10 +14,10 @@ import { type Box, boxOf, canFly, FLIGHT_BACK_MS, FLIGHT_OUT_MS, flightKeyframes
 import { HermesBot, useHermesBotState } from "@/components/ui/hermes-bot";
 import { AgendaNavIcon, ArtifactsNavIcon, TasksNavIcon } from "@/components/ui/nav-icons";
 import { SettingsView } from "./settings-view";
-import type { ThemeChoice } from "./theme-choice";
+import { isThemeChoice, type ThemeChoice } from "./theme-choice";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./shell.module.css";
-import type { HubCommandId } from "@/components/hub/hub-commands";
+import { agentsHref, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { type FreeWindow, type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
 import { dayKeyOf } from "@repo/timeline";
 import { useViewMode } from "@/lib/tasks/view-mode";
@@ -92,6 +93,21 @@ const SECTIONS: Record<SectionId, { title: string; index: number }> = {
   threads: { title: "Execuções", index: 1 },
   notes: { title: "Artefatos", index: 2 },
 };
+
+/** A tela que um comando da barra "/" abre; `undefined` nos que ficam no próprio painel (criar, buscar, avisos, ajustes). */
+function commandHref(userId: string, command: AppChatCommandId, argument: string): string | undefined {
+  switch (command) {
+    case "resume": return `/${userId}/execucoes`;
+    case "projects": return `/${userId}/projetos/${encodeURIComponent(argument)}`;
+    case "providers": return modelSettingsHref(userId);
+    case "connections": return `/${userId}/conexoes`;
+    case "agents": return agentsHref(userId);
+    case "computer": return `/${userId}/computador`;
+    case "vault": return `/${userId}/vault`;
+    case "repositories": return `/${userId}/projetos`;
+    default: return undefined;
+  }
+}
 
 export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, theme = "light", onThemeChange = () => {} }: { userId?: string; onHubOpenChange?: (open: boolean) => void; onMenuOpenChange?: (open: boolean) => void; theme?: ThemeChoice; onThemeChange?: (theme: ThemeChoice) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -182,7 +198,17 @@ openConversationRef.current = agendaChat.chat.openConversation;
   function updateDraft(field: string, value: string) {
     setDrafts(current => ({ ...current, [draftKey]: { ...current[draftKey], [field]: value } }));
   }
-  function runCommand(command: HubCommandId, argument: string) {
+  function runCommand(command: AppChatCommandId, argument: string) {
+    if (command === "theme") {
+      if (isThemeChoice(argument)) onThemeChange(argument);
+      return;
+    }
+    const screen = userId && commandHref(userId, command, argument);
+    if (screen) {
+      closePanel();
+      router.push(screen);
+      return;
+    }
     setActivePicker(null);
     setNotice("");
     setChatJustOpened(false);

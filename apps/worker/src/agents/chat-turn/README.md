@@ -99,6 +99,13 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
 - rota `model` do payload: destino `model`, sem Roteador e **sem** `routing.decision` (o contrato da decisao so tem
   `query|write|config|agent|ask`);
 - texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Roteador nao e chamado (o mesmo com o `/email`);
+- texto que abre com o comando de uma skill ou de um servidor MCP (`calledCommand` em `called-command.ts`, ADR 0106), fora da
+  conversa com o Gmail: vai a um agente que o tem (`commandDecision`, `reason: "command"`). Um dono so: direto a ele, sem o
+  Roteador. Varios: o Roteador escolhe so entre eles (`onlyAgents`) e nao pergunta; sem resposta dele, o ultimo que respondeu na
+  conversa ou o primeiro da lista. Quem responde le junto do pedido o que foi chamado, ou que ficou sem isso (`commandNote`).
+  Ninguem pode atender (skill desligada em todos, conversa com o Gmail, servico sem chave no vault): `refusedCommand` responde por
+  que, antes do Roteador. O agente no Claude (local) nao conta como dono (`runsOnLocalClaude`): sem outro, o texto segue ao Roteador
+  como foi escrito;
 - antes de tudo, no handler, o sanitizador (`@repo/sanitizer`) falha com `sensitive_data` o texto com dado sensivel, em
   qualquer rota (`../sensitive-data`);
 - senao `decideRoute` (`@repo/routing`) com o modelo barato na nuvem como porta (`../free-model`, spec #432). O worker le a

@@ -46,9 +46,9 @@ enum class ModelFit(
     val code: String,
     val text: String,
 ) {
-    Good("good", "roda bem"),
-    Slow("slow", "fica lento"),
-    No("no", "não cabe"),
+    Good("good", "Roda bem neste computador"),
+    Slow("slow", "Fica lento neste computador"),
+    No("no", "Não cabe na memória livre agora"),
 }
 
 enum class ModelState(
@@ -59,7 +59,7 @@ enum class ModelState(
     Ready("ready"),
 }
 
-/** Por que o último pedido não andou (o `failure` do contrato). */
+/** Por que o último pedido não andou (o `failure` do contrato). [InUse] é o pedido de excluir recusado: o modelo está respondendo. */
 enum class ModelFailure(
     val code: String,
 ) {
@@ -67,14 +67,16 @@ enum class ModelFailure(
     NeedsProgram("needs_program"),
     DoesNotFit("does_not_fit"),
     Failed("failed"),
+    InUse("in_use"),
 }
 
-/** Baixar um modelo ou parar o download: o que a pessoa pede, de longe, ao computador. */
+/** Baixar um modelo, parar o download ou excluir o arquivo: o que a pessoa pede, de longe, ao computador. */
 enum class ModelRequestAction(
     val code: String,
 ) {
     Download("download"),
     Stop("stop"),
+    Delete("delete"),
 }
 
 /** O pedido de longe que o computador ainda não leu. */
@@ -92,7 +94,12 @@ data class MachineModel(
     val companyId: String,
     /** O tamanho do arquivo, em bytes. */
     val bytes: Long,
-    val fit: ModelFit,
+    /** A memória RAM recomendada, em GB. */
+    val ramGb: Int,
+    /** Uma frase sobre para que serve; nula no que veio do Ollama. */
+    val description: String?,
+    /** Nulo enquanto nenhum computador mediu o modelo: um que a pessoa pediu e ele ainda não leu. */
+    val fit: ModelFit?,
     val state: ModelState,
     /** Só enquanto baixa. */
     val downloadedBytes: Long?,
@@ -120,8 +127,12 @@ data class CatalogModel(
     val name: String,
     val company: String,
     val companyId: String,
+    /** Uma frase sobre para que o modelo serve. */
+    val description: String,
     /** O tamanho do arquivo, em bytes. */
     val bytes: Long,
+    /** A memória RAM recomendada, em GB. */
+    val ramGb: Int,
 )
 
 /** O que `GET /api/ai/machines` devolve: os computadores da pessoa e o catálogo do que o app deles instala. */
@@ -162,14 +173,21 @@ interface MachinesRepository {
     suspend fun remove(id: String)
 
     /**
-     * Pede de longe, ao computador, que baixe um modelo ou pare o download (ticket #532). O pedido é um desejo gravado: o
-     * computador o lê no próximo relato. Devolve o computador como ficou, com o pedido no modelo.
+     * Pede de longe, ao computador, que baixe um modelo, pare o download ou exclua o arquivo (ticket #532, ADR 0100). O pedido
+     * é um desejo gravado: o computador o lê no próximo relato. Devolve o computador como ficou, com o pedido no modelo. Para
+     * baixar, o modelo é um sugerido, um que o computador relatou ou um achado em [searchOllama] (o `id` de [OllamaTag]).
      */
     suspend fun requestModel(
         machineId: String,
         modelId: String,
         action: ModelRequestAction,
     ): Machine
+
+    /** As famílias da biblioteca do Ollama que casam com as palavras. Quem fala com o Ollama é a API. */
+    suspend fun searchOllama(query: String): List<OllamaModel>
+
+    /** As versões de uma família do Ollama que dão para baixar. */
+    suspend fun ollamaTags(name: String): OllamaTags
 }
 
 /** O 401 que a renovação não resolveu. */
@@ -181,6 +199,20 @@ class MachinesSessionExpiredException(
 class MachineNotFoundException(
     cause: Throwable,
 ) : Exception(cause)
+
+/** O computador já tem modelos demais na lista dele (`model_limit_reached`). */
+class ModelLimitReachedException(
+    cause: Throwable,
+) : Exception(cause)
+
+/**
+ * O Ollama recusou a busca ou o download: [code] é um de `ollama_unavailable`, `ollama_model_not_found` ou
+ * `ollama_model_not_supported`.
+ */
+class OllamaRefusedException(
+    val code: String,
+    cause: Throwable,
+) : Exception(code, cause)
 
 /** O modelo não está mais no último relato do computador (`model_not_on_machine`), ou o computador saiu da lista. */
 class ModelNotOnMachineException(

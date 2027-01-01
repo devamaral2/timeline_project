@@ -23,6 +23,7 @@ import { getArtifactOperation } from "../features/get-artifact/get-artifact.rout
 import { getModelOptionsOperation } from "../features/get-model-options/get-model-options.route";
 import { getComputerScreenOperation } from "../features/get-computer-screen/get-computer-screen.route";
 import { getClaudeCodeCommandsOperation } from "../features/get-claude-code-commands/get-claude-code-commands.route";
+import { listChatCommandsOperation } from "../features/list-chat-commands/list-chat-commands.route";
 import { getRecurrenceOperation } from "../features/get-recurrence/get-recurrence.route";
 import { getRequestOperation } from "../features/get-request/get-request.route";
 import { getTaskOperation } from "../features/get-task/get-task.route";
@@ -78,6 +79,7 @@ import {
   acceptMachineOrderOperation, answerMachineFolderOperation, listMachineFoldersOperation, listMachinesOperation, openMachineFolderOperation, removeMachineOperation, reportMachineOperation, requestMachineModelOperation, sendMachineTurnOperation,
   streamMachineOrdersOperation,
 } from "../features/machines/machines.route";
+import { listOllamaTagsOperation, searchOllamaModelsOperation } from "../features/ollama-models/ollama-models.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
 import { installSkillOperation, listAvailableSkillsOperation, removeSkillOperation } from "../features/person-skills/person-skills.route";
 import { clearRouterModelOperation, getRouterModelOperation, setRouterModelOperation } from "../features/router-model/router-model.route";
@@ -168,6 +170,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   openMachineFolderOperation,
   answerMachineFolderOperation,
   removeMachineOperation,
+  searchOllamaModelsOperation,
+  listOllamaTagsOperation,
   listPersonAgentsOperation,
   createPersonAgentOperation,
   updatePersonAgentOperation,
@@ -189,6 +193,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   getModelOptionsOperation,
   getFreeUsageOperation,
   getClaudeCodeCommandsOperation,
+  listChatCommandsOperation,
   listRequestsOperation,
   startRequestOperation,
   startEditRequestOperation,

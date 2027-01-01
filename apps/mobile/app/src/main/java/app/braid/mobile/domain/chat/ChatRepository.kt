@@ -117,6 +117,9 @@ interface ChatRepository {
      */
     suspend fun claudeCommands(): List<ClaudeCommand>
 
+    /** Os comandos que a pessoa pode mandar como mensagem (ADR 0106): os da conversa e os das skills e dos MCPs dos agentes dela. */
+    suspend fun personCommands(): List<PersonCommand>
+
     suspend fun request(id: String): AgentRequest
 
     /** Os pedidos do usuário, do mais novo para o mais antigo, sem o rastro. */

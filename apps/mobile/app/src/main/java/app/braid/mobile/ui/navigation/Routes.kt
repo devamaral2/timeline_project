@@ -60,8 +60,8 @@ data class TaskEditRoute(
 )
 
 /**
- * A lista de Execuções, que são threads (ADR 0045): aberta pelo link do topo do chat, no lugar do antigo "Ver conversa", e pelo
- * atalho "Execuções" da lista de Tarefas.
+ * A lista de Execuções, que são threads (ADR 0045): aberta pelo link do topo do chat, no lugar do antigo "Ver conversa", pelo
+ * comando `/resume` dele e pelo atalho "Execuções" da lista de Tarefas.
  */
 @Serializable
 data object ThreadsRoute
@@ -114,10 +114,11 @@ data class ScheduledTaskEditRoute(
 @Serializable
 data object NotificationsRoute
 
-/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat, ou o Vault de onde se veio. */
+/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat, o Vault de onde se veio ou, pelo `/connections` ([fromChat]), o chat. */
 @Serializable
 data class ConnectionsRoute(
     val fromScreen: Boolean = false,
+    val fromChat: Boolean = false,
 )
 
 /** O detalhe de um serviço do Composio, aberto ao tocar numa conta ou num serviço de Conexões. */
@@ -126,16 +127,21 @@ data class ConnectionDetailRoute(
     val slug: String,
 )
 
-/** A tela "Vault" (as chaves salvas, só de consulta), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat. */
+/** A tela "Vault" (as chaves salvas, só de consulta), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat ou, pelo `/vault` ([fromChat]), o chat. */
 @Serializable
-data object VaultRoute
+data class VaultRoute(
+    val fromChat: Boolean = false,
+)
 
 /**
  * A tela "Projetos" (os projetos, o código de cada um e o que o agente faz no GitHub sem perguntar), aberta pela linha dela nas
- * Configurações; voltar reabre as Configurações no chat.
+ * Configurações; voltar reabre as Configurações no chat ou, pelo `/repositories` ([fromChat]),
+ * o chat.
  */
 @Serializable
-data object ProjectsRoute
+data class ProjectsRoute(
+    val fromChat: Boolean = false,
+)
 
 /** O formulário do projeto novo, aberto por "Novo projeto" na tela "Projetos"; criado, os detalhes do projeto o substituem. */
 @Serializable

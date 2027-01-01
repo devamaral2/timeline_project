@@ -100,6 +100,7 @@ private:
     QTemporaryDir m_dir;
     FakeFileServer m_server;
     std::unique_ptr<LocalModels::CatalogOverride> m_catalog;
+    std::unique_ptr<LocalModels::RemoteOverride> m_remote;
     QByteArray m_bodyA, m_bodyB, m_bodyWrong;
     std::unique_ptr<Env> m_env = std::make_unique<Env>();
     QString m_gzip;
@@ -109,6 +110,23 @@ private:
         std::unique_ptr<LlamaHost> host;
         std::unique_ptr<ModelLibrary> library;
     };
+
+    // A model that is not in the catalog as the web describes it: one of the Ollama library, whose file is `body`. A test serves it at
+    // `/<id>/model.gguf` (the `RemoteOverride` puts the fake server where the registry would be).
+    static MachineModelSpec outsideSpec(const QString &id, const QByteArray &body) {
+        MachineModelSpec spec;
+        spec.id = id;
+        spec.name = "Outside " + id.section('~', 1, 1);
+        spec.company = "Ollama";
+        spec.companyId = "ollama";
+        spec.bytes = body.size();
+        spec.sha256 = hashOf(body);
+        spec.kind = "ollama";
+        spec.ollamaName = id.section('~', 1, 1);
+        spec.ollamaTag = id.section('~', 2, 2);
+        return spec;
+    }
+    static QString outsideFolder(const QString &data, const QString &id) { return data + "/candeia/models/" + id; }
 
     static LocalModel tiny(const QString &id, const QByteArray &body, const QString &base) {
         LocalModel model;
@@ -248,14 +266,19 @@ private slots:
                 huge.bytes = 100LL << 30;
                 return huge;
             }()});
+        m_remote = std::make_unique<LocalModels::RemoteOverride>(base);
     }
-    void cleanupTestCase() { m_catalog.reset(); }
+    void cleanupTestCase() {
+        m_remote.reset();
+        m_catalog.reset();
+    }
     void init() {
         m_env = std::make_unique<Env>(); // the variables the last test changed are given back
         QDir(dataDir()).removeRecursively();
         QDir(m_dir.filePath("llama")).removeRecursively();
         QDir(m_dir.filePath("scratch")).removeRecursively();
         m_env->set("XDG_DATA_HOME", dataDir());
+        LocalModels::reloadRemembered(); // nothing the last test asked for
         m_server.serve("/tiny-a/tiny-a.gguf", m_bodyA);
         m_server.serve("/tiny-b/tiny-b.gguf", m_bodyB);
         m_server.serve("/tiny-wrong/tiny-wrong.gguf", m_bodyWrong);
@@ -307,9 +330,9 @@ private slots:
 
     // The real catalog fits the schema of the API: a name or an id it refused would stop every report of this computer.
     void theCatalogOfTheAppIsWhatTheApiAccepts() {
-        const QRegularExpression id("^[a-z0-9][a-z0-9._-]{0,39}$"), name("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._()'\\x{2019}-]*$");
+        const QRegularExpression id("^[a-z0-9][a-z0-9._~-]{0,119}$"), name("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._()'\\x{2019}-]*$");
         const QList<LocalModel> real = LocalModels::shipped();
-        QVERIFY(!real.isEmpty() && real.size() <= 24);
+        QVERIFY(!real.isEmpty() && real.size() <= LocalModels::kMaxModels);
         for (const LocalModel &model : real) {
             QVERIFY2(id.match(model.id).hasMatch(), qPrintable(model.id));
             QVERIFY2(id.match(model.companyId).hasMatch(), qPrintable(model.companyId));
@@ -740,6 +763,317 @@ private slots:
         QVERIFY(r.host->running());
         QCOMPARE(r.host->modelId(), QString("tiny-a"));
         r.host->release();
+    }
+
+    // ---- Models that are not in the catalog, and deleting, asked from afar (ADR 0100) ----
+
+    void aModelOutsideTheCatalogIsDownloadedKeptListedAndDeletedFromAfar() {
+        const QString id = "ollama~tiny~1b";
+        const QString path = "/ollama~tiny~1b/model.gguf";
+        m_server.serve(path, m_bodyB);
+        const QString file = m_dir.filePath("far-outside.ini");
+        {
+            Rig r = readyRig();
+            Far far(r.library.get(), file);
+            far.api.setMachineRequests({{20, id, "download", outsideSpec(id, m_bodyB)}});
+            far.signIn();
+            QTRY_VERIFY_WITH_TIMEOUT(far.model(id).state == "ready", 15000);
+            const MachineModelReport told = far.model(id);
+            QCOMPARE(told.name, QString("Outside tiny"));
+            QCOMPARE(told.company, QString("Ollama"));
+            QCOMPARE(told.companyId, QString("ollama"));
+            QCOMPARE(told.bytes, qint64(m_bodyB.size()));
+            QCOMPARE(told.fit, QString("good"));
+            QCOMPARE(told.failure, QString());
+            QCOMPARE(far.last().handledRequestId, qint64(20));
+            QCOMPARE(far.last().models.size(), 5); // the four of the catalog and this one, last
+            QCOMPARE(far.last().models.last().id, id);
+            // Listed, remembered, and the file is the bytes of the registry's.
+            const LocalModel *model = LocalModels::find(id);
+            QVERIFY(model && model->remembered);
+            QFile bytes(LocalModels::pathOf(*model));
+            QVERIFY(bytes.open(QIODevice::ReadOnly));
+            QCOMPARE(bytes.readAll(), m_bodyB);
+            QVERIFY(QFileInfo::exists(outsideFolder(dataDir(), id) + "/model.json"));
+            QCOMPARE(r.library->models().size(), 5);
+            QVERIFY(r.library->anyReady());
+            QCOMPARE(m_server.requestsFor(path).size(), 1);
+            QVERIFY(!m_server.requestsFor(path).first().headers.contains("authorization"));
+        }
+        // A restart: the model is still there, ready, and told again.
+        {
+            LocalModels::reloadRemembered();
+            Rig r = readyRig();
+            QCOMPARE(row(r, id)["state"].toString(), QString("ready"));
+            QCOMPARE(row(r, id)["name"].toString(), QString("Outside tiny"));
+            QVERIFY(r.library->anyReady());
+            QVERIFY(LocalModels::downloaded().last().id == id);
+            Far far(r.library.get(), file);
+            far.signIn();
+            QTRY_VERIFY_WITH_TIMEOUT(far.model(id).state == "ready", 15000);
+            // The person deletes it from the web: file, mark, piece and what the app remembered are gone, and so is the row.
+            far.api.setMachineRequests({{21, id, "delete"}});
+            QTRY_VERIFY_WITH_TIMEOUT(far.model(id).id.isEmpty() && far.last().handledRequestId == 21, 15000);
+            QCOMPARE(far.last().models.size(), 4);
+            QVERIFY(!LocalModels::find(id));
+            QVERIFY(!QFileInfo::exists(outsideFolder(dataDir(), id)));
+            QCOMPARE(r.library->models().size(), 4);
+            QVERIFY(!r.library->anyReady());
+        }
+        LocalModels::reloadRemembered();
+        QVERIFY(!LocalModels::find(id));
+    }
+
+    void aRequestWithASpecThatIsNotValidIsConfirmedAndDoesNothing() {
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far-bad.ini"));
+        const QString id = "ollama~tiny~1b";
+        m_server.serve("/ollama~tiny~1b/model.gguf", m_bodyB);
+        MachineModelSpec badHash = outsideSpec(id, m_bodyB);
+        badHash.sha256 = "../../etc";
+        MachineModelSpec otherId = outsideSpec("ollama~other~1b", m_bodyB);
+        MachineModelSpec upName = outsideSpec(id, m_bodyB);
+        upName.ollamaName = "../../etc";
+        MachineModelSpec extraSlash = outsideSpec(id, m_bodyB);
+        extraSlash.ollamaName = "a/b/c";
+        MachineModelSpec odd = outsideSpec(id, m_bodyB);
+        odd.kind = "gopher";
+        MachineModelSpec upId = outsideSpec("../escape", m_bodyB);
+        MachineModelSpec noBytes = outsideSpec(id, m_bodyB);
+        noBytes.bytes = -1;
+        far.api.setMachineRequests({{1, id, "download", badHash},
+                                    {2, id, "download", otherId}, // the request says one id, the spec another
+                                    {3, id, "download", upName},
+                                    {4, id, "download", extraSlash},
+                                    {5, id, "download", odd},
+                                    {6, "../escape", "download", upId},
+                                    {7, id, "download", noBytes},
+                                    {8, id, "download"}, // outside the catalog, says nothing of the model
+                                    {9, "nobody", "delete"}});
+        far.signIn();
+        QTRY_COMPARE_WITH_TIMEOUT(far.last().handledRequestId, qint64(9), 15000);
+        QTest::qWait(300);
+        QCOMPARE(far.last().models.size(), 4); // nothing was added to the list
+        QVERIFY(m_server.requests().isEmpty()); // and nothing was fetched
+        QVERIFY(!LocalModels::find(id));
+        QVERIFY(!QFileInfo::exists(dataDir() + "/candeia/models") || QDir(dataDir() + "/candeia/models").entryList(QDir::NoDotAndDotDot | QDir::AllEntries).isEmpty());
+    }
+
+    void aModelOfTheCatalogComesFromTheCatalogWhateverARequestSays() {
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far-catalog.ini"));
+        // It says the model is an Ollama one with other bytes: the catalog's own file is the one downloaded, from its own place.
+        far.api.setMachineRequests({{1, "tiny-a", "download", outsideSpec("tiny-a", m_bodyB)}});
+        far.signIn();
+        QTRY_VERIFY_WITH_TIMEOUT(far.model("tiny-a").state == "ready", 15000);
+        QCOMPARE(far.model("tiny-a").name, QString("Tiny tiny-a"));
+        QCOMPARE(far.model("tiny-a").bytes, qint64(m_bodyA.size()));
+        QCOMPARE(modelRequests(), QStringList{"/tiny-a/tiny-a.gguf"});
+        QVERIFY(!LocalModels::remembered("tiny-a"));
+        QVERIFY(!QFileInfo::exists(outsideFolder(dataDir(), "tiny-a") + "/model.json"));
+        QCOMPARE(far.last().models.size(), 4);
+    }
+
+    void aModelThatDoesNotFitIsToldSoAndStaysListedAsAvailable() {
+        const QString id = "ollama~huge~70b";
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far-huge.ini"));
+        MachineModelSpec spec = outsideSpec(id, m_bodyB);
+        spec.bytes = 100LL << 30;
+        far.api.setMachineRequests({{1, id, "download", spec}});
+        far.signIn();
+        QTRY_VERIFY_WITH_TIMEOUT(far.model(id).state == "available", 15000);
+        QCOMPARE(far.model(id).failure, QString("does_not_fit"));
+        QCOMPARE(far.model(id).fit, QString("no"));
+        QVERIFY(m_server.requests().isEmpty());
+        // It is on the list, so the person can delete it from the web too.
+        far.api.setMachineRequests({{2, id, "delete"}});
+        QTRY_VERIFY_WITH_TIMEOUT(far.model(id).id.isEmpty(), 15000);
+        QVERIFY(!LocalModels::find(id));
+    }
+
+    void theRegistrysRedirectIsFollowedAndTheBytesAreStillChecked() {
+        const QString id = "ollama~tiny~1b";
+        // The registry sends the blob to another place; it comes from there, whole and checked.
+        FakeFileServer::Route redirect;
+        redirect.redirectTo = "/cdn/blob-ok";
+        m_server.serve("/ollama~tiny~1b/model.gguf", redirect);
+        m_server.serve("/cdn/blob-ok", m_bodyB);
+        Rig r = readyRig();
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyB)), ModelLibrary::Answer::Accepted);
+        QVERIFY(waitState(r, id, "ready"));
+        QCOMPARE(m_server.requestsFor("/cdn/blob-ok").size(), 1);
+        QVERIFY(r.library->remove(id) == ModelLibrary::Removal::Removed);
+
+        // The same size with other bytes is not that model.
+        redirect.redirectTo = "/cdn/blob-wrong";
+        m_server.serve("/ollama~tiny~1b/model.gguf", redirect);
+        m_server.serve("/cdn/blob-wrong", bodyOf(m_bodyB.size(), 'z'));
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyB)), ModelLibrary::Answer::Accepted);
+        QVERIFY(waitState(r, id, "failed"));
+        QCOMPARE(row(r, id)["error"].toString(), QString("hash"));
+        QVERIFY(!LocalModels::isDownloaded(*LocalModels::find(id)));
+        QVERIFY(!QFileInfo::exists(LocalModels::pathOf(*LocalModels::find(id))));
+        // A model that failed stays on the list as available, with the reason.
+        const MachineModelReport told = MachineModels::reportOf(row(r, id), false);
+        QCOMPARE(told.state, QString("available"));
+        QCOMPARE(told.failure, QString("failed"));
+    }
+
+    void aSecondFileForTheSameIdLeavesAReadyModelAloneAndReplacesAnIdleOne() {
+        const QString id = "ollama~tiny~1b";
+        m_server.serve("/ollama~tiny~1b/model.gguf", m_bodyB);
+        Rig r = readyRig();
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyB)), ModelLibrary::Answer::Accepted);
+        QVERIFY(waitState(r, id, "ready"));
+        // The tag moved on the registry: a model that is ready is not touched, and it stays the first file.
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyA)), ModelLibrary::Answer::AlreadyReady);
+        QCOMPARE(LocalModels::find(id)->sha256, hashOf(m_bodyB));
+        QVERIFY(LocalModels::isDownloaded(*LocalModels::find(id)));
+        QCOMPARE(r.library->remove(id), ModelLibrary::Removal::Removed);
+
+        // An idle one with a piece of the first file: asked for with another file, the piece goes and the new one is downloaded whole.
+        QVERIFY(LocalModels::remember(id, outsideSpec(id, m_bodyB)));
+        const QString folder = outsideFolder(dataDir(), id);
+        QVERIFY(write(FileDownload::partialPath(folder, "model.gguf"), m_bodyB.left(5000)));
+        QCOMPARE(row(r, id)["state"].toString(), QString("partial"));
+        m_server.serve("/ollama~tiny~1b/model.gguf", m_bodyA);
+        m_server.clearRequests();
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyA)), ModelLibrary::Answer::Accepted);
+        QVERIFY(waitState(r, id, "ready"));
+        QCOMPARE(LocalModels::find(id)->sha256, hashOf(m_bodyA));
+        QCOMPARE(m_server.requestsFor("/ollama~tiny~1b/model.gguf").first().rangeStart, qint64(-1)); // from the start, not from the old piece
+        QFile bytes(LocalModels::pathOf(*LocalModels::find(id)));
+        QVERIFY(bytes.open(QIODevice::ReadOnly));
+        QCOMPARE(bytes.readAll(), m_bodyA);
+        // What is kept on the disk says the new file.
+        LocalModels::reloadRemembered();
+        QCOMPARE(LocalModels::find(id)->sha256, hashOf(m_bodyA));
+    }
+
+    void whatIsAskedToDeleteIsDeletedAndToldAndWhatAnswersIsRefusedAsInUse() {
+        Rig r = readyRig();
+        r.library->download("tiny-a");
+        r.library->download("tiny-b");
+        QVERIFY(waitState(r, "tiny-a", "ready"));
+        QVERIFY(waitState(r, "tiny-b", "ready"));
+        Far far(r.library.get(), m_dir.filePath("far-delete.ini"));
+        far.signIn();
+        QTRY_VERIFY_WITH_TIMEOUT(far.model("tiny-a").state == "ready", 15000);
+        QCOMPARE(far.model("tiny-a").failure, QString());
+
+        // A turn is answering with tiny-a: asking to delete it is refused, it stays ready, and it says why.
+        const LocalModel a = *LocalModels::find("tiny-a");
+        QObject owner;
+        bool done = false;
+        r.host->acquire(a, &owner, [&](const LlamaReady &) { done = true; });
+        QVERIFY(QTest::qWaitFor([&] { return done; }, 20000));
+        far.api.setMachineRequests({{1, "tiny-a", "delete"}, {2, "tiny-b", "delete"}, {3, "nobody", "delete"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.last().handledRequestId, qint64(3), 15000);
+        QCOMPARE(far.model("tiny-a").state, QString("ready"));
+        QCOMPARE(far.model("tiny-a").failure, QString("in_use"));
+        QVERIFY(LocalModels::isDownloaded(a));
+        // The other one was deleted, and told as one that can be downloaded again.
+        QCOMPARE(far.model("tiny-b").state, QString("available"));
+        QCOMPARE(far.model("tiny-b").failure, QString());
+        QVERIFY(!QFileInfo::exists(outsideFolder(dataDir(), "tiny-b")));
+        QCOMPARE(far.last().models.size(), 4); // an id nobody knows added nothing
+
+        // The word stays through the next reports (it is the person's to see), until the model is asked for again.
+        const int before = int(far.api.machineReports().size());
+        QTRY_VERIFY_WITH_TIMEOUT(far.api.machineReports().size() > before, 15000);
+        QCOMPARE(far.model("tiny-a").failure, QString("in_use"));
+        far.api.setMachineRequests({{4, "tiny-a", "download"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.last().handledRequestId, qint64(4), 15000);
+        QTRY_COMPARE(far.model("tiny-a").failure, QString());
+        QCOMPARE(far.model("tiny-a").state, QString("ready"));
+
+        // Refused again, then the turn ends and the person asks again: it goes.
+        far.api.setMachineRequests({{5, "tiny-a", "delete"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.model("tiny-a").failure, QString("in_use"), 15000);
+        r.host->release();
+        far.api.setMachineRequests({{6, "tiny-a", "delete"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.model("tiny-a").state, QString("available"), 15000);
+        QCOMPARE(far.model("tiny-a").failure, QString());
+        QVERIFY(!LocalModels::isDownloaded(a));
+    }
+
+    void anInUseWordGoesWhenTheModelIsDeletedFromTheWindow() {
+        Rig r = readyRig();
+        r.library->download("tiny-a");
+        QVERIFY(waitState(r, "tiny-a", "ready"));
+        Far far(r.library.get(), m_dir.filePath("far-inuse.ini"));
+        far.signIn();
+        QTRY_VERIFY_WITH_TIMEOUT(far.model("tiny-a").state == "ready", 15000);
+        const LocalModel a = *LocalModels::find("tiny-a");
+        QObject owner;
+        bool done = false;
+        r.host->acquire(a, &owner, [&](const LlamaReady &) { done = true; });
+        QVERIFY(QTest::qWaitFor([&] { return done; }, 20000));
+        far.api.setMachineRequests({{1, "tiny-a", "delete"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.model("tiny-a").failure, QString("in_use"), 15000);
+        r.host->release();
+        QCOMPARE(r.library->remove("tiny-a"), ModelLibrary::Removal::Removed); // the person did it in the window
+        QTRY_COMPARE_WITH_TIMEOUT(far.model("tiny-a").state, QString("available"), 15000);
+        QCOMPARE(far.model("tiny-a").failure, QString());
+        // Downloaded again, it is not told as in use.
+        far.api.setMachineRequests({{2, "tiny-a", "download"}});
+        QTRY_COMPARE_WITH_TIMEOUT(far.model("tiny-a").state, QString("ready"), 15000);
+        QCOMPARE(far.model("tiny-a").failure, QString());
+    }
+
+    void deletingAModelThatIsDownloadingFromAfarStopsItAndTakesItAllAway() {
+        const QString id = "ollama~tiny~1b";
+        FakeFileServer::Route slow;
+        slow.body = m_bodyA;
+        slow.pieceBytes = 2048;
+        slow.pauseMs = 30;
+        m_server.serve("/ollama~tiny~1b/model.gguf", slow);
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far-stopdel.ini"));
+        far.api.setMachineRequests({{1, id, "download", outsideSpec(id, m_bodyA)}});
+        far.signIn();
+        QTRY_COMPARE(far.model(id).state, QString("downloading"));
+        far.api.setMachineRequests({{2, id, "delete"}});
+        QTRY_VERIFY_WITH_TIMEOUT(far.model(id).id.isEmpty() && far.last().handledRequestId == 2, 15000);
+        QVERIFY(!LocalModels::find(id));
+        QVERIFY(!QFileInfo::exists(outsideFolder(dataDir(), id)));
+        QVERIFY(!r.library->anyReady());
+    }
+
+    void aModelDeletedWhileAChatHasItChosenDoesNotBreakTheChat() {
+        const QString id = "ollama~tiny~1b";
+        m_server.serve("/ollama~tiny~1b/model.gguf", m_bodyB);
+        Rig r = readyRig();
+        QCOMPARE(r.library->download(id, outsideSpec(id, m_bodyB)), ModelLibrary::Answer::Accepted);
+        QVERIFY(waitState(r, id, "ready"));
+        // What the screens and a conversation ask for: with the model gone, they find none and fall back, never crash.
+        QCOMPARE(r.library->remove(id), ModelLibrary::Removal::Removed);
+        QVERIFY(!LocalModels::find(id));
+        QVERIFY(!LocalModels::findByName("Outside tiny"));
+        QVERIFY(LocalModels::downloaded().isEmpty());
+        QVERIFY(r.library->modelOf(id).isEmpty());
+        QCOMPARE(r.library->download(id), ModelLibrary::Answer::Unknown);
+        QCOMPARE(r.library->remove(id), ModelLibrary::Removal::Unknown);
+        QVERIFY(!r.library->stop(id));
+    }
+
+    void aReportHoldsAtMostAHundredModelsAndTheListRefusesTheNextOne() {
+        Rig r = readyRig();
+        const int room = LocalModels::kMaxModels - int(LocalModels::all().size());
+        for (int i = 0; i < room; ++i) {
+            const QString id = "ollama~m" + QString::number(i) + "~1b";
+            QVERIFY(LocalModels::remember(id, outsideSpec(id, m_bodyB)));
+        }
+        MachineModels models(r.library.get());
+        QCOMPARE(models.report().size(), LocalModels::kMaxModels);
+        const QString next = "ollama~next~1b";
+        models.fulfil(MachineModelRequest{1, next, "download", outsideSpec(next, m_bodyB)});
+        QVERIFY(!LocalModels::find(next));
+        QCOMPARE(models.report().size(), LocalModels::kMaxModels);
+        QVERIFY(m_server.requests().isEmpty());
+        // The ids the contract allows: up to 120 characters.
+        QVERIFY(MachineModels::reportOf({{"id", QString("a").repeated(120)}, {"state", "ready"}}, false).id.size() == 120);
     }
 
     // ---- Seen from outside ----

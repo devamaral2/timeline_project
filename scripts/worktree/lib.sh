@@ -90,10 +90,17 @@ main_worktree_root() {
   git worktree list --porcelain | awk '/^worktree / && !found {print $2; found = 1}'
 }
 
-# Slug minúsculo/hífen a partir do nome do diretório da worktree atual.
-# Usado no dominio <slug>.braid.local e gravado como WORKTREE_SLUG no .env.local.
+# Slug da worktree atual. Usado no dominio <slug>.braid.local e gravado como WORKTREE_SLUG no .env.local.
 worktree_slug() {
-  slugify "$(basename "$(worktree_root)")"
+  slug_of_worktree "$(worktree_root)"
+}
+
+# O nome de uma worktree secundaria: o WORKTREE_SLUG do .env.local dela, que a renomeia sem mover a pasta (o T3 Code e as
+# sessoes dos agentes guardam o caminho), ou o nome do diretorio quando ela ainda nao tem um.
+slug_of_worktree() {
+  local slug
+  slug="$(slugify "$(read_env_var "$1/.env.local" WORKTREE_SLUG)")"
+  printf '%s' "${slug:-$(slugify "$(basename "$1")")}"
 }
 
 # Slug minúsculo/hífen de um nome qualquer (ex.: nome de diretório).
@@ -114,14 +121,14 @@ read_env_var() {
 }
 
 # Slugs de todas as worktrees, na mesma regra do caddy.sh: "main" para a
-# principal, nome do diretorio slugificado (e sufixo -N se repetir) para as demais.
+# principal, `slug_of_worktree` (e sufixo -N se repetir) para as demais.
 worktree_slugs() {
   local main path base slug n
   local -A seen=()
   main="$(main_worktree_root)"
   while read -r path; do
     [ -d "$path" ] || continue
-    if [ "$path" = "$main" ]; then base="main"; else base="$(slugify "$(basename "$path")")"; fi
+    if [ "$path" = "$main" ]; then base="main"; else base="$(slug_of_worktree "$path")"; fi
     slug="$base"; n=1
     while [ -n "${seen[$slug]:-}" ]; do n=$((n + 1)); slug="${base}-${n}"; done
     seen[$slug]=1

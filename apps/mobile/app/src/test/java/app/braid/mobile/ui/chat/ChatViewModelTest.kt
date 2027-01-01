@@ -127,6 +127,7 @@ class ChatViewModelTest {
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
             machines = graph.machines(),
+            projects = graph.projects(),
             externalWrites = graph.externalWrites(),
         ).also {
             models = selector
@@ -904,7 +905,9 @@ class ChatViewModelTest {
     @Test
     fun `the conversation on the screen does not go to the strip on opening, and the one from elsewhere does not enter it`() =
         runTest {
-            serveSteps()
+            serveAccepted()
+            // Rodando até o fim do teste: com `serveSteps` ele podia terminar antes de a lista chegar.
+            backend.route("GET", firstPath, fixture("chat-request-running"))
             val chat = newViewModel()
             chat.send("primeira")
             chat.until { it.pending?.requestId == first }

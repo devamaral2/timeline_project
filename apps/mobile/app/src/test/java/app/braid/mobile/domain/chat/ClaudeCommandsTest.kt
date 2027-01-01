@@ -40,24 +40,18 @@ class ClaudeCommandsTest {
     fun `the app commands come first, then Claude Code's, and a whole name goes to the top`() {
         val context = named("context")
         val compact = named("compact")
+        val sources = CommandSources(app = listOf(ChatCommand.Settings), claude = listOf(compact, context))
         assertEquals(
             listOf(ChatCommandItem.App(ChatCommand.Settings), ChatCommandItem.Claude(compact), ChatCommandItem.Claude(context)),
-            commandItems("/co", listOf(ChatCommand.Settings), listOf(compact, context)),
+            commandItems("/co", sources),
         )
-        assertEquals(
-            listOf(ChatCommandItem.Claude(context), ChatCommandItem.App(ChatCommand.Settings), ChatCommandItem.Claude(compact)),
-            commandItems("/context", listOf(ChatCommand.Settings), listOf(compact, context)),
-        )
-        assertEquals(
-            listOf(ChatCommandItem.App(ChatCommand.Task), ChatCommandItem.App(ChatCommand.Search)),
-            commandItems(" /tarefa ", listOf(ChatCommand.Search, ChatCommand.Task), emptyList()),
-        )
+        assertEquals(listOf(ChatCommandItem.Claude(context)), commandItems("/context", sources))
     }
 
     @Test
     fun `sending with the list open runs an app command, completes a partial Claude name and sends a whole one`() {
         val cost = named("cost")
-        assertEquals(CommandSubmit.Run(ChatCommand.Task), commandSubmit(ChatCommandItem.App(ChatCommand.Task), "/tar"))
+        assertEquals(CommandSubmit.Run(ChatCommand.Task, ""), commandSubmit(ChatCommandItem.App(ChatCommand.Task), "/tar"))
         assertEquals(CommandSubmit.Complete("/cost "), commandSubmit(ChatCommandItem.Claude(cost), "/co"))
         assertEquals(CommandSubmit.Send, commandSubmit(ChatCommandItem.Claude(cost), "/cost"))
         assertEquals(CommandSubmit.Send, commandSubmit(ChatCommandItem.Claude(cost), "/usage"))

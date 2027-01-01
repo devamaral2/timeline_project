@@ -1,4 +1,7 @@
-import { EXTERNAL_WRITE_STATUSES, type ExternalWriteCardDto, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import {
+  EXTERNAL_WRITE_STATUSES, type ExternalWriteCardDto, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, type MachineModelSpec, MODEL_EFFORTS, PERSON_AGENT_ICONS,
+  PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS,
+} from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { CUSTOM_PROVIDER_APIS } from "@repo/contracts/providers";
@@ -297,6 +300,7 @@ export const machineModelRequests = defineTable("machine_model_requests", {
   modelId: c.text,
   id: c.integer,
   action: c.oneOf(MACHINE_REQUEST_ACTIONS),
+  model: c.json<MachineModelSpec>().nullable(),
   requestedAt: c.timestamp,
 });
 
