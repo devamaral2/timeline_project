@@ -32,7 +32,7 @@ WORKDIR /app
 # --- pruner ----------------------------------------------------------------
 FROM base AS pruner
 # Versao exata do turbo do pnpm-lock.yaml (conferida pelo teste de deriva).
-ARG TURBO_VERSION=2.10.11
+ARG TURBO_VERSION=2.11.17
 RUN --mount=type=cache,target=/root/.npm npm install --global "turbo@${TURBO_VERSION}"
 COPY . .
 RUN turbo prune @repo/web --docker

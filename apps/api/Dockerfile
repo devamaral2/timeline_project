@@ -40,7 +40,7 @@ WORKDIR /app
 # para que editar src nao invalide a camada de instalacao.
 FROM base AS pruner
 # Versao exata do turbo do pnpm-lock.yaml (conferida pelo teste de deriva).
-ARG TURBO_VERSION=2.10.11
+ARG TURBO_VERSION=2.11.17
 RUN --mount=type=cache,target=/root/.npm npm install --global "turbo@${TURBO_VERSION}"
 COPY . .
 RUN turbo prune @repo/api @repo/worker --docker
