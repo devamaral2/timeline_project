@@ -107,7 +107,7 @@ O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro d
 _Avoid_: permissão, feature flag
 
 **Comando do chat**:
-O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
+O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada**, **Skill criada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
 _Avoid_: atalho (que são os da tela inicial), ferramenta, slash command
 
 **Permissões do agente**:

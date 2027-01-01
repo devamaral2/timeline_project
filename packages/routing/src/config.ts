@@ -5,7 +5,7 @@
  * geral, e neste caso quem a atende: um agente da pessoa ou a Conversa. Na duvida entre agentes, o rotulo manda perguntar, e
  * uma segunda chamada ao mesmo modelo escreve a pergunta e as opcoes.
  */
-import { type AgentFeatureId, featuresOf, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
+import { type AgentFeatureId, defaultFeaturesOf, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
 import type { RoutedAgent } from "@repo/contracts/agent-runs";
 
 /** O rotulo que a aplicacao reconhece como dado sensivel no pedido: a execucao falha com `sensitive_data`. */
@@ -45,7 +45,7 @@ export const agentLabel = (index: number): string => `agente_${index + 1}`;
  * agente em que a pessoa desligou recursos (ADR 0096), so do que sobrou, sempre em palavras fixas.
  */
 function usesOf({ role, features: chosen }: Pick<RoutingAgent, "role" | "features">): string {
-  const features: readonly string[] = chosen ?? featuresOf(role);
+  const features: readonly string[] = chosen ?? defaultFeaturesOf(role);
   const has = (...ids: AgentFeatureId[]) => ids.some((id) => features.includes(id));
   const uses = [
     ...(has("app.read", "app.tasks", "app.artifacts", "app.recurrences", "app.projects", "app.types", "app.schedule") ? ["o app"] : []),

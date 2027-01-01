@@ -43,7 +43,7 @@ describe("quem atende um comando", () => {
     expect(owners("github")).toEqual(["Programador"]);
     expect(owners("web-research")).toEqual(["Programador", "Pesquisador"]);
     expect(owners("grilling")).toEqual(["Programador", "Pesquisador", "Revisor"]);
-    expect(find("tdd")).toMatchObject({ source: "skill", target: "tdd", label: "Testes primeiro", conversation: false, agents: [{ id: "Programador", icon: "code" }] });
+    expect(find("tdd")).toMatchObject({ source: "skill", target: "tdd", label: "tdd", conversation: false, agents: [{ id: "Programador", icon: "code" }] });
   });
 
   it("a desligada no agente nao e dele, e sem ninguem o comando nao e atendido", () => {

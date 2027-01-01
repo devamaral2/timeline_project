@@ -95,7 +95,8 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ id: ids.artefato }] } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ copyOf: ids.alimento }] } })),
   ),
-  "DELETE /api/tasks/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }))),
+  // Apagar uma tarefa, um artefato ou uma serie abre ao token da execucao e nunca a chave de acesso (ADR 0109): o da Ana e 404 para o Bruno.
+  "DELETE /api/tasks/:taskId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }))),
   "POST /api/tasks/daily-reading": linha(um("401 200 403 403 403 401 401 401", em("/api/tasks/daily-reading", { url: "https://example.com/a", title: "do bruno", markdown: "texto" }))),
   "POST /api/tasks/daily-reading/whatsapp-summary": linha(um("401 200 403 200 200 401 401 401", em("/api/tasks/daily-reading/whatsapp-summary", { title: "do bruno", markdown: "texto" }))),
   "POST /api/tasks/sleep-night": linha(um("401 200 403 200 200 401 401 401", em("/api/tasks/sleep-night", { date: "2026-07-02", trackedSleepTime: 400, score: 80 }))),
@@ -125,7 +126,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/artifacts/${meus.artefato}`, corpo: { expectedRevision: 1, projectId: ids.projeto } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/artifacts/${meus.artefato}`, corpo: { expectedRevision: 1, taskIds: [ids.tarefa] } })),
   ),
-  "DELETE /api/artifacts/:artifactId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}` }))),
+  "DELETE /api/artifacts/:artifactId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}` }))),
   "PUT /api/artifacts/:artifactId/bookmark": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}/bookmark`, corpo: { bookmarked: true } }))),
 
   "GET /api/recurrences": linha(um("401 200 403 200 200 401 401 401", em("/api/recurrences"))),
@@ -147,7 +148,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ copyOf: ids.alimento }] } } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ name: "n", data: { body: "x" }, projectId: ids.projeto }] } } })),
   ),
-  "DELETE /api/recurrences/:recurrenceId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}` }))),
+  "DELETE /api/recurrences/:recurrenceId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}` }))),
 
   "GET /api/projects": linha(um("401 200 403 200 200 401 401 401", em("/api/projects"))),
   "GET /api/projects/mark-catalog": linha(um("401 200 200 403 403 401 401 401", em("/api/projects/mark-catalog"))),
