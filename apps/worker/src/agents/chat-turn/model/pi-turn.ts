@@ -1,8 +1,9 @@
+import { isSmallWindow } from "@repo/agents";
 import { artifactModelOf } from "@repo/domain";
 import { chatCapabilities } from "../capabilities";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities } from "../gmail";
-import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
+import { modelInstructions, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "./turn-log";
 
@@ -30,7 +31,7 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn,
-      instructions: MODEL_INSTRUCTIONS,
+      instructions: modelInstructions(isSmallWindow(resolved.model.contextWindow)),
       capabilities: [capability, ...extras],
       active: [capability.name, ...extras.map((extra) => extra.name)],
       ...modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),

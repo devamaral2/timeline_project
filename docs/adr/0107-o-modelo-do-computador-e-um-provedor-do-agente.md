@@ -30,13 +30,15 @@ acesso ao calendário. O agente do app roda no worker, com o pi; a API e o worke
    caminhada" vai ao agente, com o modelo do computador, mesmo mais devagar.
 3. **A fila.** O worker grava a geração no `agents.db` (`machine_generations`). A API entrega a ordem `generate` (só o id e o modelo) pelo long
    poll do app, que **pega** o pedido (`/claim`, uma vez só) e devolve em pedaços o que o `llama-server` escreveu (`/output`). O worker lê os
-   pedaços e os entrega ao pi como a resposta de um `fetch`. A linha some no fim, no cancelamento e na falha.
+   pedaços e os entrega ao pi como a resposta de um `fetch`. A linha some no fim, no cancelamento e na falha. Enquanto espera, o worker dá
+   sinal; sem ele por 15 s (o worker caiu), a linha não se entrega nem se escreve mais, e uma varredura a apaga.
 4. **Parar e sumir.** Toda resposta da API a um pedaço diz se alguém ainda espera (`wanted`); `false` faz o app interromper o modelo. O app dá
    sinal de vida também enquanto abre o modelo e lê o pedido. Sem pegar em 30 s, `machine_offline`; sem sinal por 45 s, `machine_failed`.
    Nenhum dos dois é tentado de novo sozinho.
 5. **Janela de 32 mil tokens.** O app abre o `llama-server` com `-c 32768`. As instruções e as ferramentas somavam mais de 34 mil tokens; num
-   modelo de menos de 65 mil de contexto, as ferramentas grandes e raras entram resumidas e o modelo pede os detalhes (`tool_details`), o
-   `codemode` e as telas geradas ficam de fora, a conversa anterior e a compactação usam um oitavo da janela, e os dias da semana vão contados.
+   modelo de menos de 65 mil de contexto, as ferramentas grandes e raras do agente com papel entram resumidas e o modelo pede os detalhes
+   (`tool_details`), o `codemode` e as telas geradas ficam de fora, a conversa anterior e a compactação usam um oitavo da janela, e os dias da
+   semana vão contados.
    Ficam perto de 12 mil tokens, sem perder ferramenta nem skill.
 6. **Raciocínio.** Os esforços são `none` (responde direto) e `medium` (pensa antes), ligados pelo molde do modelo.
 7. **O caminho antigo saiu.** A rota `/turns`, o aceite, a tabela `machine_orders` (migration 0046), o programa `local-model` do app e a conversa

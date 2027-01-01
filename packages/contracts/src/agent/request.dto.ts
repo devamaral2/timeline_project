@@ -192,7 +192,7 @@ export interface RequestTurnDto {
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   /**
-   * So no turno local aberto que o computador relata aos poucos (ADR 0093): o texto da resposta ate agora. E um rascunho, nunca
+   * So no turno local aberto que o computador relata aos poucos (ADR 0032): o texto da resposta ate agora. E um rascunho, nunca
    * a resposta: some quando o turno termina, e `message` so existe no fim (`waiting` com `message` e uma pergunta a pessoa).
    */
   draft?: string;

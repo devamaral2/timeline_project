@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, compactionForWindow, isSmallWindow, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, isSmallWindow, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
@@ -471,7 +471,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
         ...(capabilities.some((capability) => capability.name === TOOL_DETAILS_CAPABILITY) ? [TOOL_DETAILS_CAPABILITY] : []),
       ],
       maxTurns: role.definition.maxTurns,
-      compaction: compactionForWindow(resolveRoleCompaction(role.definition, env.compaction), options.model.model.contextWindow),
+      compaction: resolveRoleCompaction(role.definition, env.compaction),
     };
     return { role, setup, skills: usable.map(({ name }) => name), servers, ...(refused ? { refused } : {}), dispose: closeOpened };
   } catch (error) {

@@ -73,11 +73,23 @@ describe("a fila do computador", () => {
     expect((await generations.progress(id, -1))?.chunks).toEqual([]);
   });
 
-  it("apaga o que um worker que caiu deixou, e o que e novo fica", async () => {
-    await ask();
-    now = new Date(now.getTime() + 60 * 60 * 1000);
-    const fresh = await ask();
-    await generations.removeOlderThan(new Date(now.getTime() - 1_000));
-    expect((await generations.waiting(ANA, MACHINE)).map((waiting) => waiting.id)).toEqual([fresh]);
+  it("o worker que caiu nao espera mais: nada se entrega nem se grava, e a linha sai; a de quem segue lendo fica", async () => {
+    const [waiting, running, alive] = [await ask(), await ask(), await ask()];
+    await generations.claim(ANA, MACHINE, running);
+    await generations.claim(ANA, MACHINE, alive);
+    for (let seconds = 0; seconds < 20; seconds += 5) {
+      now = new Date(now.getTime() + 5_000);
+      await generations.reading(alive);
+    }
+
+    expect(await generations.waiting(ANA, MACHINE)).toEqual([]);
+    expect(await generations.claim(ANA, MACHINE, waiting)).toBeUndefined();
+    expect(await generations.append(ANA, MACHINE, running, { seq: 0, text: "a" })).toBe(false);
+    expect(await generations.append(ANA, MACHINE, alive, { seq: 0, text: "a" })).toBe(true);
+
+    await generations.removeAbandoned();
+    expect(await generations.progress(waiting, -1)).toBeUndefined();
+    expect(await generations.progress(running, -1)).toBeUndefined();
+    expect(await generations.progress(alive, -1)).toMatchObject({ state: "running", chunks: [{ seq: 0, text: "a" }] });
   });
 });

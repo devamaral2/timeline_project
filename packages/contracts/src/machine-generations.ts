@@ -32,11 +32,9 @@ export const LOCAL_MODEL_MAX_TOKENS = 6_144;
 
 /** O teto de um pedaco, em unidades UTF-16: com o texto escapado no JSON, cabe no teto comum de corpo. O que passa vai no pedaco seguinte. */
 export const MAX_MACHINE_GENERATION_CHUNK = 4 * 1024;
-/** De quanto em quanto tempo o app diz que segue nisso, mesmo sem nada a mandar (abrindo o modelo, lendo o pedido). */
-export const MACHINE_GENERATION_BEAT_SECONDS = 5;
 /** Sem o app pegar o pedido por este tempo, o computador esta desligado. Cabe um long poll que acabou de fechar e a espera seguinte. */
 export const MACHINE_GENERATION_CLAIM_SECONDS = 30;
-/** Sem sinal por este tempo depois de pegar, o computador sumiu no meio. */
+/** Sem sinal por este tempo depois de pegar, o computador sumiu no meio. O app da um a cada 2 s, mesmo sem nada a mandar (`kBeatMs`). */
 export const MACHINE_GENERATION_LOST_SECONDS = 45;
 
 /** O pedido na fila, como o long poll o traz. Nao passa pelo "aceitar": quem o pega e o `claim`. */
@@ -52,7 +50,7 @@ export interface MachineGenerationJob {
   request: Record<string, unknown>;
 }
 
-/** Por que o computador nao gerou. Os nomes sao os de `LocalModelSession::error()` do app, que a API traduz. */
+/** Por que o computador nao gerou. O app manda o nome (`GenerationRunner`), e o worker o traduz. */
 export const MACHINE_GENERATION_FAILURES = ["missing", "version", "modelFile", "memory", "process", "timeout"] as const;
 export type MachineGenerationFailure = (typeof MACHINE_GENERATION_FAILURES)[number];
 

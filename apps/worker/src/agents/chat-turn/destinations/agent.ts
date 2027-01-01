@@ -23,8 +23,9 @@ import { type TurnRequest, turnRequest } from "../turn-request";
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
 
-/** O prompt do agente geral no chat: o dele e o das telas. A tarefa agendada usa so o primeiro (o resultado dela e lido em texto). */
-const CHAT_AGENT_INSTRUCTIONS = `${GENERAL_AGENT_INSTRUCTIONS}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
+/** As instrucoes de um agente no chat: as dele e as das telas, que nao cabem numa janela pequena (ADR 0107). */
+const withScreens = (instructions: string, contextWindow: number): string =>
+  isSmallWindow(contextWindow) ? instructions : `${instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
 
 /** Os tipos de artefato da pessoa (ADR 0074), nos dois caminhos do agente, sob a conferencia de conteudo. */
 function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
@@ -119,7 +120,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
   const { choice, resolved, requested, agent, features, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
-  const history = await ctx.history();
+  const history = await ctx.history(resolved.model.contextWindow);
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
   if (choice) await recordAnsweredBy(ctx, choice);
   const called = await calledCommand(ctx);
@@ -164,7 +165,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
         ...mounted.setup,
         // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
         // Numa janela pequena elas ficam de fora: o modelo responde em texto.
-        instructions: isSmallWindow(resolved.model.contextWindow) ? mounted.setup.instructions : `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
+        instructions: withScreens(mounted.setup.instructions ?? "", resolved.model.contextWindow),
         ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, contextWindow: resolved.model.contextWindow, ...(called ? { note: commandNote(called, mounted) } : {}) }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
@@ -198,7 +199,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: tambem e conferido.
   const domain = ctx.guardInternet(ctx.domain.capability(), "app");
 
-  const history = await ctx.history();
+  const history = await ctx.history(resolved.model.contextWindow);
   // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
   const extras = [...customTypeCapabilities(ctx), ...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
@@ -209,7 +210,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       model: resolved.model,
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
-      instructions: CHAT_AGENT_INSTRUCTIONS,
+      instructions: withScreens(GENERAL_AGENT_INSTRUCTIONS, resolved.model.contextWindow),
       capabilities: [domain, ...extras],
       active: [domain.name, ...extras.map((capability) => capability.name)],
       ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, contextWindow: resolved.model.contextWindow }),

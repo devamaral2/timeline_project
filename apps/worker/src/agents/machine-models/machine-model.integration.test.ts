@@ -2,7 +2,8 @@ import { RunFailedError } from "@repo/agents";
 import { SqliteMachineGenerationRepository } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { machineFetch } from "./machine-model";
+import { createAbandonedGenerationsFeature } from "./abandoned-generations";
+import { type MachineModelInput, machineFetch } from "./machine-model";
 
 /** O `fetch` que leva o pedido do pi ao computador, sobre o `agents.db` de verdade; o computador e simulado pelo repositorio. */
 const USER = "ana";
@@ -19,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => temp.cleanup());
 
-const call = (signal?: AbortSignal, timing = { readEveryMs: 5, claimMs: 2_000, lostMs: 2_000 }) =>
+const call = (signal?: AbortSignal, timing: MachineModelInput["timing"] = { readEveryMs: 5, claimMs: 2_000, lostMs: 2_000 }) =>
   machineFetch({
     generations,
     keys: { userId: USER, lost: (error) => { lost.push(error); return error; } },
@@ -116,4 +117,31 @@ describe("a chamada ao modelo do computador", () => {
     await expect.poll(() => send(second, { seq: 1, text: "b" })).toBe(false);
     expect(lost).toEqual([]);
   });
+
+  test("enquanto espera, o worker diz que segue lendo, e o computador nao para no meio de uma resposta longa", async () => {
+    let skew = 0;
+    generations = new SqliteMachineGenerationRepository(temp.database, () => new Date(Date.now() + skew));
+    const asked = call(undefined, { readEveryMs: 5, sayReadingEveryMs: 10, claimMs: 60_000, lostMs: 60_000 });
+    const id = await claim();
+    for (let seq = 0; seq < 4; seq += 1) {
+      skew += 10_000;
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      expect(await send(id, { seq, text: "" })).toBe(true);
+    }
+    await send(id, { seq: 4, status: 200, text: "fim", done: true });
+    expect(await (await asked).text()).toBe("fim");
+  });
+});
+
+test("a varredura apaga ao subir o que um worker que caiu deixou", async () => {
+  const before = new SqliteMachineGenerationRepository(temp.database, () => new Date(Date.now() - 60_000));
+  const left = await before.create({ userId: USER, machineId: MACHINE, modelId: "bonsai-2-4b", request: {} });
+  const fresh = await generations.create({ userId: USER, machineId: MACHINE, modelId: "bonsai-2-4b", request: {} });
+
+  const feature = createAbandonedGenerationsFeature({ store: { machineGenerations: generations }, logger: { log: () => undefined, warn: () => undefined } as never });
+  feature.start();
+  await feature.stop();
+
+  expect(await generations.progress(left, -1)).toBeUndefined();
+  expect(await generations.progress(fresh, -1)).toBeDefined();
 });

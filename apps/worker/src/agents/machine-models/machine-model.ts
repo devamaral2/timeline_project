@@ -10,12 +10,12 @@ import {
 } from "@repo/contracts";
 import type { RunKeys } from "../run-keys/run-keys";
 
-export type MachineGenerations = Pick<SqliteMachineGenerationRepository, "create" | "progress" | "remove" | "removeOlderThan">;
+export type MachineGenerations = Pick<SqliteMachineGenerationRepository, "create" | "progress" | "reading" | "remove">;
 
 /** De quanto em quanto tempo o worker le o que chegou. */
 const READ_EVERY_MS = 100;
-/** O que um worker que caiu deixou para tras; nenhuma resposta leva tanto. */
-const ABANDONED_MS = 60 * 60 * 1000;
+/** De quanto em quanto tempo ele diz que segue esperando, bem abaixo de `GENERATION_READER_LOST_MS`. */
+const SAY_READING_EVERY_MS = 3_000;
 
 export interface MachineModelInput {
   generations: MachineGenerations;
@@ -24,7 +24,7 @@ export interface MachineModelInput {
   machineName: string;
   model: { id: string; name: string };
   /** So dos testes. */
-  timing?: { readEveryMs?: number; claimMs?: number; lostMs?: number };
+  timing?: { readEveryMs?: number; sayReadingEveryMs?: number; claimMs?: number; lostMs?: number };
 }
 
 export function createMachineModel(input: MachineModelInput): Promise<ResolvedModel> {
@@ -55,6 +55,7 @@ const pause = (ms: number, signal: AbortSignal | null | undefined): Promise<void
  */
 export function machineFetch({ generations, keys, machineId, machineName, model, timing = {} }: MachineModelInput): typeof globalThis.fetch {
   const readEveryMs = timing.readEveryMs ?? READ_EVERY_MS;
+  const sayReadingEveryMs = timing.sayReadingEveryMs ?? SAY_READING_EVERY_MS;
   const claimMs = timing.claimMs ?? MACHINE_GENERATION_CLAIM_SECONDS * 1000;
   const lostMs = timing.lostMs ?? MACHINE_GENERATION_LOST_SECONDS * 1000;
 
@@ -69,15 +70,19 @@ export function machineFetch({ generations, keys, machineId, machineName, model,
     if (typeof init?.body !== "string") throw new Error("The request to the computer has no JSON body");
     const signal = init.signal;
     signal?.throwIfAborted();
-    await generations.removeOlderThan(new Date(Date.now() - ABANDONED_MS));
     const id = await generations.create({ userId: keys.userId, machineId, modelId: model.id, request: JSON.parse(init.body) });
     const askedAt = Date.now();
+    let saidReadingAt = askedAt;
     let seq = -1;
 
     /** O que ha de novo; espera ate haver texto, o fim ou (`untilStatus`) o computador responder. */
     const next = async (untilStatus: boolean) => {
       for (;;) {
         signal?.throwIfAborted();
+        if (Date.now() - saidReadingAt >= sayReadingEveryMs) {
+          saidReadingAt = Date.now();
+          await generations.reading(id);
+        }
         const progress = await generations.progress(id, seq);
         if (!progress) throw gone();
         seq = progress.chunks.at(-1)?.seq ?? seq;

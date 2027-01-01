@@ -45,7 +45,7 @@ async function run(ctx: TurnContext) {
   const requests = [promptOf(ctx.turn.text), (await answeredRequest(ctx)) ?? ""];
   const ownRecord = requests.some((request) => mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types));
   if (withheld !== undefined && !started && ownRecord) return { text: TYPES_UNREAD };
-  const history = await ctx.history();
+  const history = await ctx.history(resolved.model.contextWindow);
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));

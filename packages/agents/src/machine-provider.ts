@@ -1,6 +1,6 @@
 /**
  * Um computador da pessoa como provedor de modelos (ADR 0107), sem o pi: os modelos baixados nele e como entram no catalogo dela. A API
- * e o worker usam a mesma copia; quem chama o modelo e `machine-relay.ts`, so no worker.
+ * e o worker usam a mesma copia; quem chama o modelo e `machine-models/machine-model.ts`, so no worker.
  */
 import type { ModelEffort } from "./model-catalog";
 import type { ProviderSnapshot } from "./provider-catalog-repository";

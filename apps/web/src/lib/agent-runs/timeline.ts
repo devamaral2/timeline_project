@@ -109,6 +109,12 @@ export interface TouchedEntity {
   operation: "create" | "update" | "delete";
 }
 
+export interface RunSpend {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}
+
 /** O consumo do modelo (`usage`), somado entre as chamadas do turno. */
 export interface RunUsage {
   provider: string | null;
@@ -156,8 +162,8 @@ export type Timeline = {
   /** As tarefas e os artefatos que a execucao tocou, sem repetir: a ultima operacao de cada um vale. */
   touched: TouchedEntity[];
   usage: RunUsage | null;
-  /** O gasto (USD) das chamadas que nao sao rodada, como a do titulo, feitas antes da primeira: entra no `usage` com ela. */
-  costBeforeRounds: number;
+  /** O gasto das chamadas que nao sao rodada do agente (o resumo de uma compactacao, o titulo): soma no total (`spentOf`), nunca no cache. */
+  sideUsage: RunSpend;
   answeredBy: AnsweredBy | null;
   /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
   usesScreen?: true;
@@ -168,7 +174,7 @@ export type Timeline = {
 };
 
 export function emptyTimeline(): Timeline {
-  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, costBeforeRounds: 0, answeredBy: null };
+  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, sideUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 }, answeredBy: null };
 }
 
 const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
@@ -273,12 +279,15 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
     }
     case "usage": {
       if (text(data.purpose)) {
-        // O resumo e o titulo gastam, mas nao sao rodada do agente: so o custo soma, sem mexer na conta do cache.
-        const cost = num(data.costUsd) ?? 0;
-        const before = state.usage;
-        // O titulo sai antes da primeira rodada: o custo dele espera por ela.
-        if (!before) return { ...base, costBeforeRounds: state.costBeforeRounds + cost };
-        return cost === 0 ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
+        const side = state.sideUsage;
+        return {
+          ...base,
+          sideUsage: {
+            inputTokens: side.inputTokens + (num(data.inputTokens) ?? 0),
+            outputTokens: side.outputTokens + (num(data.outputTokens) ?? 0),
+            costUsd: side.costUsd + (num(data.costUsd) ?? 0),
+          },
+        };
       }
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
@@ -296,7 +305,6 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
           ? data.cacheTtlKind
           : null;
       const before = state.usage;
-      const spent = before ? before.costUsd : state.costBeforeRounds || null;
       const rounds = (before?.rounds ?? 0) + 1;
       const round = num(data.round) ?? rounds;
       const touchedCache = cacheRead > 0 || cacheWrite > 0 || ttlKind !== null;
@@ -310,7 +318,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
         cacheWriteTokens: (before?.cacheWriteTokens ?? 0) + cacheWrite,
         cacheWrite1hTokens: (before?.cacheWrite1hTokens ?? 0) + cacheWrite1h,
         cachedTokens: cacheRead + cacheWrite,
-        costUsd: cost === null ? spent : (spent ?? 0) + cost,
+        costUsd: cost === null ? (before?.costUsd ?? null) : (before?.costUsd ?? 0) + cost,
         savingsUsd: savings === null ? (before?.savingsUsd ?? null) : (before?.savingsUsd ?? 0) + savings,
         readSavingsUsd:
           readSavings === null ? (before?.readSavingsUsd ?? null) : (before?.readSavingsUsd ?? 0) + readSavings,
@@ -381,6 +389,16 @@ export function applyUpdates(state: Timeline, updates: readonly AgentRunUpdateDt
 }
 
 /** Converte o `RunUsage` acumulado para `TurnCacheSummaryDto`, para reutilizar os formatadores de cache do chat. */
+/** Tudo o que a execucao gastou, como nos totais do rastro que a API monta; `null` sem gasto nenhum. */
+export function spentOf({ usage, sideUsage }: Pick<Timeline, "usage" | "sideUsage">): RunSpend | null {
+  const total = {
+    inputTokens: (usage?.inputTokens ?? 0) + sideUsage.inputTokens,
+    outputTokens: (usage?.outputTokens ?? 0) + sideUsage.outputTokens,
+    costUsd: (usage?.costUsd ?? 0) + sideUsage.costUsd,
+  };
+  return total.inputTokens + total.outputTokens > 0 ? total : null;
+}
+
 export function runUsageToCacheSummary(usage: RunUsage): TurnCacheSummaryDto {
   const uncachedInputTokens = Math.max(0, usage.inputTokens - usage.cacheReadTokens - usage.cacheWriteTokens);
   const hitRate = usage.inputTokens > 0 ? usage.cacheReadTokens / usage.inputTokens : undefined;

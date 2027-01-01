@@ -2,7 +2,6 @@ import {
   completeStructured,
   historyForWindow,
   type HistorySettings,
-  isMachineProvider,
   type JobContext,
   LeaseLostError,
   type ModelChoice,
@@ -18,7 +17,6 @@ import { type AgentWorkspace, type ArtifactModel, artifactModelOf, type External
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery, SqliteVaultKeyStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
-import { LOCAL_MODEL_CONTEXT_TOKENS } from "@repo/contracts";
 import { Logger } from "@repo/runtime";
 import { sanitizeEntries } from "@repo/sanitizer";
 import { approvalSentence } from "../external-writes/approval";
@@ -200,9 +198,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           projectExists: async (userId, projectId) => (await projects.find(userId, projectId)) !== undefined,
         }),
     },
-    history: () =>
-      // O contexto de um modelo do computador da pessoa e pequeno: o orcamento padrao sozinho o encheria (ADR 0107).
-      loadHistory(ctx, model.choice && isMachineProvider(model.choice.provider) ? historyForWindow(historySettings, LOCAL_MODEL_CONTEXT_TOKENS) : historySettings),
+    // Num modelo de janela pequena, o orcamento padrao sozinho a encheria (ADR 0107).
+    history: (contextWindow) => loadHistory(ctx, contextWindow === undefined ? historySettings : historyForWindow(historySettings, contextWindow)),
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
     },

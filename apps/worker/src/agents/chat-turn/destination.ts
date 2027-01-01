@@ -211,9 +211,9 @@ export interface TurnContext {
   /**
    * O historico da conversa, da mais antiga a mais nova: o resumo das trocas antigas (quando ha) e o texto do usuario e a
    * resposta de cada turno recente que terminou antes deste, ate o orcamento `historyBudgetTokens` (item 6.4 do TDD do
-   * servico do agente; `history.ts`). Vazio fora de uma conversa.
+   * servico do agente; `history.ts`), menor na janela pequena de `contextWindow`. Vazio fora de uma conversa.
    */
-  history(): Promise<readonly HistoryEntry[]>;
+  history(contextWindow?: number): Promise<readonly HistoryEntry[]>;
   /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
   setPhase(phase: string | null): Promise<void>;
   /**
