@@ -8,7 +8,7 @@
       "companyId": "prism-ml",
       "description": "Conversa e tarefas gerais.",
       "bytes": 2556640128,
-      "ramGb": 8
+      "ramGb": 12
     },
     {
       "id": "bonsai-2-4b",
@@ -17,7 +17,7 @@
       "companyId": "prism-ml",
       "description": "O mais leve da lista.",
       "bytes": 1212103520,
-      "ramGb": 8
+      "ramGb": 12
     }
   ]
 }

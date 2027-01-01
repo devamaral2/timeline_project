@@ -7,6 +7,8 @@
 #include "chat.h"
 #include "claudeopener.h"
 #include "folderlinks.h"
+#include "localmodels.h"
+#include "modelpicker.h"
 #include "session.h"
 #include "workspace.h"
 
@@ -21,6 +23,7 @@ NewChat::NewChat(ApiClient *api, Session *session, Chat *chat, Workspace *worksp
         } else {
             ++m_generation; // an answer still on its way is for a flow that is gone
             m_busy = false;
+            m_model.clear();
         }
         emit openChanged();
     });
@@ -170,6 +173,18 @@ void NewChat::show() {
     m_workspace->setNewChatOpen(true);
 }
 
+void NewChat::showWithModel(const QString &modelId) {
+    show();
+    if (!m_machineId.isEmpty())
+        m_model = modelId;
+    emit stateChanged();
+}
+
+QString NewChat::modelName() const {
+    const LocalModel *model = LocalModels::find(m_model);
+    return model ? model->name : m_model;
+}
+
 void NewChat::cancel() {
     m_workspace->setNewChatOpen(false);
 }
@@ -220,15 +235,18 @@ void NewChat::finish(const Project &project, const QString &folder) {
     if (m_settings)
         m_settings->setValue(settingsKey(), project.id);
     m_busy = false;
+    const QString model = m_model; // closing the dialog forgets it
     m_workspace->setNewChatOpen(false);
+    if (!model.isEmpty()) {
+        const QString key = m_chat->openNewChat(project, QString());
+        m_chat->picker()->useModel(key, ModelRules::kMachineProviderPrefix + m_machineId, model);
+        emit started(key);
+        return;
+    }
     // A project with a folder is a chat with the Claude Code of this computer, in that folder (ticket
     // 288): the session name, a new git worktree and the question about a folder it does not know come
     // next. Without a folder the chat goes to the server's routes, as before.
     if (!chatFolder.isEmpty() && m_opener && m_opener->openForProject(project, chatFolder))
-        return;
-    // A project with no folder may be answered by a model of this computer (ADR 0091), when one is downloaded; the dialog asks
-    // which, with the server as the first choice. Without a model the chat goes to the server at once, as before.
-    if (chatFolder.isEmpty() && m_opener && m_opener->openForProjectWithoutFolder(project))
         return;
     const QString key = m_chat->openNewChat(project, chatFolder);
     emit started(key);

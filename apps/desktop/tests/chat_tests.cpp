@@ -672,21 +672,9 @@ private slots:
     }
 
     // The routes of the web the composer also uses, on the bodies of the web's own fixtures.
-    void theHttpClientSpeaksTheComputersTheTranscriptionAndTheAgents() {
-        const auto fixture = [](const QString &name) {
-            QFile file(QStringLiteral(CANDEIA_WEB_FIXTURES "/%1.json").arg(name));
-            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
-        };
-        const QByteArray machines = fixture("machines-models-list");
-        QVERIFY(!machines.isEmpty());
+    void theHttpClientSpeaksTheTranscriptionAndTheAgents() {
         HttpStub server;
         server.setHandler([&](const HttpStub::Request &request) {
-            if (request.path == "/api/ai/machines")
-                return HttpStub::Response{200, machines, {}};
-            if (request.path == "/api/ai/machines/m-1/turns")
-                return HttpStub::Response{202, R"j({"requestId":"01LOCAL","turnId":"msg-1"})j", {}};
-            if (request.path == "/api/ai/machines/m-2/turns")
-                return HttpStub::Response{409, R"j({"error":"desligado","code":"machine_offline"})j", {}};
             if (request.path == "/api/tasks/transcription-requests")
                 return HttpStub::Response{200, R"j({"created":true,"task":{"id":"01DAILY"}})j", {}};
             if (request.path == "/api/requests")
@@ -701,23 +689,7 @@ private slots:
             return QJsonDocument::fromJson(server.requestsTo(path).last().body).object();
         };
 
-        std::optional<ApiReply<MachineList>> list;
-        client.listMachines([&](const ApiReply<MachineList> &r) { list = r; });
-        QTRY_VERIFY(list.has_value());
-        QVERIFY(list->ok() && !list->value.machines.isEmpty());
-
-        std::optional<ApiReply<RequestDto>> turn, refused, sensitive;
-        MachineTurn message{"msg-1", "bonsai", "oi", "01PROJ", {}, true};
-        client.sendMachineTurn("m-1", message, [&](const ApiReply<RequestDto> &r) { turn = r; });
-        QTRY_VERIFY(turn.has_value());
-        QCOMPARE(turn->value.id, QString("01LOCAL"));
-        const QJsonObject asked = bodyOf("/api/ai/machines/m-1/turns");
-        QCOMPARE(asked, QJsonObject({{"id", "msg-1"}, {"modelId", "bonsai"}, {"message", "oi"}, {"projectId", "01PROJ"}, {"allowSensitive", true}}));
-        client.sendMachineTurn("m-2", message, [&](const ApiReply<RequestDto> &r) { refused = r; });
-        QTRY_VERIFY(refused.has_value());
-        QCOMPARE(refused->error.code, QString("machine_offline"));
-        QCOMPARE(refused->error.message, QString("desligado"));
-
+        std::optional<ApiReply<RequestDto>> sensitive;
         SendRequest send;
         send.route = "steps";
         send.userId = "01USER";

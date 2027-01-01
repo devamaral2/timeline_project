@@ -76,8 +76,8 @@ import {
 import { getDefaultModelOperation, setDefaultModelOperation } from "../features/default-model/default-model.route";
 import { getFreeUsageOperation } from "../features/free-usage/free-usage.route";
 import {
-  acceptMachineOrderOperation, listMachinesOperation, removeMachineOperation, reportMachineOperation, requestMachineModelOperation, sendMachineTurnOperation,
-  streamMachineOrdersOperation,
+  answerMachineFolderOperation, claimMachineGenerationOperation, listMachineFoldersOperation, listMachinesOperation, openMachineFolderOperation, removeMachineOperation, reportMachineOperation, requestMachineModelOperation,
+  streamMachineOrdersOperation, writeMachineGenerationOperation,
 } from "../features/machines/machines.route";
 import { listOllamaTagsOperation, searchOllamaModelsOperation } from "../features/ollama-models/ollama-models.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
@@ -163,9 +163,12 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listMachinesOperation,
   reportMachineOperation,
   requestMachineModelOperation,
-  sendMachineTurnOperation,
   streamMachineOrdersOperation,
-  acceptMachineOrderOperation,
+  listMachineFoldersOperation,
+  openMachineFolderOperation,
+  answerMachineFolderOperation,
+  claimMachineGenerationOperation,
+  writeMachineGenerationOperation,
   removeMachineOperation,
   searchOllamaModelsOperation,
   listOllamaTagsOperation,

@@ -53,8 +53,8 @@ export function parseCommand(input: string, commands: readonly AppChatCommand[] 
   return matches.length > 0 ? { matches, argument: typed.argument ?? "" } : null;
 }
 
-/** Quem recebe a proxima mensagem: os agentes (pelo Roteador), um modelo, o Claude Code da assinatura ou um modelo do computador. */
-export type CommandReader = "agents" | "model" | "claude" | "local";
+/** Quem recebe a proxima mensagem: os agentes (pelo Roteador), um modelo ou o Claude Code da assinatura. */
+export type CommandReader = "agents" | "model" | "claude";
 
 /** Os comandos do app nesta conversa: voltar ao assistente so existe no modo modelo, e abrir uma area do app pede uma conta. */
 export function appCommandsFor({ signedIn, modelMode }: { signedIn: boolean; modelMode: boolean }): AppChatCommand[] {
@@ -63,7 +63,7 @@ export function appCommandsFor({ signedIn, modelMode }: { signedIn: boolean; mod
 
 /**
  * Os comandos da pessoa que [reader] entende. As skills e os servidores MCP sao dos agentes; os da conversa (`/compact`) valem
- * tambem com um modelo, e o Claude Code e o modelo do computador tem os deles.
+ * tambem com um modelo, e o Claude Code tem os dele.
  */
 export function personCommandsFor(commands: readonly PersonChatCommandDto[], reader: CommandReader): PersonChatCommandDto[] {
   return commands.filter(({ source }) => reader === "agents" || (reader === "model" && source === "chat"));

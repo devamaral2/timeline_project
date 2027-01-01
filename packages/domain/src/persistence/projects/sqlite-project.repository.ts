@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { ProjectNameTakenError, ProjectNotFoundError, type ProjectDetails, type ProjectRef, type ProjectUpdate } from "../..";
+import { ProjectNameTakenError, ProjectNotFoundError, type NewProjectDetails, type ProjectDetails, type ProjectRef, type ProjectUpdate } from "../..";
 import type { ProjectRepository } from "../../ports";
 import { sql, type SqlFragment } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
@@ -27,6 +27,7 @@ export class SqliteProjectRepository implements ProjectRepository {
         const hue = patch.color === null ? current.automatic.hue : await catalogHueOf(tx, patch.color);
         assignments.push(sql`color = ${patch.color}`, sql`hue = ${hue}`);
       }
+      if (patch.repository !== undefined) assignments.push(sql`repository = ${patch.repository}`);
       assignments.push(sql`updated_at = ${new Date()}`);
 
       await tx.execute(sql`UPDATE projects SET ${sql.join(assignments, sql`, `)}
@@ -37,7 +38,7 @@ export class SqliteProjectRepository implements ProjectRepository {
     });
   }
 
-  async create(userId: string, name: string, createdByRunId?: string): Promise<ProjectRef> {
+  async create(userId: string, name: string, createdByRunId?: string, details: NewProjectDetails = {}): Promise<ProjectRef> {
     return this.db.transaction(async (tx) => {
       // O `diario` nasce antes: o nome dele tambem esta tomado, e criar "Diario" antes de ele existir faria a
       // primeira tarefa sem projeto bater no indice unico.
@@ -47,7 +48,7 @@ export class SqliteProjectRepository implements ProjectRepository {
       if (taken) throw new ProjectNameTakenError(`Project already exists: ${name}`);
 
       const id = ulid();
-      const mark = await insertProject(tx, { id, userId, name, personal: false, createdByRunId });
+      const mark = await insertProject(tx, { id, userId, name, personal: false, createdByRunId, ...details });
       return { id, name, personal: false, ...mark, glyphChosen: false };
     });
   }

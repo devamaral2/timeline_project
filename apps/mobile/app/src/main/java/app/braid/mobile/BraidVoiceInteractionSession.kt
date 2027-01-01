@@ -84,7 +84,6 @@ class BraidVoiceInteractionSession(
                                 speech = entry.speech(),
                                 microphone = entry.microphone(),
                                 personAgents = entry.personAgents(),
-                                machines = entry.machines(),
                                 projects = entry.projects(),
                                 externalWrites = entry.externalWrites(),
                             ) as T

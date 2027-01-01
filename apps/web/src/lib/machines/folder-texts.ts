@@ -1,0 +1,36 @@
+/** Os textos da escolha de uma pasta do computador (ADR 0102). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
+export const FOLDER_TEXTS = {
+  loadingMachines: "Procurando seus computadores…",
+  machinesFailed: "Não foi possível ler os computadores. Confira a internet e tente de novo.",
+  noMachines: "Nenhum computador por aqui. Instale o app Candeia no seu computador e entre com a mesma conta: ele aparece aqui sozinho.",
+  allOffline: "Nenhum computador ligado agora. Abra o app Candeia no computador que tem a pasta.",
+  retry: "Tentar de novo",
+  machines: "Computador",
+  offline: (seen: string) => `Desligado, ${seen}`,
+  online: "Ligado",
+
+  folders: "Pastas",
+  home: "Pasta pessoal",
+  path: "Caminho",
+  loading: "Lendo as pastas…",
+  empty: "Nenhuma pasta aqui dentro.",
+  truncated: (count: number) => `Mostrando as primeiras ${count} pastas.`,
+  repository: "Repositório git",
+  linked: (project: string) => `Projeto ${project}`,
+  enter: (folder: string) => `Entrar em ${folder}`,
+
+  use: "Usar esta pasta",
+  useHint: "Entre na pasta do projeto para escolhê-la.",
+  chosen: (path: string, machine: string) => `${path}, no ${machine}`,
+  chooseAnother: "Escolher outra pasta",
+  already: (project: string) => `Esta pasta já é a do projeto ${project} neste computador.`,
+  shared: (project: string) => `Esta pasta já é a do projeto ${project}. Dá para usá-la neste também.`,
+
+  replaceTitle: (project: string) => `Trocar a pasta de ${project}?`,
+  replaceNote: "Esse projeto já está ligado a outra pasta neste computador. A outra pasta não é apagada, só deixa de ser a do projeto.",
+  replace: "Trocar a pasta",
+  replacing: "Trocando…",
+  cancel: "Cancelar",
+  failed: "Não foi possível falar com o computador. Tente de novo.",
+  gone: "Esse computador não está mais na sua lista.",
+} as const;

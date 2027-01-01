@@ -32,11 +32,12 @@ import { entityEditFixtures } from "./fixtures/entity-edit";
 import { executionFixtures } from "./fixtures/execution";
 import { executorFixtures } from "./fixtures/executor";
 import { externalRepositoriesFixtures } from "./fixtures/external-repositories";
+import { machineFoldersFixtures } from "./fixtures/machine-folders";
+import { machineModelFixtures } from "./fixtures/machine-models";
 import { externalWritesFixtures } from "./fixtures/external-writes";
 import { facetsFixtures } from "./fixtures/facets";
 import { freeUsageFixtures } from "./fixtures/free-usage";
 import { generativeUiFixtures } from "./fixtures/generative-ui";
-import { machineTurnFixtures } from "./fixtures/machine-turns";
 import { machinesFixtures } from "./fixtures/machines";
 import { modelErrorFixtures } from "./fixtures/model-errors";
 import { modelPickerFixtures } from "./fixtures/model-picker";
@@ -79,7 +80,7 @@ export const fixtureDirectory = fileURLToPath(new URL("../../apps/mobile/app/src
 
 export async function collectFixtures(): Promise<Record<string, unknown>> {
   const context: FixtureContext = { z: requireFromContracts("zod").z };
-  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...chatRepliesFixtures(), ...connectionsFixtures(), ...modelPickerFixtures(), ...personAgentFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...artifactViewFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...customApiFixtures(), ...machinesFixtures(), ...machineTurnFixtures(), ...computerFixtures(), ...accessKeyFixtures(), ...generativeUiFixtures(), ...externalWritesFixtures(), ...externalRepositoriesFixtures() };
+  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...chatRepliesFixtures(), ...connectionsFixtures(), ...modelPickerFixtures(), ...personAgentFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...artifactViewFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...customApiFixtures(), ...machineFoldersFixtures(), ...machinesFixtures(), ...machineModelFixtures(), ...computerFixtures(), ...accessKeyFixtures(), ...generativeUiFixtures(), ...externalWritesFixtures(), ...externalRepositoriesFixtures() };
 }
 
 export async function generateFixtures(): Promise<string[]> {

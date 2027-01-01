@@ -9,7 +9,7 @@ import { automaticMarkOf } from "./project-mark-rows";
  */
 export async function insertProject(
   tx: Tx,
-  project: { id: string; userId: string; name: string; personal: boolean; createdByRunId?: string },
+  project: { id: string; userId: string; name: string; personal: boolean; createdByRunId?: string; description?: string; repository?: string },
 ): Promise<ProjectMark> {
   const mark = await automaticMarkOf(tx, project);
   await tx.execute(projects.insert({ ...project, glyph: mark.glyph, glyphChosen: false, hue: mark.hue }));

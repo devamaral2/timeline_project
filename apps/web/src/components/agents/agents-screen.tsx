@@ -2,7 +2,7 @@
 
 import { BackLink, DetailNav } from "@/components/detail/detail-parts";
 import { AgentIcon, type AgentIconId } from "@/components/marks/agent-icon";
-import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
+import { BrandMark, companyMark, ProviderMark } from "@/components/marks/brand-mark";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { currentModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import {
@@ -90,7 +90,7 @@ export function AgentsScreen({ userId }: { userId: string }) {
               {entry.root ? <Lock className={styles.lock} aria-hidden /> : null}
             </span>
             <span className={styles.model}>
-              {logo ? <BrandMark mark={logo.company ? companyMark(logo.company) : providerMark(logo.provider)} size={16} /> : null}
+              {logo?.company ? <BrandMark mark={companyMark(logo.company)} size={16} /> : logo ? <ProviderMark provider={logo.provider} size={16} /> : null}
               <span>{entry.model.name}</span>
             </span>
           </span>

@@ -118,39 +118,6 @@ ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
     return options;
 }
 
-MachineModelInfo MachineModelInfo::fromJson(const QJsonObject &object) {
-    MachineModelInfo model{str(object, "id"), str(object, "name"), str(object, "companyId"),
-                           object.value("bytes").toInteger(), str(object, "fit"), str(object, "state")};
-    if (object.value("downloadedBytes").isDouble())
-        model.downloadedBytes = object.value("downloadedBytes").toInteger();
-    return model;
-}
-
-MachineList MachineList::fromJson(const QJsonObject &object) {
-    MachineList list;
-    for (const QJsonValue &value : object.value("machines").toArray()) {
-        const QJsonObject machine = value.toObject();
-        MachineInfo parsed{str(machine, "id"), str(machine, "name"), machine.value("online").toBool(), {}};
-        for (const QJsonValue &model : machine.value("models").toArray())
-            parsed.models << MachineModelInfo::fromJson(model.toObject());
-        list.machines << parsed;
-    }
-    for (const QJsonValue &value : object.value("catalog").toArray())
-        list.catalog << MachineModelInfo::fromJson(value.toObject());
-    return list;
-}
-
-QJsonObject MachineTurn::toJson() const {
-    QJsonObject object{{"id", id}, {"modelId", modelId}, {"message", message}};
-    if (!sessionId.isEmpty())
-        object.insert("sessionId", sessionId);
-    else if (!projectId.isEmpty())
-        object.insert("projectId", projectId);
-    if (allowSensitive)
-        object.insert("allowSensitive", true);
-    return object;
-}
-
 PersonAgents PersonAgents::fromJson(const QJsonObject &object) {
     PersonAgents parsed;
     const QJsonObject router = object.value("router").toObject();
@@ -300,8 +267,6 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.localSessionId = str(object, "localSessionId");
     request.localProgram = str(object.value("local").toObject(), "program");
     request.localModel = str(object.value("local").toObject(), "model");
-    request.machineId = str(object.value("localMachine").toObject(), "id");
-    request.machineOnline = object.value("localMachine").toObject().value("online").toBool();
     request.createdAt = str(object, "createdAt");
     request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
@@ -486,8 +451,6 @@ QJsonObject LocalChatReport::toJson() const {
         object.insert("projectId", projectId);
     if (!title.isEmpty())
         object.insert("title", title);
-    if (!machineId.isEmpty())
-        object.insert("machineId", machineId);
     QJsonArray list;
     for (const LocalTurnReport &turn : turns)
         list << turn.toJson();
@@ -529,9 +492,12 @@ QJsonObject MachineReport::toJson() const {
     QJsonArray modelList;
     for (const MachineModelReport &model : models)
         modelList << model.toJson();
-    return QJsonObject{{"name", name},          {"os", os},
-                       {"appVersion", appVersion}, {"programs", list},
-                       {"models", modelList},   {"handledRequestId", handledRequestId}};
+    QJsonObject body{{"name", name},          {"os", os},
+                     {"appVersion", appVersion}, {"programs", list},
+                     {"models", modelList},   {"handledRequestId", handledRequestId}};
+    if (linkedProjectIds)
+        body.insert("linkedProjectIds", QJsonArray::fromStringList(*linkedProjectIds));
+    return body;
 }
 
 QJsonObject MachineModelSpec::toJson() const {
@@ -589,19 +555,47 @@ MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
 
 MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
     MachineOrder order;
-    order.id = object.value("id").toInteger();
+    order.id = str(object, "id");
     order.kind = str(object, "kind");
-    order.turnId = str(object, "turnId");
-    order.sessionId = str(object, "sessionId");
     order.modelId = str(object, "modelId");
-    order.message = str(object, "message");
     order.projectId = str(object, "projectId");
-    order.resume = object.value("resume").toBool();
+    order.path = str(object, "path");
+    order.replace = object.value("replace").toBool();
     return order;
 }
 
-MachineOrderAcceptance MachineOrderAcceptance::fromJson(const QJsonObject &object) {
-    return {object.value("accepted").toBool(), str(object, "reason")};
+MachineGenerationJob MachineGenerationJob::fromJson(const QJsonObject &object) {
+    return {str(object, "modelId"), object.value("request").toObject()};
+}
+
+QJsonObject MachineGenerationOutput::toJson() const {
+    QJsonObject object{{"seq", seq}, {"text", text}};
+    if (status > 0)
+        object.insert("status", status);
+    if (done)
+        object.insert("done", true);
+    if (!failure.isEmpty())
+        object.insert("failure", failure);
+    return object;
+}
+
+static QJsonValue idOrNull(const QString &id) {
+    return id.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(id);
+}
+
+QJsonObject MachineFolderAnswer::Folder::toJson() const {
+    return {{"name", name}, {"repository", repository}, {"projectId", idOrNull(projectId)}};
+}
+
+QJsonObject MachineFolderAnswer::toJson() const {
+    if (result == QLatin1String("refused"))
+        return {{"result", result}, {"reason", reason}};
+    if (result != QLatin1String("folders"))
+        return {{"result", result}};
+    QJsonArray list;
+    for (const Folder &folder : folders)
+        list << folder.toJson();
+    return {{"result", result}, {"repository", repository}, {"projectId", idOrNull(projectId)}, {"folders", list}, {"truncated", truncated}};
 }
 
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {

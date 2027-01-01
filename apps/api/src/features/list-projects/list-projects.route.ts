@@ -1,4 +1,4 @@
-import type { ProjectDto } from "@repo/contracts";
+import type { ProjectSummaryDto } from "@repo/contracts";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { ListProjectsUseCase } from "./list-projects.usecase";
 
@@ -13,6 +13,6 @@ export const listProjectsOperation = {
 export function listProjectsRoute(listProjects: ListProjectsUseCase): ApiRoute {
   return {
     ...listProjectsOperation,
-    handler: ({ actor }): Promise<ProjectDto[]> => listProjects.execute(actor),
+    handler: ({ actor }): Promise<ProjectSummaryDto[]> => listProjects.execute(actor),
   };
 }

@@ -34,7 +34,7 @@ export const REPOSITORY_WARNINGS = {
 } as const;
 
 export const alwaysAllowHint = ({ action, target }: { action: string; target: string }) =>
-  `Sempre permitir libera “${action}” em ${target}, sem perguntar de novo. Dá para desfazer em Configurações › Repositórios.`;
+  `Sempre permitir libera “${action}” em ${target}, sem perguntar de novo. Dá para desfazer em Configurações › Projetos.`;
 
 export const NOTHING_ALLOWED_TEXT = "Este pedido de aprovação já tinha sido decidido: nada novo foi liberado.";
 export const DECISION_FAILED_TEXT = "Não foi possível registrar a sua resposta. Tente de novo.";

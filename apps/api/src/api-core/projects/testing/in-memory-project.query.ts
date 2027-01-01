@@ -1,4 +1,4 @@
-import type { ProjectDetails, ProjectRef } from "@repo/domain";
+import type { ProjectDetails, ProjectRef, ProjectSummary } from "@repo/domain";
 import type { ProjectQuery } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
@@ -18,12 +18,20 @@ export class InMemoryProjectQuery implements ProjectQuery {
     return [personalProjectOf(userId)];
   }
 
+  async summaries(userId: string): Promise<ProjectSummary[]> {
+    return [{ ...personalProjectOf(userId), description: "", repository: null, computers: [] }];
+  }
+
+  async computersOf(): Promise<ProjectSummary["computers"]> {
+    return [];
+  }
+
   /** So o `diario` do proprio usuario, sem descricao. */
   async find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {
     const personal = personalProjectOf(userId);
     if (projectId !== personal.id) return undefined;
     const automatic = { glyph: personal.glyph, hue: personal.hue };
-    return { ...personal, description: "", automatic, createdAt: new Date(0), updatedAt: new Date(0) };
+    return { ...personal, description: "", repository: null, automatic, createdAt: new Date(0), updatedAt: new Date(0) };
   }
 
   /** Resolve so os `diario`, pelo id que `personalProjectOf` monta. */

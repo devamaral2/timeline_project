@@ -1,6 +1,6 @@
 "use client";
 
-import { isSuccessRequestStatus } from "@repo/contracts";
+import { isMachineProviderId, isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -147,7 +147,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       if (label && turnRunning(view) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
       }
-      // O modelo do computador escreve aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela resposta.
+      // O programa do computador relata aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela resposta.
       if (view.route === "local") {
         const draftId = `${id}-draft`;
         const draft = turnRunning(view) ? currentTurnView(view).draft : undefined;
@@ -204,7 +204,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
       if (view.entities.length > 0) onEntitiesChangedRef.current?.();
       // O agente desligado e o dado sensivel: o servidor escreve o aviso, que diz mais que o texto do codigo.
-      // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+      // Na conversa local o motivo vem escrito pelo programa, na mensagem do turno.
       const serverText = explainedByServer(view.errorCode) || (agentOf(view.route) && view.errorCode === "unavailable")
         || (view.route === "local" && Boolean(view.message?.trim()));
       fail(id, endCode(view.status) ?? view.errorCode ?? "internal", serverText ? view.message : undefined);
@@ -225,8 +225,10 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         try {
           const view = ownTurnView(await getRequest(requestId), id);
           failures = 0;
-          // O modelo do computador pode ser lento (ele abre, carrega e escreve palavra a palavra): espera como o Claude Code.
-          if (isClaudeCode(view.model) || view.route === "local") deadline = started + CLAUDE_CODE_TIMEOUT_MS;
+          // O modelo no computador da pessoa pode ser lento (ele abre, carrega e escreve palavra a palavra), e o programa dele também:
+          // espera como o Claude Code.
+          const onComputer = view.route === "local" || (view.model !== undefined && isMachineProviderId(view.model.provider));
+          if (isClaudeCode(view.model) || onComputer) deadline = started + CLAUDE_CODE_TIMEOUT_MS;
           if (disposedRef.current || !followingRef.current.has(id)) return;
           if (!turnRunning(view)) {
             finishRequest(id, view);

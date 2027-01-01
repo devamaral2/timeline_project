@@ -211,7 +211,7 @@ test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento 
   expect(within(process).getByText("Destino: escrita · 91% de certeza · jev")).toBeInTheDocument();
   expect(within(process).getByText("Treino criado")).toBeInTheDocument();
   expect(within(process).getByText("Rodada 1")).toBeInTheDocument();
-  expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
+  expect(screen.getByText("3,4k entrada · 680 saída · US$ 0,0100")).toBeInTheDocument();
   expect(screen.getByText("Cache")).toBeInTheDocument();
 });
 

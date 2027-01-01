@@ -1,0 +1,23 @@
+{
+  "path": "projetos",
+  "repository": false,
+  "project": null,
+  "folders": [
+    {
+      "name": "pasta-1",
+      "repository": false,
+      "project": null
+    },
+    {
+      "name": "pasta-2",
+      "repository": false,
+      "project": null
+    },
+    {
+      "name": "pasta-3",
+      "repository": false,
+      "project": null
+    }
+  ],
+  "truncated": true
+}

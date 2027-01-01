@@ -1,6 +1,7 @@
 import { rowDecoder, sql, type SqliteDatabase, type Tx } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
 import { SqliteComposioRequestRepository } from "./composio-requests-repository";
+import { SqliteMachineGenerationRepository } from "./machine-generations-repository";
 import {
   type ComposioToolkitGuideRecord,
   getToolkitGuideIn,
@@ -108,6 +109,8 @@ export class AgentsStore {
   readonly providerCatalog: SqliteProviderCatalogRepository;
   readonly freeOffer: SqliteFreeOfferRepository;
   readonly composioRequests: SqliteComposioRequestRepository;
+  /** O que o worker pede aos modelos do computador da pessoa (ADR 0107). */
+  readonly machineGenerations: SqliteMachineGenerationRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -131,6 +134,7 @@ export class AgentsStore {
     this.providerCatalog = new SqliteProviderCatalogRepository(database);
     this.freeOffer = new SqliteFreeOfferRepository(database);
     this.composioRequests = new SqliteComposioRequestRepository(database);
+    this.machineGenerations = new SqliteMachineGenerationRepository(database);
   }
 
   /**

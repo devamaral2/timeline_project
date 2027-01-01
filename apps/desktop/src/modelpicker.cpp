@@ -46,9 +46,9 @@ void ModelPicker::sessionChanged() {
     m_options = {};
     m_free = {};
     m_reading = false;
+    m_stale = false;
     const auto waiting = std::exchange(m_waiting, {});
     m_states.clear();
-    m_machines = {};
     m_agents.reset();
     m_menuStatus = "loading";
     m_memories.clear();
@@ -95,7 +95,18 @@ void ModelPicker::read() {
         const auto waiting = std::exchange(m_waiting, {});
         for (const auto &then : waiting)
             then();
+        if (std::exchange(m_stale, false))
+            read();
     });
+}
+
+void ModelPicker::reload() {
+    if (m_status == "idle")
+        return;
+    if (m_reading)
+        m_stale = true;
+    else
+        read();
 }
 
 void ModelPicker::noteOff() {
@@ -120,33 +131,6 @@ void ModelPicker::whenRead(std::function<void()> then, bool again) {
         m_waiting << std::move(then);
     else
         then();
-}
-
-void ModelPicker::readMachines() {
-    if (m_session->state() != "signedIn")
-        return;
-    m_api->listMachines([this, generation = m_generation](const ApiReply<MachineList> &reply) {
-        if (generation != m_generation || !reply.ok()) // without them the sheet has no such tab, and goes on
-            return;
-        m_machines = reply.value;
-        findComputers();
-        refresh();
-        emit changed();
-    });
-}
-
-// The conversations of a computer know the name of the model that answered; the message carries its id.
-void ModelPicker::findComputers() {
-    for (State &state : m_states) {
-        if (!state.awaited)
-            continue;
-        state.awaited = false;
-        for (const MachineInfo &machine : std::as_const(m_machines.machines))
-            if (machine.id == state.machineId && machine.online)
-                for (const MachineModelInfo &model : machine.models)
-                    if (model.state == "ready" && model.name == state.machineModel)
-                        state.computer = {machine.id, model.id, model.name};
-    }
 }
 
 void ModelPicker::readAgents() {
@@ -213,7 +197,11 @@ void ModelPicker::forget(const QString &tab) {
 
 ModelChoice ModelPicker::sent(const QString &tab) const {
     const State state = m_states.value(tab);
-    return m_options.isValid() && state.asked.isValid() ? sentSelection(state.asked, m_options.companies, state.memory) : ModelChoice();
+    if (m_options.isValid() && state.asked.isValid())
+        return sentSelection(state.asked, m_options.companies, state.memory);
+    // With no list (the computer was off, or not told of yet, and nothing else is connected) a model asked for on a computer goes as it
+    // is: the server says why it cannot answer, and its default does not answer in its place (ADR 0107).
+    return state.asked.provider.startsWith(kMachineProviderPrefix) ? state.asked : ModelChoice();
 }
 
 void ModelPicker::showConversation(const QString &tab, const RequestDto &request) {
@@ -222,12 +210,7 @@ void ModelPicker::showConversation(const QString &tab, const RequestDto &request
         now = State();
         now.asked = m_options.defaults;
         now.onComputer = true;
-        now.machineModel = request.localModel;
-        if (!request.machineId.isEmpty() && request.machineOnline && request.localProgram == "local-model") {
-            now.machineId = request.machineId;
-            now.awaited = true;
-            readMachines();
-        }
+        now.computerModel = request.localModel;
     } else if (!request.model.isValid()) {
         now = State();
         now.asked = m_options.defaults;
@@ -239,7 +222,6 @@ void ModelPicker::showConversation(const QString &tab, const RequestDto &request
             now.models.insert(request.model.provider, request.model.model);
         }
         now.origin = State::Conversation;
-        now.computer = {};
         now.onComputer = false;
     }
     refresh();
@@ -247,18 +229,20 @@ void ModelPicker::showConversation(const QString &tab, const RequestDto &request
 }
 
 void ModelPicker::leaveComputer(const QString &tab) {
-    State &now = state(tab);
-    now.computer = {};
-    now.onComputer = false;
-    now.awaited = false;
+    state(tab).onComputer = false;
     refresh();
     emit changed();
 }
 
-void ModelPicker::useComputer(const QString &tab, const ComputerTarget &target) {
-    state(tab).computer = target;
+void ModelPicker::useModel(const QString &tab, const QString &provider, const QString &model) {
+    State &now = state(tab);
+    now.asked = {provider, model, QStringLiteral("medium")};
+    now.models.insert(provider, model);
+    now.origin = State::Conversation; // never resolved into another model by options that do not have it
+    now.onComputer = false;
     refresh();
     emit changed();
+    reload();
 }
 
 bool ModelPicker::chooseProvider(const QString &tab, const QString &provider) {
@@ -270,9 +254,7 @@ bool ModelPicker::chooseProvider(const QString &tab, const QString &provider) {
     now.asked.model = model;
     now.origin = State::Pick;
     now.models.insert(provider, model);
-    now.computer = {};
     now.onComputer = false;
-    now.awaited = false;
     refresh();
     emit changed();
     return true;
@@ -306,9 +288,8 @@ void ModelPicker::show() {
     emit openChanged();
     emit queryChanged();
     emit targetChanged();
-    // What the server and the computers offer now; until it comes, what was read before shows.
+    // What the server offers now; until it comes, what was read before shows.
     read();
-    readMachines();
     readAgents();
 }
 
@@ -320,18 +301,12 @@ void ModelPicker::close() {
 }
 
 void ModelPicker::openAtChosen() {
-    const State now = m_states.value(m_front);
     const Picked view = viewed();
-    std::optional<bool> computer;
-    if (m_target == kConversation && now.computer.isValid())
-        computer = m_favorites.contains(computerFavoriteId(now.computer.machineId, now.computer.modelId));
     const Companies companies = allowedCompanies(m_options.companies, targetOf(m_target).kind, m_agents ? m_agents->privateProviders : QStringList());
-    m_block = openingBlock(modelBlocks(companies, m_favorites), view.asked, computer);
+    m_block = openingBlock(modelBlocks(companies, m_favorites), view.asked);
     refresh();
     emit blockChanged();
-    if (computer)
-        emit revealRequested(m_block + '|' + now.computer.machineId + '|' + now.computer.modelId);
-    else if (const Found found = findChoice(companies, view.asked))
+    if (const Found found = findChoice(companies, view.asked))
         emit revealRequested(m_block + '|' + found.model->id);
 }
 
@@ -383,8 +358,8 @@ ModelChoice ModelPicker::stored(const QString &target) const {
 Picked ModelPicker::viewed() const {
     if (m_target == kConversation) {
         const State now = m_states.value(m_front);
-        // With a model of a computer in the conversation, the one of the list has no mark.
-        return {now.computer.isValid() || now.onComputer ? ModelChoice() : now.asked, now.memory};
+        // With a program of a computer in the conversation, no model of the list has the mark.
+        return {now.onComputer ? ModelChoice() : now.asked, now.memory};
     }
     return storedView(stored(m_target), m_options.companies, m_memories.value(m_target));
 }
@@ -402,9 +377,7 @@ void ModelPicker::apply(const Picked &picked) {
         now.memory = picked.memory;
         now.models.insert(picked.asked.provider, picked.asked.model);
         now.origin = State::Pick;
-        now.computer = {};
         now.onComputer = false;
-        now.awaited = false;
         refresh();
         emit changed();
         return;
@@ -473,7 +446,7 @@ void ModelPicker::pickModel(const QString &modelId) {
         return;
     Picked view = viewed();
     // In the tab of a provider the choice is through it, and it is the connection asked from then on.
-    if (m_block != kFavoritesBlock && m_block != kComputerBlock)
+    if (m_block != kFavoritesBlock)
         view.memory.provider = m_block;
     const auto picked = chooseEntry(view.asked, *model, companies, view.memory);
     if (picked)
@@ -491,11 +464,7 @@ void ModelPicker::leaveSearch(const QString &row) {
 void ModelPicker::pickFirst() {
     if (!searching() || m_found == 0)
         return;
-    const QVariantMap first = m_rows.rows().first().toMap();
-    if (first.value("type") == "computer")
-        pickComputer(first.value("machineId").toString(), first.value("modelId").toString());
-    else
-        pickModel(first.value("modelId").toString());
+    pickModel(m_rows.rows().first().toMap().value("modelId").toString());
 }
 
 void ModelPicker::pickConnection(const QString &provider) {
@@ -506,17 +475,6 @@ void ModelPicker::pickConnection(const QString &provider) {
                 apply(chooseConnection(view.asked, connection, m_options.companies, view.memory));
                 return;
             }
-}
-
-void ModelPicker::pickComputer(const QString &machineId, const QString &modelId) {
-    if (m_target != kConversation)
-        return;
-    for (const ComputerRow &row : computerGroup(m_machines, true).rows)
-        if (row.selectable && row.machineId == machineId && row.modelId == modelId) {
-            useComputer(m_front, {machineId, modelId, row.name});
-            leaveSearch(row.key);
-            return;
-        }
 }
 
 void ModelPicker::follow() {
@@ -575,36 +533,12 @@ QVariantMap ModelPicker::modelRow(const QString &block, const Entry &entry, cons
             {"connections", connections}};
 }
 
-QVariantMap ModelPicker::computerRow(const QString &block, const ComputerRow &row) const {
-    const ComputerTarget chosen = m_target == kConversation ? m_states.value(m_front).computer : ComputerTarget();
-    return {{"id", block + '|' + row.key},
-            {"type", "computer"},
-            {"machineId", row.machineId},
-            {"modelId", row.modelId},
-            {"name", row.name},
-            {"mark", BrandMarks::company(row.companyId)},
-            {"note", row.detail},
-            {"reason", row.reason},
-            {"selectable", row.selectable},
-            {"chosen", chosen.isValid() && chosen.machineId == row.machineId && chosen.modelId == row.modelId},
-            {"star", row.favoriteId},
-            {"favorite", !row.favoriteId.isEmpty() && m_favorites.contains(row.favoriteId)},
-            {"connections", QVariantList()}};
-}
-
 void ModelPicker::refresh() {
     // The chip of the conversation in front.
     const State front = m_states.value(m_front);
     QVariantMap current;
-    if (front.computer.isValid()) {
-        QString company;
-        for (const MachineInfo &machine : std::as_const(m_machines.machines))
-            for (const MachineModelInfo &model : machine.models)
-                if (machine.id == front.computer.machineId && model.id == front.computer.modelId)
-                    company = model.companyId;
-        current = {{"name", front.computer.name}, {"mark", BrandMarks::company(company)}, {"effort", QString()}, {"note", tr("On your computer")}};
-    } else if (front.onComputer) {
-        current = {{"name", front.machineModel}, {"mark", BrandMarks::company({})}, {"effort", QString()}, {"note", tr("On your computer")}};
+    if (front.onComputer) {
+        current = {{"name", front.computerModel}, {"mark", BrandMarks::company({})}, {"effort", QString()}, {"note", tr("On your computer")}};
     } else if (const ModelChoice choice = sent(m_front); choice.isValid()) {
         const Subtitle subtitle = pickerSubtitle(kConversation, choice, m_options.companies, {});
         const Found found = findChoice(m_options.companies, choice);
@@ -628,30 +562,22 @@ void ModelPicker::refresh() {
     if (assign(m_targetView, QVariantMap{{"key", target.key}, {"title", pickerTitle(target)}, {"name", target.name}, {"icon", target.icon}}))
         emit targetChanged();
 
-    Subtitle subtitle = pickerSubtitle(target.kind, view.asked, companies, followed());
-    if (conversation && front.computer.isValid())
-        subtitle = {{}, front.computer.name, tr("On your computer")};
+    const Subtitle subtitle = pickerSubtitle(target.kind, view.asked, companies, followed());
     const QVariantMap subtitleView{{"name", subtitle.name},
-                                   {"mark", conversation && front.computer.isValid() ? current.value("mark").toString()
-                                            : subtitle.company.isEmpty()             ? QString()
-                                                                                     : BrandMarks::company(subtitle.company)},
+                                   {"mark", subtitle.company.isEmpty() ? QString() : BrandMarks::company(subtitle.company)},
                                    {"note", subtitle.note}};
     if (assign(m_subtitle, subtitleView))
         emit subtitleChanged();
 
-    // The tabs: the favourites, the computer right after them, and the providers.
+    // The tabs: the favourites and the providers.
     const QList<Block> blocks = modelBlocks(companies, m_favorites);
-    const ComputerGroup computers = computerGroup(m_machines, conversation);
-    const QList<ComputerRow> starred = favoriteComputerRows(computers, m_favorites);
     QVariantList strip;
     for (const Block &block : blocks) {
         const bool favorites = block.id == kFavoritesBlock;
         strip << QVariantMap{{"id", block.id},
                              {"name", block.name},
-                             {"count", int(block.rows.size() + (favorites ? starred.size() : 0))},
+                             {"count", int(block.rows.size())},
                              {"mark", favorites ? QString() : BrandMarks::provider(block.id)}};
-        if (favorites && !computers.rows.isEmpty())
-            strip << QVariantMap{{"id", kComputerBlock}, {"name", tr("Computer")}, {"count", int(computers.rows.size())}, {"mark", QString()}};
     }
     const bool stripMoved = assign(m_strip, strip);
     // A tab that is gone gives its place to the one the sheet opens at.
@@ -672,9 +598,6 @@ void ModelPicker::refresh() {
             if (block.id == m_block)
                 for (const Entry &entry : searchModels(block.rows, m_favorites, m_query))
                     rows << modelRow("results", entry, view.asked);
-        const QList<ComputerRow> local = m_block == kComputerBlock ? computers.rows : m_block == kFavoritesBlock ? starred : QList<ComputerRow>();
-        for (const ComputerRow &row : searchComputerRows(local, m_query))
-            rows << computerRow("results", row);
         const int found = int(rows.size());
         if (rows.isEmpty())
             rows << QVariantMap{{"id", "none"}, {"type", "text"}, {"name", tr("No model with that name.")}};
@@ -687,17 +610,11 @@ void ModelPicker::refresh() {
                                 {"type", "follow"},
                                 {"name", isRestricted(target.kind) ? tr("The app's model") : tr("Same as the conversation")},
                                 {"chosen", !view.asked.isValid()}};
-        if (m_block == kComputerBlock) {
-            rows << QVariantMap{{"id", "head|" + m_block}, {"type", "head"}, {"name", computers.title}, {"count", int(computers.rows.size())}}
-                 << QVariantMap{{"id", "about"}, {"type", "text"}, {"name", computers.explanation}};
-            for (const ComputerRow &row : computers.rows)
-                rows << computerRow(m_block, row);
-        }
         for (const Block &block : blocks) {
             if (block.id != m_block)
                 continue;
             const bool favorites = block.id == kFavoritesBlock;
-            const int count = int(block.rows.size() + (favorites ? starred.size() : 0));
+            const int count = int(block.rows.size());
             rows << QVariantMap{{"id", "head|" + block.id}, {"type", "head"}, {"name", block.name}, {"count", count}};
             if (favorites && count == 0)
                 rows << QVariantMap{{"id", "empty"},
@@ -705,16 +622,11 @@ void ModelPicker::refresh() {
                                     {"name", tr("No favorite yet. Touch the star of a model for it to show here.")}};
             for (const Entry &entry : block.rows)
                 rows << modelRow(block.id, entry, view.asked);
-            if (favorites)
-                for (const ComputerRow &row : starred)
-                    rows << computerRow(block.id, row);
         }
     }
     m_rows.setRows(rows);
 
-    const EffortControl control = conversation && front.computer.isValid()
-                                      ? EffortControl{"text", tr("Text only, without files or tools."), false, {}, {}}
-                                      : effortControl(target.kind, view.asked, companies, view.memory, followed());
+    const EffortControl control = effortControl(target.kind, view.asked, companies, view.memory, followed());
     QVariantList levels;
     for (const QString &level : control.levels)
         levels << QVariantMap{{"id", level}, {"name", effortLabel(level)}};

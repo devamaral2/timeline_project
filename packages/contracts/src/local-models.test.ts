@@ -50,7 +50,7 @@ describe("o catalogo dos modelos do computador", () => {
   it("cada um diz, numa frase, para que serve, e quanta memoria pede", () => {
     expect(new Set(LOCAL_MODEL_CATALOG.map((model) => model.description)).size).toBe(LOCAL_MODEL_CATALOG.length);
     const ram = new Map(localModelCatalogItems().map((model) => [model.id, model.ramGb]));
-    expect([ram.get("bonsai-2-4b"), ram.get("llama-3-1-8b"), ram.get("deepseek-r1-14b"), ram.get("qwen3-coder-30b")]).toEqual([8, 12, 16, 24]);
+    expect([ram.get("bonsai-2-4b"), ram.get("llama-3-1-8b"), ram.get("deepseek-r1-14b"), ram.get("qwen3-coder-30b")]).toEqual([12, 16, 16, 32]);
   });
 
   it("o pedido de baixar um sugerido leva o arquivo da revisao fixada, e um id de fora nao leva nada", () => {

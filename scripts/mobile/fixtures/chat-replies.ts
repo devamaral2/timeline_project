@@ -119,6 +119,8 @@ const RESPONDERS: TurnResponderDto[] = [
   { provider: "anthropic", model: "claude-haiku-5-5" },
   { provider: "groq", model: "llama-9", effort: "xhigh" },
   { provider: "anthropic" },
+  // O modelo num computador que desligou (ADR 0107): já não está nas opções.
+  { provider: "machine-00000000-0000-4000-8000-000000000001", model: "bonsai-2-9b", effort: "medium" },
 ];
 
 /** O chat local: o modelo do computador e os programas dele, com e sem o modelo relatado. */

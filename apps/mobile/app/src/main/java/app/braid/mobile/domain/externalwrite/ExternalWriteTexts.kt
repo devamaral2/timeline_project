@@ -38,7 +38,7 @@ val RepositoryWarning.text: String
 
 fun alwaysAllowHint(allow: AlwaysAllow): String =
     "Sempre permitir libera “${allow.action}” em ${allow.target}, sem perguntar de novo. " +
-        "Dá para desfazer em Configurações › Repositórios."
+        "Dá para desfazer em Configurações › Projetos."
 
 const val NOTHING_ALLOWED_TEXT = "Este pedido de aprovação já tinha sido decidido: nada novo foi liberado."
 const val DECISION_FAILED_TEXT = "Não foi possível registrar a sua resposta. Tente de novo."

@@ -5,6 +5,7 @@
 #include <QPainter>
 
 #include "brandart.h"
+#include "modelrules.h"
 
 namespace {
 
@@ -24,6 +25,8 @@ const QHash<QString, QString> kCompanies = {
 } // namespace
 
 QString BrandMarks::provider(const QString &id) {
+    if (id.startsWith(ModelRules::kMachineProviderPrefix))
+        return {}; // a computer of the person has no brand: the window draws it as a computer
     if (const auto it = kProviders.constFind(id); it != kProviders.constEnd())
         return *it;
     return BrandArt::kLogos.contains(id) ? id : kGeneric;

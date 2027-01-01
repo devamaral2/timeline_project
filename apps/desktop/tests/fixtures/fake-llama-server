@@ -16,13 +16,16 @@ Commands:
 Script: {"version": 13368, "load_seconds": 0.2, "load_error": {"stderr": "...", "code": 1, "signal": 9} | null,
 "n_ctx": null (the `-c` it got) | N, "reasoning_effort_levels": ["low", "medium", "high"], "chars_per_token": 1,
 "turns": [{"reasoning": "...", "chunks": ["Hel", "lo"], "delay": 0.02, "finish_reason": "stop", "usage": {"prompt_tokens": N,
-"completion_tokens": N}, "hang": true, "die_after": N, "error": {"status": 500, "body": {...}}}]}. A turn answers one chat
-completion, the last one for every request after it. `hang` keeps the stream open after the chunks (until the app closes it);
+"completion_tokens": N}, "prompt_seconds": 0.5, "utf8": true, "hang": true, "die_after": N, "error": {"status": 500, "body": {...}}}]}. A turn answers one chat
+completion, the last one for every request after it. `prompt_seconds` is the silence while a long prompt is read, before anything
+is answered. `utf8` writes the text as it is instead of escaped. `hang` keeps the stream open after the chunks (until the app closes it);
 `die_after` exits the process after that many chunks, without a word.
 """
 import json
 import os
+import select
 import signal
+import socket
 import sys
 import threading
 import time
@@ -146,6 +149,13 @@ class Handler(BaseHTTPRequestHandler):
         turns = SCRIPT.get("turns") or [{"chunks": ["Ok."]}]
         turn = turns[min(STATE["chats"], len(turns) - 1)]
         STATE["chats"] += 1
+        deadline = time.time() + turn.get("prompt_seconds", 0)
+        while time.time() < deadline:
+            closed, _, _ = select.select([self.connection], [], [], 0.05)
+            if closed and not self.connection.recv(1, socket.MSG_PEEK):
+                log({"aborted": True})
+                self.close_connection = True
+                return
         prompt_tokens = count(template(body.get("messages", [])))
         if turn.get("error"):
             return self.reply(turn["error"].get("status", 500), turn["error"].get("body", {"error": {"message": "failed"}}))
@@ -159,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
         def send(obj):
-            payload = ("data: " + (obj if isinstance(obj, str) else json.dumps(obj)) + "\n\n").encode()
+            payload = ("data: " + (obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=not turn.get("utf8"))) + "\n\n").encode()
             self.wfile.write(b"%x\r\n%s\r\n" % (len(payload), payload))
             self.wfile.flush()
 

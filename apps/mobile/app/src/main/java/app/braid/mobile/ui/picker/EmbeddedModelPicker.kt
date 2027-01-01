@@ -33,8 +33,6 @@ internal fun EmbeddedModelPicker(
         favorites = picker.favorites,
         error = null,
         menu = null,
-        computerChosen = null,
-        onPickComputer = null,
         onChange = onChange,
         onToggleFavorite = onToggleFavorite,
         onAddProvider = onAddProvider,

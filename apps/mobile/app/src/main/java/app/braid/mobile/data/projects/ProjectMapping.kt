@@ -1,6 +1,8 @@
 package app.braid.mobile.data.projects
 
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.ProjectComputer
+import app.braid.mobile.domain.project.ProjectSummary
 
 fun ProjectDto.toDomain() =
     Project(
@@ -12,4 +14,12 @@ fun ProjectDto.toDomain() =
         glyphChosen = glyphChosen ?: (glyph != null),
         hue = hue,
         color = color,
+    )
+
+fun ProjectSummaryDto.toDomain() =
+    ProjectSummary(
+        project = ProjectDto(id, name, personal, glyph, glyphChosen, hue, color).toDomain(),
+        description = description,
+        repository = repository,
+        computers = computers.map { ProjectComputer(it.id, it.name) },
     )

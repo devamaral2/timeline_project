@@ -1,0 +1,58 @@
+{
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-5-5",
+          "name": "Sonnet 5.5",
+          "connections": [
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-sonnet-5-5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false,
+              "providerDefault": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prism-ml",
+      "name": "PrismML",
+      "models": [
+        {
+          "id": "prism-ml/bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "connections": [
+            {
+              "provider": "machine-00000000-0000-4000-8000-000000000001",
+              "name": "mesa-linux",
+              "model": "bonsai-2-9b",
+              "efforts": [
+                "none",
+                "medium"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "default": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  }
+}

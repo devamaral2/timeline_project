@@ -21,7 +21,6 @@
 #include <sys/prctl.h>
 #include <unistd.h>
 
-#include "agentprograms.h"
 #include "llamainstall.h"
 
 namespace {
@@ -29,9 +28,9 @@ namespace {
 constexpr int kOutputTail = 8000;
 constexpr int kStopGraceMs = 4000;
 
-QString programId() {
-    return QStringLiteral("local-model");
-}
+constexpr auto kExecutable = "llama-server";
+// Names another one: the tests', or a person's own that is not in the PATH.
+constexpr auto kPathVariable = "CANDEIA_LLAMA_SERVER";
 
 // What the program gets of the person's environment: where it is, who it runs as, how to read the terminal's language, and the
 // variables that choose or find a graphics card or its drivers (llama.cpp reads the families below). Everything else is left out,
@@ -108,16 +107,13 @@ LlamaHost::~LlamaHost() {
 // ---- What is static ----
 
 QList<LlamaHost::Candidate> LlamaHost::candidateList(const std::function<QString()> &app) {
-    const AgentProgram *row = AgentPrograms::find(programId());
-    if (!row)
-        return {};
     // The tests' (or the person's own) variable names THE program: nothing else is looked at.
-    if (const QString chosen = qEnvironmentVariable(row->pathVariable.toUtf8().constData()); !chosen.isEmpty()) {
+    if (const QString chosen = qEnvironmentVariable(kPathVariable); !chosen.isEmpty()) {
         const QString path = chosen.contains('/') ? QFileInfo(chosen).absoluteFilePath() : QStandardPaths::findExecutable(chosen);
         return !path.isEmpty() && QFileInfo(path).isExecutable() ? QList<Candidate>{{path, QStringLiteral("env")}} : QList<Candidate>{};
     }
     QList<Candidate> list;
-    if (const QString onPath = QStandardPaths::findExecutable(row->executable); !onPath.isEmpty())
+    if (const QString onPath = QStandardPaths::findExecutable(QString::fromLatin1(kExecutable)); !onPath.isEmpty())
         list << Candidate{onPath, QStringLiteral("path")};
     const QString own = app ? app() : LlamaInstall::appExecutable();
     if (!own.isEmpty() && (list.isEmpty() || list.first().path != own))

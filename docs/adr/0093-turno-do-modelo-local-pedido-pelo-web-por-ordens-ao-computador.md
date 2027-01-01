@@ -5,6 +5,12 @@ date: 2026-12-25
 
 # O turno do modelo local pode ser pedido pelo web, por ordens que o computador busca e aceita
 
+> Substituída em parte pela [ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md): o turno por ordens, o aceite e a conversa `local-model` saíram. Ficam o catálogo em JSON, os pedidos de
+> baixar e o long poll das ordens, que leva as pastas e o que o agente pede ao modelo.
+>
+> Emendada pela [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md): o mesmo long poll leva os pedidos de pasta (`folders` e `link_folder`), que são
+> respondidos em vez de aceitos e não são gravados.
+
 Pedido do dono: os modelos do computador se instalam direto do web (Bonsai 2 9B, Bonsai 2 4B e os outros do catálogo) e, ao escolher um
 modelo instalado, o `llama-server` roda **com aquele modelo** no computador da pessoa e a resposta aparece no web. **Substitui** as
 regras de que "a conversa com esses modelos é no app do computador" e de que o grupo "No seu computador" só se lê, das

@@ -91,12 +91,12 @@ const freeSchema: SchemaCompletion = createFreeSchemaModel({
 });
 const OTHER_WRITE = { op: "outro" };
 
-async function startWorker(destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema) {
+async function startWorker(destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema, provider = "faux") {
   const resolveModel = async (): Promise<ResolvedModel> => ({ model: faux.model, streamFn: faux.streamFn });
   const handler = createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    models: fixedModels({ provider: "faux", model: "faux", resolveModel }),
+    models: fixedModels({ provider, model: "faux", resolveModel }),
     destinations: [writeDestination, queryDestination],
     resolveDestination: () => destination,
     freeSchema: port,
@@ -108,9 +108,9 @@ async function startWorker(destination: "write" | "query" = "write", port: Schem
   return worker;
 }
 
-async function runTurn(text: string, destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema) {
+async function runTurn(text: string, destination: "write" | "query" = "write", port: SchemaCompletion = freeSchema, provider = "faux") {
   const { run } = await store.enqueueRun({ userId: USER, kind: "chat-turn", payload: { text, route: "steps" } });
-  const worker = await startWorker(destination, port);
+  const worker = await startWorker(destination, port, provider);
   await worker.idle();
   const done = await store.runs.get(run.id);
   if (!done) throw new Error("run sumiu");
@@ -345,5 +345,30 @@ describe("consulta rapida", () => {
     ]);
     const run = await runTurn("quantas tarefas eu criei em março de 2025?", "query");
     expect(run.result).toEqual({ text: "Nenhuma." });
+  });
+});
+
+describe("com um modelo do computador da pessoa (ADR 0107)", () => {
+  const COMPUTER = "machine-00000000-0000-4000-8000-000000000001";
+
+  test("a escrita nao passa pelo modelo barato: quem grava e o modelo escolhido", async () => {
+    reply = { op: "criar", nome: "Da nuvem" };
+    faux.faux.setResponses([
+      faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { tasks: [{ name: "Caminhada", status: "todo" }] } as never, { id: "c1" })], { stopReason: "toolUse" }),
+      faux.ai.fauxAssistantMessage("Criei a caminhada."),
+    ]);
+    const run = await runTurn("crie uma caminhada amanhã", "write", freeSchema, COMPUTER);
+
+    expect(run.result).toEqual({ text: "Criei a caminhada." });
+    expect((await tasks("name")).rows).toEqual([{ name: "Caminhada" }]);
+    expect(calls).toEqual([]);
+  });
+
+  test("a consulta nao passa pelo modelo barato: quem responde e o modelo escolhido", async () => {
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage("Amanhã está livre.")]);
+    const run = await runTurn("o que tenho amanhã?", "query", freeSchema, COMPUTER);
+
+    expect(run.result).toEqual({ text: "Amanhã está livre." });
+    expect(calls).toEqual([]);
   });
 });

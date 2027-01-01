@@ -82,11 +82,10 @@ Rectangle {
                 visible: root.step === "options"
                 spacing: 12
 
-                // The folder of a project's chat is its linked one; it is changed there. A model of this computer needs none.
+                // The folder of a project's chat is its linked one; it is changed there.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    visible: claudeOpen.folder !== "" && claudeOpen.programNeedsFolder
 
                     Icon {
                         name: "files"
@@ -114,55 +113,6 @@ Rectangle {
                             font.pixelSize: theme.textSmall
                             font.family: theme.mono
                             elide: Text.ElideMiddle
-                        }
-                    }
-                }
-
-                // A project with no folder here: the programs that work on files need one, and it is linked right here.
-                ColumnLayout {
-                    id: noFolder
-
-                    objectName: "openFolderNone"
-                    Layout.fillWidth: true
-                    visible: claudeOpen.folder === ""
-                    spacing: 6
-                    property bool picking: false
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Icon {
-                            name: "files"
-                            size: 16
-                            color: theme.muted
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsTr("No folder linked on this computer. With one, the chat works on its files.")
-                            color: theme.muted
-                            font.pixelSize: theme.textSmall
-                            wrapMode: Text.Wrap
-                        }
-                        DialogButton {
-                            objectName: "openFolderLink"
-                            label: qsTr("Link a folder")
-                            onClicked: {
-                                folderLinks.clearError();
-                                noFolder.picking = !noFolder.picking;
-                            }
-                        }
-                    }
-                    FolderPicker {
-                        Layout.fillWidth: true
-                        prefix: "openFolderPick"
-                        visible: noFolder.picking
-                        error: folderLinks.error
-                        onPicked: path => {
-                            if (!claudeOpen.linkFolder(path))
-                                return;
-                            noFolder.picking = false;
-                            nameField.forceActiveFocus();
                         }
                     }
                 }
@@ -198,44 +148,6 @@ Rectangle {
                         Item {
                             Layout.fillWidth: true
                         }
-                    }
-                }
-
-                // The model of this computer that answers: the ones already downloaded, each with who made it.
-                ColumnLayout {
-                    objectName: "openFolderModels"
-                    Layout.fillWidth: true
-                    visible: claudeOpen.models.length > 0
-                    spacing: 4
-
-                    Text {
-                        text: qsTr("Model")
-                        color: theme.muted
-                        font.pixelSize: theme.textSmall
-                    }
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Repeater {
-                            model: claudeOpen.models
-
-                            DialogButton {
-                                required property var modelData
-                                objectName: "openFolderModel-" + modelData.id
-                                primary: claudeOpen.model === modelData.id
-                                label: modelData.name + " · " + modelData.company
-                                Accessible.checked: claudeOpen.model === modelData.id
-                                onClicked: claudeOpen.model = modelData.id
-                            }
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTr("The model answers on this computer, without a server.")
-                        color: theme.muted
-                        font.pixelSize: theme.textSmall
-                        wrapMode: Text.Wrap
                     }
                 }
 

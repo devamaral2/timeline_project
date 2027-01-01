@@ -85,14 +85,18 @@ const info = {
   ...TIMELINE_PROJECT,
   automatic: { glyph: TIMELINE_PROJECT.glyph, hue: TIMELINE_PROJECT.hue },
   description: "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  repository: "ana/braid",
   createdAt: "2026-09-01T12:00:00.000Z",
   updatedAt: "2026-09-14T12:12:00.000Z",
 };
+
+const computers = [{ id: "00000000-0000-4000-8000-000000000001", name: "mesa-linux" }];
 
 /** A resposta da API a um par de limites: o começo de cada lista e quantos são ao todo. */
 function page(taskLimit: number, artifactLimit: number) {
   return projectDetailSchema.parse({
     ...info,
+    computers,
     tasks: { items: tasks.slice(0, taskLimit), total: tasks.length },
     artifacts: { items: artifacts.slice(0, artifactLimit), total: artifacts.length },
   });
@@ -114,11 +118,11 @@ const saved = "A reforma da casa.";
 
 /**
  * Os detalhes como o servidor de antes da ADR 0034 os mandava, para o APK publicado antes do deploy: sem `automatic`,
- * `glyphChosen` nem `hue`, e com `glyph` só quando escolhido. Não passa pelo contrato de hoje, que os exige.
+ * `glyphChosen`, `hue`, `repository` nem `computers`, e com `glyph` só quando escolhido. Não passa pelo contrato de hoje, que os exige.
  */
 function olderServerDetail() {
   const detail = page(10, 10);
-  const { automatic: _automatic, glyphChosen: _chosen, hue: _hue, ...older } = detail;
+  const { automatic: _automatic, glyphChosen: _chosen, hue: _hue, repository: _repository, computers: _computers, ...older } = detail;
   const reference = <P extends { glyph: string; glyphChosen: boolean; hue: number | null }>(
     { glyph: _glyph, glyphChosen: _glyphChosen, hue: _referenceHue, ...project }: P,
   ) => project;
@@ -140,6 +144,8 @@ export function projectDetailFixtures(): Record<string, unknown> {
       ...PERSONAL_PROJECT,
       automatic: { glyph: PERSONAL_PROJECT.glyph, hue: PERSONAL_PROJECT.hue },
       description: "",
+      repository: null,
+      computers: [],
       createdAt: "2026-09-01T12:00:00.000Z",
       updatedAt: "2026-09-01T12:00:00.000Z",
       tasks: { items: [], total: 0 },
@@ -148,6 +154,9 @@ export function projectDetailFixtures(): Record<string, unknown> {
     "project-detail-info-saved": projectInfoSchema.parse({ ...info, description: saved, updatedAt: DOCUMENTS_NOW }),
     "project-detail-info-cleared": projectInfoSchema.parse({ ...info, description: "", updatedAt: DOCUMENTS_NOW }),
     "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", glyphChosen: true, color: "teal", hue: 185, updatedAt: DOCUMENTS_NOW }),
+    "project-detail-info-repository-removed": projectInfoSchema.parse({ ...info, repository: null, updatedAt: DOCUMENTS_NOW }),
+    "project-detail-repository-input": updateProjectInputSchema.parse({ repository: "ana/braid" }),
+    "project-detail-repository-remove-input": updateProjectInputSchema.parse({ repository: null }),
     "project-detail-update-input": updateProjectInputSchema.parse({ description: saved }),
     "project-detail-clear-input": updateProjectInputSchema.parse({ description: "" }),
     "project-detail-appearance-input": updateProjectInputSchema.parse({ glyph: "knot", color: "teal" }),

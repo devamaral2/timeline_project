@@ -1,0 +1,495 @@
+{
+  "folderInside": [
+    {
+      "args": [
+        "",
+        "projetos"
+      ],
+      "result": "projetos"
+    },
+    {
+      "args": [
+        "projetos",
+        "braid"
+      ],
+      "result": "projetos/braid"
+    },
+    {
+      "args": [
+        "a/b",
+        "c d"
+      ],
+      "result": "a/b/c d"
+    }
+  ],
+  "folderCrumbs": [
+    {
+      "args": [
+        ""
+      ],
+      "result": [
+        {
+          "name": "Pasta pessoal",
+          "path": ""
+        }
+      ]
+    },
+    {
+      "args": [
+        "projetos"
+      ],
+      "result": [
+        {
+          "name": "Pasta pessoal",
+          "path": ""
+        },
+        {
+          "name": "projetos",
+          "path": "projetos"
+        }
+      ]
+    },
+    {
+      "args": [
+        "projetos/braid/apps"
+      ],
+      "result": [
+        {
+          "name": "Pasta pessoal",
+          "path": ""
+        },
+        {
+          "name": "projetos",
+          "path": "projetos"
+        },
+        {
+          "name": "braid",
+          "path": "projetos/braid"
+        },
+        {
+          "name": "apps",
+          "path": "projetos/braid/apps"
+        }
+      ]
+    }
+  ],
+  "suggestedProjectName": [
+    {
+      "args": [
+        "projetos/braid"
+      ],
+      "result": "braid"
+    },
+    {
+      "args": [
+        "braid"
+      ],
+      "result": "braid"
+    },
+    {
+      "args": [
+        "projetos/  espaço  "
+      ],
+      "result": "espaço"
+    },
+    {
+      "args": [
+        "x/🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+      ],
+      "result": "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+    },
+    {
+      "args": [
+        "x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🌱b"
+      ],
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🌱"
+    },
+    {
+      "args": [
+        "x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbb"
+      ],
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "args": [
+        "x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "args": [
+        "x/ção"
+      ],
+      "result": "ção"
+    }
+  ],
+  "projectNameValid": [
+    {
+      "args": [
+        "braid"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "   "
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  "
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "﻿"
+      ],
+      "result": false
+    }
+  ],
+  "folderFacts": [
+    {
+      "args": [
+        {
+          "repository": false,
+          "project": null
+        }
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        {
+          "repository": true,
+          "project": null
+        }
+      ],
+      "result": "Repositório git"
+    },
+    {
+      "args": [
+        {
+          "repository": false,
+          "project": {
+            "name": "Site"
+          }
+        }
+      ],
+      "result": "Projeto Site"
+    },
+    {
+      "args": [
+        {
+          "repository": true,
+          "project": {
+            "name": "Site"
+          }
+        }
+      ],
+      "result": "Repositório git · Projeto Site"
+    }
+  ],
+  "firstOnline": [
+    {
+      "args": [
+        []
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          "!antigo"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          "!antigo",
+          "mesa-linux",
+          "notebook"
+        ]
+      ],
+      "result": "mesa-linux"
+    },
+    {
+      "args": [
+        [
+          "mesa-linux",
+          "!antigo"
+        ]
+      ],
+      "result": "mesa-linux"
+    }
+  ],
+  "folderFailureText": [
+    {
+      "args": [
+        409,
+        "folder_not_found"
+      ],
+      "result": "Essa pasta não está mais no computador."
+    },
+    {
+      "args": [
+        409,
+        "project_has_folder"
+      ],
+      "result": "Esse projeto já está ligado a outra pasta nesse computador."
+    },
+    {
+      "args": [
+        409,
+        "folder_failed"
+      ],
+      "result": "O computador não conseguiu abrir essa pasta."
+    },
+    {
+      "args": [
+        409,
+        "machine_offline"
+      ],
+      "result": "Esse computador está desligado. Abra o app dele e tente de novo."
+    },
+    {
+      "args": [
+        409,
+        "machine_no_answer"
+      ],
+      "result": "O computador não respondeu. Veja se o app Candeia está aberto nele e tente de novo."
+    },
+    {
+      "args": [
+        409,
+        "folders_busy"
+      ],
+      "result": "O computador ainda está respondendo aos pedidos anteriores. Espere um pouco e tente de novo."
+    },
+    {
+      "args": [
+        409,
+        "toString"
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    },
+    {
+      "args": [
+        409,
+        "outro_codigo"
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    },
+    {
+      "args": [
+        409,
+        null
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    },
+    {
+      "args": [
+        404,
+        null
+      ],
+      "result": "Esse computador não está mais na sua lista."
+    },
+    {
+      "args": [
+        404,
+        "folder_not_found"
+      ],
+      "result": "Esse computador não está mais na sua lista."
+    },
+    {
+      "args": [
+        500,
+        null
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    },
+    {
+      "args": [
+        503,
+        null
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    },
+    {
+      "args": [
+        400,
+        "folder_failed"
+      ],
+      "result": "O computador não conseguiu abrir essa pasta."
+    },
+    {
+      "args": [
+        null,
+        null
+      ],
+      "result": "Não foi possível falar com o computador. Tente de novo."
+    }
+  ],
+  "needsReplace": [
+    {
+      "args": [
+        409,
+        "project_has_folder"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        409,
+        "folder_failed"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        409,
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        500,
+        "project_has_folder"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        null
+      ],
+      "result": false
+    }
+  ],
+  "pathValid": [
+    {
+      "args": [
+        ""
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "projetos"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "projetos/braid"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "projetos/a b"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "Documentos/ç"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        ".ssh"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "projetos/.git"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "a/../b"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "~"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "a//b"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/etc"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "a\\b"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "a/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": false
+    }
+  ]
+}

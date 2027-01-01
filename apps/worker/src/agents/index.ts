@@ -42,6 +42,7 @@ import { createFreeOfferFeature } from "./free-offer/free-offer";
 import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
 import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
+import { createAbandonedGenerationsFeature } from "./machine-models/abandoned-generations";
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
 import { createExpiredLeasesFeature } from "./reported-runs/transcription/expired-leases";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
@@ -176,6 +177,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         store: options.store, writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), logger: options.logger, intervalMs: options.reportedRunsSweepMs,
       }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
+      createAbandonedGenerationsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, usageFor: (userId) => reserve({ userId }), ...options.scheduled }),
     ],
   };

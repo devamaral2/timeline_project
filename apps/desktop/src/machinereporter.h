@@ -6,9 +6,11 @@
 #include <QString>
 #include <QTimer>
 #include <functional>
+#include <optional>
 
 #include "apiclient.h"
 
+class FolderLinks;
 class MachineModels;
 class Session;
 
@@ -36,7 +38,7 @@ struct MachineProgram {
 //
 // What leaves is only the machine id (random, made once and kept here), a name with the system user name
 // taken out, the operating system, the version of the app, per program its state and version token and, per model of the
-// app's catalog, its size and state. Never a credential, an account, a plan, or a path (`MachineReport` has no field for any of them).
+// app's catalog, its size and state, and the ids of the projects that have a folder here. Never a credential, an account, a plan, or a path (`MachineReport` has no field for any of them).
 //
 // One call at a time. A 401 waits for the session (the app's own expiry flow); a 400 means the app and the
 // API disagree about the body, so it stops for this run instead of repeating it; anything else is tried
@@ -64,6 +66,10 @@ public:
     // The models of this computer; must outlive the reporter. Without it the report has none and no request is dealt with.
     void setModels(MachineModels *models);
 
+    // The folders linked to projects on this computer; must outlive the reporter. The report then tells the ids of those projects
+    // (ADR 0103), never a path, and a link made or undone is told soon after.
+    void setLinks(const FolderLinks *links);
+
     // Look at the programs again and report (the person just signed in to one, say).
     void refresh();
 
@@ -76,7 +82,13 @@ public:
     static constexpr int kHeartbeatMs = 60 * 1000;
     static constexpr int kProbeMs = 5 * 60 * 1000;
     static constexpr int kMaxNameLength = 40;
+    static constexpr int kMaxLinkedProjects = 500; // what the API takes
     static constexpr const char *kFallbackName = "Meu computador";
+
+signals:
+    // The API took a report in which the models that are ready here are not the ones of the one before (the first one of a sign-in
+    // too): what it offers to answer with may have changed.
+    void modelsTold();
 
 private:
     void beat();
@@ -85,6 +97,7 @@ private:
     void send();
     void sendSoon();
     QString handledKey() const;
+    QStringList linkedProjects() const;
     void deal(const QList<MachineModelRequest> &requests);
 
     ApiClient *m_api;
@@ -94,6 +107,7 @@ private:
     QList<MachineProgram> m_programs;
     QString m_machineId;
     MachineReport m_report;
+    std::optional<QStringList> m_toldModels; // the ready models the API last took
     bool m_probed = false;
     bool m_probing = false;
     bool m_inFlight = false;
@@ -105,4 +119,5 @@ private:
     QTimer m_soon;
     bool m_again = false; // something moved while a report was on its way
     MachineModels *m_models = nullptr;
+    const FolderLinks *m_links = nullptr;
 };

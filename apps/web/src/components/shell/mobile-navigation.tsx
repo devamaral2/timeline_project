@@ -104,7 +104,7 @@ function commandHref(userId: string, command: AppChatCommandId, argument: string
     case "agents": return agentsHref(userId);
     case "computer": return `/${userId}/computador`;
     case "vault": return `/${userId}/vault`;
-    case "repositories": return `/${userId}/repositorios`;
+    case "repositories": return `/${userId}/projetos`;
     default: return undefined;
   }
 }

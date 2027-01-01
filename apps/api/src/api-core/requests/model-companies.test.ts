@@ -94,4 +94,12 @@ describe("o agrupamento por empresa", () => {
     const free = connections("free", "Grátis", model("unknown-lab/acme-four", "Unknown Lab: Four", { apart: true }));
     expect(drawn([free, ANTHROPIC]).at(-1)).toEqual(["Grátis", [["Four", ["free:unknown-lab/acme-four"]]]]);
   });
+
+  test("o modelo do computador da pessoa vem com a empresa que o relato diz, mesmo que nenhum catalogo a conheca", () => {
+    const machine = connections("machine-1", "mesa-linux", model("bonsai-2-4b", "Bonsai 2 4B", { efforts: ["none", "medium"], company: { id: "prism-ml", name: "PrismML" } }));
+    expect(drawn([ANTHROPIC, machine], published(ANTHROPIC))).toEqual([
+      ["Anthropic", [["Claude One 4.5", ["anthropic:acme-one-4-5"]]]],
+      ["PrismML", [["Bonsai 2 4B", ["machine-1:bonsai-2-4b"]]]],
+    ]);
+  });
 });

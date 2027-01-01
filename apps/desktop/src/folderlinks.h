@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QSettings>
 #include <QString>
@@ -72,6 +73,8 @@ public:
 
     // The folder of the project on this machine, "" without a link.
     Q_INVOKABLE QString folderOf(const QString &projectId) const;
+    // Every folder linked on this machine by who is signed in: project id -> path.
+    QHash<QString, QString> linkedFolders() const;
     // The linked folder is still a folder. False without a link.
     Q_INVOKABLE bool folderExists(const QString &projectId) const;
     // The folder a path or `file:` URL names, as the app writes it; "" (with `error`) when it is not one.

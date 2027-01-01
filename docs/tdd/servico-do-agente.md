@@ -285,7 +285,7 @@ como resposta (a execução fica Aguardando resposta, ADR 0046).
   - feito pelo mesmo modelo da execução, com um prompt fixo portado do `pi-coding-agent`: objetivo, decisões, estado,
     arquivos e próximos passos;
   - um resumo anterior entra no novo, que o substitui;
-  - a chamada do resumo conta em `usage` com `purpose: "compaction"`.
+  - a chamada do resumo conta em `usage` com `purpose: "compaction"` (a do titulo, com `purpose: "title"`).
 - **Gravação**: o worker grava a linha `compaction` no log da execução (sem mexer na transcrição), no mesmo processo que
   compactou. Na retomada, o worker monta a transcrição a partir do último `compaction` gravado: uma mensagem de usuário com o
   resumo, depois as mensagens de `firstKeptSeq` em diante.

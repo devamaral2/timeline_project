@@ -6,6 +6,8 @@ export interface ProviderModelSnapshot {
   name: string;
   /** Os esforcos que o modelo aceita, na escala do seletor; vazio quando ele nao raciocina. */
   efforts: ModelEffort[];
+  /** Quem fez o modelo; so nos do computador da pessoa, cujo relato ja o diz. */
+  company?: { id: string; name: string };
 }
 
 export interface ProviderSnapshot {
@@ -15,6 +17,8 @@ export interface ProviderSnapshot {
   /** O modelo que vira o padrao da pessoa quando a primeira chave deste provedor e ligada. */
   defaultModel: string;
   models: ProviderModelSnapshot[];
+  /** So no catalogo de uma pessoa: o provedor e um computador dela (ADR 0107), que nao tem chave; vale enquanto esta ligado. */
+  machine?: { online: boolean };
 }
 
 const catalogRow = rowDecoder({ providers: c.json<ProviderSnapshot[]>() });

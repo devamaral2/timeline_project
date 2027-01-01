@@ -42,8 +42,8 @@ const requestMachineModel = (
   target: SqliteMachineStore, user: string, machine: string, modelId: string, action: MachineRequestAction, now: Date,
   model: MachineModelSpec | null = action === "download" ? spec(modelId) : null,
 ) => request(target, user, machine, modelId, action, model, now);
-/** O que a leitura acrescenta ao relato: 2,6 GB de arquivo pedem um computador de 8 GB. */
-const read = (entry: MachineModelReport) => ({ ...entry, description: null, ramGb: 8, request: null });
+/** O que a leitura acrescenta ao relato: 2,6 GB de arquivo pedem um computador de 12 GB. */
+const read = (entry: MachineModelReport) => ({ ...entry, description: null, ramGb: 12, request: null });
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 24, 12, minutes));
 
 describe("o registro de maquinas", () => {
@@ -295,7 +295,7 @@ describe("os modelos da maquina", () => {
     const asked = await requestMachineModel(store, "ana", id(1), ollama, "download", at(1));
 
     expect(asked.models.map((entry) => entry.id)).toEqual(["bonsai-2-9b", ollama]);
-    expect(asked.models[1]).toMatchObject({ fit: null, state: "available", ramGb: 8, description: null, request: { id: 1, action: "download" } });
+    expect(asked.models[1]).toMatchObject({ fit: null, state: "available", ramGb: 12, description: null, request: { id: 1, action: "download" } });
     // O relato seguinte ainda nao o traz (o app nao leu o pedido): ele continua de pe.
     expect((await reportMachine(store, "ana", id(1), withModels(model({ state: "ready" })), at(2))).requests).toEqual([
       { id: 1, modelId: ollama, action: "download", model: spec(ollama) },

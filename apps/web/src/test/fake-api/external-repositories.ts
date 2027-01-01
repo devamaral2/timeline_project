@@ -2,7 +2,7 @@ import { repositoryConfirmationInputSchema, chosenRepositoriesSchema, chosenRepo
 import { type ChosenRepositoryDto, type ExternalWritePermissionDto, PUBLIC_REPOSITORY_CODE, UNKNOWN_REPOSITORY_VISIBILITY_CODE } from "@repo/contracts/external-writes";
 import type { FakeArea, FakeStore } from ".";
 
-/** Área da tela "Repositórios": os em que o agente trabalha sozinho (`/api/ai/repositories`) e as permissões dadas (`/api/ai/permissions`). */
+/** Área do que o agente faz sem perguntar no GitHub: os repositórios em que o agente trabalha sozinho (`/api/ai/repositories`) e as permissões dadas (`/api/ai/permissions`). */
 
 const TABLE = "external-repositories";
 const CHOSEN_AT = "2026-12-26T12:00:00.000Z";

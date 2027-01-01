@@ -64,6 +64,7 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
       schema: titleOutput,
       toolName: CHAT_TITLE_TOOL,
       timeoutMs: CHAT_TITLE_TIMEOUT_MS,
+      purpose: "title",
     });
     const title = ctx.keys.mask.text(cleanChatTitle(value.title));
     if (!title) return;

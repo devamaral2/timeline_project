@@ -6,6 +6,7 @@
 #include <QUuid>
 #include <memory>
 
+#include "folderlinks.h"
 #include "machinemodels.h"
 #include "session.h"
 
@@ -103,6 +104,8 @@ void MachineReporter::onSession() {
     const bool signedIn = m_session->state() == "signedIn";
     const bool justSignedIn = signedIn && !m_wasSignedIn;
     m_wasSignedIn = signedIn;
+    if (!signedIn)
+        m_toldModels.reset();
     if (justSignedIn)
         probe();
 }
@@ -174,6 +177,21 @@ void MachineReporter::setModels(MachineModels *models) {
     connect(m_models, &MachineModels::moved, this, &MachineReporter::sendSoon);
 }
 
+void MachineReporter::setLinks(const FolderLinks *links) {
+    m_links = links;
+    // `changed` also follows the tab in front: only another list of projects is worth a report.
+    connect(m_links, &FolderLinks::changed, this, [this] {
+        if (m_session->state() == "signedIn" && linkedProjects() != m_report.linkedProjectIds)
+            sendSoon();
+    });
+}
+
+QStringList MachineReporter::linkedProjects() const {
+    QStringList ids = m_links->linkedFolders().keys();
+    ids.sort();
+    return ids.mid(0, kMaxLinkedProjects);
+}
+
 void MachineReporter::sendSoon() {
     if (!m_soon.isActive())
         m_soon.start();
@@ -209,8 +227,14 @@ void MachineReporter::send() {
         m_report.models = m_models->report();
         m_report.handledRequestId = m_settings->value(handledKey(), 0).toLongLong();
     }
+    if (m_links)
+        m_report.linkedProjectIds = linkedProjects();
     const QString user = m_session->userId();
-    m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this), user](const ApiReply<MachineReportResult> &reply) {
+    QStringList ready;
+    for (const MachineModelReport &model : std::as_const(m_report.models))
+        if (model.state == QLatin1String("ready"))
+            ready << model.id;
+    m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this), user, ready](const ApiReply<MachineReportResult> &reply) {
         if (!self)
             return;
         self->m_inFlight = false;
@@ -221,8 +245,13 @@ void MachineReporter::send() {
         if (self->m_again)
             self->sendSoon();
         // An answer that comes after the person left (or another one came in) asks nothing of this computer.
-        if (reply.ok() && self->m_session->state() == "signedIn" && self->m_session->userId() == user)
+        if (reply.ok() && self->m_session->state() == "signedIn" && self->m_session->userId() == user) {
+            if (self->m_toldModels != ready) {
+                self->m_toldModels = ready;
+                emit self->modelsTold();
+            }
             self->deal(reply.value.requests);
+        }
         // 401: the session's own flow signs in again and `onSession` reports. Anything else: the next beat.
     });
 }

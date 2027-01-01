@@ -211,8 +211,8 @@ export const agentRunUpdateDataSchemas = {
     cacheTtlSeconds: z.number().int().min(1).optional(),
     cacheExpiresAt: z.string().optional(),
     cacheTtlKind: cacheTtlKindSchema.optional(),
-    /** A chamada do resumo de uma compactacao: soma nos totais, mas nao e uma rodada do agente. */
-    purpose: z.literal("compaction").optional(),
+    /** Uma chamada que nao e rodada do agente (o resumo de uma compactacao, o titulo da conversa): so soma nos totais. */
+    purpose: z.enum(["compaction", "title"]).optional(),
     /** A primeira chamada depois de uma compactacao: o cache do prompt recomeca, entao a taxa de acerto cai sem ser defeito. */
     afterCompaction: z.literal(true).optional(),
   }).strict(),

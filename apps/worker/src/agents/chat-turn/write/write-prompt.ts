@@ -1,6 +1,6 @@
 import { type HistoryEntry, historyBlock } from "@repo/agents";
 import { frameContent } from "@repo/runtime/content-frame";
-import { formatNow, isoNow, TIME_ZONE } from "../time";
+import { calendarLine, formatNow, isoNow, TIME_ZONE } from "../time";
 import type { WriteContext } from "./write-context";
 
 /**
@@ -186,6 +186,8 @@ export function writePrompt(input: {
   now: Date;
   screen?: { screen: string; entityId?: string };
   context: WriteContext;
+  /** Um modelo de janela pequena recebe os dias ja contados (`calendarLine`). */
+  small?: boolean;
 }): { context: string; prompt: string } {
   const { context } = input;
   const history = historyBlock(input.history);
@@ -199,6 +201,7 @@ export function writePrompt(input: {
     ].join("\n"),
     prompt: [
       `Agora: ${formatNow(input.now)} (${isoNow(input.now)}), fuso ${TIME_ZONE}.`,
+      ...(input.small ? [calendarLine(input.now)] : []),
       "",
       "Pedido:",
       input.text,

@@ -42,9 +42,8 @@ MachineProgram of(AgentClient *client) {
 QList<MachineProgram> reported(const std::function<AgentClient *(const QString &)> &clientOf) {
     QList<MachineProgram> programs;
     for (const AgentProgram &program : AgentPrograms::all())
-        if (program.reportedAsAgent)
-            if (AgentClient *client = clientOf(program.id))
-                programs << of(client);
+        if (AgentClient *client = clientOf(program.id))
+            programs << of(client);
     return programs;
 }
 

@@ -12,28 +12,29 @@ QList<AgentProgram> build() {
         AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false, {}},
         AgentProgram{"codex", "Codex", "Codex (local)", "codex", "CANDEIA_CODEX", "codex login", false, false, false,
                      "npm install -g @openai/codex@0.180"},
-        // A model that runs on this computer (ADR 0091): `llama-server`, no login, no folder, never reported as an agent.
-        AgentProgram{"local-model", "Model on this computer", "Model on this computer", "llama-server", "CANDEIA_LLAMA_SERVER", {}, false, false, true, {},
-                     false, false},
     };
+}
+
+// Old conversations with a model of a computer (ADR 0091) are still read: their program is no row any more, only a name.
+QString oldName(const QString &id) {
+    return id == QLatin1String("local-model") ? QObject::tr("Model on this computer") : id;
 }
 
 } // namespace
 
-// Claude Code, OpenCode and the like are brand names: the same in every language. The model of this computer is a phrase.
+// Claude Code, OpenCode and the like are brand names: the same in every language.
 QString AgentProgram::displayName() const {
-    return id == QLatin1String("local-model") ? QObject::tr("Model on this computer") : name;
+    return name;
 }
 
 QString AgentProgram::displayLabel() const {
-    return id == QLatin1String("local-model") ? QObject::tr("Model on this computer") : label;
+    return label;
 }
 
 QVariantMap AgentProgram::toVariant() const {
     return {{"id", id},
             {"name", displayName()},
             {"label", displayLabel()},
-            {"needsFolder", needsFolder},
             {"executable", executable},
             {"loginCommand", loginCommand},
             {"startOptions", startOptions},
@@ -59,7 +60,12 @@ QString AgentPrograms::defaultId() {
 
 QString AgentPrograms::labelOf(const QString &id) {
     const AgentProgram *program = find(id);
-    return program ? program->displayLabel() : id;
+    return program ? program->displayLabel() : oldName(id);
+}
+
+QString AgentPrograms::nameOf(const QString &id) {
+    const AgentProgram *program = find(id);
+    return program ? program->displayName() : oldName(id);
 }
 
 QString AgentPrograms::executableOf(const AgentProgram &program) {

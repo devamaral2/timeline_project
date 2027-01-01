@@ -4,6 +4,7 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteProjectRepository } from "@repo/domain/persistence";
+import { SqliteWritePermissionStore } from "@repo/domain/persistence";
 import { createFastifyInstance } from "../../server/route-registrar";
 import { updateProjectRoute } from "./update-project.route";
 import { UpdateProjectUseCase } from "./update-project.usecase";
@@ -104,4 +105,15 @@ test("PATCH /api/projects/:projectId recusa corpo vazio, campo desconhecido e pr
   expect((await patch(id, { name: "Outro" })).status).toBe(400);
   expect((await patch("nao-existe", { glyph: "knot" })).status).toBe(404);
   expect((await patch(foreign.id, { glyph: "knot" })).status).toBe(404);
+});
+
+test("o repositorio se liga pelo endereco, se troca e se tira, sem mexer no resto e sem liberar nada ao agente", async () => {
+  const { database, repository, patch } = setup();
+  const { id } = await repository.create(USER, "braid", undefined, { description: "O app" });
+
+  expect((await patch(id, { repository: "git@github.com:Ana/Braid.git" })).body).toMatchObject({ description: "O app", repository: "ana/braid" });
+  expect(await new SqliteWritePermissionStore(database).list(USER)).toEqual([]);
+  expect((await patch(id, { repository: "https://example.com/ana/braid" })).status).toBe(400);
+  expect((await patch(id, { description: "Outra" })).body).toMatchObject({ description: "Outra", repository: "ana/braid" });
+  expect((await patch(id, { repository: null })).body).toMatchObject({ description: "Outra", repository: null });
 });

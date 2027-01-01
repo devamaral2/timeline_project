@@ -73,7 +73,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     visible: tab.modelData.mark === ""
-                    name: tab.modelData.id === "computer" ? "computer" : "star"
+                    name: tab.modelData.id.startsWith("machine-") ? "computer" : "star"
                     size: 22
                 }
             }

@@ -78,8 +78,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
@@ -88,7 +86,6 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.svgCircle
-import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.Followed
 import app.braid.mobile.domain.chat.Picked
@@ -112,13 +109,6 @@ import app.braid.mobile.domain.chat.pickerSubtitle
 import app.braid.mobile.domain.chat.pickerSwitches
 import app.braid.mobile.domain.chat.pickerTitle
 import app.braid.mobile.domain.chat.searchModels
-import app.braid.mobile.domain.chat.withComputerBlock
-import app.braid.mobile.domain.machines.ComputerPickerRow
-import app.braid.mobile.domain.machines.LocalModelChoice
-import app.braid.mobile.domain.machines.computerFavoriteId
-import app.braid.mobile.domain.machines.computerPickerGroup
-import app.braid.mobile.domain.machines.favoriteComputerRows
-import app.braid.mobile.domain.machines.searchComputerRows
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelOptions
@@ -157,22 +147,12 @@ internal fun ModelPickerSheet(
     error: String?,
     /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
     menu: AgentMenuModel?,
-    /** O modelo do computador que a conversa usa agora (ADR 0093); só quem escolhe o modelo da conversa o leva. */
-    computerChosen: LocalModelChoice?,
-    /** O toque num modelo de um computador ligado: só o seletor da conversa o tem; nos demais a aba só se lê. */
-    onPickComputer: ((ComputerPickerRow) -> Unit)?,
     onChange: (ModelSelection?, PickerMemory) -> Unit,
     onToggleFavorite: (String) -> Unit,
     /** O "+" da faixa: abre Provedores, com a folha já fechada. Nulo onde sair da tela perderia o que está sendo preenchido. */
     onAddProvider: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
-    // Os modelos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem a aba.
-    val computerPicker: ComputerPickerViewModel = hiltViewModel()
-    val read by computerPicker.read.collectAsStateWithLifecycle()
-    val choosable = onPickComputer != null
-    val computer = remember(read, choosable) { read?.let { computerPickerGroup(it.machines, it.catalog, choosable) } }
-    LaunchedEffect(computerPicker) { computerPicker.load() }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -209,30 +189,19 @@ internal fun ModelPickerSheet(
             }
         val chosen = asked?.let { findChoice(companies, it)?.model?.id }
         val blocks = remember(companies, favorites) { modelBlocks(companies, favorites) }
-        val starredComputer = remember(computer, favorites) { favoriteComputerRows(computer, favorites) }
-        val strip = remember(blocks, computer, starredComputer) { withComputerBlock(blocks, computer, starredComputer.size) }
-        val computerFavorite = computerChosen?.let { computerFavoriteId(it.machineId, it.modelId) in favorites }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind
         val resultsList = rememberLazyListState()
         // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
         val follows = kind != PickerTargetKind.Conversation && kind != PickerTargetKind.Default
         // A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa ou com outro alvo.
-        var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked, computerFavorite)) }
-        // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
-        val current = if (strip.any { it.id == tab }) tab else openingBlock(blocks, asked)
-        val block = strip.firstOrNull { it.id == current }
+        var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked)) }
+        // Uma aba que sumiu (o computador desligou, um alvo que não aceita o provedor) dá lugar à de abertura.
+        val current = if (blocks.any { it.id == tab }) tab else openingBlock(blocks, asked)
+        val block = blocks.firstOrNull { it.id == current }
         // A busca é só na aba à mostra; a faixa segue na tela, para trocar de aba sem perder o texto.
         val results =
             remember(block, favorites, query) { if (query.isBlank()) null else searchModels(block?.rows.orEmpty(), favorites, query) }
-        val foundComputer =
-            remember(current, computer, starredComputer, query) {
-                when (current) {
-                    COMPUTER_BLOCK -> searchComputerRows(computer?.rows.orEmpty(), query)
-                    FAVORITES_BLOCK -> searchComputerRows(starredComputer, query)
-                    else -> emptyList()
-                }
-            }
         val list =
             rememberSaveable(target.key, current, saver = LazyListState.Saver) { LazyListState(startIndex(block, asked, follows)) }
         val scroll = rememberPickerScroll(list, block, follows)
@@ -265,17 +234,6 @@ internal fun ModelPickerSheet(
             }
             apply(picked)
         }
-        val pickComputer =
-            onPickComputer?.let { choose ->
-                { row: ComputerPickerRow ->
-                    if (results != null) {
-                        query = ""
-                        clearFocus()
-                    }
-                    choose(row)
-                }
-            }
-
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -356,7 +314,7 @@ internal fun ModelPickerSheet(
                             )
                         }
                         ProviderStrip(
-                            blocks = strip,
+                            blocks = blocks,
                             current = current,
                             onPick = { tab = it },
                             onAdd =
@@ -374,10 +332,6 @@ internal fun ModelPickerSheet(
                             options = options,
                             asked = asked,
                             favorites = favorites,
-                            computer = computer,
-                            starredComputer = if (results == null) starredComputer else foundComputer,
-                            computerChosen = computerChosen,
-                            onPickComputer = pickComputer,
                             follow =
                                 FollowRow(
                                     label = if (kind.isRestricted) PickerTexts.APP_MODEL else PickerTexts.FOLLOW_CONVERSATION,
@@ -412,16 +366,11 @@ internal fun ModelPickerSheet(
                         SearchBar(
                             query = query,
                             total = block?.count ?: 0,
-                            found = results?.let { it.size + foundComputer.size },
+                            found = results?.size,
                             onQuery = { query = it },
                             onFocus = { searchFocused = it },
                             onSubmit = {
-                                val first = results?.firstOrNull()
-                                if (first != null) {
-                                    pick(first.model, "")
-                                } else if (results != null) {
-                                    foundComputer.firstOrNull()?.takeIf { it.selectable }?.let { pickComputer?.invoke(it) }
-                                }
+                                results?.firstOrNull()?.let { pick(it.model, "") }
                             },
                         )
                     }
