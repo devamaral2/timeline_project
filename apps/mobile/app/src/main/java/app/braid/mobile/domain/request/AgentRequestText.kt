@@ -73,6 +73,9 @@ private val FAILURE_TEXTS =
         "model_no_room" to
             "O pedido não coube no modelo, e ele parou antes de responder. Aumente o contexto dele em Configurações → Provedores " +
             "ou escolha outro modelo.",
+        // O modelo num computador da pessoa (ADR 0107). O servidor traz a frase com o nome do computador; estas são a reserva.
+        "machine_offline" to "O computador está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo.",
+        "machine_failed" to "O computador não conseguiu responder. Tente de novo ou escolha outro modelo.",
         // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
         "free_limit_reached" to
             "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",

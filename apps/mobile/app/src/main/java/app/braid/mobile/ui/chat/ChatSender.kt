@@ -15,9 +15,6 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
 import app.braid.mobile.domain.chat.providerOffText
-import app.braid.mobile.domain.machines.LocalModelChoice
-import app.braid.mobile.domain.machines.MachineTurnTexts
-import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.EntityKind
@@ -32,9 +29,6 @@ import app.braid.mobile.domain.transcription.TranscriptionRepository
 import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
-/** Quantos caracteres do texto da primeira mensagem dão o título da conversa que o app abre com o computador (`slice(0, 60)` do web). */
-private const val CONVERSATION_TITLE_CHARS = 60
 
 /**
  * O que a mensagem fora de um modo já fixou antes de esperar as opções: a escolha de modelo que decidiu a rota (nula: sem
@@ -56,7 +50,6 @@ internal class ChatSender(
     private val repository: ChatRepository,
     private val transcription: TranscriptionRepository,
     private val conversations: ChatConversations,
-    private val machines: MachinesRepository,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = store.mutableState
@@ -115,11 +108,6 @@ internal class ChatSender(
         }
 
         val agent = mutableState.value.agentMode
-        // O modelo de um computador escolhido para a conversa (ADR 0093). O painel do assistente do celular não o oferece, e o
-        // seletor é um só para o app: lá a mensagem fica no assistente.
-        val local =
-            models.state.value.local
-                .takeIf { !mutableState.value.agendaAssistantOnly }
         // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
         val sentEpoch = epoch
         following += id
@@ -135,7 +123,6 @@ internal class ChatSender(
                 answerTo != null -> runRequest(id, trimmed, sentEpoch, answerTo = answerTo)
                 videoLink != null -> runTranscription(id, videoLink)
                 command is ChatModeCommand.Model -> enterModelMode(id, command.provider, command.text)
-                command == null && local != null -> runLocal(id, trimmed, local, sentEpoch)
                 agent != null -> runAgent(agent, id, trimmed)
                 else -> sendOutsideMode(id, trimmed, sentEpoch)
             }
@@ -157,8 +144,7 @@ internal class ChatSender(
         text: String,
         sentEpoch: Int = epoch,
     ) {
-        // Vem antes da conversa fixada: a do computador é de rota nula, como a do assistente.
-        if (!leaveComputer() && (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null)) {
+        if (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null) {
             return runRequest(id, text, sentEpoch)
         }
         // A conta que escreveu e a conversa em que escreveu: a conta que entrar, ou a conversa que abrir, enquanto as opções
@@ -174,19 +160,6 @@ internal class ChatSender(
                 runRequest(id, text, sentEpoch, chosen)
             }
         }
-    }
-
-    /**
-     * A conversa com o modelo de um computador (ADR 0093) só continua nele: a mensagem a um modelo da lista abre outra, e a da
-     * tela fica como estava. A nova nasce sem a sessão do computador: se o envio falhar, o "Tentar de novo" também parte dela.
-     */
-    private fun leaveComputer(): Boolean {
-        if (store.local?.let { it.id == sessionId } != true) return false
-        store.local = null
-        sessionId = null
-        store.fixed = null
-        store.commit { it.copy(conversation = null) }
-        return true
     }
 
     /**
@@ -283,61 +256,6 @@ internal class ChatSender(
     }
 
     /**
-     * A mensagem a um modelo do computador da pessoa (ADR 0093): a API abre (ou continua) a conversa e o turno e entrega a ordem
-     * ao app do computador, que roda o modelo lá; daqui em diante o turno é acompanhado como os demais, com o texto parcial
-     * aparecendo aos poucos. Só texto: nada além da mensagem vai ao computador. O id da mensagem é o do envio, então "Tentar de
-     * novo" depois de uma falha de rede não abre um segundo turno. A conversa só continua no computador que a começou.
-     */
-    fun runLocal(
-        id: String,
-        text: String,
-        target: LocalModelChoice,
-        sentEpoch: Int = epoch,
-    ) {
-        val user = userId ?: return
-        val sent = sentEpoch
-        // A conversa em que a mensagem foi escrita: só a que já é com o computador continua; a nova leva o id da mensagem.
-        val continuing = store.local?.takeIf { it.id == sessionId }?.id
-        val allowSensitive = allowsSensitive(id)
-        scope.launch {
-            val accepted =
-                try {
-                    machines.sendTurn(target.machineId, id, target.modelId, text, continuing, allowSensitive)
-                } catch (failure: ChatRequestException) {
-                    // Um "+" no meio do envio descarta a falha: a conversa da tela é outra.
-                    if (epoch != sent) return@launch
-                    follower.fail(id, failure.failure, failure.text)
-                    return@launch
-                }
-            if (userId != user) return@launch
-            if (epoch != sent) {
-                follower.watchInBackground(accepted.requestId, text)
-                return@launch
-            }
-            sessionId = accepted.requestId
-            store.rememberConversation(accepted.requestId, null, null)
-            store.local = LocalConversation(accepted.requestId, target.machineId, target.modelId, target.name)
-            // A escolha vem depois de a conversa ser lembrada: lembrá-la volta o seletor ao padrão, e o modelo do computador sai.
-            models.chooseLocal(target)
-            store.commit {
-                it.copy(
-                    // A conversa abre aqui como a de um computador ligado: o campo segue ligado, e o seletor mostra o modelo.
-                    conversation =
-                        OpenedConversation(
-                            accepted.requestId,
-                            text.take(CONVERSATION_TITLE_CHARS),
-                            local = true,
-                            machine = ConversationMachine(target.machineId, target.name),
-                        ),
-                    turns = store.upsertTurn(it.turns, ChatTurn(id, text, RequestRoute.Local, running = true, trace = null)),
-                    pending = ChatPending(id, MachineTurnTexts.pending(target.name), accepted.requestId),
-                )
-            }
-            follower.followRequest(id, accepted.requestId)
-        }
-    }
-
-    /**
      * A mensagem ao agente do modo modelo: vira um pedido na rota do modelo, com o id da mensagem (reenviar não abre
      * outro), a sessão e a escolha atual de provedor, modelo e esforço. Com o modo desligado a API responde 404: o chat
      * avisa e sai do modo. [sentEpoch] é a conversa em que a mensagem foi escrita.
@@ -351,7 +269,6 @@ internal class ChatSender(
     ) {
         val user = userId ?: return
         val sent = sentEpoch
-        if (chosen == null) leaveComputer()
         // A conversa é lida antes de esperar as opções: a mensagem fora de um modo já a traz ([chosen]).
         val session = if (chosen != null) chosen.session else sessionId
         val allowSensitive = allowsSensitive(id)
@@ -451,8 +368,6 @@ internal class ChatSender(
                 }
                 return@launch
             }
-            // O modo é dos modelos da lista: o do computador, se era o escolhido, deixa de ser.
-            models.clearLocal()
             if (provider != null) models.chooseProvider(provider)
             val chosen = models.state.value.selection ?: picker.selection
             store.commit { it.copy(agentMode = ChatAgent.Model) }

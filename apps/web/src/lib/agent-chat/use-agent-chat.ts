@@ -56,10 +56,10 @@ export function useAgentChat({
     /** A conversa aberta pelo detalhe da tarefa, ou `null`. */
     conversation: session.conversation,
     /**
-     * O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. A conversa com o modelo de um
-     * computador ligado (ADR 0093) continua pelo web: so ela sai daqui.
+     * O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. A conversa pura com um
+     * modelo do computador, de antes da ADR 0107, tambem.
      */
-    readOnly: session.conversation?.local === true && session.conversation.machine === undefined,
+    readOnly: session.conversation?.local === true,
     localResponder: session.conversation?.responder,
     openConversation,
     /** O que a tela cumpre uma vez depois de abrir a conversa (rolar ate o turno e destaca-lo, focar o campo), ou `null`. */

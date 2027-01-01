@@ -34,9 +34,10 @@ Você tem ferramentas que leem, criam e editam as tarefas e os artefatos (notas,
 
 /**
  * O prompt fixo do modo modelo (ADR 0019), o mesmo para todo provedor. Nao muda por pedido: o que muda (a hora, quem
- * responde, a conversa anterior) vai junto da mensagem, para o cache de prompt valer entre turnos.
+ * responde, a conversa anterior) vai junto da mensagem, para o cache de prompt valer entre turnos. Na janela pequena (ADR 0107) as
+ * telas ficam de fora.
  */
-export const MODEL_INSTRUCTIONS = `${VOICE}\n\n${AGENDA}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
+export const modelInstructions = (small: boolean): string => [VOICE, AGENDA, ...(small ? [] : [GENERATIVE_UI_INSTRUCTIONS])].join("\n\n");
 
 /** O agora, por extenso no fuso do produto e em ISO 8601 (UTC). */
 export function describeNow(now: Date): string {

@@ -3,9 +3,9 @@
 #include <QSignalSpy>
 #include <QtTest>
 
+#include "generationrunner.h"
 #include "machinereporter.h"
 #include "remotefolders.h"
-#include "remoteturnrunner.h"
 #include "testsupport.h"
 
 using testsupport::Harness;
@@ -85,15 +85,15 @@ private slots:
         QVERIFY(h.load());
         LlamaHost host;
         MachineReporter reporter(&h.api, &h.session, &h.settings, {"mesa", "me", "0.4.0"}, {});
-        RemoteTurnRunner runner(&h.api, &h.session, &host, &h.localChats, machine);
+        GenerationRunner runner(&h.api, &h.session, &host, machine);
         runner.setPollGap(10);
         RemoteFolders folders(&h.api, &h.session, &h.folderLinks, machine);
         folders.setHome(h.dir.path());
-        connect(&runner, &RemoteTurnRunner::folderRequested, &folders, &RemoteFolders::handle);
+        connect(&runner, &GenerationRunner::folderRequested, &folders, &RemoteFolders::handle);
         h.api.setOrderWait(20);
         QVERIFY(h.signIn());
         MachineOrder order;
-        order.requestId = "request-1";
+        order.id = "request-1";
         order.kind = "folders";
         h.api.pushFolderRequest(order);
         QTRY_VERIFY_WITH_TIMEOUT(h.api.folderAnswer("request-1").has_value(), 5000);

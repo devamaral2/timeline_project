@@ -31,7 +31,11 @@ import app.braid.mobile.core.designsystem.AGENT_ICONS
 import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.domain.chat.GENERIC_MARK
+import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.machines.isMachineProviderId
+import app.braid.mobile.ui.settings.SettingsIcons
 
 /** Quem desligou as animações no sistema (escala 0) não vê nada se mexer no seletor. */
 @Composable
@@ -61,6 +65,19 @@ internal fun BrandMark(
 private val DrawEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 private const val ICON_GRID = 24f
 private const val ICON_STROKE = 1.75f
+
+/** O logo de quem atende. Um computador da pessoa não tem marca: vale o ícone de computador. */
+@Composable
+internal fun ProviderLogo(
+    providerId: String,
+    size: Dp,
+) {
+    if (isMachineProviderId(providerId)) {
+        SvgIcon(SettingsIcons.monitor, size = size, color = MaterialTheme.colorScheme.onBackground)
+    } else {
+        BrandMark(providerMarkId(providerId, BRAND_ART.keys), size)
+    }
+}
 
 /**
  * O ícone de um agente, da Conversa ou do Roteador; um id desconhecido vale como o robô. Com [draw], os traços se refazem uma

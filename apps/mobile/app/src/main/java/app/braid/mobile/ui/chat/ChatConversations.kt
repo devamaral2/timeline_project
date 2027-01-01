@@ -5,15 +5,11 @@ import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
-import app.braid.mobile.domain.chat.LOCAL_MODEL_PROGRAM
 import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.toggledReviewChoice
 import app.braid.mobile.domain.externalwrite.continuationTurnId
-import app.braid.mobile.domain.machines.LocalModelChoice
-import app.braid.mobile.domain.machines.MachinesRepository
-import app.braid.mobile.domain.machines.localTargetByName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestTurn
@@ -45,7 +41,6 @@ internal class ChatConversations(
     private val store: ChatStore,
     private val follower: ChatFollower,
     private val repository: ChatRepository,
-    private val machines: MachinesRepository,
     private val scope: CoroutineScope,
     private val polling: ChatPolling,
     /** A conversa saiu da tela: quem guarda algo dela por fora do [ChatUiState] o larga. */
@@ -60,7 +55,6 @@ internal class ChatConversations(
     private var epoch by store::epoch
     private var openingId by store::openingId
     private var fixed by store::fixed
-    private var local by store::local
     private var recovering by store::recovering
 
     /** Da conversa da tela, a execução de cada turno (`RequestTurn.runId` para o `id`): o pedido sobre a conversa já aberta acha o turno sem reler. */
@@ -132,9 +126,6 @@ internal class ChatConversations(
                 }
                 return false
             }
-        // A conversa com o modelo de um computador ligado continua daqui, nesse computador e nesse modelo (ADR 0093). A leitura dos
-        // computadores fica antes da guarda abaixo, que vale para as duas.
-        val target = continuableTarget(view)
         // Outro "+" ou outra conversa pedida no meio da leitura: esta já não é a da tela.
         if (epoch != sent || openingId != id) return false
         leaveScreen()
@@ -142,24 +133,8 @@ internal class ChatConversations(
         background -= id
         mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
         sessionId = id
-        showConversation(id, view, target)
+        showConversation(id, view)
         return true
-    }
-
-    /**
-     * O modelo em que a conversa local continua: o do último turno, pronto no computador ligado que a guarda (`continuableTarget`
-     * do web); nulo quando ela só se lê (outro programa, computador desconhecido ou desligado, modelo que já não está pronto).
-     */
-    private suspend fun continuableTarget(view: AgentRequest): LocalModelChoice? {
-        if (view.conversationTurns().firstOrNull()?.route != RequestRoute.Local) return null
-        val machine = view.localMachine?.takeIf { view.local?.program == LOCAL_MODEL_PROGRAM && it.online } ?: return null
-        return try {
-            localTargetByName(machines.list().machines, machine.id, view.local?.model)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
     }
 
     /**
@@ -214,7 +189,6 @@ internal class ChatConversations(
     fun showConversation(
         id: String,
         view: AgentRequest,
-        target: LocalModelChoice? = null,
     ) {
         val turns = view.conversationTurns()
         turnOfRun.clear()
@@ -226,11 +200,8 @@ internal class ChatConversations(
         val local = mode == ChatAgent.Local
         val shownMode = if (local) null else mode
         fixed = FixedConversation(id, shownMode, view.model)
-        store.local = target?.let { LocalConversation(id, it.machineId, it.modelId, it.name) }
-        // O seletor mostra o modelo da conversa aberta (ou o padrão, numa conversa sem escolha); o do computador vem depois,
-        // porque mostrar a conversa volta o seletor ao modelo da lista.
+        // O seletor mostra o modelo da conversa aberta (ou o padrão, numa conversa sem escolha).
         store.models.showConversation(view.model)
-        if (target != null) store.models.chooseLocal(target)
         store.commit {
             it.copy(
                 messages = opened,
@@ -239,15 +210,7 @@ internal class ChatConversations(
                 turns = turns.map(::chatTurnOf),
                 agentMode = shownMode,
                 taskId = id,
-                conversation =
-                    OpenedConversation(
-                        id,
-                        view.title,
-                        view.model,
-                        local,
-                        view.local,
-                        machine = if (target != null) view.localMachine?.let { ConversationMachine(it.id, it.name) } else null,
-                    ),
+                conversation = OpenedConversation(id, view.title, view.model, local, view.local),
                 conversationModel = view.model,
                 conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,
@@ -292,7 +255,7 @@ internal class ChatConversations(
         }
         if (code != null) {
             val agentOff = agent != null && turn.errorCode == "unavailable"
-            // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+            // Na conversa local do modelo do computador, que só se lê, o motivo está escrito na mensagem do turno.
             val computerReason = turn.route == RequestRoute.Local && !turn.message.isNullOrBlank()
             val notice = if (agentOff || computerReason || explainedByServer(turn.errorCode)) turn.message else null
             messages +=
@@ -446,7 +409,6 @@ internal class ChatConversations(
         sessionId = null
         openingId = null
         fixed = null
-        local = null
         onReset()
         // O seletor volta ao padrão da pessoa: o modelo da conversa que saiu não vai para a próxima.
         store.models.reset()

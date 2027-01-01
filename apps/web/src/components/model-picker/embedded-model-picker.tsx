@@ -5,7 +5,6 @@ import { rememberTarget, targetMemory } from "@/lib/model-picker/person-agents-s
 import { type PickerTarget, sentSelection, storedView } from "@/lib/model-picker/rules";
 import type { ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { useEffect, useRef, useState } from "react";
-import { useComputerPicker } from "@/lib/machines/use-computer-picker";
 import { ModelPickerSheet } from "./model-picker-sheet";
 
 export interface EmbeddedModelPickerProps {
@@ -46,7 +45,6 @@ function Embedded({ target, value, privateProviders = [], staysOnPage, onClose, 
   controls: ModelSelectionControls;
   options: ModelOptionsDto;
 }) {
-  const computer = useComputerPicker();
   const [draft, setDraft] = useState(() => ({ ...storedView(value, options.companies, targetMemory(target.key)), changed: false }));
   const { asked, memory, changed } = draft;
   const conversation = controls.selection && sentSelection(controls.selection, options.companies, controls.memory);
@@ -60,7 +58,6 @@ function Embedded({ target, value, privateProviders = [], staysOnPage, onClose, 
       memory={memory}
       conversation={conversation}
       favorites={controls.favorites}
-      computer={computer}
       staysOnPage={staysOnPage}
       onChange={(next, nextMemory) => setDraft({ asked: next, memory: nextMemory, changed: true })}
       onToggleFavorite={controls.toggleFavorite}

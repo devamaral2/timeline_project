@@ -10,7 +10,7 @@ import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAg
 import {
   createPersonSkill, installPersonSkill, listAvailableSkills, personSkillsRoutes, readRoleFiles, readSkillFiles, removePersonSkill, updatePersonSkill,
 } from "./person-skills";
-import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel } from "./machines";
 import { listOllamaTags, ollamaModelsRoutes, searchOllamaModels } from "./ollama-models";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
@@ -96,9 +96,10 @@ const otherClientRoutes: string[] = [
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
   "PUT /api/ai/machines/{machineId}",
-  // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
+  // O app do computador espera as ordens, pega cada pedido ao modelo dele e devolve o que ele respondeu (ADR 0107).
   "GET /api/ai/machines/{machineId}/orders",
-  "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
+  "POST /api/ai/machines/{machineId}/generations/{generationId}/claim",
+  "POST /api/ai/machines/{machineId}/generations/{generationId}/output",
   // E responde às leituras de pasta que a pessoa pediu de longe (ADR 0102).
   "POST /api/ai/machines/{machineId}/folders/{requestId}/answer",
 ];
@@ -324,7 +325,6 @@ const cases: Case[] = [
     listMachines: () => listMachines(),
     requestMachineModel: () => requestMachineModel("ID", "ID", "download"),
     removeMachine: () => removeMachine("ID"),
-    sendMachineTurn: () => sendMachineTurn("ID", anyBody()),
     listMachineFolders: () => listMachineFolders("ID", "projetos"),
     openMachineFolder: () => openMachineFolder("ID", anyBody()),
   }),

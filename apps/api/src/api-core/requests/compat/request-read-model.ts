@@ -160,8 +160,6 @@ export class RequestReadModel {
     const situation = situationOf(status, conversation.threadSituation);
     const localSessionId = conversation.kind === "local" ? meta.localSessionId : undefined;
     const model = meta.model ?? last?.model;
-    // O computador que guarda o historico da conversa `local-model`: so com ele a conversa pode ser continuada do web (ADR 0093).
-    const localMachine = last?.local?.program === "local-model" && meta.machineId ? await this.app.machine(conversation.userId, meta.machineId) : undefined;
     // O titulo provisorio nasce da primeira mensagem; a lista, que so le o ultimo turno, usa o texto dele.
     const firstText = views[0]?.text ?? "";
     const updatedAt = last && last.run.updatedAt > conversation.updatedAt ? last.run.updatedAt : conversation.updatedAt;
@@ -176,7 +174,6 @@ export class RequestReadModel {
       ...(last ? { turnId: last.id } : {}),
       ...(localSessionId ? { localSessionId } : {}),
       ...(last?.local ? { local: last.local } : {}),
-      ...(localMachine ? { localMachine } : {}),
       skipReview: conversation.threadSituation !== "awaiting_review" && conversation.threadSituation !== "reserved",
       bookmarked: conversation.threadSituation === "reserved",
       createdAt: conversation.createdAt.toISOString(),

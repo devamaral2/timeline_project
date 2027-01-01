@@ -110,7 +110,7 @@ const sampleOutput = {
 /** Quem abriu o servico tem (ou nao) uma chave do Composio em uso no Vault; o gateway nasce dela. */
 function person(gateway: ConnectionsGateway = fakeGateway(), key: string | null = "ck_de_mentira_0123456789") {
   return {
-    openKeys: (({ userId }) => ({ userId, get: async () => key ?? undefined, refused: async () => undefined, noCredit: () => { throw new Error("nao usado aqui"); }, hide: () => undefined, mask: new SecretMask(), signal: new AbortController().signal, dispose: () => undefined })) as OpenRunKeys,
+    openKeys: (({ userId }) => ({ userId, get: async () => key ?? undefined, refused: async () => undefined, noCredit: () => { throw new Error("nao usado aqui"); }, lost: (error) => error, hide: () => undefined, mask: new SecretMask(), signal: new AbortController().signal, dispose: () => undefined })) as OpenRunKeys,
     gateways: () => gateway,
   };
 }

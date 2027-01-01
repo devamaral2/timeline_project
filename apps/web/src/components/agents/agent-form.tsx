@@ -1,7 +1,7 @@
 "use client";
 
 import { AgentIcon } from "@/components/marks/agent-icon";
-import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
+import { BrandMark, companyMark, ProviderMark } from "@/components/marks/brand-mark";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import { currentModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
@@ -465,11 +465,9 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                     setPicking(true);
                   }}
                 >
-                  {model.logo ? (
-                    <BrandMark mark={model.logo.company ? companyMark(model.logo.company) : providerMark(model.logo.provider)} size={20} />
-                  ) : (
-                    <Link2 className={styles.link} aria-hidden />
-                  )}
+                  {model.logo?.company ? <BrandMark mark={companyMark(model.logo.company)} size={20} />
+                    : model.logo ? <ProviderMark provider={model.logo.provider} size={20} />
+                      : <Link2 className={styles.link} aria-hidden />}
                   <span className={styles.modelName}>{model.name}</span>
                   <span className={styles.via}>{model.via ? `· ${model.via}` : ""}</span>
                   <ChevronRight className={styles.go} aria-hidden />

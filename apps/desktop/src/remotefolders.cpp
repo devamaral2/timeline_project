@@ -122,18 +122,18 @@ MachineFolderAnswer RemoteFolders::read(const QString &home, const QString &path
 }
 
 void RemoteFolders::handle(const MachineOrder &order) {
-    if (order.requestId.isEmpty() || m_taken.contains(order.requestId))
+    if (order.id.isEmpty() || m_taken.contains(order.id))
         return;
     if (m_taken.size() > kMaxTaken)
         m_taken.clear();
-    m_taken.insert(order.requestId);
+    m_taken.insert(order.id);
     work(order);
 }
 
 void RemoteFolders::work(const MachineOrder &order) {
     const bool linking = order.kind == QLatin1String("link_folder");
     if ((!linking && order.kind != QLatin1String("folders")) || (linking && (order.path.isEmpty() || order.projectId.isEmpty()))) {
-        answer(order.requestId, MachineFolderAnswer::refused(QStringLiteral("folder_failed")));
+        answer(order.id, MachineFolderAnswer::refused(QStringLiteral("folder_failed")));
         return;
     }
     const QString account = m_session->accountKey();
@@ -152,7 +152,7 @@ void RemoteFolders::work(const MachineOrder &order) {
                 if (linking)
                     self->link(order, folder);
                 else
-                    self->answer(order.requestId, listing);
+                    self->answer(order.id, listing);
             },
             Qt::QueuedConnection);
     });
@@ -160,22 +160,22 @@ void RemoteFolders::work(const MachineOrder &order) {
 
 void RemoteFolders::link(const MachineOrder &order, const QString &folder) {
     if (folder.isEmpty()) {
-        answer(order.requestId, MachineFolderAnswer::refused(QStringLiteral("folder_not_found")));
+        answer(order.id, MachineFolderAnswer::refused(QStringLiteral("folder_not_found")));
         return;
     }
     // A folder that is gone is not one to protect: the project takes the new one.
     const QString current = m_links->folderExists(order.projectId) ? m_links->folderOf(order.projectId) : QString();
     if (!current.isEmpty() && QFileInfo(current).canonicalFilePath() == folder) {
-        answer(order.requestId, MachineFolderAnswer::linked());
+        answer(order.id, MachineFolderAnswer::linked());
         return;
     }
     if (!current.isEmpty() && !order.replace) {
-        answer(order.requestId, MachineFolderAnswer::refused(QStringLiteral("project_has_folder")));
+        answer(order.id, MachineFolderAnswer::refused(QStringLiteral("project_has_folder")));
         return;
     }
     // Kept as the person sees it in the window (through its own links), not as the disk resolves it.
     const bool done = m_links->link(order.projectId, m_home + '/' + order.path);
-    answer(order.requestId, done ? MachineFolderAnswer::linked() : MachineFolderAnswer::refused(QStringLiteral("folder_failed")));
+    answer(order.id, done ? MachineFolderAnswer::linked() : MachineFolderAnswer::refused(QStringLiteral("folder_failed")));
 }
 
 void RemoteFolders::answer(const QString &requestId, const MachineFolderAnswer &answer) {

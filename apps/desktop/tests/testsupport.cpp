@@ -139,11 +139,10 @@ Harness::Harness(bool startHidden)
       background({true, startHidden, false, autostartFile, "/usr/bin/candeia"}, &settings) {
     chat.picker()->setSettings(&settings);
     chat.setLocalReporter(&localChats); // ticket 288
-    localChats.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // ADR 0093: the models of this computer are told with its id
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    newChat.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // the id of this computer, as main.cpp gives it
     claudeOpen.setFolderLinks(&folderLinks);
-    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     chat.setClaudeStore(&claudeStore); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274

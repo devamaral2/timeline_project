@@ -108,11 +108,6 @@ public:
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
     // GET /api/ai/free-usage: what is left of the free use, asked when there are no options (the 404 does not say).
     virtual void freeUsage(ApiCallback<FreeUsage> done) = 0;
-    // GET /api/ai/machines: the computers of the person, with their models.
-    virtual void listMachines(ApiCallback<MachineList> done) = 0;
-    // POST /api/ai/machines/{id}/turns: a message to a model of a computer that is on. Answers with the conversation's id, which
-    // `getRequest` follows; 409 with a `code` (machine_offline, model_not_ready, conversation_elsewhere, turn_open, turn_id_reused).
-    virtual void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) = 0;
     // POST /api/tasks/transcription-requests: a message that is only the link of a YouTube video.
     virtual void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) = 0;
     // GET /api/ai/agents, PATCH /api/ai/agents/{id} {model} and PUT or DELETE /api/ai/router-model: an invalid `model` takes the
@@ -184,14 +179,18 @@ public:
     virtual void reportMachine(const QString &machineId, const MachineReport &report,
                                ApiCallback<MachineReportResult> done) = 0;
 
-    // GET /api/ai/machines/{machineId}/orders (ADR 0093): the long poll of the orders the person gave this computer from the web. The
-    // answer ends at the first batch of orders or, with none, after about 25 seconds with an empty list (the app calls again at once).
-    // An order comes again in every poll until `acceptMachineOrder` confirms it. 404: this computer is not the person's (the app
-    // reports it first), 409 and the like: wait and ask again.
+    // GET /api/ai/machines/{machineId}/orders: the long poll of what the server asks of this computer. The answer ends at the first batch
+    // of orders or, with none, after about 25 seconds with an empty list (the app calls again at once). An order comes again in every
+    // poll until it is claimed or answered. 404: this computer is not the person's (the app reports it first), 409 and the like: wait and
+    // ask again.
     virtual void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) = 0;
-    // POST /api/ai/machines/{machineId}/orders/{orderId}/accept: the API's "yes", and only then the app runs the order. Asking again
-    // for an order already accepted repeats the "yes". `accepted:false` says why: expired, cancelled, unknown.
-    virtual void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) = 0;
+    // POST /api/ai/machines/{machineId}/generations/{id}/claim (ADR 0107): takes the model call of a `generate` order, once. 404: it was
+    // taken already or nobody waits for it any more.
+    virtual void claimGeneration(const QString &machineId, const QString &id, ApiCallback<MachineGenerationJob> done) = 0;
+    // POST /api/ai/machines/{machineId}/generations/{id}/output: the next piece of what llama-server answered. Sending the same `seq`
+    // again is safe.
+    virtual void sendGenerationOutput(const QString &machineId, const QString &id, const MachineGenerationOutput &output,
+                                      ApiCallback<MachineGenerationReceipt> done) = 0;
     // POST /api/ai/machines/{machineId}/folders/{requestId}/answer (ADR 0102): what this computer has to say to a folder request that came
     // in the poll. It comes again in every poll until this answer, or until the person stops waiting (15 s): 404 then, nothing to do.
     virtual void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,

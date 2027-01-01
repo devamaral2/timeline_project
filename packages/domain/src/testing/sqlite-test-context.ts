@@ -25,7 +25,6 @@ const TABLES = [
   "person_agents",
   "person_skills",
   "machine_model_requests",
-  "machine_orders",
   "machines",
   "external_write_permissions",
   "external_write_requests",

@@ -230,11 +230,15 @@ function ok(value: unknown): CallToolResult {
 }
 
 /** O erro da API volta ao modelo como resultado da ferramenta, para ele corrigir os argumentos. */
+/** Os campos da regra que a API chama por outro nome: o erro dela tem de citar o argumento que o modelo pode corrigir. */
+const TOOL_NAMES_OF_API_FIELDS: Readonly<Record<string, string>> = { byWeekday: "weekdays", byMonthDay: "monthDay", byMonth: "month" };
+const inToolTerms = (message: string): string => message.replace(/\bby(?:Weekday|MonthDay|Month)\b/g, (field) => TOOL_NAMES_OF_API_FIELDS[field] ?? field);
+
 async function guarded(run: () => Promise<unknown>): Promise<CallToolResult> {
   try {
     return ok(await run());
   } catch (error) {
-    const message = error instanceof ApiError ? error.message : "Request to the API failed";
+    const message = error instanceof ApiError ? inToolTerms(error.message) : "Request to the API failed";
     return { isError: true, content: [{ type: "text", text: message }] };
   }
 }

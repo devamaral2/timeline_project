@@ -6,7 +6,7 @@ const MINUTES_TEXT = minutes === 1 ? "1 minuto" : `${minutes} minutos`;
 const HOURS_TEXT = hours === 1 ? "1 hora" : `${hours} horas`;
 
 /**
- * Os textos dos modelos que o computador roda (spec #524, ticket #532): a linha "Modelos no computador" da página Provedores e o grupo "No seu computador" do seletor. Sem React nem CSS, para o gerador de fixtures do mobile os importar.
+ * Os textos dos modelos que o computador roda (spec #524, ticket #532): a linha "Modelos no computador" da página Provedores. Sem React nem CSS, para o gerador de fixtures do mobile os importar.
  */
 export const COMPUTER_MODEL_TEXTS = {
   /** O nome da linha, que a busca também acha. */
@@ -99,21 +99,4 @@ export const COMPUTER_MODEL_TEXTS = {
   ollamaMore: (count: number) => `Mostrar as outras ${count} versões`,
   /** Com mais de um computador, em qual baixar. */
   ollamaTarget: "Baixar no",
-
-  /** A aba do seletor de modelo: os modelos que o computador tem e os que ele pode instalar. */
-  pickerTitle: "No seu computador",
-  pickerStrip: "Computador",
-  /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
-  pickerExplanation: "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
-  /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
-  pickerChoosable: "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
-  /** Quando há modelo que ainda não está no computador. */
-  pickerInstall: "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
-  /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
-  pickerNeedsApp: "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
-  pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
-  pickerToInstall: "para baixar",
-  pickerDownloading: (percent: number) => `baixando, ${percent}%`,
-  pickerDetail: (size: string, machine: string | null, off: boolean, state: string | null) =>
-    `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}${state ? `, ${state}` : ""}`,
 } as const;

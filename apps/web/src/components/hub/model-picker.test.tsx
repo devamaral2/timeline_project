@@ -4,9 +4,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { FAVORITES_KEY } from "@/lib/model-picker/favorites";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { machineFixture, machineModelFixture, machinesArea } from "@/test/fake-api/machines";
 import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
-import { advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
+import { advanceRequest, machineCompanyFixture, MACHINE_PROVIDER_FIXTURE, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
 
 const { net, session } = vi.hoisted(() => ({
@@ -805,167 +804,71 @@ test("quando a lista não chega o /model diz, e enviar de novo tenta outra vez",
   await waitFor(() => expect(sheet()).toBeInTheDocument());
 });
 
-/** Os computadores da pessoa, para o grupo "No seu computador" do seletor. */
-function serveComputers(...machines: ReturnType<typeof machineFixture>[]) {
-  api = createFakeApi({ areas: [requestsArea({ model: "on" }), personAgentsArea(personAgentsFixture()), machinesArea(machines)] });
-  net.authedFetch.mockImplementation(api.authedFetch);
+/** As opções com o modelo de um computador ligado (ADR 0107), depois dos modelos do `catalog`. */
+function withComputer(computer = "mesa-linux"): ModelOptionsDto {
+  const options = catalog();
+  return { ...options, companies: [...options.companies, machineCompanyFixture(computer)] };
 }
-const READY = [
-  machineModelFixture({ state: "ready" }),
-  machineModelFixture({ id: "gemma-4-e4b", name: "Gemma 4 E4B", company: "Google", companyId: "google", bytes: 4_600_000_000, state: "ready" }),
-  machineModelFixture({ id: "qwen", name: "Qwen3.5-9B", companyId: "qwen", state: "available" }),
-];
-const embedded = () => render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={vi.fn()} />);
+const ON_COMPUTER = { provider: MACHINE_PROVIDER_FIXTURE, model: "bonsai-2-9b", effort: "medium" };
 
-/** A aba "Computador", aberta. */
-async function computerTab() {
-  await waitFor(() => expect(tab("Computador")).toBeInTheDocument());
-  fireEvent.click(tab("Computador"));
-  return block("No seu computador");
-}
-const labels = (group: HTMLElement) => within(group).getAllByRole("button").map((item) => item.getAttribute("aria-label"));
-
-test("the Computador tab lists what is installed and what can be, visible but not choosable outside the conversation", async () => {
-  serveComputers(machineFixture({ models: [...READY, machineModelFixture({ id: "big", name: "Grande demais", state: "available", fit: "no" })] }));
-  const onClose = vi.fn();
-  render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={onClose} />);
-  const group = await computerTab();
-
-  expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent("No seu computador");
-  expect(labels(group)).toEqual(["Bonsai 2 9B, 2,6 GB", "Gemma 4 E4B, 4,6 GB", "Qwen3.5-9B, 2,6 GB, para baixar"]);
-  // Só a aba do computador está à mostra.
-  expect(document.querySelectorAll("[data-block]")).toHaveLength(1);
-  const explanation = within(group).getByText(/Escolha estes modelos na conversa.*se baixam em Provedores/);
-  for (const item of within(group).getAllByRole("button")) {
-    expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(item).toHaveAttribute("aria-describedby", explanation.id);
-  }
-  // Sem estrela, sem marca de escolhido, e tocar não escolhe nem fecha nada.
-  expect(within(group).queryByRole("button", { name: /Favoritar/ })).not.toBeInTheDocument();
-  fireEvent.click(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" }));
-  expect(onClose).not.toHaveBeenCalled();
-  expect(marked()).toEqual([]);
-  expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
-});
-
-test("the Computador tab comes after the favorites, and the arrow keys reach its models", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  embedded();
-  const group = await computerTab();
-  expect(strip().map((item) => item.getAttribute("aria-label")).slice(0, 2)).toEqual(["Favoritos, 0 modelos", "Computador, 3 modelos"]);
-  const first = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
-
-  first.focus();
-  press("ArrowDown");
-  expect(within(group).getByRole("button", { name: "Gemma 4 E4B, 4,6 GB" })).toHaveFocus();
-  press("ArrowUp");
-  expect(first).toHaveFocus();
-});
-
-test("without a computer the tab shows what can be installed; when the computers cannot be read there is no tab", async () => {
-  serveComputers();
-  const { unmount } = embedded();
-  const group = await computerTab();
-  expect(within(group).getByText(/Instale o app Candeia/)).toBeInTheDocument();
-  for (const label of labels(group)) expect(label).toMatch(/para baixar$/);
-  unmount();
-
-  serve();
-  embedded();
-  await waitFor(() => expect(sheet()).toBeInTheDocument());
-  expect(strip().some((item) => item.getAttribute("aria-label")?.startsWith("Computador"))).toBe(false);
-  expect(rows().length).toBeGreaterThan(0);
-});
-
-test("no seletor da conversa o modelo de um computador ligado se escolhe, e a mensagem vai ao computador", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  render(<Harness />);
-  await choiceReady();
+test("o computador ligado é uma aba como as outras, com o nome dele, o ícone de computador e a empresa do modelo na linha", async () => {
+  serve(withComputer());
+  await enterModelMode("/modelo");
   openPanel();
-  const group = await computerTab();
-  expect(within(group).getByText(/a mensagem vai até ele/)).toBeInTheDocument();
+  expect(strip().map((item) => item.getAttribute("aria-label"))).toContain("mesa-linux, 1 modelo");
+  expect(tab("mesa-linux").querySelector('[data-mark="computer"]')).not.toBeNull();
+  const bonsai = row("Bonsai 2 9B", "mesa-linux");
+  expect(bonsai.querySelector('[data-mark="prism"]')).not.toBeNull();
 
-  const bonsai = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
-  expect(bonsai).not.toHaveAttribute("aria-disabled");
-  expect(bonsai).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(bonsai);
-  expect(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" })).toHaveAttribute("aria-pressed", "true");
-  // O modelo da lista deixa de levar a marca: só um é o escolhido da conversa.
-  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
-  // O que falta instalar não se escolhe.
-  expect(within(group).getByRole("button", { name: "Qwen3.5-9B, 2,6 GB, para baixar" })).toHaveAttribute("aria-disabled", "true");
+  expect(marked()).toEqual(["Bonsai 2 9B"]);
+  expect(subtitle()).toBe("Bonsai 2 9B· mesa-linux");
+  // O modelo local só liga ou desliga o raciocínio.
+  expect(within(dialog()).getByRole("switch", { name: "Pensar antes de responder" })).toBeChecked();
 
-  // Reaberta, a folha volta à aba do modelo do computador.
-  closeSheet();
-  openPanel();
-  await waitFor(() => expect(currentTab()).toMatch(/^Computador,/));
   closeSheet();
   ask("Quanto é 2 + 2?");
-  await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname.endsWith("/turns"))).toBe(true));
-  const turn = api.calls.find((call) => call.method === "POST" && call.pathname.endsWith("/turns"));
-  expect(turn?.body).toMatchObject({ modelId: "bonsai-2-9b", message: "Quanto é 2 + 2?" });
-  expect(modelPosts()).toHaveLength(0);
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ text: "Quanto é 2 + 2?", model: ON_COMPUTER });
 });
 
-test("no seletor da conversa o modelo de um computador desligado fica à vista, sem como escolher, e diz por quê", async () => {
-  serveComputers(machineFixture({ online: false, models: READY }));
-  render(<Harness />);
-  await choiceReady();
-  openPanel();
-  const group = await computerTab();
-  for (const item of within(group).getAllByRole("button", { name: / GB, / })) {
-    expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(item.getAttribute("aria-label")).toMatch(/Desligado: abra o app Candeia nele para usar este modelo\.|para baixar$/);
-  }
-  fireEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
-  expect(marked()).not.toContain("Bonsai 2 9B, 2,6 GB, desligado");
-  expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+test.each([
+  { key: "default", kind: "default", name: "", icon: "conversation" },
+  { key: "new", kind: "agent", name: "", icon: "lightbulb" },
+] as const)("o modelo do computador se escolhe também fora da conversa ($kind)", async (target) => {
+  serve(withComputer());
+  const onClose = vi.fn();
+  render(<EmbeddedModelPicker target={target} value={null} onClose={onClose} />);
+  await waitFor(() => expect(tab("mesa-linux")).toBeInTheDocument());
+  fireEvent.click(tab("mesa-linux"));
+  fireEvent.click(row("Bonsai 2 9B", "mesa-linux"));
+  press("Escape");
+  expect(onClose).toHaveBeenLastCalledWith({ model: ON_COMPUTER });
 });
 
-test("no seletor da conversa o modelo salvo no computador vai aos favoritos, e de lá se escolhe", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  render(<Harness />);
-  await choiceReady();
-  openPanel();
-  const group = await computerTab();
-  // Só o que está salvo tem estrela: o que falta baixar não.
-  expect(within(group).getAllByRole("button", { name: /^Favoritar/ })).toHaveLength(2);
-  const star = within(group).getByRole("button", { name: "Favoritar: Bonsai 2 9B" });
-  fireEvent.click(star);
-  expect(star).toHaveAttribute("aria-pressed", "true");
-
-  fireEvent.click(tab("Favoritos"));
-  expect(currentTab()).toBe("Favoritos, 1 modelo");
-  const favorites = block("Favoritos");
-  expect(within(favorites).queryByText(/estrela/)).not.toBeInTheDocument();
-  fireEvent.click(within(favorites).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" }));
-  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
-
-  // Reaberta, a folha volta aos favoritos, onde o modelo da conversa está.
-  closeSheet();
-  openPanel();
-  await waitFor(() => expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]));
-  expect(currentTab()).toBe("Favoritos, 1 modelo");
-  fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: Bonsai 2 9B" }));
-  expect(currentTab()).toBe("Favoritos, 0 modelos");
+test("o Roteador não oferece o modelo do computador: só os provedores que o servidor aceita", async () => {
+  serve(withComputer());
+  render(<EmbeddedModelPicker target={{ key: "router", kind: "router", name: "", icon: "router" }} value={null} privateProviders={["openrouter"]} onClose={() => {}} />);
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+  expect(dialog().textContent).not.toContain("mesa-linux");
+  expect(dialog().textContent).not.toContain("Bonsai 2 9B");
 });
 
-test("a busca nas abas Computador e Favoritos acha os modelos do computador, e o Enter escolhe", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  render(<Harness />);
-  await choiceReady();
+test("um favorito guardado do jeito antigo, de um modelo do computador, é ignorado", async () => {
+  window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(["computer|00000000-0000-4000-8000-000000000001|bonsai-2-9b"]));
+  serve(withComputer());
+  await enterModelMode("/modelo");
   openPanel();
-  const group = await computerTab();
-  fireEvent.click(within(group).getByRole("button", { name: "Favoritar: Bonsai 2 9B" }));
+  expect(strip().map((item) => item.getAttribute("aria-label"))[0]).toBe("Favoritos, 0 modelos");
+  expect(marked()).toHaveLength(1);
+});
 
-  fireEvent.change(search(), { target: { value: "gemma" } });
-  expect(rows()).toEqual(["Resultados: Gemma 4 E4B, 4,6 GB"]);
-  fireEvent.click(tab("Favoritos"));
-  expect(rows()).toEqual([]);
-  fireEvent.change(search(), { target: { value: "bonsai" } });
-  expect(rows()).toEqual(["Resultados: Bonsai 2 9B, 2,6 GB"]);
-  fireEvent.keyDown(search(), { key: "Enter" });
-  expect(search()).toHaveValue("");
-  expect(currentTab()).toBe("Favoritos, 1 modelo");
-  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
+test("com o computador do modelo padrão desligado, a folha diz que ele não está disponível, sem mostrar o id dele", async () => {
+  serve(modelOptionsFixture({ unavailableDefault: { ...ON_COMPUTER, effort: "medium" } }));
+  await enterModelMode("/modelo");
+  openPanel();
+  expect(marked()).toEqual([]);
+  expect(subtitle()).toBe("bonsai-2-9b· Computador");
+  expect(within(dialog()).getByText("Este modelo não está disponível agora. Escolha outro.")).toBeInTheDocument();
+  expect(dialog().textContent).not.toContain(MACHINE_PROVIDER_FIXTURE);
 });

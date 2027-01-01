@@ -83,15 +83,23 @@ the policy "ask for every command, workspace-write sandbox without network, only
 every turn, and does not open the conversation when a rules file, a trusted hook or an MCP server of the machine would let
 something run without asking.
 
-A model that runs on this computer is the fourth (ADR 0091): `llama-server` (llama.cpp) from `PATH`, or `$CANDEIA_LLAMA_SERVER`,
-build 11556 or newer. It is a pure chat (no tool, folder, file or image) and needs no folder or login. The new chat dialog of a
-project with no folder offers "Assistant" (the server, as always) and "Model on this computer"; with a folder the latter joins the
-programs of the "Program" row. Choosing it shows the "Model" row, with the models already downloaded (name and who made it) in the
-order of the catalog (`packages/contracts/src/local-models.json`: the two Bonsai, then Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b and the
-models of the Ollama library it took in: Gemma, Qwen, DeepSeek-R1, Llama, Mistral, Phi, Granite and GLM); the last model of a project is
-remembered and the model chip of the composer changes it for the next message. A model counts as downloaded when its file is in
-`$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified` mark beside it (the download, ticket #531, checks
-the sha256 and writes the mark; the app never hashes gigabytes when it opens). Nothing is offered while no model is downloaded.
+A model that runs on this computer is not one of these programs (ADR 0107): it is one more provider of the server's Assistant, with
+the same tools, skills and permissions, and only the model call comes here. The server lists the models downloaded here among the
+model options, as a connection named after the computer (provider `machine-<id>`), so the model sheet of the composer and the web's
+offer them like any other; "Chat" on the models screen asks for the project and opens a new conversation with that model chosen.
+`llama-server` (llama.cpp) is `$CANDEIA_LLAMA_SERVER`, else from `PATH`, build 11556 or newer, else the app's own (below). The app
+asks the API what to do by a long poll (`GET /api/ai/machines/{id}/orders`, about 25 s each, ADR 0101); a model call it claims
+(`POST .../generations/{id}/claim`, which brings the body for `/v1/chat/completions`) is answered in ordered pieces
+(`POST .../generations/{id}/output`), with an empty one about every two seconds while it waits, loads or reads the prompt. One call
+runs at a time, in the order they came; the server answering `wanted: false` (the person stopped) closes the request at once. It never
+installs the program or downloads a model for a call: with none, the call fails and the conversation says why. The program starts with
+the first call, with a context of 32768 tokens and one slot, stays for 10 minutes without use and ends with the app. Conversations of
+the old plain chat of this computer ("Model on this computer") still open, read only; their files in
+`$XDG_DATA_HOME/candeia/local-chats/` are left where they are.
+
+A model counts as downloaded when its file is in `$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified`
+mark beside it (the download, ticket #531, checks the sha256 and writes the mark; the app never hashes gigabytes when it opens). The
+catalog is `packages/contracts/src/local-models.json`.
 
 The models screen ("Models on this computer", the chip icon in the footer of the left bar, or "Download a model" in the new chat
 dialog while none is ready) lists the catalog with each model's size and whether this computer runs it ("runs well", "runs slowly",
@@ -99,8 +107,8 @@ dialog while none is ready) lists the catalog with each model's size and whether
 `llama-server --list-devices`). A download goes on from where it stopped, one at a time, only from `https` and the pinned revision, with
 the free space looked at before and during; the sha256 is checked off the main thread and the model is ready only if it matches
 (a wrong file is deleted and the screen says so). Stopping deletes the piece; deleting a model asks first, frees the file, its mark and any
-piece, and is refused while a chat is answering with it. With no `llama-server` that serves (none on `PATH`, or one older than build 11556)
-the screen asks the person's ok and then downloads the official llama.cpp release the app pins (b13368, CPU, or Vulkan on a computer with an
+piece, and is refused while it is answering. With no `llama-server` that serves (none on `PATH`, or one older than build 11556),
+when a download starts or while a downloaded model waits for one, the screen asks the person's ok and then downloads the official llama.cpp release the app pins (b13368, CPU, or Vulkan on a computer with an
 AMD or NVIDIA card; x86_64 only), checks its sha256, opens it with the app's own safe extractor and keeps it under
 `$XDG_DATA_HOME/candeia/llama/`; the program of `PATH` is used first when it serves, and `$CANDEIA_LLAMA_SERVER` alone when set. A request from
 the web (ticket #532) never installs the program: it only gets "needs the program" back. The web can also ask this computer to delete a
@@ -112,15 +120,6 @@ name with an owner). Such a model is remembered in `$XDG_DATA_HOME/candeia/model
 `model.gguf`, listed, run and deleted like the others, and gone from the list when its files are; a `model.json` that is damaged, says
 another id than its folder or has a part the pattern refuses is skipped. A model of the catalog is always the catalog's, whatever a request
 carries. The list holds at most 100 models (the report's limit).
-A message the person writes in the web to a model of this computer (ADR 0093) is run here too, with no window involved: the app asks the API
-for orders by a long poll (`GET /api/ai/machines/{id}/orders`, about 25 s each), says yes to one (`POST .../orders/{orderId}/accept`) and
-only then runs it, with the same `LocalModelSession` and the same history as a chat of the window, reporting the text so far about every
-second as any other local chat. It never installs the program or downloads a model for it: with none, the turn fails with a reason the
-web shows. A conversation that is open in a tab of the window is not written from the web at the same time.
-The program starts with the first message ("Opening the model..." shows while it loads), stays for 10 minutes without use and
-is started again by the next message; one runs at a time and it ends with the app. The history of each chat is kept in
-`$XDG_DATA_HOME/candeia/local-chats/` (`0700`, files `0600`) and what does not fit the context is cut from the start.
-
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. An address typed without `http://` or
 `https://` is taken as https, so write the scheme for a local gateway. The login view has an editable
@@ -166,13 +165,14 @@ The texts on screen come from agents, so the app treats them as not trusted.
   by the app's own extractor (one top folder, only folders, files and links that stay inside it, no `..` or absolute path, size limits)
   after its sha256 matched, and put in place with one rename. Nothing is installed without the person's ok, and nothing is installed
   because of a request that came from another machine.
-- **Model on this computer.** `llama-server` listens only on `127.0.0.1`, on a free port, behind an API key made for each start
+- **Models of this computer.** What the server asks (`generate`) only reaches the app's own `llama-server`, at
+  `/v1/chat/completions` on the loopback address, only for a model downloaded here, and only with the fields a chat completion needs
+  (`GenerationRunner::allowed`); the messages and the answers are never written to a log or to disk. `llama-server` listens only on `127.0.0.1`, on a free port, behind an API key made for each start
   and given in the environment (`LLAMA_API_KEY`), never in the arguments, so the process list does not show it; the web
   interface is off, the app uses no proxy to talk to it and the process ends with the app, also when the app is killed
   (`PR_SET_PDEATHSIG`). From the app's environment it gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LANGUAGE`, `TZ`,
   `TMPDIR`, `TMP`, `TEMP`, `LD_LIBRARY_PATH`, `LC_*`, `XDG_*` (not `XDG_RUNTIME_DIR`) and the graphics families (`CUDA_*`,
-  `HIP_*`, `GGML_*`, `MESA_*`...): never a `LLAMA_ARG_*`, which could change its address, key or web interface. The history of
-  a chat is plain text, readable by you only.
+  `HIP_*`, `GGML_*`, `MESA_*`...): never a `LLAMA_ARG_*`, which could change its address, key or web interface.
 - **Claude Code.** A local chat runs the `claude` of this computer with your permissions. From the app's
   environment it gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `COLORTERM`, `LANG`, `LANGUAGE`,
   `TZ`, `TMPDIR`, `TMP`, `TEMP`, `CLAUDE_CONFIG_DIR`, `SSH_AUTH_SOCK`, the proxy and certificate variables,
@@ -290,16 +290,14 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `codexpolicy` holds the policy, the proven version, the environment allowlist and the checks of rules, hooks, MCP and the echo.
   `tests/fixtures/fake-codex` speaks the protocol from a script (`tests/fixtures/codex/*.json`) with the answers recorded from the
   real program (`tests/fixtures/codex/real`), used through the real window by `codex_ui_tests`.
-- `localmodels`, `llamahost`, `localmodelclient`, `localchatstore`: a model that runs on this computer (ADR 0091).
+- `localmodels`, `llamahost`: the models that run on this computer (ADR 0091, ADR 0107).
   `localmodels` is the one catalog (name, who made it, repository and pinned revision on Hugging Face, file, size, sha256,
   minimum build, context) and what "downloaded" means, and the models outside it that the web asked for (`remember`, `fromSpec`,
   `model.json`, ADR 0100). `LlamaHost` is the one `llama-server` process: build check, start on
   `127.0.0.1` with a key per start, one model at a time (leases), idle stop, death with the app and the reason it could not
-  open (`memory`, `process`...). `LocalModelClient` and `LocalModelSession` put it behind `AgentSession`: the stream into the
-  `ClaudeConversation` reducer, stop, trimming by the server's own tokenizer, effort only when the template accepts it. The
-  history is `LocalChatStore`. `tests/fixtures/fake-llama-server` is a `llama-server` of the tests (script in
-  `$FAKE_LLAMA_SCRIPT`, log in `$FAKE_LLAMA_LOG`) used by `llamahost_tests`, `localmodels_tests` and, through the real window,
-  `localmodel_ui_tests`; no real server or model runs in the suite. `llamareal_tests` is the one that would: it is skipped unless
+  open (`memory`, `process`...). `tests/fixtures/fake-llama-server` is a `llama-server` of the tests (script in
+  `$FAKE_LLAMA_SCRIPT`, log in `$FAKE_LLAMA_LOG`) used by `llamahost_tests`, `generationrunner_tests` and `models_ui_tests`; no
+  real server or model runs in the suite. `llamareal_tests` is the one that would: it is skipped unless
   `CANDEIA_REAL_LLAMA_SERVER` (a llama.cpp release) and `CANDEIA_REAL_LLAMA_MODEL` (a small public `.gguf`) are set, and then
   runs `LlamaHost` against the real program (key, loopback, stream, cancel, death with the app killed). It downloads nothing.
 - `modelfit`, `filedownload`, `tarextract`, `llamainstall`, `modellibrary`, `ModelsView.qml` (ticket #531, ADR 0091): `modelfit` is the
@@ -326,12 +324,11 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `POST /api/requests` (the assistant), or to `POST /api/requests/model` when the chosen model is the Claude of the subscription
   (ADR 0037) or the person entered model mode; an open one stays on its route. The commands are the web's: `/modelo`, `/claude`,
   `/openai` and `/openrouter` (with or without a message) enter model mode, `/app` leaves it, `/model` opens the choice of the model.
-  A message that is only the link of a YouTube video asks for its transcription, and a model of a computer of the person goes to
-  `POST /api/ai/machines/{id}/turns` (ADR 0093), never to a server in its place. A message refused for sensitive data comes back with
+  A message that is only the link of a YouTube video asks for its transcription. A message refused for sensitive data comes back with
   "Send anyway"; the refusals only the server can explain (a missing key, a computer that is off) show its own words.
 - Which model answers (`modelpicker`, `modelrules`, `ModelSheet.qml`, as `chat.picker`): the web's sheet, opened by the chip of the
-  composer or by `/model`. A tab for the favourites (kept in the local settings), one for the models of the person's computers and one
-  for each connected provider; each model once, with its connections when there is more than one; the effort, "Think before answering",
+  composer or by `/model`. A tab for the favourites (kept in the local settings) and one for each connected provider (a computer of
+  the person with models is one of them, named after it); each model once, with its connections when there is more than one; the effort, "Think before answering",
   the fast mode and Ultracode as the connection takes them; the search, in the tab in front. The button at the top changes whose model it is: the
   conversation's (each tab has its own), the router's or an agent's, saved at once. A new agent and a new provider are made on the web.
   `modelrules` is the web's `lib/model-picker`, and `modelrules_tests` and `chatrules_tests` run the cases the web's own code
@@ -394,7 +391,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
   question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
   folder the server's routes are used, with the same models as the web. `LocalChatReporter` sends each turn to
-  `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`: `claude` or `opencode`, as the tab says; a conversation is
+  `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`: `claude`, `opencode` or `codex`, as the tab says; a conversation is
   person, program and session; the outbox entries carry it too): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the
   person named the session. What the network lost is sent again in order; what the API refuses for good (any 4xx but 401,
@@ -407,10 +404,9 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   downloads the person asks for, stops or deletes from the web (a model outside the catalog comes with its spec; a delete a chat is
   answering with is refused and the model says `in_use` until it is asked for again or goes). `machinemodels` is the only one that turns such
   a request into an action of `modellibrary`, and it never sets a program up. The report holds at most 100 models.
-- `remoteturnrunner` (ADR 0093): runs, with no screen, the turns the person asks for in the web: the poll of the orders, the API's "yes" before
-  anything runs, one `LocalModelSession` per conversation (resumed from `LocalChatStore`), the progress through `LocalChatReporter`
-  (program `local-model`, which now carries this computer's id, `machineId`) and the stop orders. `remoteturn_tests` runs it over the
-  fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
+- `generationrunner` (ADR 0107): with no screen, makes the model calls of the server's turns (claim, one at a time, pieces,
+  heartbeats, stop) and hands the folder requests of the same poll to `remotefolders`. `generationrunner_tests` runs it over the
+  fake `llama-server` and the fake API (`pushGeneration`, `cancelGeneration`, `generationOutputs`).
 - `background` (context `backgroundMode`), `singleinstance` (ADR 0101): starting with the computer and staying open with the window
   closed, and one app per person. `tests/oneapp_tests.cpp` runs the real program twice.
 - `remotefolders` (ADR 0102): the folder choice of a project on the web and the phone. The same poll brings folder requests (`folderRequested`), which

@@ -111,6 +111,8 @@ export interface RunKeys {
   refused(service: RunKeyName, options?: { tolerateRefusal?: boolean }): Promise<VaultKeyRefusedError | undefined>;
   /** O provedor do modelo diz que a chave esta sem credito: aborta `signal` e devolve o erro a lancar. A chave segue valendo. */
   noCredit(service: RunKeyName): ModelNoCreditError;
+  /** O modelo desta execucao deixou de responder e repetir nao adianta (o computador da pessoa saiu do ar): aborta `signal` com o motivo. */
+  lost<E extends RunFailedError>(error: E): E;
   /** Esquece as chaves e desliga a mascara. Depois disto a porta nao entrega mais nada. */
   dispose(): void;
 }
@@ -208,6 +210,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
         return options?.tolerateRefusal ? error : fatal(error);
       },
       noCredit: (service) => fatal(new ModelNoCreditError(service, nameOf(service))),
+      lost: fatal,
       dispose() {
         disposed = true;
         loaded.clear();

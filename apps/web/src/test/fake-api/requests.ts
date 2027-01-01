@@ -1,4 +1,4 @@
-import { CHAT_TEXT_MAX_LENGTH, findChoice, isOpenRequestStatus } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, findChoice, isOpenRequestStatus, machineProviderId } from "@repo/contracts";
 import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, PersonChatCommandDto, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, personChatCommandsSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -162,6 +162,22 @@ export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { us
     companies: companiesOf(providers).map((company) => ({ ...company, id: "deepseek", name: "DeepSeek" })),
     default: { provider: "free", model: FREE_MODEL_FIXTURE, effort: "medium" },
     free: admin ? { status: "unlimited", model: FREE_MODEL_FIXTURE } : { status: "limited", model: FREE_MODEL_FIXTURE, used, limit, remaining: Math.max(0, limit - used) },
+  };
+}
+
+/** O provedor de um computador da pessoa nas opções (ADR 0107): o id é `machine-<uuid do computador>` (o de `machineFixture`). */
+export const MACHINE_PROVIDER_FIXTURE = machineProviderId("00000000-0000-4000-8000-000000000001");
+
+/** O modelo pronto de um computador ligado, como a API o junta às opções: uma conexão comum, com o nome do computador. */
+export function machineCompanyFixture(computer = "mesa-linux"): ModelOptionsDto["companies"][number] {
+  return {
+    id: "prism-ml",
+    name: "PrismML",
+    models: [{
+      id: "prism-ml/bonsai-2-9b",
+      name: "Bonsai 2 9B",
+      connections: [{ provider: MACHINE_PROVIDER_FIXTURE, name: computer, model: "bonsai-2-9b", efforts: ["none", "medium"], fast: false, ultracode: false }],
+    }],
   };
 }
 

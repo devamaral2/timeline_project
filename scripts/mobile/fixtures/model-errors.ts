@@ -17,6 +17,8 @@ const RUN_ERRORS = [
   "model_retired: O modelo gpt-4 não está mais disponível.",
   "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo.",
   "model_no_room: O pedido ocupou 33.131 dos 32.768 tokens de contexto do modelo Muse, e não sobrou espaço para a resposta.",
+  "machine_offline: O computador mesa-linux não respondeu. Abra o Candeia nele e tente de novo, ou escolha outro modelo.",
+  "machine_failed: O computador mesa-linux parou de responder no meio. Veja se o Candeia está aberto nele e tente de novo.",
   "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
   "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado.",
   "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
@@ -31,7 +33,7 @@ const RUN_ERRORS = [
   "",
 ];
 
-const CODES = ["model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal", "unavailable", "sensitive_data", "prompt_injection", "cancelled", "", undefined];
+const CODES = ["model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "machine_offline", "machine_failed", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal", "unavailable", "sensitive_data", "prompt_injection", "cancelled", "", undefined];
 
 // O pedido que o worker deu como falho porque a chave do provedor do modelo foi apagada: o texto do servidor e o código.
 const keyMissing = requestSchema.parse({

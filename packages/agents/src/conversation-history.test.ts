@@ -4,6 +4,7 @@ import {
   type HistorySettings,
   type HistoryTurn,
   historyBlock,
+  historyForWindow,
   historyTurnTokens,
   planHistory,
   readConversationSummary,
@@ -118,5 +119,12 @@ describe("historyBlock", () => {
 
   it("sem trocas nao ha bloco", () => {
     expect(historyBlock([])).toBeUndefined();
+  });
+});
+
+describe("historyForWindow", () => {
+  it("numa janela pequena a conversa anterior fica com um oitavo dela, e nunca com mais que o padrao", () => {
+    expect(historyForWindow(DEFAULT_HISTORY_SETTINGS, 32_768)).toEqual({ historyBudgetTokens: 4_096, summaryTriggerTokens: 4_096 });
+    expect(historyForWindow(DEFAULT_HISTORY_SETTINGS, 1_000_000)).toEqual(DEFAULT_HISTORY_SETTINGS);
   });
 });

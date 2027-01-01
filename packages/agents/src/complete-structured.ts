@@ -1,6 +1,6 @@
 import { type SanitizedEntry, sanitizeEntry } from "@repo/sanitizer";
 import { z } from "zod";
-import { buildUsageUpdatePayload } from "./cache-metrics";
+import { buildUsageUpdatePayload, type UsagePurpose } from "./cache-metrics";
 import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { RunCancelledError } from "./errors";
 import { thinkingLevelFor, type ModelEffort } from "./model-catalog";
@@ -83,6 +83,8 @@ export interface CompleteStructuredInput<S extends z.ZodType> {
   maxTokens?: number;
   /** Com a execucao, cada chamada ao modelo grava uma atualizacao `usage` no log dela. */
   run?: { store: { log: UsageLog }; runId: string; fence?: JobFence };
+  /** A chamada nao e rodada do agente da execucao: o `usage` sai com esta marca, sem `round`. */
+  purpose?: UsagePurpose;
 }
 
 export interface CompleteStructuredResult<T> {
@@ -227,7 +229,7 @@ export async function completeStructured<S extends z.ZodType>(
     total.cacheRead += spent.cacheRead;
     total.cacheWrite += spent.cacheWrite;
     total.costUsd += spent.costUsd;
-    await recordUsage(input.run, model, message, cost, attempt);
+    await recordUsage(input.run, model, message, cost, input.purpose ? { purpose: input.purpose } : { round: attempt });
 
     if (signal?.aborted) throw abortReason(signal);
     if (timeout?.aborted) throw fail("timeout", `The model call exceeded ${input.timeoutMs} ms`, true);
@@ -293,7 +295,7 @@ async function recordUsage(
   model: Model<Api>,
   message: AssistantMessage,
   cost: AssistantMessage["usage"]["cost"],
-  round: number,
+  call: { round: number } | { purpose: UsagePurpose },
 ): Promise<void> {
   if (!run) return;
   const { usage } = message;
@@ -303,7 +305,7 @@ async function recordUsage(
     modelId: message.model || model.id,
     model,
     usage: { ...usage, cost },
-    round,
+    ...call,
     at: new Date(message.timestamp || Date.now()),
   });
   await run.store.log.append(run.runId, [sanitizeEntry({ type: "usage", payload })], run.fence);

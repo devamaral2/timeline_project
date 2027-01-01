@@ -5,6 +5,9 @@ date: 2026-12-24
 
 # Os modelos locais rodam na máquina da pessoa, pelo `llama-server`, e o servidor não os usa
 
+> Substituída em parte pela [ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md): a conversa pura saiu. O modelo do computador é um provedor do agente, com ferramentas e skills, e o contexto
+> passou a 32 mil tokens. Valem o `llama-server`, o download, a instalação, a segurança da porta e o ciclo de vida.
+
 Spec #524, tickets #530 e #531. Estende a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) (o chat com um programa da máquina,
 relatado pelo desktop), a [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes instalados na máquina) e
 a [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (a interface comum de cliente), na mesma

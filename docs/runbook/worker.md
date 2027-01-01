@@ -14,7 +14,8 @@ The worker is organised by context:
   `local-chat-turn` run with no report for 5 minutes is closed `failed`, phase `interrupted`), the saved content and the
   transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
   Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
-  `src/agents/scheduled-tasks/` (see below).
+  `src/agents/scheduled-tasks/` (see below). `abandoned-generations` (ADR 0107) deletes, at the start and every minute, the calls to a
+  computer model that a crashed worker left behind.
 - `domain`: deterministic product jobs over `packages/domain` and `app.db`. Two today, both about the vault: `vault-key-check`
   ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): every second it takes the vault keys waiting for a check (the queue is
   the `vault_keys` table itself, not `agents.db`), opens each with `VAULT_PRIVATE_KEY` and calls its service. No answer is retried

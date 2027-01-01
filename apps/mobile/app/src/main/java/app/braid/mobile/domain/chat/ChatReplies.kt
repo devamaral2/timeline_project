@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.machines.MACHINE_PROVIDER_LABEL
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
@@ -62,9 +64,14 @@ fun replyFooter(
     val model = responder.model?.takeIf { it.isNotEmpty() } ?: return null
     // O esforço não diz onde o modelo está na lista.
     val choice = findChoice(companies, ModelSelection(responder.provider, model, ModelEffort.Medium))
-    val connection =
-        choice?.connection?.name
-            ?: "Claude (local)".takeIf { responder.provider == ModelProvider.ClaudeCode }
+    // O computador que desligou sai das opções; dele ainda se sabe que foi um computador.
+    val away =
+        when {
+            responder.provider == ModelProvider.ClaudeCode -> "Claude (local)"
+            isMachineProviderId(responder.provider.code) -> MACHINE_PROVIDER_LABEL
+            else -> null
+        }
+    val connection = choice?.connection?.name ?: away
     return listOfNotNull(choice?.model?.name ?: model, responder.effort?.label, connection)
         .filter { it.isNotEmpty() }
         .joinToString(" · ")

@@ -37,6 +37,7 @@ export const APP_OWN_TOOLS: ReadonlySet<string> = new Set([
   "save_workout",
   "send_conversation_to_review",
   "set_conversation_project",
+  "tool_details",
   "update_artifact",
   "update_custom_type",
   "update_recurrence",

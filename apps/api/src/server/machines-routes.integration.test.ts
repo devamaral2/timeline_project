@@ -344,7 +344,7 @@ describe("a busca no Ollama", () => {
     expect(ollamaSearchSchema.parse(found.json).models).toEqual([{ name: "qwen3", description: "Achado por modelo pequeno", sizes: ["8b"], capabilities: ["tools"], downloads: 12 }]);
 
     const tags = await call("GET", "/api/ai/ollama-models/tags?name=qwen3");
-    expect(ollamaTagsSchema.parse(tags.json)).toEqual({ name: "qwen3", tags: [{ tag: "8b", id: "ollama~qwen3~8b", bytes: 5_200_000_000, ramGb: 12 }] });
+    expect(ollamaTagsSchema.parse(tags.json)).toEqual({ name: "qwen3", tags: [{ tag: "8b", id: "ollama~qwen3~8b", bytes: 5_200_000_000, ramGb: 16 }] });
   });
 
   it("recusa a busca curta, longa ou o nome invalido, e diz quando o Ollama nao responde", async () => {

@@ -23,6 +23,9 @@ class Workspace;
 // MCP `create_project` does, and a name that is not valid is warned about and nothing is created.
 // The last project used comes selected, for each server and user.
 //
+// Opened from a model of this computer (`showWithModel`), the chat is the Assistant's with that model chosen, whatever folder the project
+// has: the model is the server's agent's (ADR 0107), not the program's of a folder.
+//
 // The rows are [projects of the server..., "new project", "a folder of this computer"]: `current` is
 // the one chosen. The folder row (ticket 286, the folder link) is a folder, from the recent ones, a
 // typed path or the system's picker, that becomes the Project of the same name (the name is the
@@ -62,6 +65,8 @@ class NewChat : public QObject {
     Q_PROPERTY(QString folderName READ folderName WRITE setFolderName NOTIFY stateChanged)
     Q_PROPERTY(QString folderReusedName READ folderReusedName NOTIFY stateChanged)
     Q_PROPERTY(QString folderError READ folderError NOTIFY stateChanged)
+    // The name of the model of this computer the chat starts with ("" for a chat with no model asked for).
+    Q_PROPERTY(QString modelName READ modelName NOTIFY stateChanged)
 
 public:
     static constexpr int kMaxNameLength = 60;
@@ -71,6 +76,10 @@ public:
 
     // The folder flow a project with a folder ends in (ticket 288): the options of a local chat there.
     void setOpener(ClaudeOpener *opener) { m_opener = opener; }
+    // This computer's id (`MachineReporter::machineId`): its models are the provider `machine-<id>`. Without one (`--demo`) no model
+    // is chosen for the chat.
+    void setMachineId(const QString &machineId) { m_machineId = machineId; }
+    QString modelName() const;
 
     bool isOpen() const;
     QVariantList projects() const;
@@ -95,6 +104,8 @@ public:
 
     // Open the flow (the icon, the "+", Alt+T): lists the projects again and selects the last used.
     Q_INVOKABLE void show();
+    // The same, for a chat with this downloaded model of this computer.
+    Q_INVOKABLE void showWithModel(const QString &modelId);
     Q_INVOKABLE void cancel();
     // Under the keyboard or the pointer.
     Q_INVOKABLE void select(int row);
@@ -134,6 +145,8 @@ private:
     QSettings *m_settings;
     FolderLinks *m_folderLinks;
     ClaudeOpener *m_opener = nullptr;
+    QString m_machineId;
+    QString m_model;
     QList<Project> m_projects;
     bool m_loading = false;
     bool m_failed = false;

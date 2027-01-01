@@ -17,7 +17,7 @@ function hasSpent(usage: AssistantMessage["usage"] | undefined): usage is Assist
 
 /**
  * Quantas atualizacoes de um tipo a execucao ja tem no log: uma nova tentativa nao grava de novo o que ficou. `where` conta so as
- * que servem (as rodadas de `usage`, e nao a chamada do resumo de uma compactacao).
+ * que servem (as rodadas de `usage`, e nao as chamadas com `purpose`).
  */
 export async function countUpdates(
   ctx: TurnContext,
@@ -46,8 +46,8 @@ export interface TurnUsageRecorder {
   flush(): Promise<void>;
 }
 
-/** As rodadas do agente no log: a chamada do resumo (`purpose: "compaction"`) tambem e `usage`, mas nao e rodada. */
-const countRounds = (ctx: TurnContext) => countUpdates(ctx, "usage", (payload) => payload.purpose !== "compaction");
+/** As rodadas do agente no log: o `usage` com `purpose` (o resumo de uma compactacao, o titulo) gasta, mas nao e rodada. */
+const countRounds = (ctx: TurnContext) => countUpdates(ctx, "usage", (payload) => payload.purpose === undefined);
 
 /**
  * Grava `usage` em tempo real ao fim de cada rodada do PI (`onAssistantMessage`) e garante na saida (`flush`) que nenhuma
