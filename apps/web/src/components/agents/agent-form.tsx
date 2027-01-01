@@ -13,15 +13,19 @@ import {
   modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
 } from "@/lib/person-agents/form";
 import type { ReadingTarget } from "@/lib/person-agents/files";
+import { featureTabs } from "@/lib/person-agents/features";
 import { withInstalled } from "@/lib/person-agents/skills";
+import { EMPTY_SKILL } from "@/lib/person-agents/written-skills";
 import { AGENT_TEXTS as TEXTS, BEHIND_LIMITS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
-import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
+import { type InstalledSkillDto, isCreatedSkill, PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
 import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentFeatures, AgentPermissions } from "./agent-features";
+import { FeaturesPanel, type FeaturesView, featuresView } from "./features-panel";
 import { FileReader } from "./file-reader";
 import { SkillInstaller } from "./skill-installer";
+import { SkillWriter } from "./skill-writer";
 import styles from "./agent-form.module.css";
 
 export interface AgentFormProps {
@@ -48,7 +52,14 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const [drawn, setDrawn] = useState(0);
   const [picking, setPicking] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  /** O painel dos recursos, por cima da ficha; a instalação, o texto e os arquivos de uma skill abrem por cima dele. */
+  const [features, setFeatures] = useState<FeaturesView | null>(null);
   const [installing, setInstalling] = useState(false);
+  /** A skill que se escreve por cima da ficha: uma nova (`skill: null`) ou uma criada. `ready` é o texto pronto no lugar dos campos. */
+  const [writing, setWriting] = useState<{ skill: InstalledSkillDto | null; ready: boolean } | null>(null);
+  /** A skill nova que ficou pela metade: voltar para a ficha não a perde. */
+  const [newSkill, setNewSkill] = useState(EMPTY_SKILL);
+  const [skillNotice, setSkillNotice] = useState("");
   const [reading, setReading] = useState<ReadingTarget | null>(null);
   const [busy, setBusy] = useState<"saving" | "removing" | null>(null);
   const [removeFailed, setRemoveFailed] = useState(false);
@@ -59,11 +70,16 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
+  const featuresRef = useRef<HTMLDivElement>(null);
   const installerRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<HTMLDivElement>(null);
-  /** Quem abriu os arquivos recebe o foco de volta. */
-  const readerOpener = useRef<HTMLElement | null>(null);
+  const writerRef = useRef<HTMLDivElement>(null);
+  /** Quem abriu os arquivos ou o texto de uma skill recebe o foco de volta. */
+  const opener = useRef<HTMLElement | null>(null);
+  /** Para onde o foco volta quando a camada de cima fecha. */
+  const returnTo = useRef<RefObject<HTMLElement | null> | null>(null);
   const installRef = useRef<HTMLButtonElement>(null);
+  const createRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -91,14 +107,14 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
 
   useEffect(() => {
     alive.current = true;
-    const opener = document.activeElement as HTMLElement | null;
+    const formOpener = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     sheetRef.current?.focus({ preventScroll: true });
     return () => {
       alive.current = false;
       document.body.style.overflow = overflow;
-      if (restore.current) opener?.focus({ preventScroll: true });
+      if (restore.current) formOpener?.focus({ preventScroll: true });
     };
   }, []);
 
@@ -127,6 +143,8 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
 
   function fail(next: AgentErrors) {
     focusField.current = AGENT_FIELDS.find((field) => next[field]) ?? null;
+    // O campo do programa está no painel: a recusa o abre ali, no grupo do computador.
+    if (focusField.current === "program") setFeatures(featuresView("tools", ["computer"]));
     setErrors(next);
   }
 
@@ -180,26 +198,68 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
   }
 
   function read(target: ReadingTarget) {
-    readerOpener.current = document.activeElement as HTMLElement | null;
+    opener.current = document.activeElement as HTMLElement | null;
     setReading(target);
   }
 
-  /** O Escape fecha só a camada de cima: a confirmação, os arquivos, a instalação, a grade de ícones, a ficha. */
+  function write(id: string | null) {
+    opener.current = document.activeElement as HTMLElement | null;
+    setSkillNotice("");
+    setWriting({ skill: data.skills.find((skill) => skill.id === id) ?? null, ready: false });
+  }
+
+  /** O painel volta para a ficha, com o foco na linha da aba que estava aberta. */
+  const closeFeatures = useCallback(() => {
+    const row = sheetRef.current?.querySelector<HTMLElement>(`[data-feature-tab="${features?.tab}"]`) ?? null;
+    setFeatures(null);
+    setSkillNotice("");
+    returnTo.current = { current: row };
+  }, [features?.tab]);
+
+  /** A skill foi guardada ou removida: o painel volta e diz o que houve. O botão de quem a removeu já não existe. */
+  function written(notice: string, focus: RefObject<HTMLElement | null>) {
+    if (focus === createRef) setFeatures((current) => current && featuresView("skills", current.open));
+    setWriting(null);
+    setSkillNotice(notice);
+    returnTo.current = focus;
+  }
+
+  // Só depois de a camada deixar de ser inerte o botão aceita o foco; antes disso o pedido se perde.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o painel só conta ao abrir e fechar, não a cada letra da busca.
+  useEffect(() => {
+    if (installing || writing || reading) return;
+    const target = returnTo.current;
+    returnTo.current = null;
+    if (!target) return;
+    // Quem abriu a camada pode ter saído da lista, como uma skill que mudou de nome no meio de uma busca.
+    if (target.current?.isConnected) target.current.focus();
+    else (featuresRef.current ?? sheetRef.current)?.focus();
+  }, [installing, writing, reading, features === null]);
+
+  /** O Escape fecha só a camada de cima: a confirmação, os arquivos, o texto da skill, a instalação, a busca, o painel, a grade de ícones, a ficha. */
   const closeTopLayer = useCallback(() => {
     if (busyRef.current) return;
     if (confirming) setConfirming(false);
     else if (reading) {
       setReading(null);
-      requestAnimationFrame(() => readerOpener.current?.focus());
+      returnTo.current = opener;
+    } else if (writing?.ready) {
+      setWriting({ ...writing, ready: false });
+    } else if (writing) {
+      setWriting(null);
+      returnTo.current = opener;
     } else if (installing) {
       setInstalling(false);
-      // Só depois de a ficha deixar de ser inerte o botão aceita o foco.
-      requestAnimationFrame(() => installRef.current?.focus());
+      returnTo.current = installRef;
+    } else if (features && features.query !== "") {
+      setFeatures({ ...features, query: "" });
+    } else if (features) {
+      closeFeatures();
     } else if (icons) {
       setIcons(false);
       iconRef.current?.focus();
     } else onClose();
-  }, [confirming, reading, installing, icons, onClose]);
+  }, [confirming, reading, writing, installing, features, closeFeatures, icons, onClose]);
 
   // Com o foco perdido no corpo, o Escape ainda chega. Com o seletor por cima, quem responde é ele.
   useEffect(() => {
@@ -222,7 +282,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
       return;
     }
     if (event.key !== "Tab") return;
-    const layer = confirming ? confirmRef.current : reading ? readerRef.current : installing ? installerRef.current : sheetRef.current;
+    const layer = confirming ? confirmRef.current : reading ? readerRef.current : writing ? writerRef.current : installing ? installerRef.current : features ? featuresRef.current : sheetRef.current;
     const stops = [...(layer?.querySelectorAll<HTMLElement>("button, input, textarea, a[href]") ?? [])]
       .filter((element) => !(element instanceof HTMLInputElement && element.type === "radio" && !element.checked));
     const first = stops[0];
@@ -246,7 +306,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
     // biome-ignore lint/a11y/noStaticElementInteractions: o teclado do diálogo sobe até aqui.
     <div ref={overlayRef} className={styles.overlay} onKeyDown={onKeyDown}>
       <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-title`} tabIndex={-1} className={styles.sheet}>
-        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || installing || reading !== null || undefined}>
+        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || features !== null || installing || writing !== null || reading !== null || undefined}>
           <span className={styles.handle} aria-hidden />
           <header className={styles.header}>
             <h2 id={`${ids}-title`} className={styles.title}>{agent ? TEXTS.editTitle : TEXTS.newTitle}</h2>
@@ -379,16 +439,9 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
                 <AgentPermissions limits={draft} onChange={(limits) => change(limits)} />
                 {draft.model?.provider === "claude_code" ? <p className={styles.warning}>{TEXTS.localClaude}</p> : null}
                 <AgentFeatures
-                  limits={draft}
-                  onChange={(limits) => change(limits)}
-                  skills={data.skills}
-                  onInstallSkill={() => setInstalling(true)}
-                  onReadSkill={(id, name) => read({ kind: "skill", id, name })}
+                  tabs={featureTabs(draft, data.skills)}
+                  onOpen={(tab) => setFeatures(featuresView(tab))}
                   onReadAgent={() => read({ kind: "agent", access: draft.access, name: draft.name, how: draft.how })}
-                  installRef={installRef}
-                  error={errors.program}
-                  onError={(program) => setErrors(({ program: _gone, ...rest }) => (program ? { ...rest, program } : rest))}
-                  programRef={programRef}
                 />
               </fieldset>
             ) : (
@@ -442,12 +495,62 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
           </div>
         </form>
 
+        {features ? (
+          <FeaturesPanel
+            ref={featuresRef}
+            agent={draft}
+            view={features}
+            onView={(view) => {
+              setFeatures(view);
+              setSkillNotice("");
+            }}
+            limits={draft}
+            onChange={(limits) => change(limits)}
+            skills={data.skills}
+            onInstallSkill={() => {
+              setSkillNotice("");
+              setInstalling(true);
+            }}
+            onWriteSkill={write}
+            skillNotice={skillNotice}
+            onReadSkill={(id, name) => read({ kind: "skill", id, name })}
+            installRef={installRef}
+            createRef={createRef}
+            error={errors.program}
+            onError={(program) => setErrors(({ program: _gone, ...rest }) => (program ? { ...rest, program } : rest))}
+            programRef={programRef}
+            covered={installing || writing !== null || reading !== null}
+            onClose={closeFeatures}
+          />
+        ) : null}
+
         {installing ? (
           <SkillInstaller
             ref={installerRef}
             access={draft.access}
-            installed={data.skills}
+            installed={data.skills.filter((skill) => !isCreatedSkill(skill))}
             onInstalled={(installation, before) => setDraft((current) => withInstalled(current, installation, before))}
+            onClose={closeTopLayer}
+          />
+        ) : null}
+
+        {writing ? (
+          <SkillWriter
+            ref={writerRef}
+            skill={writing.skill}
+            text={newSkill}
+            onText={setNewSkill}
+            installed={data.skills}
+            ready={writing.ready}
+            onReady={(ready) => setWriting((current) => current && { ...current, ready })}
+            busyRef={busyRef}
+            onSaved={(skill) => {
+              if (writing.skill) return written(TEXTS.skillEdited(skill.name), opener);
+              setNewSkill(EMPTY_SKILL);
+              setDraft((current) => withInstalled(current, { skill, skippedFiles: 0 }, "new"));
+              written(TEXTS.skillCreated(skill.name), createRef);
+            }}
+            onRemoved={(skill) => written(TEXTS.skillRemoved(skill.name), createRef)}
             onClose={closeTopLayer}
           />
         ) : null}

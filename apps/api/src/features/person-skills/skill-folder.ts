@@ -1,4 +1,5 @@
-import { MAX_SKILL_DESCRIPTION, MAX_SKILL_FILE_BYTES, parseSkillFile, SkillError, type SkillFile, type SkillFiles, skillNameProblems } from "@repo/domain";
+import { MAX_SKILL_DESCRIPTION } from "@repo/contracts";
+import { MAX_SKILL_FILE_BYTES, parseSkillFile, SkillError, type SkillFile, type SkillFiles, skillNameProblems } from "@repo/domain";
 
 const SKILL_FILE = "SKILL.md";
 const MAX_FILES = 150;

@@ -10,7 +10,7 @@ afterEach(async () => {
 });
 
 describe("o repasse da agenda para o Claude (local)", () => {
-  it("nao leva o pedido de apagar que o claude puser, nem mostra a ele o token da execucao (ADR 0102)", async () => {
+  it("nao leva o pedido de apagar que o claude puser, nem mostra a ele o token da execucao (ADR 0109)", async () => {
     const sent: Headers[] = [];
     relay = await openAgendaRelay({
       upstream: "http://auth.test/mcp",

@@ -5,28 +5,14 @@
  *
  * Os formatos de arquivo não estão em `packages/contracts`: moram em `apps/api/src/common/openapi-operations.ts`
  * (importá-lo puxaria os controladores do Nest), então os schemas abaixo repetem os de lá. O pedido de edição devolve o
- * `requestSchema` do contrato. `splitFrontmatter`, `whenLabel` e `sizeLabel` moram em componentes `"use client"` que o
- * tsx não carrega; as expressões são repetidas aqui, iguais às do web (`AgentFileNoteView.tsx`, `AgentFileBackups.tsx`).
+ * `requestSchema` do contrato. `whenLabel` e `sizeLabel` moram em um componente `"use client"` que o tsx não carrega; as
+ * expressões são repetidas aqui, iguais às do web (`AgentFileBackups.tsx`).
  */
 import { requestSchema } from "../../../packages/contracts/src/schemas";
 import { TIMELINE_TIME_ZONE } from "../../../packages/timeline/src/index";
+import { splitFrontmatter } from "../../../apps/web/src/lib/notes/file-text";
 import type { FixtureContext } from "../generate-fixtures";
 import { PERSONAL_PROJECT } from "./project";
-
-/** Cópia literal de `AgentFileNoteView.tsx`. */
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-
-function splitFrontmatter(text: string): { summary: string[]; body: string } {
-  const match = FRONTMATTER.exec(text);
-  if (!match) return { summary: [], body: text };
-  return { summary: match[1].split(/\r?\n/).filter((line) => line.trim() !== ""), body: text.slice(match[0].length) };
-}
-
-/** A linha do sumário como `FileSummary` a divide: `chave:` em destaque e o valor, ou a linha crua. */
-function summaryLine(line: string): { key: string | null; value: string | null; line: string } {
-  const split = /^([\w.-]+):(?:\s+(.*))?$/.exec(line);
-  return split ? { key: split[1], value: split[2] ?? null, line } : { key: null, value: null, line };
-}
 
 /** Cópias literais de `AgentFileBackups.tsx`. */
 const whenFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short", timeZone: TIMELINE_TIME_ZONE });
@@ -68,6 +54,8 @@ const TEXTS = [
   "---\nname: com linha em branco\n\n# comentário solto\nchave sem valor:\n---\nCorpo",
   "texto antes\n---\nname: não é cabeçalho\n---\n",
   "---\nnão fechou\n# Título\n",
+  // As aspas em volta do valor são do YAML; as soltas no meio, ou sem par, são do texto.
+  ["---", String.raw`a: "peça \"revise\" e a\\b\n"`, "b: 'it''s'", `c: "a" e "b"`, "d: 'a' e 'b'", `e: "aberta`, `f: ""`, `g: "`, String.raw`h: "fim\"`, "i: 'x'''", "---", "Corpo"].join("\n"),
 ];
 
 const BYTES = [0, 1, 512, 1023, 1024, 1536, 1640, 2048, 10_240, 1_048_575, 1_048_576, 1_572_864, 5_242_880, 123_456_789];
@@ -145,10 +133,7 @@ export function agentFileFixtures({ z }: FixtureContext): Record<string, unknown
     "agent-file-edit-failed": edit({ id: "req-edit", status: "failed", errorCode: "unavailable" }),
     "agent-file-edit-cancelled": edit({ id: "req-edit", status: "cancelled" }),
     "agent-file-model": {
-      frontmatter: TEXTS.map((text) => {
-        const { summary, body } = splitFrontmatter(text);
-        return { text, summary: summary.map(summaryLine), body };
-      }),
+      frontmatter: TEXTS.map((text) => ({ text, ...splitFrontmatter(text) })),
       sizes: BYTES.map((bytes) => ({ bytes, label: sizeLabel(bytes) })),
       whens: INSTANTS.map((instant) => ({ instant, label: whenLabel(instant) })),
       versions: ["abc12345deadbeef", "abc", ""].map((hash) => ({ hash, label: hash.slice(0, 8) })),

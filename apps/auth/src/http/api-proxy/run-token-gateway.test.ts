@@ -134,7 +134,7 @@ describe("o token por execucao nas rotas da API", () => {
     expect(upstream.requests).toHaveLength(0);
   });
 
-  it("apaga uma tarefa, um artefato ou uma serie (ADR 0102), so com a chave de idempotencia da execucao; a chave de acesso nunca apaga", async () => {
+  it("apaga uma tarefa, um artefato ou uma serie (ADR 0109), so com a chave de idempotencia da execucao; a chave de acesso nunca apaga", async () => {
     const paths = ["/api/tasks/t-1", "/api/artifacts/a-1", "/api/recurrences/r-1"];
     const remove = (path: string, token: string, headers: Record<string, string> = {}) =>
       fetch(`${app.url}${path}`, { method: "DELETE", headers: { authorization: `Bearer ${token}`, ...headers } }).then(({ status }) => status);

@@ -139,7 +139,7 @@ class PersonAgentsStore
 
         suspend fun availableSkills(source: String): AvailableSkills = repository.availableSkills(source)
 
-        /** Os arquivos do que a ficha abriu para ler (ADR 0098). */
+        /** Os arquivos do que a ficha abriu para ler (ADR 0108). */
         suspend fun files(target: ReadingTarget): List<ReadableFile> =
             shownFiles(
                 target,
@@ -157,10 +157,17 @@ class PersonAgentsStore
         ): SkillInstallation =
             scope
                 .async {
-                    val installation = repository.installSkill(source, commit, path)
-                    val skill = installation.skill
-                    changedSkills { skills -> (skills.filter { it.id != skill.id } + skill).sortedBy { it.name } }
-                    installation
+                    repository.installSkill(source, commit, path).also { stored(it.skill) }
+                }.await()
+
+        /** Guarda a skill que a pessoa escreveu; com [id], troca o texto dela. */
+        suspend fun writeSkill(
+            id: String?,
+            text: SkillText,
+        ): InstalledSkill =
+            scope
+                .async {
+                    (if (id == null) repository.createSkill(text) else repository.updateSkill(id, text)).also { stored(it) }
                 }.await()
 
         suspend fun removeSkill(id: String) =
@@ -170,7 +177,11 @@ class PersonAgentsStore
                     changedSkills { skills -> skills.filter { it.id != id } }
                 }.await()
 
-        /** As instaladas mudam na hora; uma leitura que começou antes já vem velha. */
+        /** A skill nova ou mudada, na ordem do nome, como o servidor lista. */
+        private fun stored(skill: InstalledSkill) =
+            changedSkills { skills -> (skills.filter { it.id != skill.id } + skill).sortedBy { it.name } }
+
+        /** As skills da pessoa mudam na hora; uma leitura que começou antes já vem velha. */
         private fun changedSkills(skills: (List<InstalledSkill>) -> List<InstalledSkill>) {
             changes += 1
             mutableState.update { it.copy(data = it.data?.let { data -> data.copy(skills = skills(data.skills)) }) }

@@ -1,8 +1,10 @@
 package app.braid.mobile.domain.agents
 
+import java.net.URLDecoder
+
 /*
- * O que a ficha abre para ler (ADR 0098): os arquivos de uma skill e o `AGENTS.md` do agente. São as regras de
- * `lib/person-agents/files.ts` e de `@repo/contracts` (person-agents), conferidas pelas fixtures `person-agent-rules`.
+ * O que a ficha abre para ler (ADR 0108): os arquivos de uma skill e o `AGENTS.md` do agente. São as regras de
+ * `lib/person-agents/files.ts` e `file-links.ts` e de `@repo/contracts` (person-agents), conferidas pelas fixtures `person-agent-rules`.
  */
 
 /** O arquivo principal de um agente. */
@@ -70,6 +72,38 @@ fun shownFiles(
         is ReadingTarget.Agent ->
             files.map { if (it.path == AGENT_MAIN_FILE) it.copy(content = agentFileText(it.content, target.name, target.how)) else it }
     }
+
+private val MARKDOWN_FILE = Regex("""\.(?:md|markdown)\z""", RegexOption.IGNORE_CASE)
+
+/** Só o markdown tem as duas vistas, formatado e texto bruto; um script é sempre texto bruto. */
+fun isMarkdownFile(path: String): Boolean = MARKDOWN_FILE.containsMatchIn(path)
+
+/** O `+` de um caminho é ele mesmo, não um espaço; um `%` que não forma texto deixa o caminho como veio. */
+private fun decoded(text: String): String =
+    try {
+        URLDecoder.decode(text.replace("+", "%2B"), "UTF-8")
+    } catch (_: IllegalArgumentException) {
+        text
+    }
+
+/** O arquivo da lista que um link do texto de [from] cita, com `./`, `../` e a pasta de [from]; `null` se não é nenhum. */
+fun linkedFile(
+    paths: List<String>,
+    from: String,
+    href: String,
+): String? {
+    val target = decoded(href.substringBefore('#').substringBefore('?'))
+    if (target.isEmpty() || target.startsWith("/")) return null
+    val steps = from.split("/").dropLast(1).toMutableList()
+    for (step in target.split("/")) {
+        when (step) {
+            "", "." -> Unit
+            ".." -> if (steps.isEmpty()) return null else steps.removeAt(steps.lastIndex)
+            else -> steps += step
+        }
+    }
+    return steps.joinToString("/").takeIf { it in paths }
+}
 
 private const val PIECE_LINES = 40
 private const val PIECE_LINE_CHARS = 2000

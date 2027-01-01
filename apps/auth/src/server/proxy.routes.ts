@@ -200,7 +200,7 @@ async function accessKeyForward(deps: ApiProxyDependencies, identity: BadgeIdent
 }
 
 /**
- * O token por execucao tem o alcance da chave de acesso e ainda apaga (ADR 0102), e toda escrita leva a chave de idempotencia da execucao dele:
+ * O token por execucao tem o alcance da chave de acesso e ainda apaga (ADR 0109), e toda escrita leva a chave de idempotencia da execucao dele:
  * a de outra, ou nenhuma, e recusada.
  */
 async function runTokenForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {

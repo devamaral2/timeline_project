@@ -8,7 +8,7 @@ import type { AppAgentFiles } from "../../features/person-skills/person-skills.u
 const WORKER_DIR = resolve(__dirname, "../../../../worker");
 
 /**
- * Os textos que o worker da aos agentes, lidos do disco para a pessoa os ver (ADR 0098). Nada aqui importa codigo do worker, e o nome da
+ * Os textos que o worker da aos agentes, lidos do disco para a pessoa os ver (ADR 0108). Nada aqui importa codigo do worker, e o nome da
  * pasta vem de uma lista fechada, nunca do pedido. Links nao sao seguidos.
  */
 export class WorkerAgentFiles implements AppAgentFiles {

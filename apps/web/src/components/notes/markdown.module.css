@@ -24,8 +24,9 @@
 .markdown :is(h2, h3, h4, h5, h6):not(:first-child) { margin-top: 12px; }
 
 .markdown strong { color: var(--md-strong); font-weight: 700; }
-.markdown a { color: var(--md-strong); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--md-line); }
-.markdown a:hover { text-decoration-color: currentColor; }
+.markdown .fileLink { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.markdown a, .markdown .fileLink { color: var(--md-strong); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--md-line); }
+.markdown a:hover, .markdown .fileLink:hover { text-decoration-color: currentColor; }
 .markdown del { opacity: .7; }
 .markdown hr { height: 1px; border: 0; background: var(--hairline); }
 

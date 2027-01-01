@@ -1,0 +1,9 @@
+{
+  "id": "sk-notas",
+  "source": "",
+  "name": "notas-da-versao",
+  "description": "Use quando eu pedir: o que mudou",
+  "url": "",
+  "onlyWhenAsked": false,
+  "needsComputer": false
+}

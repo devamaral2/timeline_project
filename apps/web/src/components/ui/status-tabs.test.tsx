@@ -240,6 +240,27 @@ test("um botao fora do trilho e uma folha aberta ficam com o toque", () => {
   sheet.remove();
 });
 
+test("dentro de uma folha o arrasto anda o trilho dela, e a conta por extenso vai no nome da aba", () => {
+  render(
+    <div role="dialog" aria-modal="true" aria-label="Folha">
+      <StatusPager
+        label="Tipos"
+        idPrefix="f"
+        pinned
+        tabs={TABS.map((tab) => ({ ...tab, detail: `${tab.count} de 9` }))}
+        value="a"
+        onChange={() => undefined}
+        renderPanel={(key) => <p data-testid={`folha-${key}`}>vazio</p>}
+      />
+    </div>,
+  );
+  const pos = () => (screen.getByRole("tablist").closest("[style]") as HTMLElement).style.getPropertyValue("--pos");
+  expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName(`${TABS[0]?.name}, ${TABS[0]?.count} de 9`);
+  pointer(screen.getByTestId("folha-a"), "pointerdown", 500);
+  pointer(screen.getByTestId("folha-a"), "pointermove", 300);
+  expect(Number(pos())).toBeGreaterThan(0);
+});
+
 test("um arrasto que comeca a ate 24 px da borda da tela anda o trilho, e a linha embaixo nao o ouve", () => {
   const rowDown = vi.fn();
   render(

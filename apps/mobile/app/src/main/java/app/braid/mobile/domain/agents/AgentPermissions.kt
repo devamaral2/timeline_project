@@ -1,7 +1,7 @@
 package app.braid.mobile.domain.agents
 
 /*
- * As cinco permissões da ficha (ADR 0102): uma leitura do acesso e dos recursos ligados. São `AGENT_PERMISSIONS`, `permissionsOf` e
+ * As cinco permissões da ficha (ADR 0109): uma leitura do acesso e dos recursos ligados. São `AGENT_PERMISSIONS`, `permissionsOf` e
  * `withPermission` de `@repo/contracts` (agent-features), conferidas pelas fixtures `person-agent-rules`.
  */
 
@@ -56,7 +56,7 @@ val OPT_IN_FEATURES: Set<String> = setOf("app.delete")
 /** Os recursos que são uma permissão inteira: a ficha não os repete entre os interruptores de baixo. */
 val PERMISSION_ONLY_FEATURES: Set<String> = setOf("app.read", "app.delete")
 
-private val SKILL_FEATURES: Set<String> = AGENT_FEATURES.filter { it.group == FeatureGroup.Skills }.map { it.id }.toSet()
+private val SKILL_FEATURES: Set<String> = AGENT_FEATURES.filter { it.group in FeatureTab.Skills.groups }.map { it.id }.toSet()
 
 /** As ligadas: aquelas de que algum recurso ligado precisa. Uma skill é só texto e não conta. */
 fun permissionsOf(draft: AgentDraft): List<AgentPermission> {

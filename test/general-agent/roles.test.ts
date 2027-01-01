@@ -50,7 +50,7 @@ beforeAll(async () => {
   // So o auth chega ao MCP: o de mentira carimba o cracha do pedido do cliente do worker.
   proxy = await startMcpBadgeProxy(`http://127.0.0.1:${(mcp.address() as AddressInfo).port}`);
   const app = await createAppCapability({ url: `${proxy.url}/mcp`, token: KEY, runId: "run-1" });
-  // As de apagar so aparecem a uma execucao que as pede (ADR 0102): o token e so para o cracha e o MCP lerem quem e.
+  // As de apagar so aparecem a uma execucao que as pede (ADR 0109): o token e so para o cracha e o MCP lerem quem e.
   const deleting = await createAppCapability({ url: `${proxy.url}/mcp`, token: runTokenForTest(), runId: "run-1", mayDelete: true });
   appToolNames = [...new Set([...(app.tools ?? []), ...(deleting.tools ?? [])].map((tool) => tool.name))];
   appWriteTools = deleting.writeTools ?? new Set();

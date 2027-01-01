@@ -22,7 +22,7 @@ export interface AppCapabilityOptions {
   /** A API respondeu 401 a uma chamada: quem abriu pede outro token ao auth (e encerra a execucao se a pessoa foi recusada). */
   onUnauthorized?: () => Promise<void>;
   runId: string;
-  /** A pessoa ligou Apagar no agente (ADR 0102): sem isso o MCP nem lista as tools de apagar. */
+  /** A pessoa ligou Apagar no agente (ADR 0109): sem isso o MCP nem lista as tools de apagar. */
   mayDelete?: boolean;
   /** Prazo para conectar e listar as tools. */
   connectTimeoutMs?: number;

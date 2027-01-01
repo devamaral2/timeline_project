@@ -29,7 +29,7 @@ const covers = ({ tools, toolPrefix }: AgentFeatureCover, name: string): boolean
 const SPECS: readonly { id: string; group: string; covers: AgentFeatureCover; optIn?: boolean }[] = AGENT_FEATURES;
 const isOptIn = (tool: string): boolean => SPECS.some((spec) => spec.optIn === true && covers(spec.covers, tool));
 
-/** Sem ajuste da pessoa (e na Conversa, que nao e um agente dela): o papel inteiro, menos o que so ela liga, como apagar (ADR 0102). */
+/** Sem ajuste da pessoa (e na Conversa, que nao e um agente dela): o papel inteiro, menos o que so ela liga, como apagar (ADR 0109). */
 const everything = (role: AgentRole): RunFeatures => ({
   role,
   offersRole: undefined,

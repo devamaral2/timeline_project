@@ -9,8 +9,10 @@ Pedido do dono do repo em 27/12/2026: "devo poder instalar novas skills se quise
 skills do Matt Pocock, entre outras que veremos". Emenda a [ADR 0096](./0096-recursos-de-cada-agente-escolhidos-pela-pessoa.md): o
 grupo Skills da ficha deixa de ser só a lista fechada do app.
 
-> Emendada pela [ADR 0098](./0098-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md):
+> Emendada pela [ADR 0108](./0108-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md):
 > a ficha abre os arquivos de cada skill, do app ou instalada, só para ler.
+>
+> Emendada pela [ADR 0110](./0110-skills-que-a-pessoa-escreve.md): a pessoa também escreve uma skill na ficha.
 
 ## Contexto
 

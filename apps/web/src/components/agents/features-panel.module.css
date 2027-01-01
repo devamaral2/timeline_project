@@ -1,0 +1,29 @@
+/* "O que pode usar", por cima da ficha do agente: as abas, as tags e a busca. Os cartões e as linhas vêm de agent-features. */
+.agent { flex: 1; min-width: 0; margin: 0 0 0 4px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.body { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 20px 24px; scroll-padding-top: 100px; scrollbar-width: none; }
+.total { margin: 0; font-size: 18px; font-weight: 500; line-height: 26px; overflow-wrap: anywhere; }
+.total:empty { display: none; }
+.tab { padding-top: 8px; }
+.tags { display: flex; gap: 8px; margin: 12px -20px 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 20px; scrollbar-width: none; touch-action: pan-x pan-y; }
+.tags button { flex: none; }
+.tab > .tags + * { margin-top: 16px; }
+
+.block { margin-top: 24px; }
+.blockTitle { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.blockTitle svg { width: 18px; height: 18px; stroke-width: 1.75; }
+.rows { padding: 4px 14px; }
+.head { display: flex; min-height: 52px; align-items: center; gap: 10px; margin: 0; padding: 0 14px; }
+.more { display: flex; flex-wrap: wrap; gap: 0 24px; padding: 0 14px; }
+.more[data-below] { margin: 0 14px; padding: 0; border-top: 1px solid var(--hairline); }
+
+.dock { flex: none; padding: 8px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); }
+.search { display: flex; height: 48px; box-sizing: border-box; align-items: center; gap: 8px; padding: 0 1px 0 15px; border: 1px solid var(--input); border-radius: 24px; background: var(--card); }
+.search:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+.search > svg { flex: none; width: 20px; height: 20px; color: var(--muted-foreground); }
+.query { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 16px; line-height: 24px; caret-color: var(--brand-accent); outline: none; appearance: none; }
+.query::placeholder { color: var(--muted-foreground); opacity: 1; }
+.query::-webkit-search-cancel-button { display: none; }
+.clear { display: grid; flex: none; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.clear svg { width: 18px; height: 18px; }
+.clear:active { transform: scale(.97); }
+.clear:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

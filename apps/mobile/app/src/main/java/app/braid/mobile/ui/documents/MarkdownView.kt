@@ -100,9 +100,6 @@ fun MarkdownView(
     onFollowed: () -> Unit = {},
 ) {
     val blocks = remember(source) { parseMarkdown(source, images = true) }
-    // As imagens do artefato aparecem todas juntas, quando a pessoa pede; o estado é desta leitura, não é guardado.
-    var shown by remember { mutableStateOf(false) }
-    val images = remember(shown) { ImagesState(shown) { shown = true } }
     // Os trechos com âncora (`{#t-125}`) sabem rolar até si; tocar num link `#t-125` pede a rolagem ao trecho do artefato.
     val scope = rememberCoroutineScope()
     val anchors = remember(blocks, scope) { Anchors(blocks, scope) }
@@ -113,8 +110,24 @@ fun MarkdownView(
         anchors.follow(follow)
         onFollowed()
     }
-    CompositionLocalProvider(LocalImages provides images, LocalAnchors provides anchors) { MarkdownBlocks(blocks, modifier) }
+    MarkdownImages {
+        CompositionLocalProvider(LocalAnchors provides anchors) { MarkdownBlocks(blocks, modifier) }
+    }
 }
+
+/** As imagens de uma leitura aparecem todas juntas, quando a pessoa pede; o estado é desta leitura, não é guardado. */
+@Composable
+internal fun MarkdownImages(content: @Composable () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    val images = remember(shown) { ImagesState(shown) { shown = true } }
+    CompositionLocalProvider(LocalImages provides images, content = content)
+}
+
+/** O que um link sem endereço próprio (`tests.md`, `#parte`) abre; `null` quando ele não leva a lugar nenhum daqui. */
+typealias OpenLink = (href: String) -> (() -> Unit)?
+
+/** Num arquivo que cita outros da mesma pasta, o link abre o arquivo citado ou fica como texto. Sem isto, vale a regra do artefato. */
+internal val LocalOpenLink = staticCompositionLocalOf<OpenLink?> { null }
 
 /** Os trechos com âncora de um artefato e a rolagem até eles; a tela que rola (a do artefato) recebe o pedido. */
 private class Anchors(
@@ -148,17 +161,21 @@ private fun MarkdownBlocks(
     spacing: Int = 12,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.dp)) {
-        blocks.forEach { block ->
-            when (block) {
-                is MarkdownBlock.Heading -> HeadingBlock(block)
-                is MarkdownBlock.Paragraph -> ParagraphBlock(block)
-                is MarkdownBlock.ListBlock -> ListBlock(block)
-                is MarkdownBlock.Code -> CodeBlock(block.text)
-                is MarkdownBlock.Quote -> QuoteBlock(block)
-                MarkdownBlock.Rule -> HorizontalDivider(color = hairlineColor())
-                is MarkdownBlock.Table -> TableBlock(block)
-            }
-        }
+        blocks.forEach { MarkdownBlockView(it) }
+    }
+}
+
+/** Um bloco só, para quem desenha um arquivo longo aos poucos (dentro de [MarkdownImages]). */
+@Composable
+internal fun MarkdownBlockView(block: MarkdownBlock) {
+    when (block) {
+        is MarkdownBlock.Heading -> HeadingBlock(block)
+        is MarkdownBlock.Paragraph -> ParagraphBlock(block)
+        is MarkdownBlock.ListBlock -> ListBlock(block)
+        is MarkdownBlock.Code -> CodeBlock(block.text)
+        is MarkdownBlock.Quote -> QuoteBlock(block)
+        MarkdownBlock.Rule -> HorizontalDivider(color = hairlineColor())
+        is MarkdownBlock.Table -> TableBlock(block)
     }
 }
 
@@ -217,7 +234,8 @@ private fun RunText(
 ) {
     val wash = MaterialTheme.colorScheme.onBackground.copy(alpha = WASH_ALPHA)
     val anchors = LocalAnchors.current
-    val text = remember(content, wash, anchors) { annotated(content, wash, anchors) }
+    val openLink = LocalOpenLink.current
+    val text = remember(content, wash, anchors, openLink) { annotated(content, wash, anchors, openLink) }
     Text(
         text = text,
         modifier = modifier,
@@ -232,6 +250,7 @@ private fun annotated(
     content: List<MarkdownInline>,
     wash: Color,
     anchors: Anchors?,
+    openLink: OpenLink?,
 ): AnnotatedString =
     buildAnnotatedString {
         fun append(nodes: List<MarkdownInline>) {
@@ -252,6 +271,13 @@ private fun annotated(
                         // Só endereços de fora abrem; um caminho relativo do web não tem para onde ir no app.
                         if (opensOutside(node.href)) {
                             withLink(LinkAnnotation.Url(node.href, TextLinkStyles(style))) { append(node.content) }
+                        } else if (openLink != null) {
+                            val open = openLink(node.href)
+                            if (open == null) {
+                                append(node.content)
+                            } else {
+                                withLink(LinkAnnotation.Clickable("file", TextLinkStyles(style)) { open() }) { append(node.content) }
+                            }
                         } else if (anchors != null && internalAnchorOf(node.href) != null) {
                             // Um link `#t-125` rola até o trecho do mesmo artefato.
                             withLink(LinkAnnotation.Clickable("anchor", TextLinkStyles(style)) { anchors.follow(node.href) }) {

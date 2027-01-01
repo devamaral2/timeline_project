@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { FreeUsageDto, ModelOptionsDto, PersonAgentsDto } from "@repo/contracts";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { availableSkillFixture, personAgentsArea, personAgentsFixture, type SkillSourcesSeed, storedPersonAgents } from "@/test/fake-api/person-agents";
@@ -30,9 +31,11 @@ interface Open {
   freeUsage?: FreeUsageDto;
   /** O que há em cada repositório do GitHub. */
   sources?: SkillSourcesSeed;
+  /** Repete os efeitos de quem acaba de montar, como o servidor de desenvolvimento. */
+  strict?: boolean;
 }
 
-async function open({ agents, modelOptions, model = "on", providers, freeUsage, sources }: Open = {}) {
+async function open({ agents, modelOptions, model = "on", providers, freeUsage, sources, strict = false }: Open = {}) {
   api = createFakeApi({
     areas: [
       requestsArea({ model, ...(modelOptions ? { modelOptions } : {}), ...(freeUsage ? { freeUsage } : {}) }),
@@ -41,7 +44,7 @@ async function open({ agents, modelOptions, model = "on", providers, freeUsage, 
     ],
   });
   net.authedFetch.mockImplementation(api.authedFetch);
-  render(<AgentsScreen userId="user-1" />);
+  render(<AgentsScreen userId="user-1" />, strict ? { wrapper: StrictMode } : {});
   await screen.findByRole("button", { name: /^Roteador\./ });
 }
 
@@ -265,7 +268,20 @@ test("o Verificador mostra só nome, ícone e modelo, e o Subagente não tem qua
 
 const groupButton = (name: string) => within(form()).getByRole("button", { name: new RegExp(`^${name}`) });
 const toggle = (name: string) => within(form()).getByRole("switch", { name });
-/** Os interruptores de "O que pode usar", com os grupos de baixo fechados. */
+const panel = () => screen.getByRole("dialog", { name: "O que pode usar" });
+const closed = () => expect(screen.queryByRole("dialog", { name: "O que pode usar" })).not.toBeInTheDocument();
+/** As linhas da ficha, uma por tipo, com a conta de cada uma. */
+const kinds = () => within(within(form()).getByRole("region", { name: "Um por um" })).getAllByRole("button").map((button) => button.textContent);
+const kindRow = (name: string) => within(within(form()).getByRole("region", { name: "Um por um" })).getByRole("button", { name: new RegExp(`^${name}`) });
+/** Abre o painel na aba de um tipo; com ele aberto, troca de aba. */
+function openTab(name: string) {
+  const tab = screen.queryByRole("tab", { name: new RegExp(`^${name}`) });
+  tap(tab ?? kindRow(name));
+}
+const back = () => press("Voltar para o agente");
+const search = () => within(panel()).getByRole("searchbox", { name: "Buscar em tudo" });
+const listed = () => within(panel()).getAllByRole("switch").map((item) => document.getElementById(item.getAttribute("aria-labelledby") ?? "")?.textContent);
+/** As permissões, com o painel fechado. */
 const permissions = () =>
   Object.fromEntries(within(within(form()).getByRole("group", { name: "O que pode usar" })).getAllByRole("switch").map((item) => [document.getElementById(item.getAttribute("aria-labelledby") ?? "")?.textContent, item.getAttribute("aria-checked") === "true"]));
 
@@ -279,8 +295,10 @@ test("cada permissão liga e desliga sozinha: arquivos sem internet, e apagar s�
   expect(permissions()).toEqual({
     "Criar e editar itens do app": true, "Apagar itens do app": true, "Consultar itens do app": true, "Consultar a internet": false, "Arquivos do container": true,
   });
+  openTab("Ferramentas");
   expect(groupButton("Internet")).toHaveTextContent("Nada ligado");
   expect(groupButton("Computador")).toHaveTextContent("4 de 5");
+  back();
   press("Salvar");
 
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
@@ -296,25 +314,30 @@ test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no ped
   await open();
   tap(agentRow("Pesquisador"));
 
-  expect(within(form()).queryByRole("button", { name: /^Computador/ })).not.toBeInTheDocument();
-  expect(groupButton("App ?Tudo")).toHaveAttribute("aria-expanded", "false");
-  // Uma seção por tipo: a ferramenta do app não se mistura com o servidor MCP nem com a skill.
-  expect(within(form()).getAllByRole("region").map((section) => section.getAttribute("aria-labelledby") && within(section).getByRole("heading", { level: 3 }).textContent))
-    .toEqual(["Instruções", "Ferramentas", "MCP", "Skills", "Comandos"]);
-  expect(within(within(form()).getByRole("region", { name: "Ferramentas" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["AppTudo ligado", "InternetTudo ligado", "ScriptsTudo ligado"]);
-  press(/^Servidores MCP/);
-  expect(toggle("Exa")).toBeChecked();
-  expect(toggle("Exa")).toHaveAccessibleDescription("Busca na internet");
-  expect(within(form()).queryByRole("switch", { name: "GitHub" })).not.toBeInTheDocument();
-  fireEvent.click(toggle("Exa"));
-  expect(toggle("Exa")).not.toBeChecked();
-  expect(groupButton("Servidores MCP")).toHaveTextContent("2 de 3");
-  press(/^Comandos do chat/);
-  const commands = within(form()).getByRole("group", { name: "Comandos do chat" });
-  fireEvent.click(within(commands).getByRole("button", { name: "Desligar tudo" }));
-  expect(groupButton("Comandos do chat")).toHaveTextContent("Nada ligado");
-  fireEvent.click(within(commands).getByRole("button", { name: "Ligar tudo" }));
+  // Uma linha por tipo: a ferramenta do app não se mistura com o servidor MCP nem com a skill.
+  expect(kinds()).toEqual(["SkillsTudo ligado", "MCPTudo ligado", "FerramentasTudo ligado", "ComandosTudo ligado"]);
+  openTab("Ferramentas");
+  expect(within(panel()).getByRole("heading", { level: 3 })).toHaveTextContent("Pesquisador");
+  expect(within(panel()).getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"))).toEqual(["Skills, Tudo ligado", "MCP, Tudo ligado", "Ferramentas, Tudo ligado", "Comandos, Tudo ligado"]);
+  expect(groupButton("App")).toHaveAttribute("aria-expanded", "false");
+  expect(within(panel()).queryByRole("button", { name: /^Computador/ })).not.toBeInTheDocument();
+  // O grupo sozinho na aba já vem aberto.
+  openTab("MCP");
+  expect(listed()).toEqual(["exa", "context7", "firecrawl"]);
+  expect(toggle("exa")).toHaveAccessibleDescription("Web search (Exa) with domain, date and category filters, and page reading as markdown. #busca #páginas");
+  fireEvent.click(toggle("exa"));
+  expect(toggle("exa")).not.toBeChecked();
+  expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName("MCP, 2 de 3");
+  openTab("Comandos");
+  fireEvent.click(within(panel()).getByRole("button", { name: "Desligar tudo" }));
+  expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName("Comandos, Nada ligado");
+  fireEvent.click(within(panel()).getByRole("button", { name: "Ligar tudo" }));
   fireEvent.click(toggle("/email"));
+  // Voltar fecha o painel, com o foco na linha da aba que estava aberta.
+  back();
+  closed();
+  await waitFor(() => expect(kindRow("Comandos")).toHaveFocus());
+  expect(kinds()).toEqual(["SkillsTudo ligado", "MCP2 de 3", "FerramentasTudo ligado", "Comandos1 de 2"]);
   press("Salvar");
 
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
@@ -324,8 +347,64 @@ test("a ficha mostra o que o acesso oferece, e o que a pessoa desliga vai no ped
   expect(saved?.features).toEqual(expect.arrayContaining(["app.read", "mcp.context7", "command.compact"]));
 
   tap(agentRow("Pesquisador"));
-  press(/^Servidores MCP/);
-  expect(toggle("Exa")).not.toBeChecked();
+  openTab("MCP");
+  expect(toggle("exa")).not.toBeChecked();
+});
+
+test("as skills se dividem pelo assunto, e uma tag mostra só o que a tem; Ligar tudo vale só para isso", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  openTab("Skills");
+  expect(within(panel()).getAllByRole("button", { expanded: false }).map((button) => button.textContent)).toEqual([
+    "InternetTudo ligado", "ComputadorTudo ligado", "CódigoTudo ligado", "PlanejarTudo ligado", "ConversaTudo ligado",
+  ]);
+  const tag = (name: string) => within(within(panel()).getByRole("group", { name: "Tags" })).getByRole("button", { name });
+  fireEvent.click(tag("#github"));
+  expect(tag("#github")).toHaveAttribute("aria-pressed", "true");
+  expect(listed()).toEqual(["code-review", "pr", "triage"]);
+  expect(within(panel()).queryByRole("button", { name: "Criar skill" })).not.toBeInTheDocument();
+  fireEvent.click(within(panel()).getByRole("button", { name: "Desligar tudo" }));
+  expect(toggle("pr")).not.toBeChecked();
+  expect(toggle("triage")).toBeChecked();
+  expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName("Skills, 23 de 25");
+
+  // Outra aba começa sem a tag; tocar nela de novo também a tira.
+  openTab("Ferramentas");
+  expect(within(panel()).queryAllByRole("button", { pressed: true })).toEqual([]);
+  openTab("Skills");
+  fireEvent.click(tag("#docs"));
+  fireEvent.click(tag("#docs"));
+  expect(within(panel()).getByRole("button", { name: "Criar skill" })).toBeInTheDocument();
+});
+
+test("a busca olha todas as abas, liga e desliga ali mesmo, e o Escape a limpa antes de fechar o painel", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  openTab("MCP");
+  write(search(), "github");
+  expect(within(panel()).queryByRole("tablist")).not.toBeInTheDocument();
+  expect(within(panel()).getByText("4 resultados")).toHaveAttribute("role", "status");
+  expect(within(panel()).getAllByRole("region").map((section) => within(section).getByRole("heading").textContent)).toEqual(["Skills", "MCP"]);
+  expect(listed()).toEqual(["code-review", "pr", "triage", "github"]);
+  fireEvent.click(toggle("github"));
+  expect(toggle("github")).not.toBeChecked();
+
+  write(search(), "nada parecido");
+  expect(within(panel()).getByText("Nada com “nada parecido”.")).toBeInTheDocument();
+  expect(within(panel()).getByText("A busca só vê o que as permissões deste agente oferecem.")).toBeInTheDocument();
+  fireEvent.click(within(panel()).getByRole("button", { name: "Limpar a busca" }));
+  expect(search()).toHaveFocus();
+  write(search(), "tdd");
+  search().focus();
+  key("Escape");
+  expect(search()).toHaveValue("");
+  expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName("MCP, 4 de 5");
+  key("Escape");
+  closed();
+  await waitFor(() => expect(kindRow("MCP")).toHaveFocus());
+  key("Escape");
+  expect(sheet()).not.toBeInTheDocument();
+  expect(writes()).toEqual([]);
 });
 
 test("abre o AGENTS.md do agente, com o que está escrito na ficha, e todos os arquivos de uma skill", async () => {
@@ -336,36 +415,80 @@ test("abre o AGENTS.md do agente, com o que está escrito na ficha, e todos os a
   tap(opener);
 
   const agentFile = screen.getByRole("dialog", { name: "AGENTS.md" });
-  const base = await within(agentFile).findByText(/# Papel: coder/);
-  expect(base).toHaveTextContent('Neste pedido você é o agente "Programador"');
-  expect(base).toHaveTextContent("Responda curto.");
+  expect(await within(agentFile).findByRole("heading", { name: "Papel: coder" })).toBeInTheDocument();
+  expect(agentFile).toHaveTextContent('Neste pedido você é o agente "Programador"');
+  expect(agentFile).toHaveTextContent("Responda curto.");
   // O Escape volta para a ficha, com o foco em quem abriu e o rascunho intacto.
   key("Escape");
   expect(screen.queryByRole("dialog", { name: "AGENTS.md" })).not.toBeInTheDocument();
   await waitFor(() => expect(opener).toHaveFocus());
   expect(howField()).toHaveValue("Responda curto.");
 
-  press(/^Skills do app/);
-  press("Ver os arquivos de Testes primeiro");
-  expect(toggle("Testes primeiro")).toBeChecked();
-  const files = screen.getByRole("dialog", { name: "Testes primeiro" });
-  expect(await within(files).findByText("# TDD")).toBeInTheDocument();
-  expect(within(files).queryByText("echo oi")).not.toBeInTheDocument();
+  openTab("Skills");
+  press(/^Código/);
+  press("Ver os arquivos de tdd");
+  expect(toggle("tdd")).toBeChecked();
+  const files = screen.getByRole("dialog", { name: "tdd" });
+  expect(await within(files).findByRole("heading", { name: "TDD" })).toBeInTheDocument();
+  expect(within(files).queryByText(/echo oi/)).not.toBeInTheDocument();
   fireEvent.click(within(files).getByRole("button", { name: "scripts/run.sh" }));
-  expect(within(files).getByText("echo oi")).toBeInTheDocument();
-  fireEvent.click(within(files).getByRole("button", { name: "Voltar para o agente" }));
+  expect(within(files).getByText(/echo oi/)).toBeInTheDocument();
+  fireEvent.click(within(files).getByRole("button", { name: "Voltar" }));
 
   // A que falha diz isso e deixa tentar de novo.
-  press("Ver os arquivos de Investigar bugs");
+  press("Ver os arquivos de diagnosing-bugs");
   expect(await screen.findByText("Não deu para abrir os arquivos.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+});
+
+test("o markdown de uma skill abre formatado, com o texto bruto a um toque, e o script fica como está", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  openTab("Skills");
+  press(/^Código/);
+  press("Ver os arquivos de tdd");
+  const files = screen.getByRole("dialog", { name: "tdd" });
+  expect(await within(files).findByRole("heading", { name: "TDD" })).toBeInTheDocument();
+  // O cabeçalho fica à parte do texto, sem as aspas do YAML.
+  expect(within(files).getByRole("group", { name: "Sumário do arquivo" })).toHaveTextContent('description: Escreva o teste "antes".');
+  fireEvent.click(within(files).getByRole("button", { name: "scripts/run.sh" }));
+  expect(within(files).getByText(/# roda/).tagName).toBe("PRE");
+
+  fireEvent.click(within(files).getByRole("button", { name: "Texto bruto" }));
+  expect(within(files).queryByRole("heading", { name: "TDD" })).not.toBeInTheDocument();
+  expect(within(files).getByText(/^--- name: tdd/).tagName).toBe("PRE");
+  fireEvent.click(within(files).getByRole("button", { name: "Markdown" }));
+  expect(within(files).getByRole("heading", { name: "TDD" })).toBeInTheDocument();
+});
+
+test("um link para outro arquivo da skill o abre na ficha, e um que não leva a nenhum fica como texto", async () => {
+  await open();
+  tap(agentRow("Programador"));
+  write(howField(), "Responda curto.");
+  openTab("Skills");
+  press(/^Código/);
+  press("Ver os arquivos de tdd");
+  const files = screen.getByRole("dialog", { name: "tdd" });
+  fireEvent.click(await within(files).findByRole("button", { name: "bons testes" }));
+  expect(within(files).getByRole("heading", { name: "Bons testes" })).toBeInTheDocument();
+  const cited = within(files).getByRole("button", { name: "tests.md" });
+  expect(cited).toHaveAttribute("aria-expanded", "true");
+  expect(cited).toHaveFocus();
+  // O de fora abre em outra aba; o caminho sem arquivo não é link nem botão, e nada tira a pessoa da ficha.
+  expect(within(files).getByRole("link", { name: "guia" })).toHaveAttribute("target", "_blank");
+  expect(within(files).getAllByRole("link")).toHaveLength(1);
+  expect(within(files).getByText("outro").tagName).toBe("SPAN");
+  fireEvent.click(within(files).getByRole("button", { name: "Voltar" }));
+  expect(panel()).toBeInTheDocument();
+  expect(howField()).toHaveValue("Responda curto.");
 });
 
 test("instalar uma skill do GitHub a liga no agente aberto, e ela só vale nos outros quando a pessoa a ligar", async () => {
   await open({ sources: { "dono/skills": [availableSkillFixture("pdf"), availableSkillFixture("tdd", { state: "app" }), availableSkillFixture("planilhas", { needsComputer: true })] } });
   tap(agentRow("Revisor"));
-  press(/^Skills/);
-  expect(toggle("Questionar um plano")).toBeChecked();
+  openTab("Skills");
+  expect(toggle("grilling")).toBeChecked();
+  expect(toggle("to-questionnaire")).toHaveAccessibleDescription("Turn a decision you can't fully answer into a questionnaire for someone else to fill in. #perguntas · Só se você pedir");
   press("Instalar skill");
   const installer = () => screen.getByRole("dialog", { name: "Instalar skill" });
   const source = () => within(installer()).getByRole("textbox", { name: "Repositório no GitHub" });
@@ -386,18 +509,19 @@ test("instalar uma skill do GitHub a liga no agente aberto, e ela só vale nos o
   fireEvent.click(within(installer()).getByRole("button", { name: "Instalar planilhas" }));
   expect(await within(installer()).findByText(/planilhas instalada\. Ela traz programas/)).toBeInTheDocument();
 
-  // O Escape volta para a ficha, que continua aberta.
+  // O Escape volta para o painel, que continua aberto.
   key("Escape");
   expect(screen.queryByRole("dialog", { name: "Instalar skill" })).not.toBeInTheDocument();
   expect(toggle("pdf")).toBeChecked();
   expect(within(form()).queryByRole("switch", { name: "planilhas" })).not.toBeInTheDocument();
+  back();
   press("Salvar");
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   const pdfId = stored().skills.find((skill) => skill.name === "pdf")?.id;
   expect(stored().agents.find((agent) => agent.id === "ag-reviewer")).toMatchObject({ features: null, skills: [pdfId] });
 
   tap(agentRow("Pesquisador"));
-  press(/^Skills/);
+  openTab("Skills");
   expect(toggle("pdf")).not.toBeChecked();
 });
 
@@ -406,7 +530,7 @@ test("remover uma skill pergunta antes e a tira de todos os agentes", async () =
   const agents = personAgentsFixture().agents.map((agent) => (agent.id === "ag-reviewer" ? { ...agent, skills: ["sk-1"] } : agent));
   await open({ agents: { agents, skills: [{ id: "sk-1", source: "dono/skills", ...texts }] } });
   tap(agentRow("Revisor"));
-  press(/^Skills/);
+  openTab("Skills");
   expect(toggle("pdf")).toBeChecked();
   press("Instalar skill");
   const installer = screen.getByRole("dialog", { name: "Instalar skill" });
@@ -415,14 +539,164 @@ test("remover uma skill pergunta antes e a tira de todos os agentes", async () =
   fireEvent.click(within(within(installer).getByRole("group", { name: "Remover pdf de todos os agentes?" })).getByRole("button", { name: "Remover" }));
 
   expect(await within(installer).findByText("pdf removida.")).toBeInTheDocument();
-  fireEvent.click(within(installer).getByRole("button", { name: "Voltar para o agente" }));
+  fireEvent.click(within(installer).getByRole("button", { name: "Voltar" }));
   expect(within(form()).queryByRole("switch", { name: "pdf" })).not.toBeInTheDocument();
   expect(stored().agents.flatMap((agent) => agent.skills)).toEqual([]);
 });
 
+describe("criar skill", () => {
+  const writer = () => screen.getByRole("dialog", { name: /^(Criar|Editar) skill$/ });
+  const inWriter = (name: string) => within(writer()).getByRole("textbox", { name });
+  const pressWriter = (name: string) => tap(within(writer()).getByRole("button", { name }));
+  /** Abre a ficha do Revisor com as skills à mostra. */
+  async function openSkills() {
+    await open();
+    tap(agentRow("Revisor"));
+    openTab("Skills");
+  }
+  function fill({ name = "Notas da Versão", description = "Use quando eu pedir: o que mudou", instructions = "# Passos\n\n1. Leia os commits." } = {}) {
+    write(inWriter("Nome"), name);
+    write(inWriter("Descrição"), description);
+    write(inWriter("Instruções"), instructions);
+  }
+  async function create() {
+    tap(within(form()).getByRole("button", { name: "Criar skill" }));
+    fill();
+    pressWriter("Criar skill");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Criar skill" })).not.toBeInTheDocument());
+  }
+
+  test("o que falta aparece de uma vez, com o foco no primeiro, e nada vai ao servidor", async () => {
+    await openSkills();
+    tap(within(form()).getByRole("button", { name: "Criar skill" }));
+    expect(inWriter("Nome")).toHaveFocus();
+    pressWriter("Criar skill");
+
+    expect(inWriter("Nome")).toHaveAccessibleDescription("Escreva o nome.");
+    expect(inWriter("Descrição")).toHaveAccessibleDescription("O agente lê isto para saber quando usar a skill. Escreva quando o agente deve usar a skill.");
+    expect(inWriter("Instruções")).toHaveAccessibleDescription(/Escreva o que o agente faz com esta skill\.$/);
+    expect(inWriter("Nome")).toHaveFocus();
+    // O nome de uma skill do app já está em uso.
+    fill({ name: "TDD" });
+    pressWriter("Criar skill");
+    expect(inWriter("Nome")).toHaveAccessibleDescription("tdd já existe. Escolha outro nome.");
+    expect(inWriter("Descrição")).not.toHaveAttribute("aria-invalid");
+    expect(writes()).toEqual([]);
+  });
+
+  test("a criada entra ligada no agente aberto, e só salvar a dá a ele", async () => {
+    await openSkills();
+    await create();
+
+    expect(within(form()).getByText("notas-da-versao criada e ligada neste agente. Salve o agente para valer.")).toBeInTheDocument();
+    expect(toggle("notas-da-versao")).toBeChecked();
+    expect(toggle("notas-da-versao")).toHaveAccessibleDescription("Use quando eu pedir: o que mudou Criada por você");
+    await waitFor(() => expect(within(form()).getByRole("button", { name: "Criar skill" })).toHaveFocus());
+    expect(stored().agents.flatMap((agent) => agent.skills)).toEqual([]);
+    // Ela não vem de um repositório: não aparece entre as instaladas.
+    press("Instalar skill");
+    expect(within(screen.getByRole("dialog", { name: "Instalar skill" })).queryByText("notas-da-versao")).not.toBeInTheDocument();
+    key("Escape");
+    back();
+    press("Salvar");
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(stored().agents.find((agent) => agent.id === "ag-reviewer")?.skills).toEqual([stored().skills[0]?.id]);
+  });
+
+  test("o texto pronto aparece formatado, e voltar dele ou da tela não perde o que foi escrito", async () => {
+    await openSkills();
+    const opener = within(form()).getByRole("button", { name: "Criar skill" });
+    tap(opener);
+    expect(within(writer()).queryByRole("button", { name: "Ver pronto" })).not.toBeInTheDocument();
+    fill();
+    pressWriter("Ver pronto");
+    expect(within(writer()).getByRole("heading", { name: "Passos" })).toBeInTheDocument();
+    expect(within(writer()).getByRole("group", { name: "Sumário do arquivo" })).toHaveTextContent("name: notas-da-versaodescription: Use quando eu pedir: o que mudou");
+    expect(within(writer()).queryByRole("textbox", { name: "Nome" })).not.toBeInTheDocument();
+
+    // O Escape volta aos campos, depois ao painel.
+    key("Escape");
+    expect(inWriter("Nome")).toHaveValue("Notas da Versão");
+    key("Escape");
+    expect(screen.queryByRole("dialog", { name: "Criar skill" })).not.toBeInTheDocument();
+    await waitFor(() => expect(opener).toHaveFocus());
+    tap(opener);
+    expect(inWriter("Instruções")).toHaveValue("# Passos\n\n1. Leia os commits.");
+    // Um erro no texto pronto traz os campos de volta.
+    write(inWriter("Nome"), "nota!");
+    pressWriter("Ver pronto");
+    pressWriter("Criar skill");
+    await waitFor(() => expect(inWriter("Nome")).toHaveFocus());
+    expect(inWriter("Nome")).toHaveAccessibleDescription("Use letras, números e hífen.");
+  });
+
+  test("editar abre o texto guardado e o troca em todos os agentes; remover pergunta antes", async () => {
+    await openSkills();
+    await create();
+    const id = stored().skills[0]?.id;
+    press("Editar notas-da-versao");
+    await waitFor(() => expect(inWriter("Instruções")).toHaveValue("# Passos\n\n1. Leia os commits."));
+    expect(inWriter("Nome")).toHaveValue("notas-da-versao");
+    write(inWriter("Nome"), "resumo");
+    pressWriter("Salvar");
+    expect(await within(form()).findByText("resumo mudou em todos os agentes que a usam.")).toBeInTheDocument();
+    expect(stored().skills.map((skill) => [skill.id, skill.name])).toEqual([[id, "resumo"]]);
+    expect(toggle("resumo")).toBeChecked();
+
+    // Aberta de uma busca, ela some da lista ao ser removida: o painel volta para as skills e diz o que houve.
+    write(search(), "resumo");
+    press("Editar resumo");
+    await waitFor(() => expect(inWriter("Nome")).toHaveValue("resumo"));
+    pressWriter("Remover skill");
+    expect(within(writer()).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    // O Escape fecha só a pergunta: a edição continua aberta.
+    key("Escape");
+    expect(within(writer()).getByRole("button", { name: "Remover skill" })).toHaveFocus();
+    pressWriter("Remover skill");
+    const question = within(writer()).getByRole("group", { name: "Remover resumo de todos os agentes? O texto se perde." });
+    expect(stored().skills).toHaveLength(1);
+    tap(within(question).getByRole("button", { name: "Remover" }));
+    expect(await within(form()).findByText("resumo removida.")).toBeInTheDocument();
+    expect(within(form()).queryByRole("switch", { name: "resumo" })).not.toBeInTheDocument();
+    expect(search()).toHaveValue("");
+    await waitFor(() => expect(within(panel()).getByRole("button", { name: "Criar skill" })).toHaveFocus());
+    expect(stored().skills).toEqual([]);
+  });
+
+  test("a recusa do servidor fica ao lado do campo, ou no pé quando não é de um campo", async () => {
+    await openSkills();
+    tap(within(form()).getByRole("button", { name: "Criar skill" }));
+    fill();
+    api.failNext("POST", "/api/ai/skills/created", 409, "skill_name_taken");
+    pressWriter("Criar skill");
+    await waitFor(() => expect(inWriter("Nome")).toHaveAccessibleDescription("notas-da-versao já existe. Escolha outro nome."));
+    api.failNext("POST", "/api/ai/skills/created", 400, "sensitive_data", "Parece ter uma senha no texto.");
+    pressWriter("Criar skill");
+    expect(await within(writer()).findByRole("alert")).toHaveTextContent("Parece ter uma senha no texto.");
+    expect(inWriter("Instruções")).toHaveValue("# Passos\n\n1. Leia os commits.");
+
+    pressWriter("Voltar");
+    back();
+    press("Fechar a ficha");
+    expect(stored().skills).toEqual([]);
+  });
+
+  test("a que não abre para editar diz isso e deixa tentar de novo", async () => {
+    await openSkills();
+    await create();
+    const id = stored().skills[0]?.id;
+    api.failNext("GET", `/api/ai/skills/${id}/files`, 500);
+    press("Editar notas-da-versao");
+    expect(await within(writer()).findByText("Não deu para abrir a skill.")).toBeInTheDocument();
+    pressWriter("Tentar de novo");
+    await waitFor(() => expect(inWriter("Nome")).toHaveValue("notas-da-versao"));
+  });
+});
+
 test("o terminal aceita qualquer programa ou só os escolhidos, e o Enter acrescenta sem salvar", async () => {
-  await open();
+  await open({ strict: true });
   tap(agentRow("Programador"));
+  openTab("Ferramentas");
   press(/^Computador/);
   expect(within(form()).getByRole("radio", { name: "Qualquer programa" })).toBeChecked();
   fireEvent.click(within(form()).getByRole("radio", { name: "Só os que eu escolher" }));
@@ -440,13 +714,16 @@ test("o terminal aceita qualquer programa ou só os escolhidos, e o Enter acresc
   expect(within(form()).getByRole("button", { name: "docker" })).toHaveAttribute("aria-pressed", "true");
   expect(writes()).toEqual([]);
 
-  // O que ficou escrito errado abre o grupo e recebe o foco ao salvar; o certo entra na lista sozinho.
+  // O que ficou escrito errado abre o painel no grupo e recebe o foco ao salvar; o certo entra na lista sozinho.
   write(field(), "/bin/sh");
-  press(/^Computador/);
+  back();
   expect(within(form()).queryByRole("textbox", { name: "Outro programa" })).not.toBeInTheDocument();
   press("Salvar");
   await waitFor(() => expect(field()).toHaveFocus());
+  expect(field()).toHaveAccessibleDescription("Escreva só o nome do programa, sem espaços nem pastas.");
   write(field(), "terraform");
+  expect(field()).toHaveValue("terraform");
+  back();
   press("Salvar");
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());
   const saved = stored().agents.find((agent) => agent.id === "ag-programmer");

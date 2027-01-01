@@ -1,8 +1,6 @@
+import { MAX_SKILL_NAME } from "@repo/contracts";
 import { parse } from "yaml";
 
-/** O padrao das Agent Skills (https://agentskills.io/specification). */
-export const MAX_SKILL_NAME = 64;
-export const MAX_SKILL_DESCRIPTION = 1024;
 /** O maior arquivo de uma skill: o que o agente le vai inteiro ao contexto do modelo. */
 export const MAX_SKILL_FILE_BYTES = 100 * 1024;
 

@@ -5,7 +5,7 @@ date: 2026-12-21
 
 # O auth assina o token por execução, e quem recebe confere com a chave pública
 
-> Emendada pela [ADR 0102](./0102-cinco-permissoes-no-lugar-dos-tres-niveis.md): o token também abre três rotas de apagar, que a chave de
+> Emendada pela [ADR 0109](./0109-cinco-permissoes-no-lugar-dos-tres-niveis.md): o token também abre três rotas de apagar, que a chave de
 > acesso não tem.
 
 ## Contexto

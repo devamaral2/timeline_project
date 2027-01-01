@@ -60,6 +60,44 @@ object BraidIcons {
     /** O `X` do lucide: fecha, remove, e marca o pedido que falhou. */
     val close = listOf(SvgPart("M18 6 6 18"), SvgPart("m6 6 12 12"))
     val plus = listOf(SvgPart("M5 12h14"), SvgPart("M12 5v14"))
+
+    /** Escrever, a mesma caneta dos ícones de agente; e instalar o que vem de fora. */
+    val penLine = AGENT_ICONS.getValue("pen-line")
+
+    /** O `Toolbox` do lucide: as ferramentas do app na ficha de um agente. */
+    val toolbox =
+        listOf(
+            SvgPart("M16 12v4"),
+            SvgPart(
+                "M16 6a2 2 0 0 1 1.414.586l4 4A2 2 0 0 1 22 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 .586-1.414l4-4" +
+                    "A2 2 0 0 1 8 6z",
+            ),
+            SvgPart("M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"),
+            SvgPart("M2 14h20"),
+            SvgPart("M8 12v4"),
+        )
+
+    /** O `SquareSlash` do lucide: os comandos do chat. */
+    val squareSlash = listOf(SvgPart(svgRect(3f, 3f, 18f, 18f, 2f)), SvgPart("M9 15 15 9"))
+
+    /** Servidor MCP: a marca do protocolo, cheia em vez de a traço. */
+    val mcp =
+        listOf(
+            SvgPart(
+                "M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442" +
+                    "a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0" +
+                    "l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755" +
+                    "l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54" +
+                    "a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552" +
+                    "A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56" +
+                    "a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0" +
+                    "l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985" +
+                    "a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245",
+                fill = true,
+            ),
+        )
+
+    val download = listOf(SvgPart("M12 15V3"), SvgPart("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"), SvgPart("m7 10 5 5 5-5"))
     val circle = listOf(SvgPart(svgCircle(12f, 12f, 10f)))
 
     /** O `Image` do lucide: a imagem do artefato que espera a pessoa pedir. */

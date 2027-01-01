@@ -36,6 +36,15 @@ object AgentTexts {
     const val OPTIONAL = "(opcional)"
     const val HOW_PLACEHOLDER = "Ex.: responda curto e use o que tenho em casa"
     const val ACCESS = "O que pode usar"
+    const val FEATURES_TITLE = "Um por um"
+    const val FEATURES_HINT = "O que fica desligado não existe para o agente."
+    const val CLOSE_FEATURES = "Voltar para o agente"
+    const val OWN_SKILLS = "Suas"
+    const val APP_SKILLS = "Do app"
+    const val TAGS = "Tags"
+    const val SEARCH_FEATURES = "Buscar em tudo"
+    const val CLEAR_SEARCH = "Limpar a busca"
+    const val NO_RESULTS_HINT = "A busca só vê o que as permissões deste agente oferecem."
     const val ALL_ON = "Tudo ligado"
     const val ALL_OFF = "Nada ligado"
     const val TURN_ALL_ON = "Ligar tudo"
@@ -62,9 +71,11 @@ object AgentTexts {
     const val FILES_FAILED = "Não deu para abrir os arquivos."
     const val AGENT_FILE_HINT = "É só para ler. Para mudar o fim do texto, edite Como trabalhar na ficha."
     const val SKILL_FILE_HINT = "É só para ler. O agente começa pelo SKILL.md e abre os outros quando ele pede."
+    const val RAW_FILES = "Texto bruto"
+    const val RENDERED_FILES = "Markdown"
     const val INSTALL_SKILL = "Instalar skill"
     const val INSTALL_TITLE = "Instalar skill"
-    const val INSTALL_CLOSE = "Voltar para o agente"
+    const val INSTALL_CLOSE = "Voltar"
     const val INSTALL_HELP = "Uma skill é um texto que o agente segue. Instale só de quem você confia e leia antes no GitHub."
     const val SKILL_SOURCE = "Repositório no GitHub"
     const val SKILL_SOURCE_PLACEHOLDER = "Ex.: anthropics/skills"
@@ -81,6 +92,22 @@ object AgentTexts {
     const val SKILL_NEEDS_COMPUTER = "Traz programas: só serve a quem usa os arquivos do container."
     const val SKILL_ONLY_WHEN_ASKED = "Só entra quando você pede pelo nome."
     const val SKILL_FAILED = "Não deu certo. Tente de novo."
+    const val CREATE_SKILL = "Criar skill"
+    const val EDIT_SKILL = "Editar skill"
+    const val EDIT_SKILL_HELP = "A mudança vale na hora em todos os agentes que usam esta skill."
+    const val CREATED_SKILL = "Criada por você"
+    const val SKILL_NAME_PLACEHOLDER = "Ex.: notas-da-versao"
+    const val SKILL_DESCRIPTION = "Descrição"
+    const val SKILL_DESCRIPTION_HELP = "O agente lê isto para saber quando usar a skill."
+    const val SKILL_DESCRIPTION_PLACEHOLDER = "Ex.: escreve as notas da versão. Use quando eu pedir o que mudou"
+    const val SKILL_INSTRUCTIONS = "Instruções"
+    const val SKILL_INSTRUCTIONS_HELP = "O passo a passo que ele segue. Aceita Markdown."
+    const val SKILL_INSTRUCTIONS_PLACEHOLDER = "1. Leia os commits desde a última tag.\n2. Escreva uma linha por mudança."
+    const val READY_SKILL = "Ver pronto"
+    const val BACK_TO_SKILL = "Voltar para o texto"
+    const val SKILL_OPEN_FAILED = "Não deu para abrir a skill."
+    const val REMOVE_SKILL = "Remover skill"
+    const val REMOVE_SKILL_WARNING = "O texto se perde."
     const val MODEL = "Modelo"
     const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo."
     const val REMOVE = "Remover agente"
@@ -103,6 +130,10 @@ object AgentTexts {
     fun changeIcon(label: String) = "Trocar o ícone, agora: $label"
 
     fun changeModel(model: String) = "Trocar o modelo, agora: $model"
+
+    fun results(count: String) = if (count == "1") "1 resultado" else "$count resultados"
+
+    fun noResults(query: String) = "Nada com “$query”."
 
     fun someOn(
         on: String,
@@ -134,6 +165,14 @@ object AgentTexts {
     fun removeSkillTitle(name: String) = "Remover $name de todos os agentes?"
 
     fun skillRemoved(name: String) = "$name removida."
+
+    fun editSkillLabel(name: String) = "Editar $name"
+
+    fun skillTaken(name: String) = "$name já existe. Escolha outro nome."
+
+    fun skillCreated(name: String) = "$name criada e ligada neste agente. Salve o agente para valer."
+
+    fun skillEdited(name: String) = "$name mudou em todos os agentes que a usam."
 
     fun removeTitle(name: String) = "Remover $name?"
 

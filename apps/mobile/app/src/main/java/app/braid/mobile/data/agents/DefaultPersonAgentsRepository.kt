@@ -9,6 +9,7 @@ import app.braid.mobile.domain.agents.AgentInput
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentsException
 import app.braid.mobile.domain.agents.PersonAgentsRepository
+import app.braid.mobile.domain.agents.SkillText
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.isServerTextRefusal
@@ -91,6 +92,13 @@ class DefaultPersonAgentsRepository
             commit: String,
             path: String,
         ) = failing { api.installSkill(InstallSkillDto(source, commit, path)).toDomain() }
+
+        override suspend fun createSkill(text: SkillText) = failing { api.createSkill(text.toDto()).toDomain() }
+
+        override suspend fun updateSkill(
+            id: String,
+            text: SkillText,
+        ) = failing { api.updateSkill(id, text.toDto()).toDomain() }
 
         override suspend fun removeSkill(id: String) =
             failing {

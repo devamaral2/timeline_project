@@ -17,6 +17,7 @@ import app.braid.mobile.domain.agents.PersonAgents
 import app.braid.mobile.domain.agents.ReadableFile
 import app.braid.mobile.domain.agents.SkillInstallation
 import app.braid.mobile.domain.agents.SkillState
+import app.braid.mobile.domain.agents.SkillText
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -34,6 +35,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -71,6 +73,17 @@ interface PersonAgentsApi {
     suspend fun installSkill(
         @Body body: InstallSkillDto,
     ): SkillInstallationDto
+
+    @POST("api/ai/skills/created")
+    suspend fun createSkill(
+        @Body body: SkillTextDto,
+    ): InstalledSkillDto
+
+    @PUT("api/ai/skills/{skillId}")
+    suspend fun updateSkill(
+        @Path("skillId") skillId: String,
+        @Body body: SkillTextDto,
+    ): InstalledSkillDto
 
     @DELETE("api/ai/skills/{skillId}")
     suspend fun removeSkill(
@@ -176,6 +189,14 @@ data class SkillInstallationDto(
     val skippedFiles: Int,
 )
 
+/** `skillTextInputSchema` do `packages/contracts`. */
+@Serializable
+data class SkillTextDto(
+    val name: String,
+    val description: String,
+    val instructions: String,
+)
+
 /** `readableFilesSchema` do `packages/contracts`: a pasta inteira, com o arquivo principal primeiro. */
 @Serializable
 data class ReadableFilesDto(
@@ -216,6 +237,8 @@ internal fun PersonAgentsDto.toDomain() =
     )
 
 internal fun InstalledSkillDto.toDomain() = InstalledSkill(id, name, description, source, url, onlyWhenAsked, needsComputer)
+
+internal fun SkillText.toDto() = SkillTextDto(name, description, instructions)
 
 internal fun ReadableFilesDto.toDomain() = files.map { ReadableFile(it.path, it.content) }
 

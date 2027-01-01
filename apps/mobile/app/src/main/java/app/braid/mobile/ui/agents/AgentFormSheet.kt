@@ -93,6 +93,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidBrand
@@ -101,9 +102,11 @@ import app.braid.mobile.domain.agents.AGENT_ICON_LABELS
 import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.InstalledSkill
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.behindLimits
 import app.braid.mobile.domain.agents.behindText
+import app.braid.mobile.domain.agents.isCreated
 import app.braid.mobile.domain.agents.pickerKind
 import app.braid.mobile.domain.agents.removalText
 import app.braid.mobile.domain.agents.trimmed
@@ -189,8 +192,10 @@ private fun FormDialog(
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
         val topGap = maxOf(48.dp, with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() })
         val focus = LocalFocusManager.current
-        val covered = form.confirming || form.installer != null || form.reader != null
-        LaunchedEffect(covered) { if (covered) focus.clearFocus() }
+        // Por cima do painel dos recursos abrem a instalação, o texto e os arquivos de uma skill.
+        val overFeatures = form.installer != null || form.writer != null || form.reader != null
+        val covered = form.confirming || form.features != null || overFeatures
+        LaunchedEffect(covered, overFeatures) { if (covered) focus.clearFocus() }
 
         Box(Modifier.fillMaxSize()) {
             // Tocar no véu não fecha: o que foi escrito não se perde num toque fora.
@@ -223,7 +228,7 @@ private fun FormDialog(
                         .pointerInput(Unit) { detectTapGestures { } }
                         .semantics { paneTitle = if (form.agentId == null) AgentTexts.NEW_TITLE else AgentTexts.EDIT_TITLE },
                 ) {
-                    // Com a confirmação, "Instalar skill" ou os arquivos por cima, o leitor de tela não anda pela ficha atrás.
+                    // Com outra tela por cima, o leitor de tela não anda pela que ficou atrás.
                     Column(
                         Modifier
                             .fillMaxSize()
@@ -232,7 +237,14 @@ private fun FormDialog(
                     ) {
                         FormContent(state, form, viewModel, wide, reduced)
                     }
-                    form.installer?.let { SkillInstallerPanel(it, state.data?.skills.orEmpty(), viewModel, wide, reduced) }
+                    val skills = state.data?.skills.orEmpty()
+                    form.features?.let {
+                        Box(if (overFeatures) Modifier.clearAndSetSemantics {} else Modifier) {
+                            FeaturesPanelSheet(it, form, skills, viewModel, wide, reduced)
+                        }
+                    }
+                    form.installer?.let { SkillInstallerPanel(it, skills.filterNot(InstalledSkill::isCreated), viewModel, wide, reduced) }
+                    form.writer?.let { SkillWriterPanel(it, form.skillText, viewModel, wide, reduced) }
                     form.reader?.let { FileReaderPanel(it, viewModel, wide, reduced) }
                     if (form.confirming) Confirmation(state, form, viewModel)
                 }
@@ -258,7 +270,6 @@ private fun ColumnScope.FormContent(
     val nameFocus = remember { FocusRequester() }
     val whenFocus = remember { FocusRequester() }
     val howFocus = remember { FocusRequester() }
-    val programFocus = remember { FocusRequester() }
     val modelView = remember { BringIntoViewRequester() }
     // A cada recusa o foco vai ao primeiro campo com erro; girar a tela não o rouba de novo.
     var seen by rememberSaveable { mutableIntStateOf(form.refusals) }
@@ -269,9 +280,9 @@ private fun ColumnScope.FormContent(
             AgentField.Name -> nameFocus.requestFocus()
             AgentField.When -> whenFocus.requestFocus()
             AgentField.How -> howFocus.requestFocus()
-            AgentField.Program -> programFocus.requestFocus()
             AgentField.Model -> modelView.bringIntoView()
-            AgentField.Form, null -> Unit
+            // O campo do programa está no painel dos recursos, que a recusa abre.
+            AgentField.Program, AgentField.Form, null -> Unit
         }
     }
 
@@ -376,7 +387,7 @@ private fun ColumnScope.FormContent(
                 Label(AgentTexts.ACCESS)
                 AgentPermissions(draft, reduced, viewModel::setPermission)
                 if (draft.model?.provider == ModelProvider.ClaudeCode) LocalClaudeNotice()
-                AgentFeatures(form, state.data?.skills.orEmpty(), viewModel, reduced, programFocus)
+                AgentFeatures(draft, state.data?.skills.orEmpty(), viewModel)
             } else {
                 Label(AgentTexts.ACCESS)
                 Text(behindLimits(draft.kind), Modifier.padding(top = 2.dp), color = scheme.onSurfaceVariant, style = SmallText)
@@ -392,39 +403,61 @@ private fun ColumnScope.FormContent(
         }
 
         if (form.agentId != null) {
-            Row(
-                Modifier
-                    .padding(horizontal = 8.dp)
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = viewModel::askRemove)
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SvgIcon(DetailIcons.trash, size = 20.dp, color = scheme.error)
-                Text(AgentTexts.REMOVE, color = scheme.error, style = SmallText, fontWeight = FontWeight.SemiBold)
-            }
+            RemoveRow(AgentTexts.REMOVE, viewModel::askRemove)
         }
     }
 
+    val label =
+        when {
+            form.busy == AgentBusy.Saving -> if (form.agentId == null) AgentTexts.CREATING else AgentTexts.SAVING
+            form.agentId == null -> AgentTexts.SUBMIT_NEW
+            else -> AgentTexts.SUBMIT_EDIT
+        }
+    SubmitBar(label, form.errors[AgentField.Form], busy = form.busy != null, viewModel::submit)
+}
+
+/** Remover o que está em edição, no fim dos campos. */
+@Composable
+internal fun RemoveRow(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.error
+    Row(
+        Modifier
+            .padding(horizontal = 8.dp)
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(DetailIcons.trash, size = 20.dp, color = color)
+        Text(label, color = color, style = SmallText, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** O pé da folha: o que impediu de guardar e o botão que guarda. */
+@Composable
+internal fun SubmitBar(
+    label: String,
+    error: String?,
+    busy: Boolean,
+    onSubmit: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().height(1.dp).background(braidTokens().hairline))
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)) {
-        form.errors[AgentField.Form]?.let { Alert(it, Modifier.padding(bottom = 8.dp)) }
-        val label =
-            when {
-                form.busy == AgentBusy.Saving -> if (form.agentId == null) AgentTexts.CREATING else AgentTexts.SAVING
-                form.agentId == null -> AgentTexts.SUBMIT_NEW
-                else -> AgentTexts.SUBMIT_EDIT
-            }
-        WideButton(label, scheme.primary, scheme.onPrimary, busy = form.busy != null, onClick = viewModel::submit)
+        if (error != null) Alert(error, Modifier.padding(bottom = 8.dp))
+        WideButton(label, scheme.primary, scheme.onPrimary, busy, onClick = onSubmit)
     }
 }
 
 internal val SmallText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
 @Composable
-private fun Padded(content: @Composable ColumnScope.() -> Unit) {
+internal fun Padded(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), content = content)
 }
 
@@ -574,6 +607,9 @@ internal fun FormField(
     error: String?,
     modifier: Modifier,
     singleLine: Boolean = false,
+    /** O que vai para um arquivo como código usa a fonte dele. */
+    mono: Boolean = false,
+    minHeight: Dp = if (singleLine) 48.dp else 72.dp,
     keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     actions: KeyboardActions = KeyboardActions.Default,
 ) {
@@ -587,8 +623,7 @@ internal fun FormField(
             focused -> braidBrand()
             else -> scheme.outlineVariant
         }
-    val text = TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
-    val height: Dp = if (singleLine) 48.dp else 72.dp
+    val text = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = if (mono) BraidMonoFont else null)
     BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -607,7 +642,7 @@ internal fun FormField(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = height)
+                    .heightIn(min = minHeight)
                     .background(scheme.surface, shape)
                     .border(1.dp, border, shape)
                     .padding(horizontal = 14.dp, vertical = 11.dp),

@@ -1,0 +1,8 @@
+{
+  "files": [
+    {
+      "path": "SKILL.md",
+      "content": "---\nname: \"diario\"\ndescription: \"Escreve o \\\"diário\\\" do dia\"\n---\n\n---\nname: x\n---\n\nUm parágrafo só.\n"
+    }
+  ]
+}

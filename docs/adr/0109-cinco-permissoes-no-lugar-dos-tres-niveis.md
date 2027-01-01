@@ -7,7 +7,7 @@ date: 2026-12-28
 
 Pedido do dono do repo em 28/12/2026: "O que pode usar seria: editar/criar entidade do app; deletar entidade do app; consultar entidades do
 app; consulta na internet; arquivos do container". Emenda a [ADR 0096](./0096-recursos-de-cada-agente-escolhidos-pela-pessoa.md), item 1, a
-[ADR 0098](./0098-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md) e a
+[ADR 0108](./0108-ferramentas-mcps-e-skills-em-secoes-e-os-arquivos-do-agente-a-vista.md) e a
 [ADR 0061](./0061-token-por-execucao-assinado-pelo-auth.md) (o alcance do token por execução).
 
 ## Contexto

@@ -88,6 +88,57 @@
       "text": "---\nnão fechou\n# Título\n",
       "summary": [],
       "body": "---\nnão fechou\n# Título\n"
+    },
+    {
+      "text": "---\na: \"peça \\\"revise\\\" e a\\\\b\\n\"\nb: 'it''s'\nc: \"a\" e \"b\"\nd: 'a' e 'b'\ne: \"aberta\nf: \"\"\ng: \"\nh: \"fim\\\"\ni: 'x'''\n---\nCorpo",
+      "summary": [
+        {
+          "key": "a",
+          "value": "peça \"revise\" e a\\b\\n",
+          "line": "a: \"peça \\\"revise\\\" e a\\\\b\\n\""
+        },
+        {
+          "key": "b",
+          "value": "it's",
+          "line": "b: 'it''s'"
+        },
+        {
+          "key": "c",
+          "value": "\"a\" e \"b\"",
+          "line": "c: \"a\" e \"b\""
+        },
+        {
+          "key": "d",
+          "value": "'a' e 'b'",
+          "line": "d: 'a' e 'b'"
+        },
+        {
+          "key": "e",
+          "value": "\"aberta",
+          "line": "e: \"aberta"
+        },
+        {
+          "key": "f",
+          "value": "",
+          "line": "f: \"\""
+        },
+        {
+          "key": "g",
+          "value": "\"",
+          "line": "g: \""
+        },
+        {
+          "key": "h",
+          "value": "\"fim\\\"",
+          "line": "h: \"fim\\\""
+        },
+        {
+          "key": "i",
+          "value": "x'",
+          "line": "i: 'x'''"
+        }
+      ],
+      "body": "Corpo"
     }
   ],
   "sizes": [

@@ -101,6 +101,11 @@ const wrench: IconNode = [
   ["path", { d: "M14.5 3.5a5 5 0 0 0-4.7 6.7L3.6 16.4a2.2 2.2 0 0 0 3.1 3.1l6.2-6.2A5 5 0 0 0 19.8 8l-3 3-3.3-.5-.5-3.3 3-3a5 5 0 0 0-1.5-.7z", key: "wrench" }],
 ];
 
+/** Servidor MCP: a marca do protocolo, cheia em vez de a traço. */
+const mcp: IconNode = [
+  ["path", { d: "M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245", fill: "currentColor", stroke: "none", key: "mark" }],
+];
+
 /** Agente: a cabeça do robô, com a antena e os olhos. */
 const robot: IconNode = [
   ["rect", { x: "4", y: "8", width: "16", height: "11.5", rx: "3", key: "head" }],
@@ -173,6 +178,7 @@ export const TreadmillIcon = createLucideIcon("treadmill", treadmill);
 export const PulseIcon = createLucideIcon("heart-pulse-workout", pulse);
 export const TranscriptIcon = createLucideIcon("transcript", transcript);
 export const SkillIcon = createLucideIcon("skill-wrench", wrench);
+export const McpIcon = createLucideIcon("mcp-mark", mcp);
 export const AgentIcon = createLucideIcon("agent-head", robot);
 export const PictureIcon = createLucideIcon("artifact-image", picture);
 export const CameraIcon = createLucideIcon("artifact-video", camera);

@@ -70,7 +70,7 @@ internal fun SkillInstallerPanel(
     reduced: Boolean,
 ) {
     SheetPanel(AgentTexts.INSTALL_TITLE, viewModel::closeInstaller, wide, reduced) {
-        if (installer.notice.isNotEmpty()) Notice(installer.notice)
+        if (installer.notice.isNotEmpty()) Notice(installer.notice, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
         Column(
             Modifier
                 .weight(1f)
@@ -86,13 +86,16 @@ internal fun SkillInstallerPanel(
     }
 }
 
+/** O que acabou de acontecer com uma skill. */
 @Composable
-private fun Notice(text: String) {
+internal fun Notice(
+    text: String,
+    modifier: Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     Text(
         text,
-        Modifier
-            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+        modifier
             .fillMaxWidth()
             .background(scheme.surfaceVariant, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -223,22 +226,42 @@ private fun Installed(
             }
         }
         if (removing) {
-            Text(
+            RemoveSkillQuestion(
                 AgentTexts.removeSkillTitle(skill.name),
-                Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = scheme.onSurfaceVariant,
-                style = SmallText,
+                busy = installer.busy != null,
+                removing = installer.busy == skill.id,
+                onCancel = { viewModel.askRemoveSkill(null) },
+                onRemove = { viewModel.removeSkill(skill) },
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                ActionButton(AgentTexts.CANCEL, busy = false) { viewModel.askRemoveSkill(null) }
-                ActionButton(
-                    if (installer.busy == skill.id) AgentTexts.REMOVING else AgentTexts.CONFIRM_REMOVE,
-                    busy = installer.busy != null,
-                    color = scheme.error,
-                ) { viewModel.removeSkill(skill) }
-            }
         }
         FieldError(installer.problem?.takeIf { it.at == skill.id }?.text)
+    }
+}
+
+/** A pergunta antes de remover uma skill, no lugar onde ela foi pedida. */
+@Composable
+internal fun RemoveSkillQuestion(
+    text: String,
+    busy: Boolean,
+    removing: Boolean,
+    onCancel: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        color = scheme.onSurfaceVariant,
+        style = SmallText,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        ActionButton(AgentTexts.CANCEL, busy = false, onClick = onCancel)
+        ActionButton(
+            if (removing) AgentTexts.REMOVING else AgentTexts.CONFIRM_REMOVE,
+            busy = busy,
+            color = scheme.error,
+            onClick = onRemove,
+        )
     }
 }
 

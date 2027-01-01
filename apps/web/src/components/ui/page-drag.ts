@@ -23,14 +23,14 @@ const ROW_OR_CONTROL = "li, a, button, input, textarea, select, label, [role=but
 /**
  * De quem e o toque que comeca em `press`, para a area `root` que pagina e cujo topo esta em `top` (px da janela): `"edge"` (a
  * borda da tela), `"free"` (fora das linhas e dos controles) ou `null` (acima do topo, num controle, numa linha, ou com uma folha
- * aberta por cima).
+ * aberta por cima). A folha em que a propria area esta nao conta: ela nao esta por cima.
  */
 export function pageDragZone(press: Pick<PagePress, "clientX" | "clientY" | "target">, root: Element, top: number): "edge" | "free" | null {
   const target = press.target instanceof Element ? press.target : null;
   if (!target || press.clientY < top) return null;
   // Uma folha, um dialogo ou a barra de baixo por cima: o toque e deles.
   if (target.closest(OUTSIDE_CONTROLS) && !root.contains(target)) return null;
-  if (document.querySelector('[aria-modal="true"], dialog[open]')) return null;
+  if ([...document.querySelectorAll('[aria-modal="true"], dialog[open]')].some((sheet) => !sheet.contains(root))) return null;
   if (press.clientX < PAGE_EDGE_PX || press.clientX > window.innerWidth - PAGE_EDGE_PX) return "edge";
   if (target.closest(ROW_OR_CONTROL)) return null;
   return "free";

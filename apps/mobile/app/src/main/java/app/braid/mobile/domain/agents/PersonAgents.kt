@@ -69,7 +69,7 @@ data class PersonAgents(
     val removed: List<AgentTemplate>,
     /** Os exemplos cujo nome ela ainda não usa. */
     val examples: List<AgentTemplate>,
-    /** As skills que a pessoa instalou, por nome. */
+    /** As skills que a pessoa instalou ou escreveu, por nome. */
     val skills: List<InstalledSkill>,
 )
 
@@ -110,6 +110,15 @@ interface PersonAgentsRepository {
         commit: String,
         path: String,
     ): SkillInstallation
+
+    /** Guarda a skill que a pessoa escreveu (ADR 0110). */
+    suspend fun createSkill(text: SkillText): InstalledSkill
+
+    /** Troca o texto inteiro de uma skill criada; o id é o mesmo. */
+    suspend fun updateSkill(
+        id: String,
+        text: SkillText,
+    ): InstalledSkill
 
     suspend fun removeSkill(id: String)
 

@@ -1,11 +1,12 @@
+import { plainText } from "@/lib/tasks/agenda-search";
 import {
-  AGENT_FEATURE_GROUPS, AGENT_FEATURES, AGENT_PERMISSIONS, type AgentFeatureGroup, type AgentFeatureId, type AgentPermission, type AgentRole, enabledFeatures,
-  type InstalledSkillDto, isProgramName, MAX_PROGRAMS, permissionsOf, skillsFor, storedFeatures, SUGGESTED_PROGRAMS, switchesOf, withPermission,
+  AGENT_FEATURES, AGENT_PERMISSIONS, agentFeatureCondition, type AgentFeatureCondition, type AgentFeatureGroup, type AgentFeatureId, agentFeatureTags, type AgentPermission, type AgentRole, agentSkillTopic, enabledFeatures,
+  type InstalledSkillDto, isCreatedSkill, isProgramName, MAX_PROGRAMS, permissionsOf, skillsFor, storedFeatures, SUGGESTED_PROGRAMS, switchesOf, withPermission,
 } from "@repo/contracts";
-import { AGENT_TEXTS, FEATURE_SECTIONS, GROUP_LABELS } from "./texts";
+import { AGENT_TEXTS, FEATURE_TABS, type FeatureGroupKey, type FeatureTabKey, GROUP_LABELS } from "./texts";
 
 /**
- * O que um agente pode usar, na ficha (ADR 0096): as permissões (ADR 0102), os grupos de recursos e os programas do terminal. Funções puras,
+ * O que um agente pode usar, na ficha (ADR 0096): as permissões (ADR 0109), os grupos de recursos e os programas do terminal. Funções puras,
  * sem React, para o Android as reproduzir pelas fixtures.
  */
 
@@ -25,16 +26,20 @@ export interface AgentLimits {
 export const ALL_ALLOWED: Omit<AgentLimits, "access"> = { features: null, skills: [], programs: null, typedProgram: "" };
 
 /** Um interruptor da ficha: um recurso do app ou uma skill que a pessoa instalou. */
-export type FeatureItem = FeatureItemTexts & ({ id: AgentFeatureId; installed: false } | { id: string; installed: true });
+export type FeatureItem = FeatureItemTexts & ({ id: AgentFeatureId; installed: false } | { id: string; installed: true; created: boolean });
 
 interface FeatureItemTexts {
   label: string;
   hint: string;
+  /** Os assuntos, sem o `#`. */
+  tags: readonly string[];
+  /** O que falta para ele valer, ainda que ligado. */
+  condition: AgentFeatureCondition | null;
   on: boolean;
 }
 
 export interface FeatureGroup {
-  group: AgentFeatureGroup;
+  group: FeatureGroupKey;
   label: string;
   items: FeatureItem[];
   /** Quantos estão ligados, por extenso. */
@@ -42,36 +47,98 @@ export interface FeatureGroup {
   allOn: boolean;
 }
 
-function countText(on: number, total: number): string {
-  if (on === total) return AGENT_TEXTS.allOn;
-  return on === 0 ? AGENT_TEXTS.allOff : AGENT_TEXTS.someOn(String(on), String(total));
+function countText(items: readonly FeatureItem[]): string {
+  const on = items.filter((item) => item.on).length;
+  if (on === items.length) return AGENT_TEXTS.allOn;
+  return on === 0 ? AGENT_TEXTS.allOff : AGENT_TEXTS.someOn(String(on), String(items.length));
 }
 
-/** Só os grupos que o acesso oferece, na ordem da ficha. As skills instaladas vêm depois das do app. */
+const withCount = (group: FeatureGroupKey, items: FeatureItem[]): FeatureGroup => ({
+  group, label: GROUP_LABELS[group], items, count: countText(items), allOn: items.every((item) => item.on),
+});
+
+/** O grupo de um recurso do app na ficha: as skills se dividem pelo assunto. */
+export function groupOf({ id, group }: { id: AgentFeatureId; group: AgentFeatureGroup }): FeatureGroupKey {
+  return group === "skills" ? `skills.${agentSkillTopic(id) ?? "code"}` : group;
+}
+
+/** Só os grupos que o acesso oferece, na ordem da ficha. As skills da pessoa têm o grupo delas. */
 export function featureGroups({ access, features, skills }: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureGroup[] {
-  const offered = switchesOf(access);
   const on = enabledFeatures(access, features);
-  return AGENT_FEATURE_GROUPS.flatMap((group) => {
-    const items: FeatureItem[] = AGENT_FEATURES.filter((feature) => feature.group === group && offered.includes(feature.id)).map(({ id, label, hint }) => ({ id, label, hint, on: on.includes(id), installed: false }));
-    if (group === "skills") {
-      items.push(...skillsFor(access, installed).map(({ id, name, description }) => ({ id, label: name, hint: description, on: skills.includes(id), installed: true as const })));
-    }
-    if (items.length === 0) return [];
-    const lit = items.filter((item) => item.on).length;
-    return [{ group, label: GROUP_LABELS[group], items, count: countText(lit, items.length), allOn: lit === items.length }];
+  const offered = AGENT_FEATURES.filter(({ id }) => switchesOf(access).includes(id)).map((feature) => ({
+    group: groupOf(feature),
+    item: { id: feature.id, label: feature.label, hint: feature.hint, tags: agentFeatureTags(feature.id), condition: agentFeatureCondition(feature.id) ?? null, on: on.includes(feature.id), installed: false as const },
+  }));
+  const own = skillsFor(access, installed).map((skill) => ({
+    id: skill.id, label: skill.name, hint: skill.description, tags: [], condition: skill.onlyWhenAsked ? "asked" as const : null,
+    on: skills.includes(skill.id), installed: true as const, created: isCreatedSkill(skill),
+  }));
+  return FEATURE_TABS.flatMap(({ groups }) => groups).flatMap((group) => {
+    const items: FeatureItem[] = group === "skills.own" ? own : offered.filter((entry) => entry.group === group).map(({ item }) => item);
+    return items.length === 0 ? [] : [withCount(group, items)];
   });
 }
 
-export interface FeatureSection {
+/** Uma aba de "O que pode usar": um tipo de coisa que o agente usa. */
+export interface FeatureTab {
+  tab: FeatureTabKey;
   title: string;
   hint: string;
   groups: FeatureGroup[];
+  /** Quantos estão ligados, em número e por extenso. */
+  on: number;
+  count: string;
+  /** Os assuntos para filtrar, do mais usado ao menos; vazio numa lista curta. */
+  tags: string[];
 }
 
-/** Os grupos em seções: ferramentas, MCP, skills e comandos (ADR 0098). A seção sem nenhum grupo no acesso some. */
-export function featureSections(limits: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureSection[] {
+/** Uma lista menor que isto se lê de uma vez, sem filtro. */
+const MIN_ITEMS_FOR_TAGS = 8;
+
+function tagsOf(items: readonly FeatureItem[]): string[] {
+  const tagged = items.filter(({ tags }) => tags.length > 0);
+  if (tagged.length < MIN_ITEMS_FOR_TAGS) return [];
+  const uses = new Map<string, number>();
+  for (const tag of tagged.flatMap(({ tags }) => tags)) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+  return [...uses].sort(([, one], [, other]) => other - one).map(([tag]) => tag);
+}
+
+/** Uma aba por tipo: skills, MCP, ferramentas e comandos (ADR 0108). A aba sem nenhum grupo no acesso some. */
+export function featureTabs(limits: Pick<AgentLimits, "access" | "features" | "skills">, installed: readonly InstalledSkillDto[]): FeatureTab[] {
   const offered = featureGroups(limits, installed);
-  return FEATURE_SECTIONS.map(({ title, hint, groups }) => ({ title, hint, groups: offered.filter(({ group }) => groups.includes(group)) })).filter(({ groups }) => groups.length > 0);
+  return FEATURE_TABS.flatMap(({ tab, title, hint, groups: keys }) => {
+    const groups = offered.filter(({ group }) => keys.includes(group));
+    const items = groups.flatMap((group) => group.items);
+    return items.length === 0 ? [] : [{ tab, title, hint, groups, on: items.filter((item) => item.on).length, count: countText(items), tags: tagsOf(items) }];
+  });
+}
+
+/** Os grupos só com o que tem o assunto, contados de novo: "Ligar tudo" vale para o que está à vista. */
+export const taggedGroups = (groups: readonly FeatureGroup[], tag: string): FeatureGroup[] =>
+  groups.map(({ group, items }) => withCount(group, items.filter(({ tags }) => tags.includes(tag)))).filter(({ items }) => items.length > 0);
+
+/** As palavras de uma busca, sem acento nem o `#` de uma tag ou a barra de um comando. */
+const searchWords = (query: string): string[] => plainText(query).split(/\s+/).map((word) => word.replace(/^[#/]+/, "")).filter((word) => word !== "");
+
+/** Um `#` sozinho ainda não busca nada. */
+export const isSearching = (query: string): boolean => searchWords(query).length > 0;
+
+export interface FeatureMatches {
+  tab: FeatureTabKey;
+  title: string;
+  items: FeatureItem[];
+}
+
+/** O que tem todas as palavras no nome, na descrição, nas tags ou no nome do grupo, em todas as abas. */
+export function searchFeatures(tabs: readonly FeatureTab[], query: string): FeatureMatches[] {
+  const words = searchWords(query);
+  return tabs.flatMap(({ tab, title, groups }) => {
+    const items = groups.flatMap((group) => group.items.filter(({ label, hint, tags }) => {
+      const text = plainText([label, hint, group.label, ...tags].join(" "));
+      return words.every((word) => text.includes(word));
+    }));
+    return items.length === 0 ? [] : [{ tab, title, items }];
+  });
 }
 
 /** Liga ou desliga um interruptor, ou um grupo inteiro. */

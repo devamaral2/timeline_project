@@ -26,6 +26,7 @@ type Caminho = keyof typeof APLICA | { isento: string };
 
 const SO_O_PEDIDO = { isento: "lê só o pedido da pessoa e responde num esquema fechado, sem ferramentas" };
 const INSTRUCAO_DO_COMPACT = { isento: "é a instrução que a pessoa deu ao /compact, não um prompt de sistema" };
+const TEXTO_DE_SKILL = { isento: "são as instruções de uma skill que a pessoa escreve na ficha (ADR 0110), não um prompt de sistema: o agente as lê num arquivo, como as de uma skill instalada" };
 
 const PROMPTS: Record<string, Caminho> = {
   "apps/mcp/src/server.ts": "mcp-do-app",
@@ -55,11 +56,15 @@ const PROMPTS: Record<string, Caminho> = {
   "apps/worker/src/agents/scheduled-tasks/scheduled-run.ts": "montador",
   "apps/worker/src/agents/structured-completion/structured-completion.ts": "estruturado",
   "apps/worker/src/agents/toolkit-guide/toolkit-guide.ts": "estruturado",
+  "apps/web/src/components/agents/skill-writer.tsx": TEXTO_DE_SKILL,
+  "apps/web/src/lib/person-agents/written-skills.ts": TEXTO_DE_SKILL,
   "packages/agents/src/assemble-agent.ts": "montador",
   "packages/agents/src/capabilities/sub-agent.ts": "montador",
   "packages/agents/src/compaction.ts": "resumo",
   "packages/agents/src/complete-structured.ts": "estruturado",
   "packages/claude-code/src/claude-code-agent.ts": "claude-code",
+  "packages/contracts/src/agent-skills.ts": TEXTO_DE_SKILL,
+  "packages/contracts/src/schemas.ts": TEXTO_DE_SKILL,
   "packages/routing/src/ask.ts": "roteador",
   "packages/routing/src/db-intent.ts": { isento: "só os textos: o worker os manda, e põe a regra onde a lista leva registros do app (escrita-rapida)" },
   "packages/routing/src/route.ts": "roteador",

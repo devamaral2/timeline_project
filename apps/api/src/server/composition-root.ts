@@ -148,7 +148,9 @@ import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase"
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
-import { installSkillRoute, listAvailableSkillsRoute, readRoleFilesRoute, readSkillFilesRoute, removeSkillRoute } from "../features/person-skills/person-skills.route";
+import {
+  createSkillRoute, installSkillRoute, listAvailableSkillsRoute, readRoleFilesRoute, readSkillFilesRoute, removeSkillRoute, updateSkillRoute,
+} from "../features/person-skills/person-skills.route";
 import { PersonSkillsUseCase } from "../features/person-skills/person-skills.usecase";
 import type { SkillRepository } from "../features/person-skills/skill-folder";
 import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
@@ -600,6 +602,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       removePersonAgentRoute(personAgents),
       listAvailableSkillsRoute(personSkills),
       installSkillRoute(personSkills),
+      createSkillRoute(personSkills),
+      updateSkillRoute(personSkills),
       removeSkillRoute(personSkills),
       readSkillFilesRoute(personSkills),
       readRoleFilesRoute(personSkills),

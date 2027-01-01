@@ -51,7 +51,7 @@ export const ACCESS_KEY_ROUTES: readonly AccessKeyRoute[] = [
   { method: "PUT", path: "/api/requests/:requestId/skip-review" },
 ];
 
-/** O que so o token por execucao abre, alem da lista acima: apagar (ADR 0102). A chave de acesso nunca apaga. */
+/** O que so o token por execucao abre, alem da lista acima: apagar (ADR 0109). A chave de acesso nunca apaga. */
 export const RUN_DELETE_ROUTES: readonly { method: "DELETE"; path: string }[] = [
   { method: "DELETE", path: "/api/tasks/:taskId" },
   { method: "DELETE", path: "/api/artifacts/:artifactId" },
@@ -59,7 +59,7 @@ export const RUN_DELETE_ROUTES: readonly { method: "DELETE"; path: string }[] = 
 ];
 
 /**
- * O pedido do worker ao MCP do app para mostrar as ferramentas de apagar: so quando a pessoa ligou Apagar no agente (ADR 0102). O
+ * O pedido do worker ao MCP do app para mostrar as ferramentas de apagar: so quando a pessoa ligou Apagar no agente (ADR 0109). O
  * auth o repassa so com o token por execucao; o valor e sempre `RUN_DELETE_ALLOWED`.
  */
 export const RUN_DELETE_HEADER = "x-braid-run-delete";

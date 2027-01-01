@@ -31,7 +31,7 @@ data class InstalledSkill(
     val id: String,
     override val name: String,
     override val description: String,
-    /** `dono/repositório`, no GitHub. */
+    /** `dono/repositório`, no GitHub; vazio na que a pessoa escreveu ([isCreated]). */
     val source: String,
     override val url: String,
     override val onlyWhenAsked: Boolean,
@@ -142,9 +142,17 @@ val SKILL_ERRORS: Map<String, String> =
         "skill_invalid" to "Essa skill não tem nome ou descrição válidos, então não dá para instalar.",
         "skill_too_large" to "Essa skill é grande demais para instalar.",
         "skill_name_taken" to "Já há uma skill com esse nome. Remova a outra antes de instalar esta.",
-        "skill_limit_reached" to "Você já tem 50 skills instaladas, o máximo permitido.",
+        "skill_limit_reached" to "Você já tem 50 skills instaladas ou criadas, o máximo permitido.",
         "skill_github_busy" to "O GitHub pediu para esperar. Tente de novo em alguns minutos.",
         "skill_github_unavailable" to "Não consegui falar com o GitHub. Tente de novo.",
+        "skill_name_required" to "Escreva o nome.",
+        "skill_name_invalid" to "Use letras, números e hífen.",
+        "skill_name_too_long" to "O nome tem no máximo 64 caracteres.",
+        "skill_description_required" to "Escreva quando o agente deve usar a skill.",
+        "skill_description_too_long" to "A descrição tem no máximo 1.024 caracteres.",
+        "skill_instructions_required" to "Escreva o que o agente faz com esta skill.",
+        "skill_instructions_too_long" to "As instruções têm no máximo 20.000 caracteres.",
+        "skill_not_editable" to "Só dá para editar uma skill que você criou.",
     )
 
 /** A recusa do servidor em palavras da tela. */

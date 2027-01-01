@@ -1,0 +1,7 @@
+/* "Criar skill": os campos são os da ficha; só o que vai ao arquivo como código usa a fonte dele. */
+.form { display: flex; flex: 1; min-height: 0; margin: 0; flex-direction: column; }
+.mono { font-family: var(--font-mono); }
+.instructions { min-height: 192px; }
+.ready { user-select: text; }
+/* O foco vai ao "Cancelar" e rola a pergunta para dentro da vista: a folga é o respiro do fim da ficha. */
+.question > button { scroll-margin-bottom: 24px; }

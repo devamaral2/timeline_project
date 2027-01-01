@@ -68,7 +68,7 @@ export const MAX_STREAMS_PER_USER = 10;
 
 /** As rotas declaradas que a chave de acesso abre (ADR 0060), por `METODO /caminho`: rota nova nasce fora. */
 const ACCESS_KEY_OPERATIONS = new Set(ACCESS_KEY_ROUTES.map((route) => `${route.method} ${route.path}`));
-/** As que so o token por execucao abre: apagar (ADR 0102). */
+/** As que so o token por execucao abre: apagar (ADR 0109). */
 const RUN_OPERATIONS = new Set([...ACCESS_KEY_OPERATIONS, ...RUN_DELETE_ROUTES.map((route) => `${route.method} ${route.path}`)]);
 const opensTo = (credential: AuthBadgeClaims["credential"], route: ApiRouteOperation): boolean =>
   (credential === "run-token" ? RUN_OPERATIONS : ACCESS_KEY_OPERATIONS).has(`${route.method} ${route.path}`);

@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -49,6 +50,8 @@ class AgentFormFixturesTest {
     private fun JsonObject.nullable(key: String): String? = present(key)?.jsonPrimitive?.content
 
     private fun JsonObject.strings(key: String): Map<String, String> = getValue(key).jsonObject.mapValues { it.value.jsonPrimitive.content }
+
+    private fun JsonObject.objects(key: String): List<JsonObject> = getValue(key).jsonArray.map { it.jsonObject }
 
     private fun JsonObject.list(key: String): List<String>? = present(key)?.jsonArray?.map { it.jsonPrimitive.content }
 
@@ -130,6 +133,15 @@ class AgentFormFixturesTest {
                 "optional" to AgentTexts.OPTIONAL,
                 "howPlaceholder" to AgentTexts.HOW_PLACEHOLDER,
                 "access" to AgentTexts.ACCESS,
+                "featuresTitle" to AgentTexts.FEATURES_TITLE,
+                "featuresHint" to AgentTexts.FEATURES_HINT,
+                "closeFeatures" to AgentTexts.CLOSE_FEATURES,
+                "ownSkills" to AgentTexts.OWN_SKILLS,
+                "appSkills" to AgentTexts.APP_SKILLS,
+                "tags" to AgentTexts.TAGS,
+                "searchFeatures" to AgentTexts.SEARCH_FEATURES,
+                "clearSearch" to AgentTexts.CLEAR_SEARCH,
+                "noResultsHint" to AgentTexts.NO_RESULTS_HINT,
                 "allOn" to AgentTexts.ALL_ON,
                 "allOff" to AgentTexts.ALL_OFF,
                 "turnAllOn" to AgentTexts.TURN_ALL_ON,
@@ -151,6 +163,8 @@ class AgentFormFixturesTest {
                 "filesFailed" to AgentTexts.FILES_FAILED,
                 "agentFileHint" to AgentTexts.AGENT_FILE_HINT,
                 "skillFileHint" to AgentTexts.SKILL_FILE_HINT,
+                "rawFiles" to AgentTexts.RAW_FILES,
+                "renderedFiles" to AgentTexts.RENDERED_FILES,
                 "installSkill" to AgentTexts.INSTALL_SKILL,
                 "installTitle" to AgentTexts.INSTALL_TITLE,
                 "installClose" to AgentTexts.INSTALL_CLOSE,
@@ -170,6 +184,22 @@ class AgentFormFixturesTest {
                 "skillNeedsComputer" to AgentTexts.SKILL_NEEDS_COMPUTER,
                 "skillOnlyWhenAsked" to AgentTexts.SKILL_ONLY_WHEN_ASKED,
                 "skillFailed" to AgentTexts.SKILL_FAILED,
+                "createSkill" to AgentTexts.CREATE_SKILL,
+                "editSkill" to AgentTexts.EDIT_SKILL,
+                "editSkillHelp" to AgentTexts.EDIT_SKILL_HELP,
+                "createdSkill" to AgentTexts.CREATED_SKILL,
+                "skillNamePlaceholder" to AgentTexts.SKILL_NAME_PLACEHOLDER,
+                "skillDescription" to AgentTexts.SKILL_DESCRIPTION,
+                "skillDescriptionHelp" to AgentTexts.SKILL_DESCRIPTION_HELP,
+                "skillDescriptionPlaceholder" to AgentTexts.SKILL_DESCRIPTION_PLACEHOLDER,
+                "skillInstructions" to AgentTexts.SKILL_INSTRUCTIONS,
+                "skillInstructionsHelp" to AgentTexts.SKILL_INSTRUCTIONS_HELP,
+                "skillInstructionsPlaceholder" to AgentTexts.SKILL_INSTRUCTIONS_PLACEHOLDER,
+                "readySkill" to AgentTexts.READY_SKILL,
+                "backToSkill" to AgentTexts.BACK_TO_SKILL,
+                "skillOpenFailed" to AgentTexts.SKILL_OPEN_FAILED,
+                "removeSkill" to AgentTexts.REMOVE_SKILL,
+                "removeSkillNote" to AgentTexts.REMOVE_SKILL_WARNING,
                 "model" to AgentTexts.MODEL,
                 "modelsUnavailable" to AgentTexts.MODELS_UNAVAILABLE,
                 "remove" to AgentTexts.REMOVE,
@@ -186,6 +216,8 @@ class AgentFormFixturesTest {
                 "changeIcon" to { args -> AgentTexts.changeIcon(args[0]) },
                 "changeModel" to { args -> AgentTexts.changeModel(args[0]) },
                 "someOn" to { args -> AgentTexts.someOn(args[0], args[1]) },
+                "results" to { args -> AgentTexts.results(args[0]) },
+                "noResults" to { args -> AgentTexts.noResults(args[0]) },
                 "programLimit" to { args -> AgentTexts.programLimit(args[0]) },
                 "readSkillFiles" to { args -> AgentTexts.readSkillFiles(args[0]) },
                 "availableSkills" to { args -> AgentTexts.availableSkills(args[0]) },
@@ -199,6 +231,10 @@ class AgentFormFixturesTest {
                 "removeSkillLabel" to { args -> AgentTexts.removeSkillLabel(args[0]) },
                 "removeSkillTitle" to { args -> AgentTexts.removeSkillTitle(args[0]) },
                 "skillRemoved" to { args -> AgentTexts.skillRemoved(args[0]) },
+                "editSkillLabel" to { args -> AgentTexts.editSkillLabel(args[0]) },
+                "skillTaken" to { args -> AgentTexts.skillTaken(args[0]) },
+                "skillCreated" to { args -> AgentTexts.skillCreated(args[0]) },
+                "skillEdited" to { args -> AgentTexts.skillEdited(args[0]) },
                 "removeTitle" to { args -> AgentTexts.removeTitle(args[0]) },
                 "created" to { args -> AgentTexts.created(args[0]) },
                 "saved" to { args -> AgentTexts.saved(args[0]) },
@@ -247,22 +283,38 @@ class AgentFormFixturesTest {
     @Test
     fun `the features, their groups and the programs are the ones of the web`() {
         assertEquals(
-            cases("features").map { listOf(it.text("id"), it.text("group"), it.text("from"), it.text("label"), it.text("hint")) },
-            AGENT_FEATURES.map { listOf(it.id, it.group.code, it.from.code, it.label, it.hint) },
+            cases("features").map {
+                listOf(
+                    it.text("id"),
+                    it.text("group"),
+                    it.text("from"),
+                    it.text("label"),
+                    it.text("hint"),
+                    it.list("tags"),
+                    condition(it)?.code,
+                )
+            },
+            AGENT_FEATURES.map { listOf(it.id, it.group.code, it.from.code, it.label, it.hint, it.tags, it.condition?.code) },
         )
+        assertEquals(fixture.strings("featureConditions"), FeatureCondition.entries.associate { it.code to it.label })
         assertEquals(
             cases("featureGroupTexts").map { it.text("group") to it.text("label") },
             FeatureGroup.entries.map { it.code to it.label },
         )
         assertEquals(
-            cases("featureSections").map { Triple(it.text("title"), it.text("hint"), it.list("groups")) },
-            FeatureSection.entries.map { section -> Triple(section.title, section.hint, section.groups.map { it.code }) },
+            cases("featureTabs").map { listOf(it.text("tab"), it.text("title"), it.text("hint"), it.list("groups")) },
+            FeatureTab.entries.map { tab -> listOf(tab.code, tab.title, tab.hint, tab.groups.map { it.code }) },
         )
         assertEquals(fixture.list("suggestedPrograms"), SUGGESTED_PROGRAMS)
         assertEquals(fixture.getValue("maxPrograms").jsonPrimitive.int, MAX_PROGRAMS)
         for (case in cases("programNames")) {
             assertEquals(case.text("name"), case.getValue("valid").jsonPrimitive.boolean, isProgramName(case.text("name")))
         }
+    }
+
+    private fun condition(json: JsonObject): FeatureCondition? {
+        val code = json.present("condition")?.jsonPrimitive?.content ?: return null
+        return FeatureCondition.entries.first { it.code == code }
     }
 
     private fun item(json: JsonObject) =
@@ -272,6 +324,9 @@ class AgentFormFixturesTest {
             hint = json.text("hint"),
             on = json.getValue("on").jsonPrimitive.boolean,
             installed = json.getValue("installed").jsonPrimitive.boolean,
+            created = json.present("created")?.jsonPrimitive?.boolean ?: false,
+            tags = json.list("tags").orEmpty(),
+            condition = condition(json),
         )
 
     /** Liga ou desliga os interruptores que [matches] escolhe, como a ficha faz. */
@@ -308,6 +363,36 @@ class AgentFormFixturesTest {
         for (case in cases("skillErrors")) assertEquals(case.text("text"), skillErrorText(case.text("code")))
     }
 
+    private fun skillText(value: JsonElement) =
+        value.jsonObject.let { SkillText(it.text("name"), it.text("description"), it.text("instructions")) }
+
+    private fun Map<SkillTextField, String>.byCode() = mapKeys { (field, _) -> field.code }
+
+    @Test
+    fun `a skill the person writes is checked, kept and turned into a file as on the web`() {
+        assertEquals(fixture.list("appSkillNames"), APP_SKILL_NAMES)
+        assertEquals(fixture.list("skillTextFields"), (SkillTextField.entries - SkillTextField.Form).map { it.code })
+        val limits = fixture.getValue("skillLimits").jsonObject
+        assertEquals(limits.getValue("name").jsonPrimitive.int, MAX_SKILL_NAME)
+        assertEquals(limits.getValue("description").jsonPrimitive.int, MAX_SKILL_DESCRIPTION)
+        assertEquals(limits.getValue("instructions").jsonPrimitive.int, MAX_SKILL_INSTRUCTIONS)
+        for (case in cases("skillNames")) assertEquals(case.text("raw"), case.text("name"), skillName(case.text("raw")))
+        for (case in cases("skillTexts")) {
+            val input = skillText(case.getValue("input"))
+            val text = skillText(input)
+            assertEquals(skillText(case.getValue("text")), text)
+            assertEquals(case.text("file"), skillFileText(text))
+            assertEquals(case.strings("problems"), skillTextProblems(text).byCode())
+            assertEquals(case.strings("errors"), skillTextErrors(input, null, person.skills).byCode())
+            assertEquals(case.strings("ownErrors"), skillTextErrors(input, "sk-diario", person.skills).byCode())
+            val skill = person.skills.first().copy(name = text.name, description = text.description)
+            assertEquals(skillText(case.getValue("written")), writtenText(skill, listOf(ReadableFile(SKILL_MAIN_FILE, case.text("file")))))
+        }
+        for (case in cases("skillRefusals")) {
+            assertEquals(case.text("code"), case.strings("result"), skillTextRefusal(case.text("code"), case.text("name")).byCode())
+        }
+    }
+
     @Test
     fun `turning features and programs on and off does the same as on the web`() {
         for (case in cases("limitCases")) {
@@ -320,19 +405,29 @@ class AgentFormFixturesTest {
             )
             assertEquals(
                 case
-                    .getValue("sections")
+                    .getValue("tabs")
                     .jsonArray
                     .map { it.jsonObject }
-                    .map { it.text("title") to it.list("groups") },
-                featureSections(from, person.skills).map { (section, groups) -> section.title to groups.map { it.group.code } },
+                    .map {
+                        listOf(
+                            it.text("tab"),
+                            it.list("groups"),
+                            it.getValue("on").jsonPrimitive.int,
+                            it.text("count"),
+                            it.list("tags"),
+                        )
+                    },
+                featureTabs(from, person.skills).map { state ->
+                    listOf(state.tab.code, state.groups.map { it.group.code }, state.on, state.count, state.tags)
+                },
             )
             assertEquals(case.getValue("showsPrograms").jsonPrimitive.boolean, showsPrograms(from))
             assertEquals(case.nullable("programError"), programError(from))
             assertEquals(draft(case.getValue("withTypedProgram")), withTypedProgram(from))
             assertEquals(draft(case.getValue("withoutProjects")), turn(from, false) { _, id -> id == "app.projects" })
             assertEquals(draft(case.getValue("withProjects")), turn(from, true) { _, id -> id == "app.projects" })
-            assertEquals(draft(case.getValue("allSkills")), turn(from, true) { group, _ -> group == FeatureGroup.Skills })
-            assertEquals(draft(case.getValue("noSkills")), turn(from, false) { group, _ -> group == FeatureGroup.Skills })
+            assertEquals(draft(case.getValue("allSkills")), turn(from, true) { group, _ -> group in FeatureTab.Skills.groups })
+            assertEquals(draft(case.getValue("noSkills")), turn(from, false) { group, _ -> group in FeatureTab.Skills.groups })
             assertEquals(draft(case.getValue("onlyInstalled")), turn(from, true) { _, id -> id == "sk-receitas" })
             assertEquals(draft(case.getValue("anyProgram")), withAnyProgram(from, true))
             assertEquals(draft(case.getValue("chosenPrograms")), withAnyProgram(from, false))
@@ -354,6 +449,44 @@ class AgentFormFixturesTest {
                     .map { ProgramItem(it.text("name"), it.getValue("on").jsonPrimitive.boolean) },
                 programItems(from.programs.orEmpty()),
             )
+        }
+    }
+
+    @Test
+    fun `a tag and a search find the same as on the web`() {
+        for (case in cases("findCases")) {
+            val tabs = featureTabs(draft(case.getValue("draft")), person.skills)
+            for (sample in case.objects("tags")) {
+                val tag = sample.text("tag")
+                assertEquals(
+                    tag,
+                    sample.objects("groups").map { Triple(it.text("group"), it.text("count"), it.list("ids")) },
+                    taggedGroups(tabs.first { it.tab.code == sample.text("tab") }.groups, tag).map { state ->
+                        Triple(state.group.code, state.count, state.items.map { it.id })
+                    },
+                )
+            }
+            for (sample in case.objects("searches")) {
+                val query = sample.text("query")
+                assertEquals(query, sample.getValue("searching").jsonPrimitive.boolean, isSearching(query))
+                assertEquals(
+                    query,
+                    sample.objects("matches").map { it.text("tab") to it.list("ids") },
+                    searchFeatures(tabs, query).map { found -> found.tab.code to found.items.map { it.id } },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a link opens the file it cites from the folder of the one that cites it, as on the web`() {
+        for (case in cases("linkedFiles")) {
+            val paths = case.getValue("paths").jsonArray.map { it.jsonPrimitive.content }
+            val (from, href) = case.text("from") to case.text("href")
+            assertEquals("$from -> $href", case.getValue("result").jsonPrimitive.contentOrNull, linkedFile(paths, from, href))
+        }
+        for (case in cases("markdownFiles")) {
+            assertEquals(case.text("path"), case.getValue("markdown").jsonPrimitive.boolean, isMarkdownFile(case.text("path")))
         }
     }
 

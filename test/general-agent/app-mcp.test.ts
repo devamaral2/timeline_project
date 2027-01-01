@@ -144,7 +144,7 @@ describe("o vocabulario fechado que o MCP repete (ele nao importa o dominio)", (
   });
 });
 
-describe("apagar pelo agente (ADR 0102)", () => {
+describe("apagar pelo agente (ADR 0109)", () => {
   it("apaga a tarefa, o artefato e a serie da pessoa; repetir diz que ja nao existe; a de outra pessoa fica", async () => {
     const made = {
       delete_task: { id: "taskId", tool: "create_task", args: { name: "Apagavel", status: "todo" } },

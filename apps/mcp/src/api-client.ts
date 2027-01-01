@@ -20,7 +20,7 @@ export interface RunCaller {
   /** O projeto da execucao: o padrao do que ela cria sem dizer um. */
   projectId?: string;
   idempotencyKey?: string;
-  /** A pessoa ligou Apagar no agente desta execucao (ADR 0102): sem isso, as ferramentas de apagar nem existem. */
+  /** A pessoa ligou Apagar no agente desta execucao (ADR 0109): sem isso, as ferramentas de apagar nem existem. */
   mayDelete?: boolean;
 }
 

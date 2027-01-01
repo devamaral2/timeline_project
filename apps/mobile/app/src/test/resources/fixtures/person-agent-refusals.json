@@ -7,6 +7,10 @@
     "error": "Já existe um agente com esse nome.",
     "code": "agent_name_taken"
   },
+  "sensitiveSkill": {
+    "error": "Parece ter uma senha no texto.",
+    "code": "sensitive_data"
+  },
   "modelKey": {
     "error": "Falta a chave.",
     "code": "model_key_missing"

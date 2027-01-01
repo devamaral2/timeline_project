@@ -1,5 +1,5 @@
 import {
-  type AgentFeatureGroup, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
+  type AgentFeatureCondition, type AgentFeatureGroup, type AgentSkillTopic, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
 } from "@repo/contracts";
 
 /** Os textos da tela Agentes e da ficha (spec #509). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
@@ -42,6 +42,17 @@ export const AGENT_TEXTS = {
   optional: "(opcional)",
   howPlaceholder: "Ex.: responda curto e use o que tenho em casa",
   access: "O que pode usar",
+  featuresTitle: "Um por um",
+  featuresHint: "O que fica desligado não existe para o agente.",
+  closeFeatures: "Voltar para o agente",
+  ownSkills: "Suas",
+  appSkills: "Do app",
+  tags: "Tags",
+  searchFeatures: "Buscar em tudo",
+  clearSearch: "Limpar a busca",
+  results: (count: string) => (count === "1" ? "1 resultado" : `${count} resultados`),
+  noResults: (query: string) => `Nada com “${query}”.`,
+  noResultsHint: "A busca só vê o que as permissões deste agente oferecem.",
   allOn: "Tudo ligado",
   allOff: "Nada ligado",
   someOn: (on: string, total: string) => `${on} de ${total}`,
@@ -66,9 +77,11 @@ export const AGENT_TEXTS = {
   filesFailed: "Não deu para abrir os arquivos.",
   agentFileHint: "É só para ler. Para mudar o fim do texto, edite Como trabalhar na ficha.",
   skillFileHint: "É só para ler. O agente começa pelo SKILL.md e abre os outros quando ele pede.",
+  rawFiles: "Texto bruto",
+  renderedFiles: "Markdown",
   installSkill: "Instalar skill",
   installTitle: "Instalar skill",
-  installClose: "Voltar para o agente",
+  installClose: "Voltar",
   installHelp: "Uma skill é um texto que o agente segue. Instale só de quem você confia e leia antes no GitHub.",
   skillSource: "Repositório no GitHub",
   skillSourcePlaceholder: "Ex.: anthropics/skills",
@@ -96,6 +109,26 @@ export const AGENT_TEXTS = {
   removeSkillTitle: (name: string) => `Remover ${name} de todos os agentes?`,
   skillRemoved: (name: string) => `${name} removida.`,
   skillFailed: "Não deu certo. Tente de novo.",
+  createSkill: "Criar skill",
+  editSkill: "Editar skill",
+  editSkillLabel: (name: string) => `Editar ${name}`,
+  editSkillHelp: "A mudança vale na hora em todos os agentes que usam esta skill.",
+  createdSkill: "Criada por você",
+  skillNamePlaceholder: "Ex.: notas-da-versao",
+  skillDescription: "Descrição",
+  skillDescriptionHelp: "O agente lê isto para saber quando usar a skill.",
+  skillDescriptionPlaceholder: "Ex.: escreve as notas da versão. Use quando eu pedir o que mudou",
+  skillInstructions: "Instruções",
+  skillInstructionsHelp: "O passo a passo que ele segue. Aceita Markdown.",
+  skillInstructionsPlaceholder: "1. Leia os commits desde a última tag.\n2. Escreva uma linha por mudança.",
+  readySkill: "Ver pronto",
+  backToSkill: "Voltar para o texto",
+  skillOpenFailed: "Não deu para abrir a skill.",
+  skillTaken: (name: string) => `${name} já existe. Escolha outro nome.`,
+  skillCreated: (name: string) => `${name} criada e ligada neste agente. Salve o agente para valer.`,
+  skillEdited: (name: string) => `${name} mudou em todos os agentes que a usam.`,
+  removeSkill: "Remover skill",
+  removeSkillNote: "O texto se perde.",
   model: "Modelo",
   changeModel: (model: string) => `Trocar o modelo, agora: ${model}`,
   modelsUnavailable: "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo.",
@@ -113,23 +146,47 @@ export const AGENT_TEXTS = {
   removeFailed: "Não deu para remover. Tente de novo.",
 } as const;
 
-/** Os grupos de recursos, na ficha. O nome diz o que há dentro, também para quem só ouve o botão. */
-export const GROUP_LABELS: Record<AgentFeatureGroup, string> = {
+/** Os grupos de recursos, na ficha: as skills da pessoa têm o delas, e as do app se dividem pelo assunto. */
+export type FeatureGroupKey = Exclude<AgentFeatureGroup, "skills"> | "skills.own" | `skills.${AgentSkillTopic}`;
+
+export const GROUP_LABELS: Record<FeatureGroupKey, string> = {
+  "skills.own": "Suas",
+  "skills.internet": "Internet",
+  "skills.computer": "Computador",
+  "skills.code": "Código",
+  "skills.planning": "Planejar",
+  "skills.conversation": "Conversa",
+  mcp: "Servidores MCP",
   app: "App",
   internet: "Internet",
   computer: "Computador",
   tools: "Scripts",
-  mcp: "Servidores MCP",
-  skills: "Skills do app e instaladas",
   commands: "Comandos do chat",
 };
 
-/** As seções da ficha, uma para cada tipo de coisa que o agente usa (ADR 0098): o que é, e os grupos dela. */
-export const FEATURE_SECTIONS: readonly { title: string; hint: string; groups: readonly AgentFeatureGroup[] }[] = [
-  { title: "Ferramentas", hint: "Ações prontas que já vêm com o app, como criar uma tarefa, ler uma página ou usar o computador.", groups: ["app", "internet", "computer", "tools"] },
-  { title: "MCP", hint: "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.", groups: ["mcp"] },
-  { title: "Skills", hint: "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.", groups: ["skills"] },
-  { title: "Comandos", hint: "O que você digita no chat. Vale o agente que respondeu por último na conversa.", groups: ["commands"] },
+/** O que falta para um recurso ligado valer, abaixo da descrição dele. */
+export const CONDITION_TEXTS: Record<AgentFeatureCondition, string> = {
+  asked: "Só se você pedir",
+  desktop: "Precisa de Tela inteira",
+};
+
+export type FeatureTabKey = "skills" | "mcp" | "tools" | "commands";
+
+/** As abas de "O que pode usar", uma para cada tipo de coisa que o agente usa (ADR 0108): o que é, e os grupos dela. */
+export const FEATURE_TABS: readonly { tab: FeatureTabKey; title: string; hint: string; groups: readonly FeatureGroupKey[] }[] = [
+  {
+    tab: "skills", title: "Skills", hint: "Textos que ensinam um jeito de trabalhar. O agente lê quando o assunto pede, e nenhuma dá ferramenta nova.",
+    groups: ["skills.own", "skills.internet", "skills.computer", "skills.code", "skills.planning", "skills.conversation"],
+  },
+  {
+    tab: "mcp", title: "MCP", hint: "Serviços de fora que emprestam as ferramentas deles. Exa, Firecrawl, GitHub e ai-memory também precisam da sua chave em Provedores.",
+    groups: ["mcp"],
+  },
+  {
+    tab: "tools", title: "Ferramentas", hint: "Ações prontas que já vêm com o app, como criar uma tarefa, ler uma página ou usar o computador.",
+    groups: ["app", "internet", "computer", "tools"],
+  },
+  { tab: "commands", title: "Comandos", hint: "O que você digita no chat. Vale o agente que respondeu por último na conversa.", groups: ["commands"] },
 ];
 
 /** De onde começar, para quem ainda não tem um repositório em mente. */

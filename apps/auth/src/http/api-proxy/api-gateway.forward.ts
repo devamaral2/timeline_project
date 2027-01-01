@@ -96,7 +96,7 @@ export async function forwardToMcp(
     const text = headerValue(request.headers[name]);
     if (text !== undefined) headers.set(name, text);
   }
-  // Mostrar as ferramentas de apagar e do worker, para uma execucao (ADR 0102): a chave de acesso nao o pede.
+  // Mostrar as ferramentas de apagar e do worker, para uma execucao (ADR 0109): a chave de acesso nao o pede.
   if (identity.credential === "run-token" && headerValue(request.headers[RUN_DELETE_HEADER]) === RUN_DELETE_ALLOWED) headers.set(RUN_DELETE_HEADER, RUN_DELETE_ALLOWED);
   const url = new URL(MCP_PATH, env.mcpServiceUrl);
   headers.set(BADGE_HEADER, await badges.sign({ audience: "mcp", method: request.method, path: url.pathname }, identity));

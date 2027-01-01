@@ -6,9 +6,13 @@ import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentPermission
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.FeatureGroup
+import app.braid.mobile.domain.agents.FeatureTab
+import app.braid.mobile.domain.agents.MAX_SKILL_INSTRUCTIONS
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.SUGGESTED_PROGRAMS
 import app.braid.mobile.domain.agents.SkillState
+import app.braid.mobile.domain.agents.SkillText
+import app.braid.mobile.domain.agents.SkillTextField
 import app.braid.mobile.domain.agents.featureGroups
 import app.braid.mobile.domain.agents.featuresOf
 import app.braid.mobile.domain.request.ModelEffort
@@ -27,6 +31,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,6 +95,26 @@ class AgentFormViewModelTest {
     private val AgentFormViewModel.installer get() = requireNotNull(form.installer)
 
     private val AgentFormViewModel.reader get() = requireNotNull(form.reader)
+
+    private val AgentFormViewModel.writer get() = requireNotNull(form.writer)
+
+    private fun AgentFormViewModel.write(
+        name: String,
+        description: String = "Use quando eu pedir: o que mudou",
+        instructions: String = "# Passos\n\n1. Leia os commits.\n",
+    ) {
+        setSkillName(name)
+        setSkillDescription(description)
+        setSkillInstructions(instructions)
+    }
+
+    /** Abre para editar a skill que a pessoa já tinha escrito. */
+    private suspend fun AgentFormViewModel.editingDiary(): AgentFormViewModel {
+        val skills = requireNotNull(server.store.state.value.data).skills
+        openSkill(featureGroups(form.draft, skills).flatMap { it.items }.single { it.created })
+        until { it.form?.skillText != null }
+        return this
+    }
 
     private suspend fun AgentFormViewModel.idle() = until { it.form?.installer?.busy == null }
 
@@ -247,10 +272,16 @@ class AgentFormViewModelTest {
             viewModel.addProgram()
             assertEquals(mapOf(AgentField.Program to AgentTexts.PROGRAM_INVALID), viewModel.form.errors)
 
-            // O campo com erro é aberto ao salvar, para receber o foco.
-            assertTrue(viewModel.form.openGroups.isEmpty())
+            // Ao salvar, o painel abre onde o campo com erro está, para ele receber o foco uma vez.
+            viewModel.openFeatures(FeatureTab.Mcp)
+            viewModel.closeFeatures()
             viewModel.submit()
-            assertEquals(setOf(FeatureGroup.Computer), viewModel.form.openGroups)
+            assertEquals(
+                FeaturesPanel(FeatureTab.Tools, open = setOf(FeatureGroup.Computer), programRefused = true),
+                viewModel.form.features,
+            )
+            viewModel.programFocused()
+            assertEquals(false, viewModel.form.features?.programRefused)
             assertEquals(emptyList<String>(), server.writes())
 
             viewModel.typeProgram("make")
@@ -307,7 +338,7 @@ class AgentFormViewModelTest {
             assertTrue(viewModel.installer.notice, viewModel.installer.notice.startsWith("pdf instalada e ligada neste agente."))
             assertEquals(SkillState.Installed, requireNotNull(viewModel.installer.found).skills.first().state)
             assertEquals(
-                listOf("pdf", "planilhas", "receitas"),
+                listOf("diario", "pdf", "planilhas", "receitas"),
                 viewModel.state.value.data
                     ?.skills
                     ?.map { it.name },
@@ -369,7 +400,7 @@ class AgentFormViewModelTest {
             assertNull(viewModel.installer.removing)
             assertEquals("receitas removida.", viewModel.installer.notice)
             assertEquals(
-                listOf("sk-planilhas"),
+                listOf("sk-diario", "sk-planilhas"),
                 viewModel.state.value.data
                     ?.skills
                     ?.map { it.id },
@@ -379,17 +410,264 @@ class AgentFormViewModelTest {
     private val sonnet = ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-6", ModelEffort.Medium)
 
     @Test
+    fun `a skill the person writes is on in the form, and only the save gives it to the agent`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.openNewSkill()
+
+            // O que falta aparece de uma vez, e nada vai ao servidor.
+            viewModel.saveSkill()
+            assertEquals(
+                listOf(SkillTextField.Name, SkillTextField.Description, SkillTextField.Instructions),
+                viewModel.writer.errors.keys
+                    .toList(),
+            )
+            assertEquals(1, viewModel.writer.refusals)
+            viewModel.write("TDD")
+            assertEquals(emptyMap<SkillTextField, String>(), viewModel.writer.errors)
+            viewModel.toggleReadySkill()
+            viewModel.saveSkill()
+            assertEquals(mapOf(SkillTextField.Name to "tdd já existe. Escolha outro nome."), viewModel.writer.errors)
+            assertFalse("o erro precisa do campo à vista", viewModel.writer.ready)
+            assertEquals(emptyList<String>(), server.writes())
+
+            viewModel.setSkillName("Notas da Versão")
+            viewModel.saveSkill()
+            assertEquals(AgentBusy.Saving, viewModel.writer.busy)
+            viewModel.back()
+            assertNotNull("nada fecha enquanto grava", viewModel.form.writer)
+            viewModel.until { it.form?.writer == null }
+            assertEquals(
+                """{"name":"notas-da-versao","description":"Use quando eu pedir: o que mudou","instructions":"# Passos\n\n1. Leia os commits."}""",
+                server.bodies("POST", CREATED_SKILLS_PATH).single(),
+            )
+            assertEquals("notas-da-versao criada e ligada neste agente. Salve o agente para valer.", viewModel.form.skillNotice)
+            assertEquals(listOf("sk-notas"), viewModel.form.draft.skills)
+            assertEquals(SkillText(), viewModel.form.newSkill)
+            assertEquals(
+                listOf("diario", "notas-da-versao", "planilhas", "receitas"),
+                viewModel.state.value.data
+                    ?.skills
+                    ?.map { it.name },
+            )
+
+            viewModel.submit()
+            viewModel.until { it.result != null }
+            val body = server.bodies("PATCH", agentPath("ag-reviewer")).single()
+            assertTrue(body, body.contains(""""skills":["sk-notas"]"""))
+        }
+
+    @Test
+    fun `the new skill stays written when the person goes back, also in a new screen`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = loaded(savedState).editing()
+            viewModel.openNewSkill()
+            viewModel.write("notas", instructions = "1. Leia.")
+            val written = viewModel.form.newSkill
+
+            viewModel.toggleReadySkill()
+            viewModel.back()
+            assertFalse(viewModel.writer.ready)
+            viewModel.back()
+            assertNull(viewModel.form.writer)
+            assertEquals("Revisor", viewModel.form.draft.name)
+            viewModel.openNewSkill()
+            assertEquals(written, viewModel.form.skillText)
+            assertEquals(written, newViewModel(savedState).form.newSkill)
+
+            // Um texto muito maior que o limite não vai para o que o sistema guarda.
+            viewModel.setSkillInstructions("x".repeat(3 * MAX_SKILL_INSTRUCTIONS))
+            assertEquals(SkillText(), newViewModel(savedState).form.newSkill)
+            viewModel.close()
+            viewModel.openNew(withModel = false)
+            assertEquals(SkillText(), viewModel.form.newSkill)
+        }
+
+    @Test
+    fun `editing a skill starts from its file and changes it at once, and an unsaved change is dropped`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.turn(listOf("sk-diario"), on = true)
+            viewModel.editingDiary()
+            assertEquals(
+                SkillText("diario", "Escreve o \"diário\" do dia", "---\nname: x\n---\n\nUm parágrafo só."),
+                viewModel.form.skillText,
+            )
+
+            viewModel.setSkillInstructions("Outro texto.")
+            viewModel.back()
+            assertNull(viewModel.form.writer)
+            viewModel.editingDiary()
+            assertEquals("---\nname: x\n---\n\nUm parágrafo só.", viewModel.form.skillText?.instructions)
+
+            viewModel.setSkillName("resumo")
+            viewModel.saveSkill()
+            viewModel.until { it.form?.writer == null }
+            assertEquals(
+                """{"name":"resumo","description":"Escreve o \"diário\" do dia","instructions":"---\nname: x\n---\n\nUm parágrafo só."}""",
+                server.bodies("PUT", DIARY_PATH).single(),
+            )
+            assertEquals("resumo mudou em todos os agentes que a usam.", viewModel.form.skillNotice)
+            assertEquals(listOf("sk-diario"), viewModel.form.draft.skills)
+            assertEquals(
+                listOf("planilhas", "receitas", "resumo"),
+                viewModel.state.value.data
+                    ?.skills
+                    ?.map { it.name },
+            )
+        }
+
+    @Test
+    fun `removing a written skill asks first`() =
+        runTest {
+            val viewModel = loaded().editing().editingDiary()
+
+            viewModel.askRemoveWritten(true)
+            assertTrue(viewModel.writer.confirming)
+            assertEquals(emptyList<String>(), server.writes())
+            viewModel.removeWritten()
+            viewModel.until { it.form?.writer == null }
+
+            assertEquals(listOf("DELETE $DIARY_PATH"), server.writes())
+            assertEquals("diario removida.", viewModel.form.skillNotice)
+            assertEquals(
+                listOf("planilhas", "receitas"),
+                viewModel.state.value.data
+                    ?.skills
+                    ?.map { it.name },
+            )
+        }
+
+    @Test
+    fun `a field of the form refused first keeps the panel of the features closed`() =
+        runTest {
+            val viewModel = loaded().editing("ag-programmer")
+            viewModel.typeProgram("git push")
+            viewModel.setName("")
+            viewModel.submit()
+            assertEquals(setOf(AgentField.Name, AgentField.Program), viewModel.form.errors.keys)
+            assertNull(viewModel.form.features)
+
+            viewModel.setName("Programador")
+            viewModel.submit()
+            assertEquals(FeatureTab.Tools, viewModel.form.features?.tab)
+        }
+
+    @Test
+    fun `the features open on the tab of their row, with one tag at a time`() =
+        runTest {
+            val viewModel = loaded().editing("ag-programmer")
+            viewModel.openFeatures(FeatureTab.Skills)
+            viewModel.toggleGroup(FeatureGroup.CodeSkills)
+            viewModel.toggleTag("github")
+            viewModel.toggleTag("testes")
+            assertEquals(FeaturesPanel(FeatureTab.Skills, tag = "testes", open = setOf(FeatureGroup.CodeSkills)), viewModel.form.features)
+            viewModel.toggleTag("testes")
+            assertNull(viewModel.form.features?.tag)
+
+            // A aba em que já se está não perde o assunto; outra começa sem ele, com os grupos como estavam.
+            viewModel.toggleTag("github")
+            viewModel.showFeatures(FeatureTab.Skills)
+            assertEquals("github", viewModel.form.features?.tag)
+            viewModel.showFeatures(FeatureTab.Tools)
+            viewModel.toggleGroup(FeatureGroup.App)
+            viewModel.toggleGroup(FeatureGroup.CodeSkills)
+            assertEquals(FeaturesPanel(FeatureTab.Tools, open = setOf(FeatureGroup.App)), viewModel.form.features)
+        }
+
+    @Test
+    fun `back clears the search, then closes the features, then the form`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.openFeatures(FeatureTab.Mcp)
+            viewModel.searchFeatures("github")
+            viewModel.openInstaller()
+
+            viewModel.back()
+            assertNull(viewModel.form.installer)
+            assertEquals("github", viewModel.form.features?.query)
+            viewModel.back()
+            assertEquals(FeaturesPanel(FeatureTab.Mcp), viewModel.form.features)
+            viewModel.back()
+            assertNull(viewModel.form.features)
+            viewModel.back()
+            assertNull(viewModel.state.value.form)
+        }
+
+    @Test
+    fun `a written skill removed from a search leaves the panel on the skills`() =
+        runTest {
+            val viewModel = loaded().editing()
+            viewModel.openFeatures(FeatureTab.Tools)
+            viewModel.searchFeatures("diario")
+            viewModel.editingDiary()
+            viewModel.removeWritten()
+            viewModel.until { it.form?.writer == null }
+
+            assertEquals(FeaturesPanel(FeatureTab.Skills), viewModel.form.features)
+            assertEquals("diario removida.", viewModel.form.skillNotice)
+            viewModel.closeFeatures()
+            assertEquals("", viewModel.form.skillNotice)
+        }
+
+    @Test
+    fun `a refusal of the server stays next to its field, or at the foot of the form`() =
+        runTest {
+            val sensitive =
+                Fixtures
+                    .json("person-agent-refusals")
+                    .jsonObject
+                    .getValue("sensitiveSkill")
+                    .toString()
+            server.backend.route(
+                "POST",
+                CREATED_SKILLS_PATH,
+                status(409).setBody("""{"error":"x","code":"skill_name_taken"}"""),
+                status(400).setBody(sensitive),
+            )
+            val viewModel = loaded().editing()
+            viewModel.openNewSkill()
+            viewModel.write("notas")
+
+            viewModel.saveSkill()
+            viewModel.until { it.form?.writer?.refusals == 1 }
+            assertEquals(mapOf(SkillTextField.Name to "notas já existe. Escolha outro nome."), viewModel.writer.errors)
+            viewModel.toggleReadySkill()
+            viewModel.saveSkill()
+            viewModel.until { it.form?.writer?.refusals == 2 }
+            assertEquals(mapOf(SkillTextField.Form to "Parece ter uma senha no texto."), viewModel.writer.errors)
+            assertTrue(viewModel.writer.ready)
+            assertNull(viewModel.writer.busy)
+            assertEquals("notas", viewModel.form.newSkill.name)
+        }
+
+    @Test
+    fun `a written skill that does not open says so and can be tried again`() =
+        runTest {
+            server.backend.route("GET", "$DIARY_PATH/files", status(500), fixture("skill-created-files"))
+            val viewModel = loaded().editing()
+            val skills = requireNotNull(server.store.state.value.data).skills
+            viewModel.openSkill(featureGroups(viewModel.form.draft, skills).flatMap { it.items }.single { it.created })
+            viewModel.until { it.form?.writer?.failed == true }
+            assertNull(viewModel.form.skillText)
+
+            viewModel.retrySkill()
+            viewModel.until { it.form?.skillText != null }
+            assertFalse(viewModel.writer.failed)
+        }
+
+    @Test
     fun `the files of a skill open over the form, with the main one open, and back returns to it`() =
         runTest {
             val viewModel = loaded().editing()
             val skill =
                 featureGroups(viewModel.form.draft, emptyList())
-                    .first { it.group == FeatureGroup.Skills }
-                    .items
+                    .flatMap { it.items }
                     .first { it.id == "skill.grilling" }
 
             viewModel.openSkillFiles(skill)
-            assertEquals("Questionar um plano", viewModel.reader.target.title)
+            assertEquals("grilling", viewModel.reader.target.title)
             assertNull(viewModel.reader.files)
             viewModel.until { it.form?.reader?.files != null }
             assertEquals(listOf("SKILL.md", "references/medidas.md"), viewModel.reader.files?.map { it.path })
@@ -398,6 +676,13 @@ class AgentFormViewModelTest {
             viewModel.toggleFile("references/medidas.md")
             viewModel.toggleFile("SKILL.md")
             assertEquals(setOf("references/medidas.md"), viewModel.reader.open)
+
+            viewModel.openFile("SKILL.md")
+            viewModel.openFile("references/medidas.md")
+            assertEquals(setOf("references/medidas.md", "SKILL.md"), viewModel.reader.open)
+            assertFalse(viewModel.reader.raw)
+            viewModel.toggleRaw()
+            assertTrue(viewModel.reader.raw)
 
             viewModel.back()
             assertNull(viewModel.form.reader)

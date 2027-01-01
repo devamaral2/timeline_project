@@ -769,7 +769,7 @@ function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
 
 const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
 
-/** Apagar, so para a execucao de um agente em que a pessoa ligou Apagar (ADR 0102): a chave de acesso nunca as ve. */
+/** Apagar, so para a execucao de um agente em que a pessoa ligou Apagar (ADR 0109): a chave de acesso nunca as ve. */
 function registerDeleteTools(server: McpServer, api: ApiClient): void {
   const deletions = [
     ["delete_task", "task", "tasks", "Its subtasks and its artifacts stay."],

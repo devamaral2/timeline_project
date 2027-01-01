@@ -292,6 +292,11 @@ export const API: Matriz = {
   // As skills que a pessoa instala (ADR 0097): so a sessao dela. O endereco recusado responde antes de qualquer pedido ao GitHub.
   "GET /api/ai/skills/available": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills/available?source=invalido"))),
   "POST /api/ai/skills": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills", { source: "invalido", commit: "a".repeat(40), path: "" }))),
+  // A que a pessoa escreve (ADR 0110): editar a da Ana e 404 para o Bruno.
+  "POST /api/ai/skills/created": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/skills/created", { name: "do-bruno", description: "do bruno", instructions: "do bruno" }))),
+  "PUT /api/ai/skills/:skillId": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skillCriada}`, corpo: { name: "skill-editada-pela-ana", description: "outra", instructions: "outras" } })),
+  ),
   // Antes do DELETE, que apaga a skill da Ana quando ela mesma pede. O do acesso e texto do app, igual para todos.
   "GET /api/ai/skills/:skillId/files": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}/files` }))),
   "GET /api/ai/roles/:role/files": { semDono: "as instrucoes de um acesso sao do app e iguais para todos", casos: [um("401 200 403 403 403 401 401 401", em("/api/ai/roles/coder/files"))] },

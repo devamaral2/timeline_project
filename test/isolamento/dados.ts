@@ -24,6 +24,8 @@ export interface Ids {
   apiPersonalizada: string;
   /** A skill que a dona instalou (ADR 0097). */
   skill: string;
+  /** A skill que a dona escreveu (ADR 0110). */
+  skillCriada: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
   /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
@@ -76,6 +78,7 @@ export const INEXISTENTES: Ids = {
   agente: AUSENTE("S"),
   apiPersonalizada: "custom-que-nao-existe",
   skill: AUSENTE("V"),
+  skillCriada: AUSENTE("Y"),
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   conversaDoComputador: AUSENTE("W"),
   ordem: "999999",
@@ -146,6 +149,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
   const { id: apiPersonalizada } = await criar<{ id: string }>(mundo, "POST", "/api/ai/custom-providers", s, API_PERSONALIZADA(MARCA));
   const { skill } = await criar<{ skill: { id: string } }>(mundo, "POST", "/api/ai/skills", s, { source: "ana/skills", commit: "a".repeat(40), path: "skill-da-ana" });
+  const { id: skillCriada } = await criar<{ id: string }>(mundo, "POST", "/api/ai/skills/created", s, { name: "skill-escrita-pela-ana", description: MARCA, instructions: MARCA });
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
@@ -177,6 +181,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     agente,
     apiPersonalizada,
     skill: skill.id,
+    skillCriada,
     maquina,
     conversaDoComputador,
     ordem,

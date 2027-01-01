@@ -2,7 +2,7 @@ import { AGENT_MAIN_FILE, agentFileText, type AgentRole, type ReadableFileDto } 
 import { readRoleFiles, readSkillFiles } from "@/lib/api/person-skills";
 import { AGENT_TEXTS } from "./texts";
 
-/** O que a ficha abre para ler (ADR 0098): os arquivos de uma skill, ou os do agente como o rascunho o deixa. */
+/** O que a ficha abre para ler (ADR 0108): os arquivos de uma skill, ou os do agente como o rascunho o deixa. */
 export type ReadingTarget = { kind: "skill"; id: string; name: string } | { kind: "agent"; access: AgentRole; name: string; how: string };
 
 export function readingTexts(target: ReadingTarget): { title: string; hint: string } {

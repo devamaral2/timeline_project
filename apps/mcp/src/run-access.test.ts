@@ -177,7 +177,7 @@ describe("the MCP serving an agent run (ADR 0061)", () => {
     });
   });
 
-  describe("deleting, only for a run whose agent may delete (ADR 0102)", () => {
+  describe("deleting, only for a run whose agent may delete (ADR 0109)", () => {
     const DELETIONS = ["delete_artifact", "delete_recurrence", "delete_task"];
     const allowed = { [RUN_DELETE_HEADER]: RUN_DELETE_ALLOWED };
     const toolsOf = async (token: string, headers: Record<string, string> = {}) => {

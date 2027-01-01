@@ -1483,7 +1483,9 @@ export const availableSkillsSchema = z
 export const installSkillInputSchema = z
   .object({ source: z.string().max(MAX_SKILL_SOURCE), commit: z.string().regex(/^[0-9a-f]{40}$/), path: z.string().max(MAX_SKILL_SOURCE) })
   .strict();
-/** Os arquivos que a ficha abre para ler (ADR 0098). */
+/** O texto de uma skill que a pessoa escreve (ADR 0110). Os limites quem recusa é o domínio, com o `code` de cada um. */
+export const skillTextInputSchema = z.object({ name: z.string(), description: z.string(), instructions: z.string() }).strict();
+/** Os arquivos que a ficha abre para ler (ADR 0108). */
 export const readableFilesSchema = z.object({ files: z.array(z.object({ path: z.string(), content: z.string() }).strict()) }).strict();
 export const skillInstallationSchema = z.object({ skill: installedSkillSchema, skippedFiles: z.number().int().nonnegative() }).strict();
 

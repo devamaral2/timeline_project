@@ -3,8 +3,11 @@ import {
   AGENT_FEATURE_GROUPS,
   AGENT_FEATURES,
   AGENT_PERMISSIONS,
+  AGENT_SKILL_TOPICS,
+  agentFeatureTags,
   type AgentPermission,
   type AgentReach,
+  agentSkillTopic,
   defaultFeaturesOf,
   enabledFeatures,
   featuresAfterAccess,
@@ -30,6 +33,15 @@ describe("a lista de recursos", () => {
     expect(groups).toEqual([...AGENT_FEATURE_GROUPS]);
     expect(isAgentFeatureId("app.read")).toBe(true);
     expect(isAgentFeatureId("app.inexistente")).toBe(false);
+  });
+
+  it("cada skill tem um assunto, e tudo o que a ficha lista tem tags, menos os comandos", () => {
+    const skills = AGENT_FEATURES.filter((feature) => feature.group === "skills").map((feature) => agentSkillTopic(feature.id));
+    const listed = AGENT_FEATURES.filter((feature) => switchesOf("coder").includes(feature.id));
+
+    expect([...new Set(skills)].sort()).toEqual([...AGENT_SKILL_TOPICS].sort());
+    expect(AGENT_FEATURES.filter((feature) => feature.group !== "skills" && agentSkillTopic(feature.id))).toEqual([]);
+    expect(listed.filter((feature) => agentFeatureTags(feature.id).length === 0).map((feature) => feature.group)).toEqual(["commands", "commands"]);
   });
 
   it("cada acesso oferece o que o menor oferece e mais", () => {
@@ -81,7 +93,7 @@ describe("apagar so vem ligado por quem o ligou", () => {
   });
 });
 
-describe("as cinco permissoes (ADR 0102)", () => {
+describe("as cinco permissoes (ADR 0109)", () => {
   const all = AGENT_PERMISSIONS.map(({ id }) => id);
   const open = (access: AgentReach["access"]): AgentReach => ({ access, features: null });
   /** Um agente com exatamente estas permissoes, ligadas e desligadas uma a uma. */

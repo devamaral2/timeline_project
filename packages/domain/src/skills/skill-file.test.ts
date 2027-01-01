@@ -1,3 +1,4 @@
+import { skillFileText, skillText, skillTextProblems } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { MAX_SKILL_FILE_BYTES, parseSkillFile, skillNameProblems } from "./skill-file";
 
@@ -39,7 +40,29 @@ describe("ler um SKILL.md", () => {
   });
 });
 
+describe("o SKILL.md que a pessoa escreve na ficha", () => {
+  it("se le de volta igual, com o que o YAML costuma trocar", () => {
+    const names = ["notas-da-versao", "123", "null", "true", "1e3"];
+    const descriptions = ["Use quando: eu pedir", "# nao e comentario", 'Diga "oi" e \\"tchau\\"', "C:\\novo\\texto", "- item", "{ a: 1 }", "'x'", "Notas 🎉", "~", "linha\num\u0085dois\u2028tres"];
+    const bodies = ["# Titulo\r\n\r\nTexto", "---\nname: outra\n---\n\nCorpo", "Fim\n---\n", "1. Um\n   - dois"];
+    for (const name of names) {
+      for (const description of descriptions) {
+        for (const instructions of bodies) {
+          const text = skillText({ name, description, instructions });
+          expect(parseSkillFile(skillFileText(text)), JSON.stringify(text)).toEqual({ name: text.name, description: text.description, onlyWhenAsked: false, needsPrograms: false, body: `${text.instructions}\n` });
+        }
+      }
+    }
+  });
+});
+
 describe("o nome de uma skill", () => {
+  it("o que a ficha aceita, o padrao aceita, e o contrario", () => {
+    for (const name of ["pdf", "to-spec", "react19", "PDF", "a b", "../x", "-a", "a-", "a--b", "x".repeat(64), "x".repeat(65)]) {
+      expect(skillTextProblems({ name, description: "d", instructions: "i" }).name === undefined, name).toBe(skillNameProblems(name).length === 0);
+    }
+  });
+
   it("aceita minusculas, numeros e hifens; recusa o resto", () => {
     for (const name of ["pdf", "to-spec", "react19"]) expect(skillNameProblems(name), name).toEqual([]);
     for (const name of ["", "PDF", "a b", "../x", "-a", "a-", "a--b", "x".repeat(65)]) expect(skillNameProblems(name), name).not.toEqual([]);
