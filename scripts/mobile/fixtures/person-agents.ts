@@ -194,6 +194,8 @@ const LIMITS: AgentDraft[] = [
   draft({ access: "coder", programs: [], typedProgram: "git push" }),
   // Arquivos sem internet, e com apagar: o que os três níveis não sabiam dizer.
   draft({ access: "coder", features: ["app.read", "app.delete", "computer.read", "computer.terminal", "skill.web-research"] }),
+  // Sem nenhuma ferramenta do computador: mexer em outra permissão não leva o que só o código oferece.
+  draft({ access: "coder", features: ["app.read", "web.read", "mcp.github", "skill.tdd"] }),
   draft({ access: "coder", programs: ["git"], typedProgram: "git" }),
   draft({ access: "coder", features: [], programs: ["git"], typedProgram: "/bin/sh" }),
   draft({ access: "coder", programs: Array.from({ length: MAX_PROGRAMS }, (_, index) => `p${index}`), typedProgram: "mais" }),

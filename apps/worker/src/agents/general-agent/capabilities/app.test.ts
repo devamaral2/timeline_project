@@ -1,6 +1,8 @@
 import { type IncomingMessage, type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { APP_OWN_TOOLS } from "@repo/agents/store";
+import { AGENT_FEATURES } from "@repo/contracts";
 import { RUN_DELETE_ALLOWED, RUN_DELETE_HEADER } from "@repo/contracts/access-key";
 import { frameContent } from "@repo/runtime/content-frame";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -100,6 +102,12 @@ describe("a capability `app`", () => {
     expect(create?.description).toBe("Create a task");
     expect(create?.parameters).toMatchObject({ type: "object", required: ["name"], properties: { name: { type: "string" } } });
     expect(capability.instruction).toContain("create_task");
+  });
+
+  it("as tools que os recursos do app liberam sao do proprio app, menos a do mapa: usa-las nao marca a execucao como quem leu algo de fora", () => {
+    const tools = AGENT_FEATURES.filter((feature) => feature.group === "app").flatMap((feature) => ("tools" in feature.covers ? feature.covers.tools : []) ?? []);
+    expect(tools).toEqual(expect.arrayContaining(["delete_task", "delete_artifact", "delete_recurrence"]));
+    expect(tools.filter((tool) => !APP_OWN_TOOLS.has(tool))).toEqual(["search_places"]);
   });
 
   it("so pede as tools de apagar ao MCP, e so muda a instrucao, quando a pessoa as ligou", async () => {

@@ -8672,6 +8672,1324 @@
         "when": "",
         "how": "",
         "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "groups": [
+        {
+          "group": "skills.own",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "sk-diario",
+              "label": "diario",
+              "hint": "Escreve o \"diário\" do dia",
+              "tags": [],
+              "condition": null,
+              "on": false,
+              "installed": true,
+              "created": true
+            },
+            {
+              "id": "sk-planilhas",
+              "label": "planilhas",
+              "hint": "Lê e escreve planilhas",
+              "tags": [],
+              "condition": null,
+              "on": false,
+              "installed": true,
+              "created": false
+            },
+            {
+              "id": "sk-receitas",
+              "label": "receitas",
+              "hint": "Monta receitas com o que há em casa",
+              "tags": [],
+              "condition": null,
+              "on": false,
+              "installed": true,
+              "created": false
+            }
+          ]
+        },
+        {
+          "group": "skills.internet",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "skill.web-research",
+              "label": "web-research",
+              "hint": "Playbook de pesquisa na internet com integridade: buscar em paralelo, ler a fonte primária, PDFs e páginas dinâmicas, conferir dados vivos, números e divergências entre fontes. Use sempre que a tarefa pedir buscar, cruzar ou validar informação atual da web (preços, rankings, versões, notícias, APIs públicas).",
+              "tags": [
+                "busca"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.research",
+              "label": "research",
+              "hint": "Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.",
+              "tags": [
+                "busca",
+                "docs"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "skills.computer",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "skill.agent-desktop",
+              "label": "agent-desktop",
+              "hint": "Operate the programs on the person's computer screen through the accessibility tree, with the desktop_* tools. Use for desktop GUI tasks: observe controls, click, edit fields, navigate menus, manage windows or launch apps.",
+              "tags": [
+                "tela"
+              ],
+              "condition": "desktop",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.wizard",
+              "label": "wizard",
+              "hint": "Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.",
+              "tags": [
+                "scripts"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "skills.code",
+          "count": "1 de 10",
+          "items": [
+            {
+              "id": "skill.diagnosing-bugs",
+              "label": "diagnosing-bugs",
+              "hint": "Diagnosis loop for hard bugs and performance regressions. Use when the user says \"diagnose\"/\"debug this\", or reports something broken/throwing/failing/slow.",
+              "tags": [
+                "bugs"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.tdd",
+              "label": "tdd",
+              "hint": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests.",
+              "tags": [
+                "bugs"
+              ],
+              "condition": null,
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "skill.code-review",
+              "label": "code-review",
+              "hint": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\".",
+              "tags": [
+                "revisão",
+                "github"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.codebase-design",
+              "label": "codebase-design",
+              "hint": "Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.",
+              "tags": [
+                "design"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.domain-modeling",
+              "label": "domain-modeling",
+              "hint": "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.",
+              "tags": [
+                "docs"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.pr",
+              "label": "pr",
+              "hint": "Use when writing a PR body.",
+              "tags": [
+                "github"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.writing-for-agents",
+              "label": "writing-for-agents",
+              "hint": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.",
+              "tags": [
+                "docs",
+                "agentes"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.implement",
+              "label": "implement",
+              "hint": "Implement a piece of work based on a spec or set of tickets.",
+              "tags": [
+                "issues"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.implement-spec",
+              "label": "implement-spec",
+              "hint": "Implement the result of /to-spec and /to-tickets in code.",
+              "tags": [
+                "issues"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.improve-codebase-architecture",
+              "label": "improve-codebase-architecture",
+              "hint": "Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.",
+              "tags": [
+                "design"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "skills.planning",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "skill.grilling",
+              "label": "grilling",
+              "hint": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.",
+              "tags": [
+                "perguntas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-questionnaire",
+              "label": "to-questionnaire",
+              "hint": "Turn a decision you can't fully answer into a questionnaire for someone else to fill in.",
+              "tags": [
+                "perguntas"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.prototype",
+              "label": "prototype",
+              "hint": "Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.",
+              "tags": [
+                "design"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.grill-with-docs",
+              "label": "grill-with-docs",
+              "hint": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.",
+              "tags": [
+                "perguntas",
+                "docs"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-spec",
+              "label": "to-spec",
+              "hint": "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed.",
+              "tags": [
+                "issues"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.to-tickets",
+              "label": "to-tickets",
+              "hint": "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).",
+              "tags": [
+                "issues"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.triage",
+              "label": "triage",
+              "hint": "Move issues and external PRs through a state machine of triage roles, categorise, verify, grill if needed, and write agent-ready briefs.",
+              "tags": [
+                "issues",
+                "github"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.wayfinder",
+              "label": "wayfinder",
+              "hint": "Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.",
+              "tags": [
+                "issues"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "skills.conversation",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "skill.retro",
+              "label": "retro",
+              "hint": "Conduct a retrospective on a coding session.",
+              "tags": [
+                "revisão"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.handoff",
+              "label": "handoff",
+              "hint": "Compact the current conversation into a handoff document for another agent to pick up.",
+              "tags": [
+                "memória",
+                "agentes"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "skill.teach",
+              "label": "teach",
+              "hint": "Teach the user a new skill or concept, within this workspace.",
+              "tags": [
+                "docs"
+              ],
+              "condition": "asked",
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "mcp",
+          "count": "1 de 5",
+          "items": [
+            {
+              "id": "mcp.exa",
+              "label": "exa",
+              "hint": "Web search (Exa) with domain, date and category filters, and page reading as markdown.",
+              "tags": [
+                "busca",
+                "páginas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.context7",
+              "label": "context7",
+              "hint": "Up-to-date documentation of libraries and frameworks: resolve the library, then query its docs.",
+              "tags": [
+                "docs"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.firecrawl",
+              "label": "firecrawl",
+              "hint": "Firecrawl: search, scrape, map and crawl of web pages.",
+              "tags": [
+                "busca",
+                "páginas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "mcp.github",
+              "label": "github",
+              "hint": "GitHub with a personal token: repositories, files, issues, pull requests and actions.",
+              "tags": [
+                "github",
+                "issues"
+              ],
+              "condition": null,
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "mcp.ai-memory",
+              "label": "ai-memory",
+              "hint": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools.",
+              "tags": [
+                "memória"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "app",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "app.tasks",
+              "label": "Criar e editar tarefas",
+              "hint": "Também conclui e muda o horário",
+              "tags": [
+                "tarefas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.artifacts",
+              "label": "Criar e editar artefatos",
+              "hint": "Notas, sono, treino e conversas resumidas",
+              "tags": [
+                "artefatos",
+                "saúde"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.recurrences",
+              "label": "Criar e editar séries",
+              "hint": "O que se repete na agenda",
+              "tags": [
+                "séries"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.projects",
+              "label": "Criar projetos",
+              "hint": "Um projeto novo quando o pedido pede",
+              "tags": [
+                "projetos"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.types",
+              "label": "Tipos de artefato seus",
+              "hint": "Cria, muda e registra nos seus tipos",
+              "tags": [
+                "artefatos"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.schedule",
+              "label": "Agendar tarefas do agente",
+              "hint": "Você ainda confirma cada uma",
+              "tags": [
+                "tarefas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.places",
+              "label": "Buscar lugares no mapa",
+              "hint": "Endereços para uma tarefa",
+              "tags": [
+                "tarefas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.conversation",
+              "label": "Organizar a conversa",
+              "hint": "Põe num projeto ou manda para revisão",
+              "tags": [
+                "projetos",
+                "revisão"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "app.ask",
+              "label": "Fazer perguntas",
+              "hint": "Para e pergunta quando falta algo",
+              "tags": [
+                "perguntas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "internet",
+          "count": "1 de 2",
+          "items": [
+            {
+              "id": "web.read",
+              "label": "Ler páginas",
+              "hint": "Abre um endereço e lê o texto",
+              "tags": [
+                "páginas",
+                "busca"
+              ],
+              "condition": null,
+              "on": true,
+              "installed": false
+            },
+            {
+              "id": "web.helper",
+              "label": "Chamar o Subagente",
+              "hint": "Divide uma pesquisa grande; precisa de Ler páginas",
+              "tags": [
+                "agentes"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "computer",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "computer.read",
+              "label": "Ler arquivos",
+              "hint": "Abre e procura nos arquivos do projeto",
+              "tags": [
+                "arquivos",
+                "busca"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.write",
+              "label": "Mudar arquivos",
+              "hint": "Cria e edita arquivos do projeto",
+              "tags": [
+                "arquivos"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.terminal",
+              "label": "Terminal",
+              "hint": "Roda programas no computador",
+              "tags": [
+                "scripts"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.browser",
+              "label": "Navegador",
+              "hint": "Abre e usa sites",
+              "tags": [
+                "tela",
+                "páginas"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "computer.desktop",
+              "label": "Tela inteira",
+              "hint": "Usa janelas e programas com mouse e teclado",
+              "tags": [
+                "tela"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "tools",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "tools.codemode",
+              "label": "Scripts com as ferramentas",
+              "hint": "Junta várias chamadas num passo, também as dos MCPs",
+              "tags": [
+                "scripts"
+              ],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        },
+        {
+          "group": "commands",
+          "count": "Nada ligado",
+          "items": [
+            {
+              "id": "command.email",
+              "label": "/email",
+              "hint": "Liga o Gmail na conversa",
+              "tags": [],
+              "condition": null,
+              "on": false,
+              "installed": false
+            },
+            {
+              "id": "command.compact",
+              "label": "/compact",
+              "hint": "Resume a conversa até aqui",
+              "tags": [],
+              "condition": null,
+              "on": false,
+              "installed": false
+            }
+          ]
+        }
+      ],
+      "tabs": [
+        {
+          "tab": "skills",
+          "groups": [
+            "skills.own",
+            "skills.internet",
+            "skills.computer",
+            "skills.code",
+            "skills.planning",
+            "skills.conversation"
+          ],
+          "on": 1,
+          "count": "1 de 28",
+          "tags": [
+            "issues",
+            "docs",
+            "github",
+            "design",
+            "perguntas",
+            "busca",
+            "bugs",
+            "revisão",
+            "agentes",
+            "tela",
+            "scripts",
+            "memória"
+          ]
+        },
+        {
+          "tab": "mcp",
+          "groups": [
+            "mcp"
+          ],
+          "on": 1,
+          "count": "1 de 5",
+          "tags": []
+        },
+        {
+          "tab": "tools",
+          "groups": [
+            "app",
+            "internet",
+            "computer",
+            "tools"
+          ],
+          "on": 1,
+          "count": "1 de 17",
+          "tags": [
+            "tarefas",
+            "artefatos",
+            "projetos",
+            "páginas",
+            "busca",
+            "arquivos",
+            "scripts",
+            "tela",
+            "saúde",
+            "séries",
+            "revisão",
+            "perguntas",
+            "agentes"
+          ]
+        },
+        {
+          "tab": "commands",
+          "groups": [
+            "commands"
+          ],
+          "on": 0,
+          "count": "Nada ligado",
+          "tags": []
+        }
+      ],
+      "showsPrograms": false,
+      "programError": null,
+      "programItems": [
+        {
+          "name": "git",
+          "on": false
+        },
+        {
+          "name": "gh",
+          "on": false
+        },
+        {
+          "name": "node",
+          "on": false
+        },
+        {
+          "name": "npm",
+          "on": false
+        },
+        {
+          "name": "npx",
+          "on": false
+        },
+        {
+          "name": "pnpm",
+          "on": false
+        },
+        {
+          "name": "python3",
+          "on": false
+        },
+        {
+          "name": "pip",
+          "on": false
+        },
+        {
+          "name": "make",
+          "on": false
+        },
+        {
+          "name": "curl",
+          "on": false
+        },
+        {
+          "name": "cat",
+          "on": false
+        },
+        {
+          "name": "grep",
+          "on": false
+        },
+        {
+          "name": "rg",
+          "on": false
+        },
+        {
+          "name": "find",
+          "on": false
+        },
+        {
+          "name": "sed",
+          "on": false
+        },
+        {
+          "name": "jq",
+          "on": false
+        },
+        {
+          "name": "ls",
+          "on": false
+        },
+        {
+          "name": "mkdir",
+          "on": false
+        },
+        {
+          "name": "cp",
+          "on": false
+        },
+        {
+          "name": "mv",
+          "on": false
+        },
+        {
+          "name": "rm",
+          "on": false
+        }
+      ],
+      "withTypedProgram": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withoutProjects": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withProjects": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "app.projects",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "allSkills": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.web-research",
+          "skill.grilling",
+          "skill.to-questionnaire",
+          "skill.agent-desktop",
+          "skill.diagnosing-bugs",
+          "skill.tdd",
+          "skill.code-review",
+          "skill.codebase-design",
+          "skill.domain-modeling",
+          "skill.prototype",
+          "skill.research",
+          "skill.pr",
+          "skill.wizard",
+          "skill.writing-for-agents",
+          "skill.grill-with-docs",
+          "skill.to-spec",
+          "skill.to-tickets",
+          "skill.implement",
+          "skill.implement-spec",
+          "skill.triage",
+          "skill.wayfinder",
+          "skill.improve-codebase-architecture",
+          "skill.retro",
+          "skill.handoff",
+          "skill.teach"
+        ],
+        "skills": [
+          "sk-diario",
+          "sk-planilhas",
+          "sk-receitas"
+        ],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "noSkills": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "onlyInstalled": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [
+          "sk-receitas"
+        ],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "anyProgram": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": null,
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "chosenPrograms": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": [
+          "git",
+          "gh",
+          "node",
+          "npm",
+          "npx",
+          "pnpm",
+          "python3",
+          "pip",
+          "make",
+          "curl",
+          "cat",
+          "grep",
+          "rg",
+          "find",
+          "sed",
+          "jq",
+          "ls",
+          "mkdir",
+          "cp",
+          "mv",
+          "rm"
+        ],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withGit": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": [
+          "git"
+        ],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "withoutGit": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
+        "features": [
+          "app.read",
+          "web.read",
+          "mcp.github",
+          "skill.tdd"
+        ],
+        "skills": [],
+        "programs": [],
+        "typedProgram": "",
+        "model": null,
+        "modelChanged": false
+      },
+      "permissions": [
+        "read",
+        "internet"
+      ],
+      "withPermission": {
+        "write": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.tasks",
+              "app.artifacts",
+              "app.recurrences",
+              "app.projects",
+              "app.types",
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "delete": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "app.delete",
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "read": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "web.read",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "internet": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "web.helper",
+              "mcp.exa",
+              "mcp.context7",
+              "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
+              "skill.web-research",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        },
+        "files": {
+          "on": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "coder",
+            "features": [
+              "app.read",
+              "web.read",
+              "computer.read",
+              "computer.write",
+              "computer.terminal",
+              "computer.browser",
+              "computer.desktop",
+              "mcp.github",
+              "skill.tdd"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          },
+          "off": {
+            "kind": "receiver",
+            "origin": null,
+            "name": "",
+            "icon": "lightbulb",
+            "when": "",
+            "how": "",
+            "access": "researcher",
+            "features": [
+              "app.read",
+              "web.read"
+            ],
+            "skills": [],
+            "programs": null,
+            "typedProgram": "",
+            "model": null,
+            "modelChanged": false
+          }
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "coder",
         "features": null,
         "skills": [],
         "programs": [
@@ -11164,7 +12482,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [
               "app.tasks",
               "app.artifacts",
@@ -11187,7 +12505,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [],
             "skills": [],
             "programs": [
@@ -11206,7 +12524,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [
               "app.delete"
             ],
@@ -11225,7 +12543,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [],
             "skills": [],
             "programs": [
@@ -11244,7 +12562,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [
               "app.read"
             ],
@@ -11263,7 +12581,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [],
             "skills": [],
             "programs": [
@@ -11282,13 +12600,15 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "researcher",
+            "access": "coder",
             "features": [
               "web.read",
               "web.helper",
               "mcp.exa",
               "mcp.context7",
               "mcp.firecrawl",
+              "mcp.github",
+              "mcp.ai-memory",
               "skill.web-research"
             ],
             "skills": [],
@@ -11306,7 +12626,7 @@
             "icon": "lightbulb",
             "when": "",
             "how": "",
-            "access": "organizador",
+            "access": "coder",
             "features": [],
             "skills": [],
             "programs": [

@@ -328,6 +328,8 @@ class AgentFormViewModel
                 form.busy != null -> Unit
                 form.confirming -> set(form.copy(confirming = false))
                 form.reader != null -> closeReader()
+                // Com a pergunta de remover à vista, desistir fecha só ela: sair daqui perderia o que foi editado.
+                form.writer?.let { it.confirming && !it.ready && it.busy == null } == true -> askRemoveWritten(false)
                 form.writer != null -> closeWriter()
                 form.installer != null -> closeInstaller()
                 form.features != null -> if (form.features.query.isEmpty()) closeFeatures() else searchFeatures("")

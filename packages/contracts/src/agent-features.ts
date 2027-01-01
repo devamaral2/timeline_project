@@ -302,14 +302,20 @@ function levelOf(permissions: readonly AgentPermission[]): AgentRole {
   return permissions.includes("internet") ? "researcher" : "organizador";
 }
 
+/** A permissão que segura cada nível: só desligá-la o baixa. */
+const LEVEL_PERMISSION: Partial<Record<AgentRole, AgentPermission>> = { coder: "files", researcher: "internet" };
+
 /**
  * Liga ou desliga uma permissão. Ligar traz tudo o que ela libera; desligar tira tudo o que precisa dela. O resto fica como a
- * pessoa deixou, e o que só o nível novo oferece chega ligado.
+ * pessoa deixou, e o que só o nível novo oferece chega ligado. O nível não cai por causa de outra permissão: quem desligou um por um
+ * os recursos do computador continua com as skills de código e o GitHub.
  */
 export function withPermission(reach: AgentReach, permission: AgentPermission, on: boolean): AgentReach {
   const others = permissionsOf(reach).filter((id) => id !== permission);
   const permissions = on ? [...others, permission] : others;
-  const access = levelOf(permissions);
+  const needed = levelOf(permissions);
+  const lowers = !on && LEVEL_PERMISSION[reach.access] === permission;
+  const access = lowers || LEVELS.indexOf(needed) > LEVELS.indexOf(reach.access) ? needed : reach.access;
   const before = featuresOf(reach.access);
   const current = enabledFeatures(reach.access, reach.features);
   const kept = SPECS.filter(({ id, needs = [] }) => {

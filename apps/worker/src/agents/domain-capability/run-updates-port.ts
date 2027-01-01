@@ -3,7 +3,7 @@ export interface TouchedEntity {
   kind: "task" | "artifact";
   id: string;
   artifactType?: string;
-  operation: "create" | "update";
+  operation: "create" | "update" | "delete";
   /** A outra ponta de cada ligacao feita pela chamada (o alimento da refeicao, a nota da tarefa). */
   linkedTo: { kind: "task" | "artifact"; id: string }[];
 }

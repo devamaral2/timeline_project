@@ -142,6 +142,18 @@ describe("as cinco permissoes (ADR 0109)", () => {
     expect(withPermission(withPermission(more, "files", false), "delete", false)).toEqual(tuned);
   });
 
+  it("o nivel so cai com a permissao que o segura: outra nao leva as skills de codigo nem o GitHub", () => {
+    const withoutComputer: AgentReach = { access: "coder", features: defaultFeaturesOf("coder").filter((id) => !id.startsWith("computer.")) };
+    expect(permissionsOf(withoutComputer)).toEqual(["write", "read", "internet"]);
+
+    const deletes = withPermission(withoutComputer, "delete", true);
+    expect(deletes.access).toBe("coder");
+    expect(enabledFeatures(deletes.access, deletes.features)).toEqual(expect.arrayContaining(["app.delete", "skill.tdd", "mcp.github"]));
+    expect(withPermission(deletes, "delete", false)).toEqual(withoutComputer);
+    expect(withPermission(withoutComputer, "internet", false).access).toBe("coder");
+    expect(withPermission(withoutComputer, "files", false).access).toBe("researcher");
+  });
+
   it("uma skill e so texto: a de pesquisa, sozinha, nao acende a internet", () => {
     expect(permissionsOf({ access: "researcher", features: ["skill.web-research"] })).toEqual([]);
   });

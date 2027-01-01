@@ -58,6 +58,10 @@ val PERMISSION_ONLY_FEATURES: Set<String> = setOf("app.read", "app.delete")
 
 private val SKILL_FEATURES: Set<String> = AGENT_FEATURES.filter { it.group in FeatureTab.Skills.groups }.map { it.id }.toSet()
 
+/** A permissão que segura cada acesso: só desligá-la o baixa. */
+private val LEVEL_PERMISSION =
+    mapOf(AgentAccess.AppWebAndCode to AgentPermission.Files, AgentAccess.AppAndWeb to AgentPermission.Internet)
+
 /** As ligadas: aquelas de que algum recurso ligado precisa. Uma skill é só texto e não conta. */
 fun permissionsOf(draft: AgentDraft): List<AgentPermission> {
     val on = enabledFeatures(draft.access, draft.features) - SKILL_FEATURES
@@ -66,7 +70,8 @@ fun permissionsOf(draft: AgentDraft): List<AgentPermission> {
 
 /**
  * Liga ou desliga uma permissão. Ligar traz tudo o que ela libera; desligar tira tudo o que precisa dela. O resto fica como a
- * pessoa deixou, e o que só o acesso novo oferece chega ligado.
+ * pessoa deixou, e o que só o acesso novo oferece chega ligado. O acesso não cai por causa de outra permissão: quem desligou um por um
+ * os recursos do computador continua com as skills de código e o GitHub.
  */
 fun withPermission(
     draft: AgentDraft,
@@ -75,12 +80,14 @@ fun withPermission(
 ): AgentDraft {
     val others = permissionsOf(draft) - permission
     val permissions = if (on) others + permission else others
-    val access =
+    val needed =
         when {
             AgentPermission.Files in permissions -> AgentAccess.AppWebAndCode
             AgentPermission.Internet in permissions -> AgentAccess.AppAndWeb
             else -> AgentAccess.AppOnly
         }
+    val lowers = !on && permission == LEVEL_PERMISSION[draft.access]
+    val access = if (lowers) needed else maxOf(needed, draft.access)
     val blocked = (AgentPermission.entries - permissions.toSet()).flatMap { it.features }.toSet()
     val before = featuresOf(draft.access)
     val current = enabledFeatures(draft.access, draft.features)

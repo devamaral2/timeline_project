@@ -24,7 +24,8 @@ nenhum agente apagava: não havia ferramenta para isso.
    `packages/contracts/src/agent-features.ts`), e o navegador precisa de duas (internet e arquivos). A permissão está ligada quando algum
    recurso ligado precisa dela. Sem migração e sem mudar a API.
 3. **O nível continua por dentro** (token, box, instruções de base) e sai das permissões: com arquivos é `coder`; sem eles, com internet, é
-   `researcher`; sem os dois, `organizador`. A pessoa não o vê mais.
+   `researcher`; sem os dois, `organizador`. A pessoa não o vê mais. Ele só cai quando ela desliga a permissão que o segura: quem
+   desligou um por um os recursos do computador não perde as skills de código nem o GitHub ao mexer em outra permissão.
 4. **Ligar uma permissão liga tudo o que ela libera; desligar tira tudo o que precisa dela.** O que a pessoa ajustou nas outras fica. Os
    interruptores de cada recurso continuam embaixo, e mexer neles acende ou apaga a permissão. Consultar e apagar são só permissões: não se
    repetem embaixo, para "Ligar tudo" nunca ligar apagar.

@@ -519,6 +519,21 @@ class AgentFormViewModelTest {
         }
 
     @Test
+    fun `going back from the remove question keeps what was edited`() =
+        runTest {
+            val viewModel = loaded().editing().editingDiary()
+            viewModel.setSkillInstructions("Outro texto.")
+            viewModel.askRemoveWritten(true)
+
+            viewModel.back()
+
+            assertFalse(viewModel.writer.confirming)
+            assertEquals("Outro texto.", viewModel.form.skillText?.instructions)
+            viewModel.back()
+            assertNull(viewModel.form.writer)
+        }
+
+    @Test
     fun `removing a written skill asks first`() =
         runTest {
             val viewModel = loaded().editing().editingDiary()
