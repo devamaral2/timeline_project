@@ -222,3 +222,26 @@ describe("o padrao inicial, o que se grava e o estado para a tela", () => {
     expect(decideModel(after)).toMatchObject({ ok: false, reason: "missing_key" });
   });
 });
+
+describe("decideModel: o computador da pessoa como provedor (ADR 0107)", () => {
+  const machine = (online: boolean): DecisionProvider => ({ id: "machine-1", name: "mesa-linux", machine: { online }, models: [{ id: "bonsai-2-4b", efforts: ["none", "medium"] }] });
+  const choice: ModelChoice = { provider: "machine-1", model: "bonsai-2-4b", effort: "none" };
+  const decide = (online: boolean, over: Partial<ModelChoice> = {}) => decideModel({ conversation: { ...choice, ...over }, connected: [], catalog: [...CATALOG, machine(online)] });
+
+  it("ligado vale sem chave nenhuma", () => {
+    expect(decide(true)).toEqual({ ok: true, choice, source: "conversation", credential: { owner: "person", provider: "machine-1" } });
+  });
+
+  it("desligado diz qual computador, sem trocar de modelo", () => {
+    const decision = decide(false);
+    expect(decision).toMatchObject({ ok: false, reason: "offline", choice });
+    if (decision.ok) return;
+    expect(modelDecisionError(decision)).toBe(
+      "machine_offline: O computador mesa-linux está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo.",
+    );
+  });
+
+  it("um modelo que saiu do computador esta aposentado, ligado ou nao", () => {
+    for (const online of [true, false]) expect(decide(online, { model: "excluido" })).toMatchObject({ ok: false, reason: "retired" });
+  });
+});

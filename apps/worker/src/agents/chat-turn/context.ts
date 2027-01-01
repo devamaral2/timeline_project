@@ -1,5 +1,6 @@
 import {
   completeStructured,
+  historyForWindow,
   type HistorySettings,
   type JobContext,
   LeaseLostError,
@@ -36,6 +37,9 @@ import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeSchemaModel } from "../free-model/free-model";
 import { createRunKeys, maskCapability, ModelNoCreditError, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
+
+/** A resposta quando o modelo gravou o que se pediu e parou sem escrever nada. */
+const SAVED_WITHOUT_WORDS = "Pronto, está gravado.";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -194,7 +198,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           projectExists: async (userId, projectId) => (await projects.find(userId, projectId)) !== undefined,
         }),
     },
-    history: () => loadHistory(ctx, historySettings),
+    // Num modelo de janela pequena, o orcamento padrao sozinho a encheria (ADR 0107).
+    history: (contextWindow) => loadHistory(ctx, contextWindow === undefined ? historySettings : historyForWindow(historySettings, contextWindow)),
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
     },
@@ -221,6 +226,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
         fence,
         signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
         finalAnswer: () => waitingSpeech(store, run, writeRequests),
+        // O que foi gravado aparece nos cartoes da resposta; sem esta frase, um trabalho feito acabaria como falha.
+        emptyAnswer: async () => ((await store.log.read(run.id)).some((entry) => entry.type === "entity.touched") ? SAVED_WITHOUT_WORDS : undefined),
       }).catch((error: unknown) => {
         throw model.naming(error);
       }),

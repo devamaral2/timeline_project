@@ -20,7 +20,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -307,11 +306,7 @@ class ModelPickerFixturesTest {
             val asked = case.selectionAt("asked")
             val marked = blocks.filter { block -> block.rows.any { isChosen(it.model, asked) } }.map { it.id }
             assertEquals(case.toString(), case.getValue("marked").strings(), marked)
-            assertEquals(
-                case.toString(),
-                case.text("result"),
-                openingBlock(blocks, asked, case.getValue("computerFavorite").jsonPrimitive.booleanOrNull),
-            )
+            assertEquals(case.toString(), case.text("result"), openingBlock(blocks, asked))
         }
         for (case in cases("search")) {
             val favorites = case.getValue("favorites").strings()

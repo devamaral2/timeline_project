@@ -5,15 +5,13 @@ import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import {
   allowedCompanies, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, findChoice,
-  COMPUTER_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, openingBlock, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
+  FAVORITES_BLOCK, isRestricted, modelBlocks, openingBlock, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
   type PickerTarget, searchModels,
 } from "@/lib/model-picker/rules";
 import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { useSessionState } from "@/lib/session/use-session";
-import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import { computerFavoriteId, type ComputerPickerGroup, type ComputerPickerRow, favoriteComputerRows, searchComputerRows } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { ChevronDown, Search, X } from "lucide-react";
 import {
@@ -21,7 +19,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AgentMenu, type AgentMenuProps } from "./agent-menu";
-import { ProviderStrip, type StripItem } from "./provider-strip";
+import { ProviderStrip } from "./provider-strip";
 import { EffortPanel } from "./effort-panel";
 import { ModelList } from "./model-list";
 import styles from "./model-picker-sheet.module.css";
@@ -42,12 +40,6 @@ export interface PickerSheetProps {
   /** O que a conversa usa agora, para quem a segue. */
   conversation: ModelSelection | null;
   favorites: readonly string[];
-  /** Os modelos que os computadores da pessoa têm ou podem instalar. Só a conversa os escolhe (`onPickComputer`); nos demais só se leem. */
-  computer?: ComputerPickerGroup | null | undefined;
-  /** O modelo do computador que a conversa usa agora (ADR 0093). */
-  computerChosen?: { machineId: string; modelId: string } | null | undefined;
-  /** A pessoa tocou num modelo de um computador ligado. Ausente: o grupo é só leitura. */
-  onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
   error?: string | undefined;
   /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
   menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
@@ -72,7 +64,7 @@ function showChosen(list: HTMLElement) {
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, staysOnPage, returnFocus, onChange, onToggleFavorite, onClose, onLeave,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, error, menu, covered, staysOnPage, returnFocus, onChange, onToggleFavorite, onClose, onLeave,
 }: PickerSheetProps) {
   const readOnly = useReadOnly();
   const { user } = useSessionState();
@@ -96,29 +88,20 @@ export function ModelPickerSheet({
   const companies = useMemo(() => allowedCompanies(options.companies, target.kind, privateProviders), [options, target.kind, privateProviders]);
   const chosen = asked ? findChoice(companies, asked)?.model.id : undefined;
   const blocks = useMemo(() => modelBlocks(companies, favorites), [companies, favorites]);
-  const local = computerChosen ? { favorite: favorites.includes(computerFavoriteId(computerChosen)) } : null;
   /** A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa ou com outro alvo. */
-  const [tab, setTab] = useState(() => openingBlock(blocks, asked, local));
+  const [tab, setTab] = useState(() => openingBlock(blocks, asked));
   const searching = query.trim() !== "";
   const followed = conversation ? { sent: conversation, companies: options.companies } : null;
   const subtitle = pickerSubtitle(target.kind, asked, companies, followed);
   const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
   const switches = pickerSwitches(target.kind, asked, companies);
-  const starredComputer = favoriteComputerRows(computer, favorites);
-  const tabs = blocks.map((item) => (item.id === FAVORITES_BLOCK ? { ...item, count: item.count + starredComputer.length } : item));
-  // "Computador" vem logo depois dos favoritos.
-  const strip: StripItem[] = computer
-    ? [...tabs.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, count: computer.rows.length }, ...tabs.slice(1)]
-    : tabs;
-  // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
-  const current = strip.some((item) => item.id === tab) ? tab : openingBlock(blocks, asked);
-  const block = tabs.find((item) => item.id === current);
-  const total = strip.find((item) => item.id === current)?.count ?? 0;
+  // Uma aba que sumiu (o computador desligou, um alvo que não aceita o provedor) dá lugar à de abertura.
+  const current = blocks.some((item) => item.id === tab) ? tab : openingBlock(blocks, asked);
+  const block = blocks.find((item) => item.id === current);
+  const total = block?.count ?? 0;
   // A busca é só na aba à mostra; a faixa segue na tela, para trocar de aba sem perder o texto.
-  const blockRows = blocks.find((item) => item.id === current)?.rows;
+  const blockRows = block?.rows;
   const results = useMemo(() => (searching ? searchModels(blockRows ?? [], favorites, query) : null), [searching, blockRows, favorites, query]);
-  const tabComputer = current === COMPUTER_BLOCK ? (computer?.rows ?? []) : current === FAVORITES_BLOCK ? starredComputer : [];
-  const foundComputer = searching ? searchComputerRows(tabComputer, query) : [];
 
   // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
   useKeyboardViewport(overlayRef, true);
@@ -148,9 +131,9 @@ export function ModelPickerSheet({
     shownTarget.current = target.key;
     setQuery("");
     wasSearching.current = false;
-    setTab(openingBlock(blocks, asked, local));
+    setTab(openingBlock(blocks, asked));
     setSwitched(true);
-  }, [target.key, blocks, asked, local]);
+  }, [target.key, blocks, asked]);
 
   // Outra aba (ou outro alvo) começa no alto, ou na linha do modelo escolhido se ele fica fora da vista.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e o alvo mudam o que o efeito acha na lista.
@@ -265,11 +248,6 @@ export function ModelPickerSheet({
     leaveSearch();
   }
 
-  function pickComputer(row: ComputerPickerRow) {
-    onPickComputer?.(row);
-    leaveSearch();
-  }
-
   /** Um resultado escolhido: a aba volta inteira, com o foco nele. */
   function leaveSearch() {
     if (!searching) return;
@@ -343,7 +321,7 @@ export function ModelPickerSheet({
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
         <ProviderStrip
-          items={strip}
+          items={blocks}
           current={current}
           onPick={showTab}
           addHref={user && !readOnly && !staysOnPage ? modelSettingsHref(user.userId) : undefined}
@@ -356,10 +334,6 @@ export function ModelPickerSheet({
         <ModelList
           listRef={listRef}
           block={block}
-          computer={current === COMPUTER_BLOCK && !searching ? computer : null}
-          starredComputer={searching ? foundComputer : current === FAVORITES_BLOCK ? starredComputer : undefined}
-          computerChosen={computerChosen}
-          onPickComputer={onPickComputer && pickComputer}
           results={results}
           options={options}
           asked={asked}
@@ -403,16 +377,14 @@ export function ModelPickerSheet({
                 if (event.key !== "Enter") return;
                 event.preventDefault();
                 const first = results?.[0];
-                const local = foundComputer[0];
                 if (first) pick(first.model);
-                else if (local?.selectable && onPickComputer) pickComputer(local);
               }}
               placeholder={TEXTS.searchPlaceholder(total)}
               aria-label={TEXTS.search}
               autoComplete="off"
               enterKeyHint="search"
             />
-            {results ? <span className={styles.count} role="status">{TEXTS.modelCount(results.length + foundComputer.length)}</span> : null}
+            {results ? <span className={styles.count} role="status">{TEXTS.modelCount(results.length)}</span> : null}
             {query ? (
               <button
                 type="button"

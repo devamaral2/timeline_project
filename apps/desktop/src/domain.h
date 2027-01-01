@@ -132,46 +132,6 @@ struct ModelOptions {
     static ModelOptions fromJson(const QJsonObject &object);
 };
 
-// A model a computer of the person reported, as GET /api/ai/machines lists it.
-struct MachineModelInfo {
-    QString id;
-    QString name;
-    QString companyId;
-    qint64 bytes = 0;
-    QString fit;                 // "good", "slow" or "no"
-    QString state;               // "available", "downloading" or "ready"
-    qint64 downloadedBytes = -1; // only while downloading
-
-    static MachineModelInfo fromJson(const QJsonObject &object);
-};
-
-struct MachineInfo {
-    QString id;
-    QString name;
-    bool online = false;
-    QList<MachineModelInfo> models;
-};
-
-// GET /api/ai/machines: the computers of the person and what any computer could install.
-struct MachineList {
-    QList<MachineInfo> machines;
-    QList<MachineModelInfo> catalog;
-
-    static MachineList fromJson(const QJsonObject &object);
-};
-
-// A message to a model of a computer of the person (POST /api/ai/machines/{id}/turns, ADR 0093): text only.
-struct MachineTurn {
-    QString id; // the message's id: sent again, it is the same turn
-    QString modelId;
-    QString message;
-    QString projectId; // of a new conversation
-    QString sessionId; // of the conversation it continues
-    bool allowSensitive = false;
-
-    QJsonObject toJson() const;
-};
-
 // Who answers requests by the person's choice (spec #509). `model` invalid: follows the conversation (the checker, the app's).
 struct PersonAgent {
     QString id;
@@ -307,8 +267,6 @@ struct RequestDto {
     QString localProgram;
     QString localSessionId;
     QString localModel; // the name of the model that answered ("Bonsai 2 9B")
-    QString machineId;  // the computer that holds it, when it is one the API can send turns to
-    bool machineOnline = false;
     QString createdAt; // ISO-8601
     QString updatedAt;
     QList<Turn> turns;
@@ -449,9 +407,6 @@ struct LocalChatReport {
     QString program; // the program of this computer that answered; the API requires it
     QString projectId;
     QString title;
-    // This computer's id: the API requires it for `local-model` (the web asks the turns of such a conversation from it) and refuses it
-    // for the other programs.
-    QString machineId;
     QList<LocalTurnReport> turns; // 1 to 8
 
     QJsonObject toJson() const;
@@ -529,33 +484,44 @@ struct MachineModelRequest {
     std::optional<MachineModelSpec> model = {};
 };
 
-// What the person asked of this computer from the web (ADR 0093), as `GET /api/ai/machines/{id}/orders` brings it: to run a turn of a
-// conversation with a model that is here, or to stop the one that runs. `id` grows per computer and the order comes again until
-// the app confirms it with `acceptMachineOrder`.
+// What the API asks of this computer, as `GET /api/ai/machines/{id}/orders` brings it: to make the model call of a turn the server runs
+// (`generate`, ADR 0107), or to answer a folder request (`folders`, `link_folder`, ADR 0102). An order comes again until it is claimed
+// or answered.
 struct MachineOrder {
-    qint64 id = 0;
-    QString kind; // "turn", "stop", "folders" or "link_folder"
-    QString turnId;
-    QString sessionId;
-    QString modelId;   // turn orders
-    QString message;   // turn orders
-    QString projectId; // turn orders and `link_folder`
-    bool resume = false; // turn orders: the conversation already has turns here, in this computer's history
-    // The folder requests (ADR 0102), which are answered (`answerMachineFolder`) instead of accepted: their id is a text, `id` stays 0.
-    QString requestId;
+    QString id;
+    QString kind;         // "generate", "folders" or "link_folder"
+    QString modelId;      // `generate`
+    QString projectId;    // `link_folder`
     QString path;         // relative to the person's home folder; "" is the home itself
     bool replace = false; // `link_folder`: the person already said the project's other folder may be changed
 
-    bool isFolderRequest() const { return !requestId.isEmpty(); }
+    bool isFolderRequest() const { return kind == QLatin1String("folders") || kind == QLatin1String("link_folder"); }
     static MachineOrder fromJson(const QJsonObject &object);
 };
 
-// The API's "yes", given once per order: the app runs nothing before it. `reason`: "expired", "cancelled" or "unknown".
-struct MachineOrderAcceptance {
-    bool accepted = false;
-    QString reason;
+// The model call of a `generate` order, once claimed: `request` is the body for this computer's llama-server.
+struct MachineGenerationJob {
+    QString modelId;
+    QJsonObject request;
 
-    static MachineOrderAcceptance fromJson(const QJsonObject &object);
+    static MachineGenerationJob fromJson(const QJsonObject &object);
+};
+
+// A piece of what llama-server answered (the API's strict `MachineGenerationOutput`). Pieces go one at a time, in order, and the same
+// `seq` may be sent again. An empty `text` says the app is still at it.
+struct MachineGenerationOutput {
+    int seq = 0;
+    int status = 0; // the HTTP status of llama-server, once known
+    QString text;
+    bool done = false;
+    QString failure; // llama-server never answered: "missing", "version", "modelFile", "memory", "process" or "timeout"
+
+    QJsonObject toJson() const;
+};
+
+// `wanted` false: nobody waits for the answer any more, so the app stops the model.
+struct MachineGenerationReceipt {
+    bool wanted = false;
 };
 
 // What this computer answers to a folder request (the API's strict `MachineFolderAnswer`, ADR 0102). Only names of folders inside the

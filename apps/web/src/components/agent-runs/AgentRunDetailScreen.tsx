@@ -28,8 +28,8 @@ import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
 import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
-import { formatCacheLine } from "@/lib/agent-chat/cache-format";
-import { runUsageToCacheSummary } from "@/lib/agent-runs/timeline";
+import { formatCacheLine, formatUsd } from "@/lib/agent-chat/cache-format";
+import { runUsageToCacheSummary, spentOf } from "@/lib/agent-runs/timeline";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { SITUATION_FAILURE } from "@/lib/threads/thread-groups";
@@ -150,6 +150,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
     </DetailMenu>
   );
 
+  const spent = spentOf(timeline);
   return (
     <DetailFrame
       {...frame}
@@ -246,7 +247,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
         <DetailFacts label="Dados da execução">
           <DetailFact label="ID"><span className={styles.mono}>{detail.id}</span></DetailFact>
           <DetailFact label="Pedido"><span>{prompt.length > 80 ? `${prompt.slice(0, 80).trimEnd()}…` : prompt}</span></DetailFact>
-          {timeline.usage ? <DetailFact label="Uso"><span className={styles.mono}>{tokens(timeline.usage.inputTokens)} entrada · {tokens(timeline.usage.outputTokens)} saída</span></DetailFact> : null}
+          {spent ? <DetailFact label="Uso"><span className={styles.mono}>{tokens(spent.inputTokens)} entrada · {tokens(spent.outputTokens)} saída{spent.costUsd > 0 ? ` · ${formatUsd(spent.costUsd)}` : ""}</span></DetailFact> : null}
           {timeline.usage ? (
             <DetailFact label="Cache">
               <span className={styles.mono}>

@@ -1,4 +1,4 @@
-import { RunFailedError } from "@repo/agents";
+import { isSmallWindow, RunFailedError } from "@repo/agents";
 import { artifactModelOf } from "@repo/domain";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { chatCapabilities } from "../capabilities";
@@ -45,7 +45,7 @@ async function run(ctx: TurnContext) {
   const requests = [promptOf(ctx.turn.text), (await answeredRequest(ctx)) ?? ""];
   const ownRecord = requests.some((request) => mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types));
   if (withheld !== undefined && !started && ownRecord) return { text: TYPES_UNREAD };
-  const history = await ctx.history();
+  const history = await ctx.history(resolved.model.contextWindow);
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
@@ -68,7 +68,7 @@ async function run(ctx: TurnContext) {
         instructions: writeInstructions(),
         capabilities: [capability, ...extras],
         active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
-        ...writePrompt({ text: promptOf(ctx.turn.text), history, now, screen: ctx.turn.context, context }),
+        ...writePrompt({ text: promptOf(ctx.turn.text), history, now, screen: ctx.turn.context, context, small: isSmallWindow(resolved.model.contextWindow) }),
         maxTurns: MAX_TURNS,
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),

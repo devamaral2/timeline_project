@@ -1,10 +1,11 @@
-import type { MachineFoldersDto, MachineOrderAcceptance, MachineReportResult, MachineRequestResult, MachinesDto, MachineTurnAccepted, OpenedMachineFolderDto } from "@repo/contracts";
+import type { MachineFoldersDto, MachineGenerationJob, MachineGenerationReceipt, MachineReportResult, MachineRequestResult, MachinesDto, OpenedMachineFolderDto } from "@repo/contracts";
 import { MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 import { LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 import { LOCAL_CHAT_LIMITS } from "@repo/contracts/schemas";
 import type { ApiRoute, ApiRouteOperation, ApiStreamRoute } from "../../http/api-route";
 import type { MachineFoldersUseCase } from "./machine-folders.usecase";
-import type { MachineTurnsUseCase } from "./machine-turns.usecase";
+import type { MachineGenerationsUseCase } from "./machine-generations.usecase";
+import type { MachineOrdersUseCase } from "./machine-orders.usecase";
 import type { MachinesUseCase } from "./machines.usecase";
 
 const session = { authentication: "gateway-session", sessionOnly: true } as const;
@@ -42,23 +43,6 @@ export function removeMachineRoute(machines: MachinesUseCase): ApiRoute<void> {
 }
 
 /**
- * `POST /api/ai/machines/:machineId/turns`: a pessoa manda uma mensagem a um modelo `ready` de um computador ligado (ADR 0093). O
- * corpo e fechado (`id`, `modelId`, `message`, `projectId?`, `sessionId?`) e o `id` e a chave de idempotencia.
- */
-export const sendMachineTurnOperation = {
-  method: "POST",
-  path: "/api/ai/machines/:machineId/turns",
-  status: 200,
-  inputLimits: { text: { message: LOCAL_CHAT_LIMITS.messageChars } },
-  bodyLimit: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
-  ...session,
-} as const satisfies ApiRouteOperation;
-
-export function sendMachineTurnRoute(turns: MachineTurnsUseCase): ApiRoute<MachineTurnAccepted> {
-  return { ...sendMachineTurnOperation, handler: ({ actor, params, body }) => turns.send(actor.userId, params.machineId ?? "", body) };
-}
-
-/**
  * `GET /api/ai/machines/:machineId/orders`: o long poll do app do computador, como SSE. Cada frame `data:` e uma ordem; a resposta
  * acaba na primeira ordem ou em cerca de 25 s sem nenhuma, e o app chama de novo. Fora do teto de streams por pessoa (`longPoll`).
  */
@@ -70,20 +54,10 @@ export const streamMachineOrdersOperation = {
   ...session,
 } as const satisfies ApiRouteOperation;
 
-export function streamMachineOrdersRoute(turns: MachineTurnsUseCase): ApiStreamRoute {
+export function streamMachineOrdersRoute(orders: MachineOrdersUseCase): ApiStreamRoute {
   return {
     ...streamMachineOrdersOperation,
-    stream: ({ actor, params }, signal) => turns.orderFrames(actor.userId, params.machineId ?? "", signal),
-  };
-}
-
-/** `POST /api/ai/machines/:machineId/orders/:orderId/accept`: o "sim" da API; o app so roda a ordem se `accepted` for `true`. */
-export const acceptMachineOrderOperation = { method: "POST", path: "/api/ai/machines/:machineId/orders/:orderId/accept", status: 200, ...session } as const satisfies ApiRouteOperation;
-
-export function acceptMachineOrderRoute(turns: MachineTurnsUseCase): ApiRoute<MachineOrderAcceptance> {
-  return {
-    ...acceptMachineOrderOperation,
-    handler: ({ actor, params }) => turns.accept(actor.userId, params.machineId ?? "", params.orderId ?? ""),
+    stream: ({ actor, params }, signal) => orders.orderFrames(actor.userId, params.machineId ?? "", signal),
   };
 }
 
@@ -106,4 +80,25 @@ export const answerMachineFolderOperation = { method: "POST", path: "/api/ai/mac
 
 export function answerMachineFolderRoute(folders: MachineFoldersUseCase): ApiRoute<void> {
   return { ...answerMachineFolderOperation, handler: ({ actor, params, body }) => folders.answer(actor.userId, params.machineId ?? "", params.requestId ?? "", body) };
+}
+
+/** `POST /api/ai/machines/:machineId/generations/:generationId/claim`: o app pega o que o agente pediu a um modelo dele (ADR 0107); so o primeiro leva. */
+export const claimMachineGenerationOperation = {
+  method: "POST", path: "/api/ai/machines/:machineId/generations/:generationId/claim", status: 200, ...session,
+} as const satisfies ApiRouteOperation;
+
+export function claimMachineGenerationRoute(generations: MachineGenerationsUseCase): ApiRoute<MachineGenerationJob> {
+  return { ...claimMachineGenerationOperation, handler: ({ actor, params }) => generations.claim(actor.userId, params.machineId ?? "", params.generationId ?? "") };
+}
+
+/** `POST /api/ai/machines/:machineId/generations/:generationId/output`: um pedaco do que o modelo escreveu; `wanted: false` manda o app parar. */
+export const writeMachineGenerationOperation = {
+  method: "POST", path: "/api/ai/machines/:machineId/generations/:generationId/output", status: 200, ...session,
+} as const satisfies ApiRouteOperation;
+
+export function writeMachineGenerationRoute(generations: MachineGenerationsUseCase): ApiRoute<MachineGenerationReceipt> {
+  return {
+    ...writeMachineGenerationOperation,
+    handler: ({ actor, params, body }) => generations.output(actor.userId, params.machineId ?? "", params.generationId ?? "", body),
+  };
 }

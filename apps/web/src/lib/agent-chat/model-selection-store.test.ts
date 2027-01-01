@@ -88,6 +88,16 @@ test("uma escolha feita pela pessoa numa conversa nova sobrevive à releitura da
   expect(currentModelSelection()).toMatchObject({ provider: "openai" });
 });
 
+test("o computador escolhido que desliga continua escolhido: a conversa não passa para outro modelo em silêncio", async () => {
+  await loadModelOptions();
+  const mine = { provider: "machine-00000000-0000-4000-8000-000000000001", model: "bonsai-2-9b", effort: "none" } as const;
+  chooseInConversation({ asked: mine, memory: EMPTY_MEMORY });
+
+  await loadModelOptions(true);
+
+  expect(currentModelSelection()).toEqual(mine);
+});
+
 test("o padrão da pessoa sem chave segue como o padrão: nada escolhe outro provedor por ela", async () => {
   const mine = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" } as const;
   serve({ model: "on", modelOptions: modelOptionsFixture({ unavailableDefault: mine }) });

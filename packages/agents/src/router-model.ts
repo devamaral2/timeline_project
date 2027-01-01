@@ -47,5 +47,7 @@ export function routerModelStatus(input: KeyStates & { choice: RouterModelChoice
   if (!input.choice) return "app";
   const decision = decide(input.choice, input);
   if (decision.ok) return "ready";
+  // Um computador nunca e o roteador (`routerModelProblem`): sem provedor do catalogo, a escolha saiu da lista.
+  if (decision.reason === "offline") return "retired";
   return decision.reason === "not_configured" ? "app" : decision.reason;
 }

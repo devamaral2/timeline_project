@@ -11,7 +11,7 @@ class FolderLinks;
 class Session;
 
 // Shows the folders of this computer to the person who is on the web or the phone, and opens the one they chose as a project (ADR 0102).
-// The requests come in the poll of the orders (`RemoteTurnRunner::folderRequested`); this class only reads names of folders and
+// The requests come in the poll of the orders (`GenerationRunner::folderRequested`); this class only reads names of folders and
 // writes the folder link (`FolderLinks`). It never creates, changes, moves or deletes anything on the disk, and never opens a file.
 //
 //  - The path is relative to the home folder and stays inside it: what the server sends is checked here again (no `..`, no absolute

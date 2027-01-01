@@ -5,6 +5,9 @@ date: 2026-12-25
 
 # O turno do modelo local pode ser pedido pelo web, por ordens que o computador busca e aceita
 
+> Substituída em parte pela [ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md): o turno por ordens, o aceite e a conversa `local-model` saíram. Ficam o catálogo em JSON, os pedidos de
+> baixar e o long poll das ordens, que leva as pastas e o que o agente pede ao modelo.
+>
 > Emendada pela [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md): o mesmo long poll leva os pedidos de pasta (`folders` e `link_folder`), que são
 > respondidos em vez de aceitos e não são gravados.
 

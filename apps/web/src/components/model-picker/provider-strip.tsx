@@ -1,7 +1,7 @@
-import { BrandMark, providerMark } from "@/components/marks/brand-mark";
+import { ProviderMark } from "@/components/marks/brand-mark";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
-import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock } from "@/lib/model-picker/rules";
-import { ChevronLeft, ChevronRight, Monitor, Plus, Star } from "lucide-react";
+import { FAVORITES_BLOCK, type ModelBlock } from "@/lib/model-picker/rules";
+import { ChevronLeft, ChevronRight, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./provider-strip.module.css";
@@ -10,7 +10,7 @@ import styles from "./provider-strip.module.css";
 export type StripItem = Pick<ModelBlock, "id" | "name" | "count">;
 
 /**
- * As abas do seletor: "Favoritos", "Computador" e os provedores ligados. Um toque troca a lista. Com mais abas do que cabem, a
+ * As abas do seletor: "Favoritos" e os provedores ligados (um computador da pessoa ligado é um deles). Um toque troca a lista. Com mais abas do que cabem, a
  * faixa rola de lado: com o dedo, com a roda do mouse e com as setas das pontas. No fim, o "+" leva a Provedores (`addHref`), para
  * ligar outro.
  */
@@ -108,7 +108,7 @@ export function ProviderStrip({ items, current, onPick, addHref, onLeave }: {
             onClick={() => onPick(item.id)}
           >
             <span className={styles.plate}>
-              {item.id === FAVORITES_BLOCK ? <Star className={styles.star} aria-hidden /> : item.id === COMPUTER_BLOCK ? <Monitor className={styles.star} aria-hidden /> : <BrandMark mark={providerMark(item.id)} size={22} />}
+              {item.id === FAVORITES_BLOCK ? <Star className={styles.star} aria-hidden /> : <ProviderMark provider={item.id} size={22} />}
             </span>
             <span className={styles.name}>{item.name}</span>
           </button>

@@ -8121,6 +8121,983 @@
       ]
     },
     {
+      "name": "computer",
+      "locals": [],
+      "providers": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "machine-00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "defaultModel": "bonsai-2-9b",
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "efforts": [
+                "none",
+                "medium"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computer",
+      "locals": [
+        "anthropic"
+      ],
+      "providers": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "machine-00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "defaultModel": "bonsai-2-9b",
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "efforts": [
+                "none",
+                "medium"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          },
+          {
+            "text": "Claude (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computer",
+      "locals": [
+        "opencode",
+        "openai"
+      ],
+      "providers": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "defaultModel": "claude-opus-5-5",
+          "models": [
+            {
+              "id": "claude-opus-5-5",
+              "name": "Claude Opus 5.5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            }
+          ],
+          "connected": false,
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "defaultModel": "qwen-5",
+          "models": [
+            {
+              "id": "qwen-5",
+              "name": "Qwen 5",
+              "efforts": []
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ce07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-5-turbo",
+          "models": [
+            {
+              "id": "llama-5-turbo",
+              "name": "Llama 5 Turbo",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": null
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "defaultModel": "mistral-large-4",
+          "models": [
+            {
+              "id": "mistral-large-4",
+              "name": "Mistral Large 4",
+              "efforts": []
+            }
+          ],
+          "connected": false,
+          "current": null,
+          "candidate": {
+            "lastFour": "mi05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          }
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "defaultModel": "gpt-6.2-sol",
+          "models": [
+            {
+              "id": "gpt-6.2-sol",
+              "name": "GPT 6.2 Sol",
+              "efforts": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "google/gemini-4-neon",
+          "models": [
+            {
+              "id": "google/gemini-4-neon",
+              "name": "Gemini 4 Neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ]
+            },
+            {
+              "id": "deepseek/v5-flash",
+              "name": "DeepSeek V5 Flash",
+              "efforts": []
+            },
+            {
+              "id": "qwen/qwen-5",
+              "name": "Qwen 5",
+              "efforts": [
+                "none",
+                "high"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-21T12:00:00.000Z",
+            "checkedAt": "2026-12-21T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "id": "machine-00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "defaultModel": "bonsai-2-9b",
+          "models": [
+            {
+              "id": "bonsai-2-9b",
+              "name": "Bonsai 2 9B",
+              "efforts": [
+                "none",
+                "medium"
+              ]
+            }
+          ],
+          "connected": true,
+          "current": null,
+          "candidate": null
+        }
+      ],
+      "result": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "of": "da Anthropic",
+          "who": "a Anthropic",
+          "by": "Pela Anthropic",
+          "api": "anthropic",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "of": "do OpenCode Zen",
+          "who": "o OpenCode",
+          "by": "Pelo OpenCode Zen",
+          "api": null,
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "of": "do OpenRouter",
+          "who": "o OpenRouter",
+          "by": "Pelo OpenRouter",
+          "api": "openrouter",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "of": "da Groq",
+          "who": "a Groq",
+          "by": "Pela Groq",
+          "api": "groq",
+          "plan": null,
+          "local": false,
+          "connected": false,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "of": "da OpenAI",
+          "who": "a OpenAI",
+          "by": "Pela OpenAI",
+          "api": "openai",
+          "plan": null,
+          "local": true,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "cerebras",
+          "name": "Cerebras",
+          "of": "de Cerebras",
+          "who": "o serviço",
+          "by": "Por Cerebras",
+          "api": "cerebras",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "of": "de Mistral",
+          "who": "o serviço",
+          "by": "Por Mistral",
+          "api": "mistral",
+          "plan": null,
+          "local": false,
+          "connected": true,
+          "tool": false,
+          "custom": false
+        }
+      ],
+      "badges": [
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ],
+        [
+          {
+            "text": "OpenCode (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "or01",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave de API",
+            "icon": null,
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "oa03",
+            "icon": "key",
+            "mono": true,
+            "alert": false
+          },
+          {
+            "text": "Codex (local)",
+            "icon": "computer",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave salva",
+            "icon": "key",
+            "mono": false,
+            "alert": false
+          }
+        ],
+        [
+          {
+            "text": "Chave recusada",
+            "icon": "alert",
+            "mono": false,
+            "alert": true
+          }
+        ]
+      ]
+    },
+    {
       "name": "custom",
       "locals": [],
       "providers": [
@@ -20240,6 +21217,24 @@
       "connected": false,
       "current": null,
       "candidate": null
+    },
+    {
+      "id": "machine-00000000-0000-4000-8000-000000000001",
+      "name": "mesa-linux",
+      "defaultModel": "bonsai-2-9b",
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "efforts": [
+            "none",
+            "medium"
+          ]
+        }
+      ],
+      "connected": true,
+      "current": null,
+      "candidate": null
     }
   ],
   "companies": [
@@ -23228,6 +24223,434 @@
         "kind": "warning",
         "title": "modelo-x não está mais disponível",
         "text": "Troque o modelo."
+      }
+    },
+    {
+      "name": "ready-computer, unread",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, unread, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, off",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, off, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, some",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, some, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, spent",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, spent, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, unlimited",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer, unlimited, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "medium"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "Bonsai 2 9B",
+        "detail": "No computador mesa-linux, pensa antes"
+      }
+    },
+    {
+      "name": "ready-computer-gone, unread",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, unread, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": null,
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, off",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, off, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "off"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, some",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, some, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 3,
+        "limit": 20,
+        "remaining": 17
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, spent",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, spent, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "limited",
+        "model": "modelo-gratis",
+        "used": 20,
+        "limit": 20,
+        "remaining": 0
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, unlimited",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": false,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
+      }
+    },
+    {
+      "name": "ready-computer-gone, unlimited, com as empresas",
+      "chosen": {
+        "default": {
+          "provider": "machine-00000000-0000-4000-8000-000000000009",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "status": "ready"
+      },
+      "free": {
+        "status": "unlimited",
+        "model": "modelo-gratis"
+      },
+      "named": true,
+      "result": {
+        "kind": "model",
+        "name": "bonsai-2-9b",
+        "detail": "No computador da sua lista"
       }
     }
   ],

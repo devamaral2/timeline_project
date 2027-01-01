@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -36,13 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +49,6 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.ModelEntry
@@ -62,10 +57,6 @@ import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.chat.connectionKey
 import app.braid.mobile.domain.chat.isChosen
 import app.braid.mobile.domain.chat.isPinned
-import app.braid.mobile.domain.chat.providerMarkId
-import app.braid.mobile.domain.machines.ComputerPickerGroup
-import app.braid.mobile.domain.machines.ComputerPickerRow
-import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
@@ -80,7 +71,6 @@ internal class FollowRow(
 )
 
 private const val FOLLOW_KEY = "follow"
-private const val EXPLANATION_KEY = "explanation"
 private const val EMPTY_KEY = "empty"
 
 private fun headerKey(blockId: String) = "head|$blockId"
@@ -103,14 +93,6 @@ internal fun ModelList(
     options: ModelOptions,
     asked: ModelSelection?,
     favorites: List<String>,
-    /** Os modelos que os computadores da pessoa têm ou podem instalar: as linhas da aba do computador. */
-    computer: ComputerPickerGroup?,
-    /** Os modelos do computador que vêm depois dos demais: os guardados nos favoritos, na aba deles, e os achados pela busca. */
-    starredComputer: List<ComputerPickerRow>,
-    /** O modelo do computador que a conversa usa agora (ADR 0093). */
-    computerChosen: LocalModelChoice?,
-    /** O toque num modelo de um computador ligado; ausente fora da conversa: a aba só se lê. */
-    onPickComputer: ((ComputerPickerRow) -> Unit)?,
     follow: FollowRow?,
     reduced: Boolean,
     onPick: (CompanyModel, String) -> Unit,
@@ -133,17 +115,6 @@ internal fun ModelList(
             onStar = { onStar(entry.model.id, key) },
         )
     }
-    val computerRow: @Composable (String, ComputerPickerRow, String?) -> Unit = { key, entry, explanation ->
-        val favoriteId = entry.favoriteId
-        ComputerRow(
-            entry = entry,
-            explanation = explanation,
-            selected = computerChosen?.let { it.machineId == entry.machineId && it.modelId == entry.modelId } == true,
-            favorite = favoriteId != null && favoriteId in favorites,
-            onPick = onPickComputer?.takeIf { entry.selectable }?.let { pick -> { pick(entry) } },
-            onStar = favoriteId?.let { id -> { onStar(id, key) } },
-        )
-    }
     if (results != null) {
         LazyColumn(
             modifier.fillMaxWidth().semantics { contentDescription = PickerTexts.RESULTS },
@@ -151,7 +122,7 @@ internal fun ModelList(
             reverseLayout = true,
             contentPadding = PaddingValues(horizontal = 20.dp),
         ) {
-            if (results.isEmpty() && starredComputer.isEmpty()) {
+            if (results.isEmpty()) {
                 item {
                     Text(
                         PickerTexts.NO_RESULTS,
@@ -165,7 +136,6 @@ internal fun ModelList(
             itemsIndexed(results, key = { _, entry -> "results|${entry.model.id}" }) { index, entry ->
                 row("results|${entry.model.id}", entry, index == 0)
             }
-            items(starredComputer, key = { "results|${it.key}" }) { computerRow("results|${it.key}", it, null) }
         }
         return
     }
@@ -173,17 +143,8 @@ internal fun ModelList(
         if (follow != null) item(key = FOLLOW_KEY) { Follow(follow) }
         if (block == null) return@LazyColumn
         item(key = headerKey(block.id)) { BlockHead(block) }
-        if (block.id == COMPUTER_BLOCK && computer != null) {
-            item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
-            items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) {
-                computerRow(rowKey(COMPUTER_BLOCK, it.key), it, computer.explanation)
-            }
-        }
         if (block.id == FAVORITES_BLOCK && block.count == 0) item(key = EMPTY_KEY) { Explanation(PickerTexts.NO_FAVORITES) }
         items(block.rows, key = { rowKey(block.id, it.model.id) }) { row(rowKey(block.id, it.model.id), it, false) }
-        if (block.id == FAVORITES_BLOCK) {
-            items(starredComputer, key = { rowKey(FAVORITES_BLOCK, it.key) }) { computerRow(rowKey(FAVORITES_BLOCK, it.key), it, null) }
-        }
     }
 }
 
@@ -229,7 +190,7 @@ private fun BlockHead(block: ModelBlock) {
     }
 }
 
-/** Por que os modelos do computador não se escolhem aqui, ou, na conversa, que a mensagem vai até o computador. */
+/** A frase no lugar das linhas de uma aba vazia. */
 @Composable
 private fun Explanation(text: String) {
     Text(
@@ -239,81 +200,6 @@ private fun Explanation(text: String) {
         fontSize = 14.sp,
         lineHeight = 20.sp,
     )
-}
-
-/**
- * Um modelo do computador: o logo, o nome e o tamanho. Na conversa o de um computador ligado se escolhe ([onPick]); o de um
- * desligado fica à vista e diz por quê. O instalado se guarda nos favoritos ([onStar]). Fora da conversa o leitor de tela o lê,
- * mas ele não se escolhe nem se favorita.
- */
-@Composable
-private fun ComputerRow(
-    entry: ComputerPickerRow,
-    /** Só na aba do computador, onde ela está escrita. */
-    explanation: String?,
-    selected: Boolean,
-    favorite: Boolean,
-    onPick: (() -> Unit)?,
-    /** Ausente no que não se guarda nos favoritos. */
-    onStar: (() -> Unit)?,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val reason = entry.reason
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = RowHeight), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = RowHeight)
-                    .then(
-                        if (onPick != null) {
-                            Modifier.selectable(selected = selected, role = Role.Button, onClick = onPick)
-                        } else {
-                            Modifier.semantics(mergeDescendants = true) {
-                                role = Role.Button
-                                disabled()
-                                contentDescription = "${entry.name}, ${entry.detail}${reason?.let { ". $it" }.orEmpty()}"
-                                if (explanation != null) stateDescription = explanation
-                            }
-                        },
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BrandMark(companyMarkId(entry.companyId, BRAND_ART.keys), 22.dp)
-                Text(
-                    entry.name,
-                    Modifier.weight(1f),
-                    color = scheme.onBackground,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    entry.detail,
-                    Modifier.widthIn(max = 180.dp),
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.End,
-                )
-                if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
-            }
-            if (onStar != null) StarButton(entry.name, favorite, onStar)
-        }
-        if (reason != null) {
-            Text(
-                reason,
-                Modifier.padding(bottom = 8.dp),
-                color = scheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-    }
 }
 
 @Composable
@@ -464,7 +350,7 @@ private fun Connections(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BrandMark(providerMarkId(connection.provider.code, BRAND_ART.keys), 16.dp)
+                ProviderLogo(connection.provider.code, 16.dp)
                 Text(connection.name, color = if (on) scheme.onBackground else scheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
             }
         }

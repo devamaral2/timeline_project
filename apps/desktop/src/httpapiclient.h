@@ -38,8 +38,6 @@ public:
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
     void freeUsage(ApiCallback<FreeUsage> done) override;
-    void listMachines(ApiCallback<MachineList> done) override;
-    void sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) override;
     void requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) override;
     void personAgents(ApiCallback<PersonAgents> done) override;
     void setAgentModel(const QString &agentId, const ModelChoice &model, ApiCallback<Unit> done) override;
@@ -54,7 +52,9 @@ public:
     void reportMachine(const QString &machineId, const MachineReport &report,
                        ApiCallback<MachineReportResult> done) override;
     void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
-    void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
+    void claimGeneration(const QString &machineId, const QString &id, ApiCallback<MachineGenerationJob> done) override;
+    void sendGenerationOutput(const QString &machineId, const QString &id, const MachineGenerationOutput &output,
+                              ApiCallback<MachineGenerationReceipt> done) override;
     void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
                              ApiCallback<Unit> done) override;
     void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;

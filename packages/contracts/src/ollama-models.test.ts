@@ -42,7 +42,7 @@ describe("um modelo do Ollama", () => {
 
   it("a memoria recomendada cresce com o arquivo e nunca encolhe", () => {
     const gb = (size: number) => recommendedRamGb(size * 1e9);
-    expect([0.3, 2.5, 5, 9, 14.3, 18.6, 40, 81].map(gb)).toEqual([8, 8, 12, 16, 24, 24, 48, 96]);
+    expect([0.3, 2.5, 5, 9, 14.3, 18.6, 40, 81].map(gb)).toEqual([8, 12, 16, 16, 24, 32, 48, 96]);
     expect(gb(1100)).toBeGreaterThan(1024);
   });
 });

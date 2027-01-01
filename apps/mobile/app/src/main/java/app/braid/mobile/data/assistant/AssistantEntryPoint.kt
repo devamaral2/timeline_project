@@ -5,7 +5,6 @@ import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.externalwrite.ExternalWriteRepository
-import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.project.ProjectRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
@@ -39,8 +38,6 @@ interface AssistantEntryPoint {
     fun models(): ModelSelector
 
     fun personAgents(): PersonAgentsStore
-
-    fun machines(): MachinesRepository
 
     fun projects(): ProjectRepository
 

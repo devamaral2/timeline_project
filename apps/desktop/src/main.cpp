@@ -38,20 +38,19 @@
 #include "filementions.h"
 #include "filetree.h"
 #include "folderlinks.h"
+#include "generationrunner.h"
 #include "httpapiclient.h"
 #include "inspector.h"
 #include "links.h"
 #include "layoutguard.h"
 #include "llamahost.h"
 #include "localchatreporter.h"
-#include "localmodelclient.h"
 #include "modellibrary.h"
 #include "agentprograms.h"
 #include "machineprograms.h"
 #include "machinemodels.h"
 #include "machinereporter.h"
 #include "remotefolders.h"
-#include "remoteturnrunner.h"
 #include "markcatalog.h"
 #include "codexclient.h"
 #include "opencodeclient.h"
@@ -208,7 +207,7 @@ int main(int argc, char *argv[]) {
         preview.setProbe(Demo::probe);
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
-    LlamaHost llamaHost; // before the chat: its conversations give the program back when they go, so it has to outlive them
+    LlamaHost llamaHost; // `llama-server` of this computer ($CANDEIA_LLAMA_SERVER, else PATH, else the app's own)
     // Ticket #531: the models of this computer, downloaded, checked and deleted here. `--demo` downloads nothing: it has no room to.
     ModelLibrary::Options libraryOptions;
     QTemporaryDir demoLibraryRoot; // the program's folder of `--demo` is thrown away: the real one is never looked at
@@ -247,10 +246,6 @@ int main(int argc, char *argv[]) {
     CodexClient realCodex;
     if (!demo)
         chat.setAgentClient(&realCodex);
-    // Spec #524, ticket #530: a model that runs on this computer, by `llama-server` ($CANDEIA_LLAMA_SERVER, else PATH). `--demo` has none.
-    LocalModelClient localModels(&llamaHost);
-    if (!demo)
-        chat.setAgentClient(&localModels);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
     const auto notify = [](const QString &title, const QString &body) {
@@ -288,7 +283,7 @@ int main(int argc, char *argv[]) {
     // The report carries the models of the computer too, and brings what the person asked of them from the web (ticket #532).
     std::unique_ptr<MachineModels> machineModels;
     std::unique_ptr<MachineReporter> machines;
-    std::unique_ptr<RemoteTurnRunner> remoteTurns; // declared after what it uses: it ends first
+    std::unique_ptr<GenerationRunner> generations; // declared after what it uses: it ends first
     std::unique_ptr<RemoteFolders> remoteFolders;
     if (!demo) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
@@ -302,20 +297,18 @@ int main(int argc, char *argv[]) {
         machineModels = std::make_unique<MachineModels>(&modelLibrary);
         machines->setModels(machineModels.get());
         machines->setLinks(&folderLinks);
-        // ADR 0093: the turns of the models of this computer are told with this computer's id, and the orders the person gives from the
-        // web come from here.
-        localChats.setMachineId(machines->machineId());
-        remoteTurns = std::make_unique<RemoteTurnRunner>(api.get(), &session, &llamaHost, &localChats, machines->machineId());
-        remoteTurns->setHolds([&chat](const QString &sessionId) { return chat.holdsLocalSession(sessionId); });
+        // ADR 0107: a model of this computer is a provider of the server's agent: only the model call comes here.
+        generations = std::make_unique<GenerationRunner>(api.get(), &session, &llamaHost, machines->machineId());
+        newChat.setMachineId(machines->machineId());
+        // What the server offers to answer with changed once it knows which models are ready here.
+        QObject::connect(machines.get(), &MachineReporter::modelsTold, chat.picker(), &ModelPicker::reload);
         // ADR 0102: the same poll brings what the person asks of the folders of this computer from the web or the phone.
         remoteFolders = std::make_unique<RemoteFolders>(api.get(), &session, &folderLinks, machines->machineId());
-        QObject::connect(remoteTurns.get(), &RemoteTurnRunner::folderRequested, remoteFolders.get(), &RemoteFolders::handle);
+        QObject::connect(generations.get(), &GenerationRunner::folderRequested, remoteFolders.get(), &RemoteFolders::handle);
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
     claudeOpen.setFolderLinks(&folderLinks);
-    // A model that finishes downloading, or is deleted, shows in (or leaves) the dialog that asks which one answers, with no restart.
-    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
     // Ticket 298: the drawings of the project mark, from the server, with a copy in the cache folder

@@ -2,11 +2,12 @@ import { AgentWorker, MODEL_NO_ROOM_CODE as RUN_NO_ROOM_CODE, providerSnapshot, 
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { MODEL_NO_ROOM_CODE } from "@repo/contracts";
-import { AgentWorkspace } from "@repo/domain";
+import { AgentWorkspace, reportMachine } from "@repo/domain";
 import {
   SqliteArtifactRepository,
   SqliteCustomProviderStore,
   SqliteEntityBatchWriter,
+  SqliteMachineStore,
   SqliteModelPreferenceStore,
   SqliteProjectQuery,
   SqliteTaskCardQuery,
@@ -329,4 +330,66 @@ describe("o modelo por pessoa", () => {
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect(sent).toHaveLength(1);
   });
+});
+
+describe("o modelo do computador da pessoa (ADR 0107)", () => {
+  const MACHINE = "00000000-0000-4000-8000-000000000001";
+  const LOCAL = { provider: `machine-${MACHINE}`, model: "bonsai-2-4b", effort: "none" } as const;
+  const turnOn = (seenAt = new Date()) =>
+    reportMachine(new SqliteMachineStore(app.database), OTHER, MACHINE, {
+      name: "mesa-linux", os: "linux", appVersion: "0.4.2", programs: [], handledRequestId: 0,
+      models: [{ id: LOCAL.model, name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520, fit: "good", state: "ready", downloadedBytes: null, failure: null }],
+    }, seenAt);
+
+  /** O Candeia: pega cada pedido e responde com o que o provedor de mentira responderia, em pedacos. */
+  function candeia(): () => Promise<void> {
+    let open = true;
+    const loop = (async () => {
+      while (open) {
+        for (const { id } of await store.machineGenerations.waiting(OTHER, MACHINE)) {
+          const job = await store.machineGenerations.claim(OTHER, MACHINE, id);
+          const text = await (await service("http://127.0.0.1/v1/chat/completions", { method: "POST", body: JSON.stringify(job?.request) })).text();
+          const half = Math.floor(text.length / 2);
+          await store.machineGenerations.append(OTHER, MACHINE, id, { seq: 0, status: 200, text: text.slice(0, half) });
+          await store.machineGenerations.append(OTHER, MACHINE, id, { seq: 1, text: text.slice(half), done: true });
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    })();
+    return async () => { open = false; await loop; };
+  }
+
+  test("o agente roda aqui e usa as ferramentas: o modelo do computador pede a tarefa e ela e gravada", async () => {
+    await turnOn();
+    script = [[{ tool: "create_task", args: { name: "Caminhada" } }], "Criei a caminhada."];
+    const close = candeia();
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "crie uma caminhada", { model: LOCAL });
+    await close();
+
+    expect(run.error).toBeFalsy();
+    expect(run.result).toMatchObject({ text: "Criei a caminhada." });
+    expect((await snapshotOfData()).tasks).toMatchObject([{ name: "Caminhada", user_id: OTHER }]);
+    const [first] = sent.map((request) => JSON.parse(request.body));
+    expect(first).toMatchObject({ model: LOCAL.model, stream: true, chat_template_kwargs: { enable_thinking: false } });
+    expect(first.tools.map((tool: { function: { name: string } }) => tool.function.name)).toContain("create_task");
+    expect(await rowsOfQueue()).toBe(0);
+  });
+
+  test("desligado falha na hora com o nome do computador, sem trocar de modelo", async () => {
+    await turnOn(new Date(Date.now() - 10 * 60 * 1000));
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi", { model: LOCAL });
+    expect(run.status).toBe("failed");
+    expect(run.error).toMatch(/^machine_offline: O computador mesa-linux está desligado/);
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+
+  test("para outra pessoa o computador nao existe", async () => {
+    await turnOn();
+    const run = await runTurn(OWNER, OWNER_PROJECT, "oi", { model: LOCAL });
+    expect(run.error).toMatch(/^model_retired: /);
+    expect(await rowsOfQueue()).toBe(0);
+  });
+
+  const rowsOfQueue = async () => (temp.database.handle.prepare("SELECT count(*) AS n FROM machine_generations").get() as { n: number }).n;
 });

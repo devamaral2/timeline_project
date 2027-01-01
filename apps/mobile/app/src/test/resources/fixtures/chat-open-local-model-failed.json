@@ -20,11 +20,6 @@
   "message": "O computador não respondeu a tempo. A mensagem não foi processada: abra o app dele e envie de novo.",
   "errorCode": "internal",
   "turnId": "00000000-0000-4000-8000-000000000101",
-  "localMachine": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "name": "mesa-linux",
-    "online": true
-  },
   "local": {
     "program": "local-model",
     "model": "Bonsai 2 9B"
@@ -37,7 +32,7 @@
       "status": "failed",
       "text": "Quanto é 2 + 2?",
       "createdAt": "2026-12-25T11:58:00.000Z",
-      "finishedAt": "2026-12-25T12:00:00.000Z",
+      "finishedAt": "2026-12-25T11:58:30.000Z",
       "steps": [],
       "entities": [],
       "message": "O computador não respondeu a tempo. A mensagem não foi processada: abra o app dele e envie de novo.",

@@ -1,6 +1,6 @@
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, isCancelledRequestStatus, OPEN_RUN_LIMIT_CODE,
-  isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE, MODEL_RETIRED_CODE,
+  isInterruptedRequestStatus, MACHINE_FAILED_CODE, MACHINE_OFFLINE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE, MODEL_RETIRED_CODE,
   PROMPT_INJECTION_CODE,
   SENSITIVE_DATA_CODE, sensitiveDataText,
 } from "@repo/contracts";
@@ -19,6 +19,8 @@ export type ChatFailureCode =
   | "model_retired"
   | "model_no_credit"
   | "model_no_room"
+  | "machine_offline"
+  | "machine_failed"
   | "free_limit_reached"
   | "free_step_limit"
   | "free_unavailable"
@@ -46,6 +48,9 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Agentes.",
   model_no_credit: "A sua chave do provedor do modelo está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo.",
   model_no_room: "O pedido não coube no modelo, e ele parou antes de responder. Aumente o contexto dele em Configurações → Provedores ou escolha outro modelo.",
+  // O modelo num computador da pessoa (ADR 0107). O servidor traz a frase com o nome do computador; estas são a reserva.
+  machine_offline: "O computador está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo.",
+  machine_failed: "O computador não conseguiu responder. Tente de novo ou escolha outro modelo.",
   // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
   free_limit_reached: "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
   free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores.",
@@ -95,14 +100,14 @@ export function agentEndLabel(status: RequestStatus): string | undefined {
  */
 export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
-/** Os erros do modelo da pessoa e do uso grátis, que levam ao atalho de Configurações → Provedores. */
+/** Os erros do modelo da pessoa, do computador dela e do uso grátis, que levam ao atalho de Configurações → Provedores. */
 export type ModelSettingsFailureCode =
   | "model_key_missing" | "model_key_refused" | "model_retired" | "model_no_credit" | "model_no_room"
-  | "free_limit_reached" | "free_step_limit" | "free_unavailable" | "admin_only_model";
+  | "machine_offline" | "machine_failed" | "free_limit_reached" | "free_step_limit" | "free_unavailable" | "admin_only_model";
 
 const MODEL_SETTINGS_FAILURES: ReadonlySet<string> = new Set<ModelSettingsFailureCode>([
   MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE, MODEL_NO_ROOM_CODE, MODEL_RETIRED_CODE,
-  FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
+  MACHINE_OFFLINE_CODE, MACHINE_FAILED_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
 ]);
 
 export function isModelSettingsFailure(code: ChatFailureCode | string | undefined): code is ModelSettingsFailureCode {
@@ -121,7 +126,7 @@ export function startFailureText(error: unknown): string {
 
 /**
  * As falhas em que o `message` do pedido diz o que o codigo sozinho nao diz: o tipo do dado sensivel, a origem do conteudo
- * barrado e, nos erros do modelo da pessoa e do uso grátis, o provedor, o modelo ou o total.
+ * barrado e, nos erros do modelo da pessoa e do uso grátis, o provedor, o modelo, o computador ou o total.
  */
 export function explainedByServer(code: string | undefined): boolean {
   return code !== undefined && SERVER_TEXT_CODES.has(code);

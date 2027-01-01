@@ -1,4 +1,6 @@
-import { type ModelConnectionDto, type ModelEffort, MODEL_EFFORTS, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
+import {
+  isMachineProviderId, MACHINE_PROVIDER_LABEL, type ModelConnectionDto, type ModelEffort, MODEL_EFFORTS, type ModelOptionsDto, type ModelProvider, type ModelSelection,
+} from "@repo/contracts";
 import { CUSTOM_PROVIDER_LABEL, isCustomProviderId } from "@repo/contracts/providers";
 
 export const EFFORT_LABELS: Record<ModelEffort, string> = {
@@ -33,9 +35,12 @@ export function modelName(options: ModelOptionsDto | null, selection: Pick<Model
   return selection.model;
 }
 
-/** O nome da conexao de um provedor ("Anthropic"); sem ele na lista, o proprio id ou, numa API personalizada, o que ela e. */
+/** O nome da conexao de um provedor ("Anthropic"); sem ele na lista, o proprio id ou, numa API personalizada ou num computador, o que ele e. */
 export function providerName(options: ModelOptionsDto | null, id: ModelProvider): string {
-  return (options && connectionsOf(options, id)[0]?.name) || (isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id);
+  const listed = options && connectionsOf(options, id)[0]?.name;
+  if (listed) return listed;
+  if (isMachineProviderId(id)) return MACHINE_PROVIDER_LABEL;
+  return isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id;
 }
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
@@ -56,11 +61,15 @@ function providerModel(connections: readonly ModelConnectionDto[], remembered: s
  * A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho.
  * Confere a escolha da pessoa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
  * modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do padrão. Sem escolha, o padrão.
+ * O computador que desligou sai da lista, mas a escolha fica (ADR 0107): o pedido diz que ele está desligado, e a conversa não
+ * passa para outro modelo sem a pessoa pedir.
  */
 export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSelection | null): StoredModelSelection {
   const models = stored?.models ?? {};
   const current = stored?.current;
-  const model = current && providerModel(connectionsOf(options, current.provider), current.model);
+  const connections = current ? connectionsOf(options, current.provider) : [];
+  if (current && connections.length === 0 && isMachineProviderId(current.provider)) return { current, models };
+  const model = current && providerModel(connections, current.model);
   if (!current || !model) return { current: options.default, models: { ...models, [options.default.provider]: options.default.model } };
   const effort = MODEL_EFFORTS.includes(current.effort) ? current.effort : options.default.effort;
   return { current: { ...current, model, effort }, models: { ...models, [current.provider]: model } };

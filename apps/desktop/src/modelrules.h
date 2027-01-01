@@ -21,7 +21,8 @@ using Companies = QList<ModelCompany>;
 inline const QString kFreeProvider = QStringLiteral("free");
 inline const QString kClaudeCode = QStringLiteral("claude_code");
 inline const QString kFavoritesBlock = QStringLiteral("favorites");
-inline const QString kComputerBlock = QStringLiteral("computer");
+// The provider of a model of a computer of the person is `machine-<its id>` (ADR 0107).
+inline const QString kMachineProviderPrefix = QStringLiteral("machine-");
 inline constexpr int kSearchLimit = 60;
 
 // Whose model is chosen: "conversation", "router", "checker", "helper" or "agent".
@@ -132,36 +133,11 @@ bool isChosen(const CompanyModel &model, const ModelChoice &asked);
 // The model of the free use is always in the favourites, with no star to take away.
 bool isPinned(const CompanyModel &model);
 QList<Block> modelBlocks(const Companies &companies, const QStringList &favorites);
-// `computer`: the conversation uses a model of a computer, which may be a favourite (true) or not (false).
-QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked, std::optional<bool> computer = std::nullopt);
+QString openingBlock(const QList<Block> &blocks, const ModelChoice &asked);
 // Looks only in the rows of the tab in front.
 QList<Entry> searchModels(const QList<Entry> &rows, const QStringList &favorites, const QString &query);
 
 QStringList toggleFavorite(const QStringList &favorites, const QString &id);
-
-// ---- The models of the computers of the person ----
-
-struct ComputerRow {
-    QString key;
-    QString machineId; // empty for a model of the catalog, with no computer
-    QString modelId;
-    QString name;
-    QString companyId;
-    bool selectable = false;
-    QString favoriteId; // empty: cannot be kept
-    QString reason;     // why an installed one cannot be chosen
-    QString detail;     // "2.6 GB, to download"
-};
-struct ComputerGroup {
-    QString title;
-    QString explanation;
-    QList<ComputerRow> rows; // empty: there is no group
-};
-// `choosable`: the picker of the conversation, where a model ready on a computer that is on can be chosen.
-ComputerGroup computerGroup(const MachineList &machines, bool choosable);
-QString computerFavoriteId(const QString &machineId, const QString &modelId);
-QList<ComputerRow> favoriteComputerRows(const ComputerGroup &group, const QStringList &favorites);
-QList<ComputerRow> searchComputerRows(const QList<ComputerRow> &rows, const QString &query);
 
 // ---- The free use ----
 

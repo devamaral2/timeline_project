@@ -9,6 +9,7 @@ import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.agentChatStepsOf
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.isClaudeCode
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
@@ -70,9 +71,12 @@ internal class ChatFollower(
             try {
                 val view = repository.request(requestId)
                 failures = 0
-                // O turno do Claude Code da assinatura roda ferramentas por até 30 minutos (ADR 0037): o chat espera mais. O modelo do
-                // computador pode ser lento (ele abre, carrega e escreve palavra a palavra, ADR 0093): espera como o Claude Code.
-                if (isClaudeCode(view.model) || view.route == RequestRoute.Local) limit = polling.claudeCodeTimeoutMs
+                // O turno do Claude Code da assinatura roda ferramentas por até 30 minutos (ADR 0037): o chat espera mais. O modelo no
+                // computador da pessoa pode ser lento (ele abre, carrega e escreve palavra a palavra), e o programa dele também:
+                // espera como o Claude Code.
+                val onComputer =
+                    view.route == RequestRoute.Local || view.model?.let { isMachineProviderId(it.provider.code) } == true
+                if (isClaudeCode(view.model) || onComputer) limit = polling.claudeCodeTimeoutMs
                 if (id !in following) return
                 if (!isTurnRunning(view.status, view.message)) {
                     readRun(id, view)
@@ -145,8 +149,8 @@ internal class ChatFollower(
                 } else {
                     current.messages.map { if (it.id == processId) ChatMessage.Process(processId, view.currentTurn()) else it }
                 }
-            // O modelo do computador escreve aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela
-            // resposta (ADR 0093). O balão só existe com o turno aberto.
+            // O programa do computador relata aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela
+            // resposta. O balão só existe com o turno aberto.
             if (view.route == RequestRoute.Local) {
                 val draftId = "$id-draft"
                 val draft = if (isTurnRunning(view.status, view.message)) view.currentTurn().draft else null
@@ -214,7 +218,7 @@ internal class ChatFollower(
         view: AgentRequest,
     ) {
         applyView(id, view)
-        // O turno acabou (respondido, falho ou parado): o texto parcial do modelo do computador cede lugar à resposta ou ao aviso.
+        // O turno acabou (respondido, falho ou parado): o texto parcial do programa do computador cede lugar à resposta ou ao aviso.
         store.commit { current -> current.copy(messages = current.messages.filter { it.id != "$id-draft" }) }
         // O cartão novo vale o que o servidor diz: uma ativação feita num cartão anterior da mesma tarefa não o esconde.
         val carded = view.scheduledTasks.map { it.id }.toSet()
@@ -251,8 +255,8 @@ internal class ChatFollower(
         }
         // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
         if (view.entities.isNotEmpty()) mutableEntitiesChanged.tryEmit(Unit)
-        // O agente desligado, a recusa por dado sensível e o conteúdo barrado: o servidor escreve o aviso, que diz mais. No modelo do
-        // computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+        // O agente desligado, a recusa por dado sensível e o conteúdo barrado: o servidor escreve o aviso, que diz mais. Na conversa local do modelo
+        // do computador, que só se lê, o motivo está escrito na mensagem do turno.
         val agentOff = ChatAgent.of(view.route) != null && view.errorCode == "unavailable"
         val computerReason = view.route == RequestRoute.Local && !view.message.isNullOrBlank()
         val notice = if (agentOff || computerReason || explainedByServer(view.errorCode)) view.message else null

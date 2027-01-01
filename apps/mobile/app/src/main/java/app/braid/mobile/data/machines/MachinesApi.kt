@@ -19,7 +19,6 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -61,35 +60,7 @@ interface MachinesApi {
     suspend fun ollamaTags(
         @Query("name") name: String,
     ): OllamaTagsDto
-
-    /** `machineTurnInputSchema` no corpo e `machineTurnAcceptedSchema` na resposta (ADR 0093). 404 sem o computador; 409 com `code`. */
-    @POST("api/ai/machines/{machineId}/turns")
-    suspend fun sendTurn(
-        @Path("machineId") machineId: String,
-        @Body body: MachineTurnBodyDto,
-    ): MachineTurnAcceptedDto
 }
-
-/**
- * `machineTurnInputSchema`: o corpo é fechado. `sessionId` só vai ao continuar a conversa (o `BraidJson` não escreve o nulo), e o
- * Android nunca manda `projectId`: vale o projeto padrão das ações de IA.
- */
-@Serializable
-data class MachineTurnBodyDto(
-    val id: String,
-    val modelId: String,
-    val message: String,
-    val sessionId: String? = null,
-    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
-    val allowSensitive: Boolean? = null,
-)
-
-@Serializable
-data class MachineTurnAcceptedDto(
-    val requestId: String,
-    val turnId: String,
-    val created: Boolean,
-)
 
 /** `machineModelRequestSchema`: só a ação; o modelo é o que o próprio computador relatou. */
 @Serializable

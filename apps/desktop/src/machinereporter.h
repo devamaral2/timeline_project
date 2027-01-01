@@ -6,6 +6,7 @@
 #include <QString>
 #include <QTimer>
 #include <functional>
+#include <optional>
 
 #include "apiclient.h"
 
@@ -84,6 +85,11 @@ public:
     static constexpr int kMaxLinkedProjects = 500; // what the API takes
     static constexpr const char *kFallbackName = "Meu computador";
 
+signals:
+    // The API took a report in which the models that are ready here are not the ones of the one before (the first one of a sign-in
+    // too): what it offers to answer with may have changed.
+    void modelsTold();
+
 private:
     void beat();
     void onSession();
@@ -101,6 +107,7 @@ private:
     QList<MachineProgram> m_programs;
     QString m_machineId;
     MachineReport m_report;
+    std::optional<QStringList> m_toldModels; // the ready models the API last took
     bool m_probed = false;
     bool m_probing = false;
     bool m_inFlight = false;

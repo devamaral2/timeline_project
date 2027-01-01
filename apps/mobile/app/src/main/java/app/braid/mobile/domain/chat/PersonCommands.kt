@@ -38,12 +38,12 @@ data class PersonCommand(
     val names: List<String> get() = listOf(name) + aliases
 }
 
-/** Quem recebe a próxima mensagem: os agentes (pelo Roteador), um modelo, o Claude Code da assinatura ou um modelo do computador. */
-enum class CommandReader { Agents, Model, Claude, Local }
+/** Quem recebe a próxima mensagem: os agentes (pelo Roteador), um modelo ou o Claude Code da assinatura. */
+enum class CommandReader { Agents, Model, Claude }
 
 /**
  * Os comandos da pessoa que [reader] entende. As skills e os servidores MCP são dos agentes; os da conversa valem também com um
- * modelo, e o Claude Code e o modelo do computador têm os deles.
+ * modelo, e o Claude Code tem os dele.
  */
 fun personCommandsFor(
     commands: List<PersonCommand>,

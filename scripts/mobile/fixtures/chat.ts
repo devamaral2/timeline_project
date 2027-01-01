@@ -312,6 +312,8 @@ const STORED_CASES: (StoredModelSelection | null)[] = [
   { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" }, models: {} },
   // O Modo rápido e o Ultracode pedidos seguem guardados.
   { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "high", fast: true, ultracode: true }, models: {} },
+  // O computador desligou: a escolha fica, e quem diz isso é o pedido (ADR 0107).
+  { current: { provider: "machine-00000000-0000-4000-8000-000000000001", model: "bonsai-2-9b", effort: "none" }, models: { anthropic: "claude-opus-5-5" } },
 ];
 
 /** O nível efetivo (a regra que web e Android repetem): todo pedido contra conjuntos com e sem `none`, com buracos e vazio. */
@@ -404,7 +406,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "machine_offline", "machine_failed", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {
@@ -537,7 +539,7 @@ export function chatFixtures(): Record<string, unknown> {
       ],
       // Fora da lista, o id de um provedor do catálogo dá para ler; o de uma API personalizada (ADR 0098), não.
       providerName: [modelOptions, null].flatMap((options) =>
-        ["openrouter", "desconhecido", "custom-modelos-0123456789ab"].map((provider) => ({ args: [options, provider], result: providerName(options, provider) }))),
+        ["openrouter", "desconhecido", "custom-modelos-0123456789ab", "machine-00000000-0000-4000-8000-000000000001"].map((provider) => ({ args: [options, provider], result: providerName(options, provider) }))),
       // O app usa o padrao da pessoa (`unavailableDefault`) quando o servidor o manda, como `getModelOptions` do web.
       effectiveDefault: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => ({ args: [options], result: options.unavailableDefault ?? options.default })),
       defaultSelectionState: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => {
@@ -559,7 +561,7 @@ export function chatFixtures(): Record<string, unknown> {
       appCommandsFor: [[true, false], [true, true], [false, false], [false, true]].map(([signedIn = false, modelMode = false]) => ({
         args: [signedIn, modelMode], result: appCommandsFor({ signedIn, modelMode }).map((command) => command.id),
       })),
-      personCommandsFor: (["agents", "model", "claude", "local"] as const).map((reader) => ({ args: [reader], result: personCommandsFor(personCommands.commands, reader).map((command) => command.name) })),
+      personCommandsFor: (["agents", "model", "claude"] as const).map((reader) => ({ args: [reader], result: personCommandsFor(personCommands.commands, reader).map((command) => command.name) })),
       commandOwnersText: ["/tdd oi", " /tdd oi", "/code-review", "/research o pi", "/compact", "/GMAIL lista", "/xyz oi", "tdd"].map((input) => {
         const command = personCommandOf(input, personCommands.commands);
         return { args: [input], result: command ? commandOwnersText(command.agents) : null };

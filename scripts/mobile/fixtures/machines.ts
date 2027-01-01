@@ -8,7 +8,7 @@ import "../css-stub";
 import { claudeOnHost, localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
 import {
-  computerBadges, computerConnected, computerFavoriteId, computerGroups, computerNote, computerPickerGroup, downloadTargets, favoriteComputerRows, formatGb, searchComputerRows, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
+  computerBadges, computerConnected, computerGroups, computerNote, downloadTargets, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
 } from "../../../apps/web/src/lib/machines/models";
 import { formatCount, ollamaDetail, ollamaVersions } from "../../../apps/web/src/lib/machines/ollama";
 import { MACHINE_TEXTS } from "../../../apps/web/src/lib/machines/texts";
@@ -323,12 +323,9 @@ export function machinesFixtures(): Record<string, unknown> {
         ollamaDownloads: COMPUTER_MODEL_TEXTS.ollamaDownloads("1,2 mi"),
         ollamaVersionsOf: COMPUTER_MODEL_TEXTS.ollamaVersionsOf("qwen3"),
         ollamaMore: COMPUTER_MODEL_TEXTS.ollamaMore(2),
-        pickerDetail: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", "estação", true, null),
-        pickerDetailToInstall: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", null, false, COMPUTER_MODEL_TEXTS.pickerToInstall),
-        pickerDownloading: COMPUTER_MODEL_TEXTS.pickerDownloading(42),
       },
     },
-    /** Os modelos de cada caso como o web os mostra: grupos, selos, nota, busca e o grupo do seletor. */
+    /** Os modelos de cada caso como o web os mostra: grupos, selos, nota e busca. */
     "machines-models-rules": {
       now: NOW,
       gb: [0, 950_000_000, gb(2.6), gb(60)].map((bytes) => ({ bytes, result: formatGb(bytes) })),
@@ -356,22 +353,6 @@ export function machinesFixtures(): Record<string, unknown> {
       groups: listedGroups([], CATALOG),
       note: computerNote(listedGroups([], CATALOG), 0),
       noteWithMachine: computerNote(listedGroups([], CATALOG), 1),
-    },
-    "model-picker-local": {
-      now: NOW,
-      // `group` é o do modelo padrão e dos agentes (só se lê); `choosable` é o da conversa (ADR 0093): o de um computador ligado se escolhe.
-      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines, []), choosable: computerPickerGroup(machines, [], true) })),
-      // Sem computador com modelos, a aba mostra o catálogo.
-      catalog: { models: CATALOG, group: computerPickerGroup([], CATALOG, true) },
-      search: ["", "gemma", "GOOGLE", "9b", "zzz"].map((query) => ({
-        query, result: searchComputerRows(computerPickerGroup([], CATALOG, true)?.rows ?? [], query).map((row) => row.key),
-      })),
-      // Guardados nos favoritos: na ordem em que foram guardados, só o que está instalado.
-      favorites: MODEL_CASES.map(([, machines]) => {
-        const group = computerPickerGroup(machines, [], true);
-        const saved = ["openai/gpt-6", ...(group?.rows ?? []).map((row) => computerFavoriteId(row)).reverse()];
-        return { machines, favorites: saved, result: favoriteComputerRows(group, saved).map((row) => row.key) };
-      }),
     },
     "machines-rules": {
       now: NOW,

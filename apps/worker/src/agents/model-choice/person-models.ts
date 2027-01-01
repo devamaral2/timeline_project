@@ -19,10 +19,12 @@ import {
   RunFailedError,
 } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
+import { machineOfProvider } from "@repo/contracts";
 import { isCustomProviderId } from "@repo/contracts/providers";
-import { type CustomProviderRecord, type PersonAgent, readPersonAgents } from "@repo/domain";
-import { SqliteCustomProviderStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { type CustomProviderRecord, listMachines, type PersonAgent, readPersonAgents } from "@repo/domain";
+import { SqliteCustomProviderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
+import { createMachineModel, type MachineGenerations } from "../machine-models/machine-model";
 import type { RunKeys } from "../run-keys/run-keys";
 
 /**
@@ -43,15 +45,19 @@ export interface PersonModelSources extends ModelStateSources {
   agents(userId: string): Promise<readonly PersonAgent[]>;
   /** A API personalizada da pessoa com este id (ADR 0098); `undefined` para um provedor do catalogo ou uma API de outra pessoa. */
   customProvider(userId: string, id: string): Promise<CustomProviderRecord | undefined>;
+  /** A fila por onde o worker pede uma resposta a um modelo do computador da pessoa (ADR 0107). */
+  generations: MachineGenerations;
 }
 
-export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, appDatabase: SqliteDatabase): PersonModelSources {
+export function modelStateSources(store: Pick<AgentsStore, "providerCatalog" | "machineGenerations">, appDatabase: SqliteDatabase): PersonModelSources {
   const vault = new SqliteVaultKeyStore(appDatabase);
   const people = new SqlitePersonAgentStore(appDatabase);
   const custom = new SqliteCustomProviderStore(appDatabase);
+  const machines = new SqliteMachineStore(appDatabase);
   return {
+    generations: store.machineGenerations,
     agents: async (userId) => (await readPersonAgents(people, userId)).agents,
-    catalog: async (userId) => personCatalog(await store.providerCatalog.read(), await custom.list(userId)),
+    catalog: async (userId) => personCatalog(await store.providerCatalog.read(), await custom.list(userId), await listMachines(machines, userId, new Date())),
     customProvider: async (userId, id) => (isCustomProviderId(id) ? custom.get(userId, id) : undefined),
     keys: (userId) => vault.list(userId),
     preferences: new SqliteModelPreferenceStore(appDatabase),
@@ -81,6 +87,9 @@ export function createPersonKeyCheck(appDatabase: SqliteDatabase, check: typeof 
   };
 }
 
+const retired = (model: string, provider: string): RunFailedError =>
+  new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${model} (${provider}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);
+
 export interface PersonModelsOptions {
   /** So dos testes: o modelo roteirizado, que recebe a chave como o pi a receberia. */
   resolveProvider?: (selection: ModelSelection, options: ResolveProviderModelOptions) => Promise<ResolvedModel>;
@@ -99,6 +108,12 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
     async resolve(selection, keys) {
       const provider = (await sources.catalog(keys.userId))?.find((item) => item.id === selection.provider);
       const name = providerLabel(selection.provider, provider?.name);
+      const machineId = machineOfProvider(selection.provider);
+      if (machineId) {
+        const model = provider?.models.find((item) => item.id === selection.model);
+        if (!model) throw retired(selection.model, name);
+        return createMachineModel({ generations: sources.generations, keys, machineId, machineName: name, model: { id: model.id, name: model.name ?? model.id } });
+      }
       const apiKey = await keys.get(selection.provider, { modelProvider: name });
       // A chave pode ter sido apagada entre a decisao e a chamada.
       if (!apiKey) {
@@ -108,9 +123,7 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
         const custom = await sources.customProvider(keys.userId, selection.provider);
         return await resolveProvider(selection, { apiKey, custom, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
       } catch (error) {
-        if (error instanceof ModelUnavailableError) {
-          throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);
-        }
+        if (error instanceof ModelUnavailableError) throw retired(selection.model, name);
         throw error;
       }
     },

@@ -102,10 +102,10 @@ export function requestValid(requestedAt: string | Date, now: Date): boolean {
 
 const GIB = 1024 ** 3;
 /**
- * O que um modelo ocupa na memoria alem do arquivo: a conversa (16 mil tokens a 128 KiB) e a area de trabalho. A mesma conta do
+ * O que um modelo ocupa na memoria alem do arquivo: a conversa (32 mil tokens a 128 KiB) e a area de trabalho. A mesma conta do
  * computador (`ModelFit::needed` no app Candeia).
  */
-export const MODEL_MEMORY_OVERHEAD_BYTES = 16384 * 128 * 1024 + 512 * 1024 * 1024;
+export const MODEL_MEMORY_OVERHEAD_BYTES = 32768 * 128 * 1024 + 512 * 1024 * 1024;
 /** As memorias que os computadores costumam ter, em GB. */
 const RAM_SIZES_GB = [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
 

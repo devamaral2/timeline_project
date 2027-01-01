@@ -134,17 +134,6 @@ data class OpenedConversation(
     val local: Boolean = false,
     /** No chat local, o programa do computador que respondeu. */
     val responder: LocalResponder? = null,
-    /**
-     * Na conversa com o modelo de um computador ligado (ADR 0093): o computador que guarda o histórico dela. Com ele a conversa
-     * continua pelo app; sem ele (desligado, removido, outro programa) só se lê.
-     */
-    val machine: ConversationMachine? = null,
-)
-
-/** O computador da conversa `local-model` que continua: [name] é o que o chat mostra (o web guarda o do modelo escolhido). */
-data class ConversationMachine(
-    val id: String,
-    val name: String,
 )
 
 /**
@@ -304,14 +293,8 @@ data class ChatUiState(
             return shown.copy(active = shown.active && turns.any { it.id == shown.messageId && it.running })
         }
 
-    /**
-     * O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. A conversa com o modelo de
-     * um computador ligado (ADR 0093) continua pelo app: só ela sai daqui.
-     */
-    val readOnly: Boolean get() = conversation?.local == true && conversation.machine == null
-
-    /** A conversa que continua no computador da pessoa: só texto, sem arquivos nem ferramentas. */
-    val localContinues: Boolean get() = conversation?.local == true && conversation.machine != null
+    /** O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. */
+    val readOnly: Boolean get() = conversation?.local == true
 
     /** A seta do campo vira o quadrado que cancela o pedido em curso; o chat local só se cancela no computador dele (a API responde 409). */
     val canCancel: Boolean get() = pending?.requestId != null && !readOnly
@@ -348,8 +331,6 @@ data class ChatUiState(
         get() {
             // O chat local só se lê: não há próxima mensagem.
             if (readOnly || agendaAssistantOnly) return false
-            // Um modelo do computador responde pelo computador, não pelo Claude Code.
-            if (model.local != null || localContinues) return false
             val route = conversationRoute
             // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
             if (route != null && route.agent == null && agentMode == null) return false
@@ -364,7 +345,6 @@ data class ChatUiState(
     val commandReader: CommandReader
         get() =
             when {
-                model.local != null || localContinues -> CommandReader.Local
                 claudeCodeActive -> CommandReader.Claude
                 agentMode != null -> CommandReader.Model
                 else -> CommandReader.Agents
