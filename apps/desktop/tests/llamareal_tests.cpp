@@ -28,7 +28,11 @@ bool alive(qint64 pid) {
         return false;
     const QByteArray text = stat.readAll();
     const int close = text.lastIndexOf(')');
-    return close >= 0 && close + 2 < text.size() && text.at(close + 2) != 'Z';
+    if (close < 0 || close + 2 >= text.size())
+        return false;
+    // Z: dead, not collected yet. X: being collected, for an instant before the file is gone.
+    const char state = text.at(close + 2);
+    return state != 'Z' && state != 'X';
 }
 
 // A model that is the small file the person gave: not one of the catalog (nothing of the catalog is ever loaded here).

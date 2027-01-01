@@ -55,14 +55,15 @@ QStringList transcript(const Terminal &terminal) {
     return lines;
 }
 
-// A running process counts as gone once it is a zombie too (nobody reaped it yet).
+// A process counts as gone once it is a zombie (Z, nobody reaped it yet) or is being reaped (X).
 bool alive(qint64 pid) {
     QFile stat(QString("/proc/%1/stat").arg(pid));
     if (!stat.open(QIODevice::ReadOnly))
         return false;
     const QByteArray text = stat.readAll();
     const qsizetype close = text.lastIndexOf(')');
-    return close > 0 && text.mid(close + 2, 1) != "Z";
+    const QByteArray state = text.mid(close + 2, 1);
+    return close > 0 && state != "Z" && state != "X";
 }
 
 void git(const QString &dirPath, const QStringList &args) {
