@@ -147,7 +147,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -161,7 +161,7 @@
               "downloadedBytes": 2600000000,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": null
             },
             {
@@ -175,7 +175,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Bom em código e em português.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -203,7 +203,7 @@
               "downloadedBytes": null,
               "failure": "no_space",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -253,7 +253,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -282,7 +282,7 @@
               "companyId": "google",
               "bytes": 2600000000,
               "description": "Conversa e tarefas gerais.",
-              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,6 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -306,7 +306,7 @@
               "companyId": "google",
               "bytes": 5200000000,
               "description": null,
-              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+              "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 50,
@@ -350,7 +350,7 @@
               "companyId": "microsoft",
               "bytes": 2200000000,
               "description": null,
-              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,2 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -418,7 +418,7 @@
               "companyId": "microsoft",
               "bytes": 2200000000,
               "description": null,
-              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,2 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -442,7 +442,7 @@
               "companyId": "alibaba",
               "bytes": 2500000000,
               "description": "Bom em código e em português.",
-              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -583,7 +583,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -597,7 +597,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -622,7 +622,7 @@
               "companyId": "google",
               "bytes": 2600000000,
               "description": null,
-              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,6 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -646,7 +646,7 @@
               "companyId": "alibaba",
               "bytes": 2500000000,
               "description": null,
-              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -771,7 +771,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -785,7 +785,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -816,7 +816,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -830,7 +830,7 @@
               "downloadedBytes": 2600000000,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": null
             },
             {
@@ -844,7 +844,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Bom em código e em português.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -872,7 +872,7 @@
               "downloadedBytes": null,
               "failure": "no_space",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -922,7 +922,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -967,7 +967,7 @@
               "companyId": "google",
               "bytes": 2600000000,
               "description": "Conversa e tarefas gerais.",
-              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,6 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -991,7 +991,7 @@
               "companyId": "google",
               "bytes": 5200000000,
               "description": null,
-              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+              "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
               "state": "downloading",
               "ready": false,
               "percent": 50,
@@ -1035,7 +1035,7 @@
               "companyId": "microsoft",
               "bytes": 2200000000,
               "description": null,
-              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,2 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -1103,7 +1103,7 @@
               "companyId": "microsoft",
               "bytes": 2200000000,
               "description": null,
-              "needs": "2,2 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,2 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -1127,7 +1127,7 @@
               "companyId": "alibaba",
               "bytes": 2500000000,
               "description": "Bom em código e em português.",
-              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -1159,7 +1159,7 @@
               "companyId": "google",
               "bytes": 2600000000,
               "description": null,
-              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,6 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -1183,7 +1183,7 @@
               "companyId": "alibaba",
               "bytes": 2500000000,
               "description": null,
-              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -1356,7 +1356,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1370,7 +1370,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1384,7 +1384,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": {
                 "id": 12,
                 "action": "download",
@@ -1402,7 +1402,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1416,7 +1416,7 @@
               "downloadedBytes": null,
               "failure": "in_use",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1430,7 +1430,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 13,
                 "action": "delete",
@@ -1459,7 +1459,7 @@
               "companyId": "prism-ml",
               "bytes": 2556640128,
               "description": "Conversa e tarefas gerais.",
-              "needs": "2,6 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,6 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -1483,7 +1483,7 @@
               "companyId": "ollama",
               "bytes": 1400000000,
               "description": null,
-              "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+              "needs": "1,4 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -1507,7 +1507,7 @@
               "companyId": "ollama",
               "bytes": 2000000000,
               "description": null,
-              "needs": "2,0 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,0 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -1531,7 +1531,7 @@
               "companyId": "ollama",
               "bytes": 800000000,
               "description": null,
-              "needs": "0,8 GB no disco, 8 GB de RAM recomendados",
+              "needs": "0,8 GB no disco, 12 GB de RAM recomendados",
               "state": "ready",
               "ready": true,
               "percent": null,
@@ -1551,7 +1551,7 @@
               "companyId": "ollama",
               "bytes": 2500000000,
               "description": null,
-              "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+              "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,
@@ -1579,7 +1579,7 @@
               "companyId": "ollama",
               "bytes": 5200000000,
               "description": null,
-              "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+              "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
               "state": "available",
               "ready": false,
               "percent": null,

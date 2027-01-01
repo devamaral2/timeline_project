@@ -74,18 +74,6 @@ class ModelRulesTests : public QObject {
         }
     }
     static QJsonValue orNull(const QString &value) { return value.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(value); }
-    static QJsonValue json(const ComputerGroup &group) {
-        if (group.rows.isEmpty())
-            return QJsonValue(QJsonValue::Null);
-        // The one text that is not the web's: the app has a screen of its own where the models are downloaded.
-        const QString explanation = QString(group.explanation).replace("em Modelos neste computador, no pé da barra da esquerda", "em Provedores, em Modelos no computador");
-        QJsonArray rows;
-        for (const ComputerRow &row : group.rows)
-            rows << QJsonObject{{"key", row.key},           {"machineId", row.machineId},   {"modelId", row.modelId},
-                                {"name", row.name},         {"companyId", row.companyId},   {"selectable", row.selectable},
-                                {"favoriteId", orNull(row.favoriteId)}, {"reason", orNull(row.reason)}, {"detail", row.detail}};
-        return QJsonObject{{"title", group.title}, {"explanation", explanation}, {"rows", rows}};
-    }
     Followed followed(const QJsonValue &sent) const { return {choice(sent), m_options.companies}; }
 
 private slots:
@@ -99,7 +87,7 @@ private slots:
         m_cases = fixture("model-picker").object();
         m_options = ModelOptions::fromJson(fixture("model-picker-options").object());
         QVERIFY(!m_cases.isEmpty());
-        QCOMPARE(m_options.companies.size(), 5);
+        QCOMPARE(m_options.companies.size(), 6); // the sixth runs on a computer of the person
     }
 
     // The words of the sheet, by the key they have on the web: the source here is English.
@@ -264,9 +252,7 @@ private slots:
             return QJsonValue(list);
         });
         check("openingBlock", [this](const QJsonObject &given) {
-            const QJsonValue computer = given.value("computerFavorite");
-            return QJsonValue(openingBlock(modelBlocks(m_options.companies, strings(given.value("favorites"))), choice(given.value("asked")),
-                                           computer.isBool() ? std::optional<bool>(computer.toBool()) : std::nullopt));
+            return QJsonValue(openingBlock(modelBlocks(m_options.companies, strings(given.value("favorites"))), choice(given.value("asked"))));
         });
         check("search", [this](const QJsonObject &given) {
             QJsonArray ids;
@@ -283,35 +269,6 @@ private slots:
         check("toggleFavorite", [](const QJsonObject &given) {
             return QJsonValue(QJsonArray::fromStringList(toggleFavorite(strings(given.value("favorites")), given.value("id").toString())));
         });
-    }
-
-    void theModelsOfTheComputers() {
-        const QJsonObject local = fixture("model-picker-local").object();
-        const QJsonArray cases = local.value("cases").toArray();
-        QVERIFY(!cases.isEmpty());
-        for (const QJsonValue &item : cases) {
-            const MachineList machines = MachineList::fromJson(item.toObject());
-            QCOMPARE(text(json(computerGroup(machines, false))), text(item.toObject().value("group")));
-            QCOMPARE(text(json(computerGroup(machines, true))), text(item.toObject().value("choosable")));
-        }
-        const QJsonObject catalog = local.value("catalog").toObject();
-        QCOMPARE(text(json(computerGroup(MachineList::fromJson({{"catalog", catalog.value("models")}}), true))), text(catalog.value("group")));
-        const QList<ComputerRow> offered = computerGroup(MachineList::fromJson({{"catalog", catalog.value("models")}}), true).rows;
-        const QJsonArray searches = local.value("search").toArray();
-        QVERIFY(!searches.isEmpty());
-        for (const QJsonValue &item : searches) {
-            QStringList keys;
-            for (const ComputerRow &row : searchComputerRows(offered, item.toObject().value("query").toString()))
-                keys << row.key;
-            QCOMPARE(keys, strings(item.toObject().value("result")));
-        }
-        for (const QJsonValue &item : local.value("favorites").toArray()) {
-            QStringList keys;
-            for (const ComputerRow &row :
-                 favoriteComputerRows(computerGroup(MachineList::fromJson(item.toObject()), true), strings(item.toObject().value("favorites"))))
-                keys << row.key;
-            QCOMPARE(keys, strings(item.toObject().value("result")));
-        }
     }
 
     void theFreeUseIsSaid() {

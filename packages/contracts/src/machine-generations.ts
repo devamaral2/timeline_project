@@ -79,7 +79,7 @@ export const MACHINE_FAILED_CODE = "machine_failed";
 
 /** O que a pessoa le quando o computador nao gerou. */
 export const MACHINE_GENERATION_FAILURE_TEXTS: Record<MachineGenerationFailure, string> = {
-  missing: "O programa que roda os modelos não está instalado nesse computador. Abra o Candeia nele e instale por lá.",
+  missing: "Esse computador está sem o modelo, ou sem o programa que o roda. Abra o Candeia nele e baixe por lá.",
   version: "O programa que roda os modelos é de uma versão que o Candeia não usa. Atualize-o pelo Candeia.",
   modelFile: "O arquivo do modelo não está inteiro nesse computador. Baixe-o de novo pelo Candeia.",
   memory: "O computador ficou sem memória para abrir esse modelo.",

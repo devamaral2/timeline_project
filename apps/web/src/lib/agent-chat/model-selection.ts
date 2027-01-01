@@ -61,11 +61,15 @@ function providerModel(connections: readonly ModelConnectionDto[], remembered: s
  * A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho.
  * Confere a escolha da pessoa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
  * modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do padrão. Sem escolha, o padrão.
+ * O computador que desligou sai da lista, mas a escolha fica (ADR 0107): o pedido diz que ele está desligado, e a conversa não
+ * passa para outro modelo sem a pessoa pedir.
  */
 export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSelection | null): StoredModelSelection {
   const models = stored?.models ?? {};
   const current = stored?.current;
-  const model = current && providerModel(connectionsOf(options, current.provider), current.model);
+  const connections = current ? connectionsOf(options, current.provider) : [];
+  if (current && connections.length === 0 && isMachineProviderId(current.provider)) return { current, models };
+  const model = current && providerModel(connections, current.model);
   if (!current || !model) return { current: options.default, models: { ...models, [options.default.provider]: options.default.model } };
   const effort = MODEL_EFFORTS.includes(current.effort) ? current.effort : options.default.effort;
   return { current: { ...current, model, effort }, models: { ...models, [current.provider]: model } };

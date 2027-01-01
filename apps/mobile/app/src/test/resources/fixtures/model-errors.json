@@ -47,6 +47,24 @@
     },
     {
       "args": [
+        "machine_offline: O computador mesa-linux não respondeu. Abra o Candeia nele e tente de novo, ou escolha outro modelo."
+      ],
+      "result": {
+        "code": "machine_offline",
+        "text": "O computador mesa-linux não respondeu. Abra o Candeia nele e tente de novo, ou escolha outro modelo."
+      }
+    },
+    {
+      "args": [
+        "machine_failed: O computador mesa-linux parou de responder no meio. Veja se o Candeia está aberto nele e tente de novo."
+      ],
+      "result": {
+        "code": "machine_failed",
+        "text": "O computador mesa-linux parou de responder no meio. Veja se o Candeia está aberto nele e tente de novo."
+      }
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": {
@@ -172,6 +190,18 @@
     },
     {
       "args": [
+        "machine_offline: O computador mesa-linux não respondeu. Abra o Candeia nele e tente de novo, ou escolha outro modelo."
+      ],
+      "result": "O computador mesa-linux não respondeu. Abra o Candeia nele e tente de novo, ou escolha outro modelo."
+    },
+    {
+      "args": [
+        "machine_failed: O computador mesa-linux parou de responder no meio. Veja se o Candeia está aberto nele e tente de novo."
+      ],
+      "result": "O computador mesa-linux parou de responder no meio. Veja se o Candeia está aberto nele e tente de novo."
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
@@ -271,6 +301,18 @@
     {
       "args": [
         "model_no_room"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "machine_offline"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "machine_failed"
       ],
       "result": true
     },

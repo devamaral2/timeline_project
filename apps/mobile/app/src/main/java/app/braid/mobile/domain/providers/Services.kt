@@ -8,6 +8,7 @@ import app.braid.mobile.domain.machines.ComputerGroup
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.computerBadges
 import app.braid.mobile.domain.machines.computerConnected
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.machines.localWayName
 import app.braid.mobile.domain.machines.modelsSearchWords
 import app.braid.mobile.domain.request.FREE_PROVIDER
@@ -135,10 +136,13 @@ private val Provider.settled: Boolean get() = current != null || candidate?.stat
  * linha "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
  */
 fun serviceList(
-    providers: List<Provider>,
+    all: List<Provider>,
     locals: List<String>,
     computer: ComputerModelsInput? = null,
 ): List<Service> {
+    // Um computador da pessoa também vem entre os provedores (ADR 0107), mas não é um serviço que pede chave: os modelos dele
+    // estão em "Modelos no computador".
+    val providers = all.filterNot { isMachineProviderId(it.id) }
     val byId = providers.associateBy { it.id }
     val others = providers.map { it.id }.filter { it != PLAN_PROVIDER && it !in ORDER }
     val services =
@@ -385,6 +389,9 @@ fun currentModel(
     }
     val by =
         when {
+            // O computador não é um serviço da lista: o cartão diz o nome dele.
+            isMachineProviderId(choice.provider) ->
+                "No computador ${providers.firstOrNull { it.id == choice.provider }?.name ?: "da sua lista"}"
             service?.plan?.id == choice.provider -> "Pelo OpenCode Go"
             else -> service?.by ?: "Por outro serviço"
         }

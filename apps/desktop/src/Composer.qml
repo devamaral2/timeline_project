@@ -39,7 +39,6 @@ Item {
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "sensitive":
         case "refused": return chat.sendErrorText;
-        case "machineGone": return qsTr("That computer is no longer on your list.");
         case "notAVideo": return qsTr("That link is not of a YouTube video.");
         case "invalid": return qsTr("The server refused this message");
         case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
@@ -555,7 +554,9 @@ Item {
                 Layout.bottomMargin: 4
                 visible: root.readOnly
                 text: root.elsewhereChat
-                      ? qsTr("Read only. This chat runs on a computer, and its session or the project's folder is not on this one.")
+                      ? (chat.activeProgram === "local-model"
+                         ? qsTr("Read only. Chats with the old Model on this computer can no longer be continued. Start a new chat and choose the model there.")
+                         : qsTr("Read only. This chat runs on a computer, and its session or the project's folder is not on this one."))
                       : chat.activeClaude.canContinueHere === true
                       ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
                       : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")
@@ -679,8 +680,7 @@ Item {
                       : chat.activeClaude.setup === "outdated"
                         ? wording.programError("outdated", chat.activeClaude.setupDetail)
                       : chat.activeClaude.setup === "unsupported"
-                        ? (wording.program() === "local-model" ? wording.programError("version", chat.activeClaude.setupDetail)
-                           : qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail))
+                        ? qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail)
                         : qsTr("%1 is not signed in. Run `%2` in a terminal, then send again.").arg(wording.programName()).arg(wording.loginCommand())
                 color: theme.destructive
                 font.pixelSize: theme.textBody

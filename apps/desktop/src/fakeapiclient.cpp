@@ -253,82 +253,6 @@ void FakeApiClient::freeUsage(ApiCallback<FreeUsage> done) {
     answer<FreeUsage>("freeUsage", {}, std::move(done), [this] { return m_freeUsage; });
 }
 
-void FakeApiClient::listMachines(ApiCallback<MachineList> done) {
-    answer<MachineList>("listMachines", {}, std::move(done), [this] { return m_machines; });
-}
-
-void FakeApiClient::sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) {
-    QVariantMap args = turn.toJson().toVariantMap();
-    args.insert("machineId", machineId);
-    respond<RequestDto>("sendMachineTurn", args, std::move(done), [this, machineId, turn] {
-        ApiReply<RequestDto> reply;
-        const auto refuse = [&reply](const char *code, const QString &text) {
-            reply.error = {ApiError::Conflict, 409, 0, text, QString::fromLatin1(code)};
-            return reply;
-        };
-        const MachineInfo *machine = nullptr;
-        for (const MachineInfo &candidate : std::as_const(m_machines.machines))
-            if (candidate.id == machineId)
-                machine = &candidate;
-        if (!machine) {
-            reply.error = {ApiError::NotFound, 404, 0, {}, {}};
-            return reply;
-        }
-        if (!machine->online)
-            return refuse("machine_offline", "Esse computador está desligado. Abra o app dele e tente de novo.");
-        QString name;
-        for (const MachineModelInfo &model : machine->models)
-            if (model.id == turn.modelId && model.state == "ready")
-                name = model.name;
-        if (name.isEmpty())
-            return refuse("model_not_ready", "Esse modelo não está baixado nesse computador.");
-        RequestDto *target = nullptr;
-        for (RequestDto &existing : m_requests)
-            if (!turn.sessionId.isEmpty() && existing.id == turn.sessionId)
-                target = &existing;
-        if (target && target->machineId != machineId)
-            return refuse("conversation_elsewhere", "Essa conversa só continua no computador em que ela começou.");
-        if (!target) {
-            RequestDto created;
-            created.id = turn.id;
-            created.kind = "chat";
-            created.route = "local";
-            created.title = turn.message.left(60);
-            created.localProgram = "local-model";
-            created.localSessionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-            created.machineId = machineId;
-            created.machineOnline = true;
-            for (const Project &project : std::as_const(m_projects))
-                if (project.id == turn.projectId)
-                    created.project = project;
-            m_requests << created;
-            target = &m_requests.last();
-        }
-        Turn asked;
-        asked.id = turn.id;
-        asked.route = "local";
-        asked.status = "running";
-        asked.text = turn.message;
-        asked.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-        target->turns << asked;
-        target->status = "running";
-        target->text = turn.message;
-        target->turnId = asked.id;
-        target->localModel = name;
-        MachineOrder order;
-        order.kind = "turn";
-        order.turnId = turn.id;
-        order.sessionId = target->localSessionId;
-        order.modelId = turn.modelId;
-        order.message = turn.message;
-        order.projectId = target->project.id;
-        order.resume = !turn.sessionId.isEmpty();
-        pushOrder(order);
-        reply.value.id = target->id; // the answer is only the ids
-        return reply;
-    });
-}
-
 void FakeApiClient::requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) {
     const bool again = m_transcriptions.contains(url);
     respond<TranscriptionRequest>("requestTranscription", {{"url", url}}, std::move(done), [this, url, again] {
@@ -520,9 +444,6 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
         return refuse(ApiError::Invalid, 400, "1 to 8 turns");
     if (report.program.isEmpty())
         return refuse(ApiError::Invalid, 400, "program is required");
-    // The API's rule (ADR 0093): the program `local-model` says which computer it is, no other program does.
-    if ((report.program == QLatin1String("local-model")) != !report.machineId.isEmpty())
-        return refuse(ApiError::Invalid, 400, "machineId is for the program local-model, and required there");
     RequestDto *chat = nullptr;
     for (RequestDto &existing : m_requests)
         if (existing.route == "local" && existing.localProgram == report.program && existing.localSessionId == sessionId)
@@ -596,7 +517,11 @@ void FakeApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
     respond<LocalChatResult>("reportLocalChat", {{"sessionId", sessionId}, {"body", report.toJson().toVariantMap()}}, std::move(done),
                              [this, sessionId, report] {
                                  ApiReply<LocalChatResult> reply;
-                                 reply.value = applyLocalReport(sessionId, report, &reply.error);
+                                 // Old conversations with a model of a computer are only read (ADR 0107).
+                                 if (report.program == QLatin1String("local-model"))
+                                     reply.error = {ApiError::Invalid, 400, 0, "program is not valid"};
+                                 else
+                                     reply.value = applyLocalReport(sessionId, report, &reply.error);
                                  return reply;
                              });
 }
@@ -610,23 +535,37 @@ void FakeApiClient::reportMachine(const QString &machineId, const MachineReport 
                                 });
 }
 
-qint64 FakeApiClient::pushOrder(MachineOrder order) {
-    order.id = ++m_lastOrderId;
-    m_orders << order;
-    m_orderStates.insert(order.id, QStringLiteral("pending"));
-    return order.id;
+QString FakeApiClient::pushGeneration(const QString &modelId, const QJsonObject &request) {
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_generations.insert(id, {{modelId, request}});
+    m_generationOrder << id;
+    return id;
 }
 
-void FakeApiClient::setOrderState(qint64 id, const QString &state) {
-    if (m_orderStates.contains(id) && m_orderStates.value(id) == QLatin1String("pending"))
-        m_orderStates.insert(id, state);
+void FakeApiClient::cancelGeneration(const QString &id) {
+    if (m_generations.contains(id))
+        m_generations[id].wanted = false;
+}
+
+QString FakeApiClient::generationText(const QString &id) const {
+    QString text;
+    for (const MachineGenerationOutput &output : m_generations.value(id).outputs)
+        text += output.text;
+    return text;
 }
 
 QList<MachineOrder> FakeApiClient::pendingOrders() const {
     QList<MachineOrder> pending = m_folderRequests;
-    for (const MachineOrder &order : m_orders)
-        if (m_orderStates.value(order.id) == QLatin1String("pending"))
-            pending << order;
+    for (const QString &id : m_generationOrder) {
+        const Generation &generation = m_generations[id];
+        if (generation.claimed || !generation.wanted)
+            continue;
+        MachineOrder order;
+        order.id = id;
+        order.kind = QStringLiteral("generate");
+        order.modelId = generation.job.modelId;
+        pending << order;
+    }
     return pending;
 }
 
@@ -652,19 +591,40 @@ void FakeApiClient::pollMachineOrders(const QString &machineId, ApiCallback<QLis
     });
 }
 
-void FakeApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) {
-    answer<MachineOrderAcceptance>("acceptMachineOrder", {{"machineId", machineId}, {"orderId", orderId}}, std::move(done), [this, orderId] {
-        const QString state = m_orderStates.value(orderId, QStringLiteral("unknown"));
-        if (state == QLatin1String("pending"))
-            m_orderStates.insert(orderId, QStringLiteral("accepted"));
-        if (state == QLatin1String("pending") || state == QLatin1String("accepted"))
-            return MachineOrderAcceptance{true, {}};
-        return MachineOrderAcceptance{false, state};
+void FakeApiClient::claimGeneration(const QString &machineId, const QString &id, ApiCallback<MachineGenerationJob> done) {
+    respond<MachineGenerationJob>("claimGeneration", {{"machineId", machineId}, {"id", id}}, std::move(done), [this, id] {
+        ApiReply<MachineGenerationJob> reply;
+        const auto found = m_generations.find(id);
+        if (found == m_generations.end() || found->claimed || !found->wanted) {
+            reply.error = {ApiError::NotFound, 404, 0, "Generation not found"};
+            return reply;
+        }
+        found->claimed = true;
+        reply.value = found->job;
+        return reply;
     });
 }
 
+void FakeApiClient::sendGenerationOutput(const QString &machineId, const QString &id, const MachineGenerationOutput &output,
+                                         ApiCallback<MachineGenerationReceipt> done) {
+    respond<MachineGenerationReceipt>(
+        "sendGenerationOutput", {{"machineId", machineId}, {"id", id}, {"body", output.toJson().toVariantMap()}}, std::move(done),
+        [this, id, output] {
+            ApiReply<MachineGenerationReceipt> reply;
+            const auto found = m_generations.find(id);
+            if (found == m_generations.end()) {
+                reply.error = {ApiError::NotFound, 404, 0, "Generation not found"};
+                return reply;
+            }
+            if (output.seq == found->outputs.size())
+                found->outputs << output;
+            reply.value.wanted = found->wanted;
+            return reply;
+        });
+}
+
 void FakeApiClient::forgetFolderRequest(const QString &requestId) {
-    m_folderRequests.removeIf([&requestId](const MachineOrder &order) { return order.requestId == requestId; });
+    m_folderRequests.removeIf([&requestId](const MachineOrder &order) { return order.id == requestId; });
 }
 
 std::optional<QJsonObject> FakeApiClient::folderAnswer(const QString &requestId) const {
@@ -676,7 +636,7 @@ void FakeApiClient::answerMachineFolder(const QString &machineId, const QString 
     respond<Unit>("answerMachineFolder", {{"machineId", machineId}, {"requestId", requestId}, {"body", answer.toJson().toVariantMap()}},
                   std::move(done), [this, requestId, answer]() -> ApiReply<Unit> {
                       const bool waiting = std::any_of(m_folderRequests.cbegin(), m_folderRequests.cend(),
-                                                       [&](const MachineOrder &order) { return order.requestId == requestId; });
+                                                       [&](const MachineOrder &order) { return order.id == requestId; });
                       if (!waiting)
                           return {ApiError{ApiError::NotFound, 404, 0, "nobody waits"}, {}};
                       forgetFolderRequest(requestId);
@@ -713,8 +673,6 @@ void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &proje
     LocalChatReport report;
     report.program = program;
     report.projectId = project.id;
-    if (program == QLatin1String("local-model"))
-        report.machineId = QStringLiteral("00000000-0000-4000-8000-0000000000bb"); // another computer of the person, say
     report.turns = turns;
     ApiError error;
     applyLocalReport(sessionId, report, &error);

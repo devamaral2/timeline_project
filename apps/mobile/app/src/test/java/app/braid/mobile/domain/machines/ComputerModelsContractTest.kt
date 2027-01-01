@@ -8,10 +8,6 @@ import app.braid.mobile.data.machines.ModelRequestBodyDto
 import app.braid.mobile.data.machines.OllamaSearchDto
 import app.braid.mobile.data.machines.OllamaTagsDto
 import app.braid.mobile.data.machines.toDomain
-import app.braid.mobile.domain.chat.COMPUTER_BLOCK
-import app.braid.mobile.domain.chat.FAVORITES_BLOCK
-import app.braid.mobile.domain.chat.ModelBlock
-import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -34,7 +30,7 @@ private val OLLAMA_CODES = listOf("ollama_unavailable", "ollama_model_not_found"
 
 /**
  * Os modelos do computador contra o que `lib/machines/models.ts` do web devolveu (spec #524, ticket #533): estados, textos,
- * selos, nota, busca e o grupo do seletor, caso a caso, pelas fixtures `machines-models-*` e `model-picker-local`.
+ * selos, nota e busca, caso a caso, pelas fixtures `machines-models-*`.
  */
 class ComputerModelsContractTest {
     private val rules = Fixtures.json("machines-models-rules").jsonObject
@@ -154,68 +150,6 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `the picker group is what the computers have or can install, or none, read-only or choosable as the web has it`() {
-        val local = Fixtures.json("model-picker-local").jsonObject
-        assertEquals(now, Instant.parse(local.text("now")))
-        assertEquals(cases.map { it.text("name") }, local.objects("cases").map { it.text("name") })
-        for (case in local.objects("cases")) {
-            val list = machines(case.getValue("machines"))
-            val name = case.text("name")
-            checkGroup("$name (read-only)", computerPickerGroup(list, emptyList()), case["group"])
-            checkGroup("$name (choosable)", computerPickerGroup(list, emptyList(), choosable = true), case["choosable"])
-        }
-        assertTrue(local.objects("cases").any { it["group"] is JsonNull })
-        // Sem computador com modelos, a aba mostra o que dá para instalar.
-        val fromCatalog = local.getValue("catalog").jsonObject
-        val models = fromCatalog.getValue("models").jsonArray.map { it.jsonObject }
-        val catalog = models.map(::catalogModel)
-        checkGroup("catalog", computerPickerGroup(emptyList(), catalog, choosable = true), fromCatalog["group"])
-        // Na conversa, o modelo de um computador desligado aparece sem ação, com o motivo; o do ligado se escolhe.
-        val several = local.objects("cases").single { it.text("name") == "several" }
-        val rows = checkNotNull(computerPickerGroup(machines(several.getValue("machines")), emptyList(), choosable = true)).rows
-        assertEquals(listOf(true, false), rows.take(2).map { it.selectable })
-        assertEquals(listOf(null, ComputerModelTexts.PICKER_OFFLINE), rows.take(2).map { it.reason })
-    }
-
-    private fun catalogModel(it: JsonObject) =
-        CatalogModel(
-            it.text("id"),
-            it.text("name"),
-            it.text("company"),
-            it.text("companyId"),
-            it.text("description"),
-            it.getValue("bytes").jsonPrimitive.long,
-            it.getValue("ramGb").jsonPrimitive.int,
-        )
-
-    private fun checkGroup(
-        name: String,
-        group: ComputerPickerGroup?,
-        expected: JsonElement?,
-    ) {
-        val told = expected?.takeUnless { it is JsonNull }?.jsonObject
-        if (told == null) {
-            assertNull(name, group)
-            return
-        }
-        requireNotNull(group) { name }
-        assertEquals(name, told.text("title"), group.title)
-        assertEquals(name, told.text("explanation"), group.explanation)
-        val rows = told.objects("rows")
-        assertEquals(name, rows.map { it.text("key") }, group.rows.map { it.key })
-        for ((row, wants) in group.rows.zip(rows)) {
-            assertEquals(name, wants.text("machineId"), row.machineId)
-            assertEquals(name, wants.text("modelId"), row.modelId)
-            assertEquals(name, wants.text("name"), row.name)
-            assertEquals(name, wants.text("companyId"), row.companyId)
-            assertEquals(name, wants.text("detail"), row.detail)
-            assertEquals(name, wants.bool("selectable"), row.selectable)
-            assertEquals(name, wants.textOrNull("reason"), row.reason)
-            assertEquals(name, wants.textOrNull("favoriteId"), row.favoriteId)
-        }
-    }
-
-    @Test
     fun `the catalog lists in the row when no computer reported a model, and the hint says why`() {
         val told = Fixtures.json("machines-models-catalog").jsonObject
         val catalog =
@@ -250,57 +184,6 @@ class ComputerModelsContractTest {
         val reported = computerGroups(machines(cases.single { it.text("name") == "all-states" }.getValue("machines")), now)
         assertEquals(reported, listedGroups(reported, catalog))
         assertEquals(emptyList<ComputerGroup>(), listedGroups(emptyList(), emptyList()))
-    }
-
-    @Test
-    fun `the picker puts the computer tab right after the favorites`() {
-        val local = Fixtures.json("model-picker-local").jsonObject
-        val several = machines(local.objects("cases").single { it.text("name") == "several" }.getValue("machines"))
-        val group = checkNotNull(computerPickerGroup(several, emptyList()))
-        val blocks =
-            listOf(
-                ModelBlock(FAVORITES_BLOCK, "Favoritos", emptyList(), count = 0),
-                ModelBlock("openrouter", "OpenRouter", emptyList(), count = 3),
-            )
-
-        val with = withComputerBlock(blocks, group)
-
-        assertEquals(listOf(FAVORITES_BLOCK, COMPUTER_BLOCK, "openrouter"), with.map { it.id })
-        assertEquals(ComputerModelTexts.PICKER_TITLE, with[1].name)
-        assertEquals(group.rows.size, with[1].count)
-        assertEquals(blocks, withComputerBlock(blocks, null))
-        assertEquals(listOf(2, group.rows.size, 3), withComputerBlock(blocks, group, starred = 2).map { it.count })
-    }
-
-    @Test
-    fun `the search of the computer tab finds the same rows as the web`() {
-        val fixture = Fixtures.json("model-picker-local").jsonObject
-        val models =
-            fixture
-                .getValue("catalog")
-                .jsonObject
-                .getValue("models")
-                .jsonArray
-                .map { it.jsonObject }
-        val catalog = models.map(::catalogModel)
-        val rows = checkNotNull(computerPickerGroup(emptyList(), catalog, choosable = true)).rows
-        for (case in fixture.objects("search")) {
-            val query = case.getValue("query").jsonPrimitive.content
-            assertEquals(
-                query,
-                case.getValue("result").jsonArray.map { it.jsonPrimitive.content },
-                searchComputerRows(rows, query).map { it.key },
-            )
-        }
-    }
-
-    @Test
-    fun `the computer models saved to the favorites come in the saved order, only the installed ones`() {
-        for (case in Fixtures.json("model-picker-local").jsonObject.objects("favorites")) {
-            val group = computerPickerGroup(machines(case.getValue("machines")), emptyList(), choosable = true)
-            val rows = favoriteComputerRows(group, case.getValue("favorites").jsonArray.map { it.jsonPrimitive.content })
-            assertEquals(case.getValue("result").jsonArray.map { it.jsonPrimitive.content }, rows.map { it.key })
-        }
     }
 
     @Test
@@ -346,14 +229,6 @@ class ComputerModelsContractTest {
                 "ollamaLoadingVersions" to ComputerModelTexts.OLLAMA_LOADING_VERSIONS,
                 "ollamaNoVersions" to ComputerModelTexts.OLLAMA_NO_VERSIONS,
                 "ollamaTarget" to ComputerModelTexts.OLLAMA_TARGET,
-                "pickerTitle" to ComputerModelTexts.PICKER_TITLE,
-                "pickerStrip" to ComputerModelTexts.PICKER_STRIP,
-                "pickerExplanation" to ComputerModelTexts.PICKER_EXPLANATION,
-                "pickerChoosable" to ComputerModelTexts.PICKER_CHOOSABLE,
-                "pickerOffline" to ComputerModelTexts.PICKER_OFFLINE,
-                "pickerInstall" to ComputerModelTexts.PICKER_INSTALL,
-                "pickerNeedsApp" to ComputerModelTexts.PICKER_NEEDS_APP,
-                "pickerToInstall" to ComputerModelTexts.PICKER_TO_INSTALL,
             )
         // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
         assertEquals(texts.keys, plain.keys + setOf("fit", "failure", "ollamaErrors", "samples"))
@@ -392,9 +267,6 @@ class ComputerModelsContractTest {
                 "ollamaDownloads" to ComputerModelTexts.ollamaDownloads("1,2 mi"),
                 "ollamaVersionsOf" to ComputerModelTexts.ollamaVersionsOf("qwen3"),
                 "ollamaMore" to ComputerModelTexts.ollamaMore(2),
-                "pickerDetail" to ComputerModelTexts.pickerDetail("2,6", "estação", true, null),
-                "pickerDetailToInstall" to ComputerModelTexts.pickerDetail("2,6", null, false, ComputerModelTexts.PICKER_TO_INSTALL),
-                "pickerDownloading" to ComputerModelTexts.pickerDownloading(42),
             ),
             samples,
         )
@@ -505,7 +377,7 @@ class ComputerModelsContractTest {
         assertEquals(ModelFailure.NoSpace, desk.models.single { it.id == "sem-espaco" }.failure)
         assertEquals("Conversa e tarefas gerais.", desk.models.single { it.id == "pronto" }.description)
         assertNull(desk.models.single { it.id == "baixando" }.description)
-        assertEquals(8, desk.models.single { it.id == "pronto" }.ramGb)
+        assertEquals(12, desk.models.single { it.id == "pronto" }.ramGb)
         val asked = desk.models.single { it.id == "pedido-baixar" }.request
         assertEquals(ModelRequestAction.Download, asked?.action)
         assertEquals(7L, asked?.id)

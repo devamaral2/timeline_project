@@ -3193,6 +3193,129 @@
           "anthropic": "claude-opus-5-5"
         }
       }
+    },
+    {
+      "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        },
+        {
+          "current": {
+            "provider": "machine-00000000-0000-4000-8000-000000000001",
+            "model": "bonsai-2-9b",
+            "effort": "none"
+          },
+          "models": {
+            "anthropic": "claude-opus-5-5"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "none"
+        },
+        "models": {
+          "anthropic": "claude-opus-5-5"
+        }
+      }
     }
   ],
   "withProvider": [
@@ -4496,6 +4619,111 @@
     },
     {
       "args": [
+        {
+          "companies": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "anthropic/claude-opus-5-5",
+                  "name": "Opus 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-opus-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "anthropic/claude-sonnet-5-5",
+                  "name": "Sonnet 5.5",
+                  "connections": [
+                    {
+                      "provider": "anthropic",
+                      "name": "Anthropic",
+                      "model": "claude-sonnet-5-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "openrouter/google/gemini-4-neon",
+                  "name": "Gemini 4 Neon",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "google/gemini-4-neon",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false
+                    }
+                  ]
+                },
+                {
+                  "id": "openrouter/meta/llama-5",
+                  "name": "Llama 5",
+                  "connections": [
+                    {
+                      "provider": "openrouter",
+                      "name": "OpenRouter",
+                      "model": "meta/llama-5",
+                      "efforts": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ],
+                      "fast": false,
+                      "ultracode": false,
+                      "providerDefault": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        },
+        "machine-00000000-0000-4000-8000-000000000001"
+      ],
+      "result": "Computador"
+    },
+    {
+      "args": [
         null,
         "openrouter"
       ],
@@ -4514,6 +4742,13 @@
         "custom-modelos-0123456789ab"
       ],
       "result": "API personalizada"
+    },
+    {
+      "args": [
+        null,
+        "machine-00000000-0000-4000-8000-000000000001"
+      ],
+      "result": "Computador"
     }
   ],
   "effectiveDefault": [
@@ -7293,12 +7528,6 @@
         "claude"
       ],
       "result": []
-    },
-    {
-      "args": [
-        "local"
-      ],
-      "result": []
     }
   ],
   "commandOwnersText": [
@@ -7405,6 +7634,18 @@
         "model_no_room"
       ],
       "result": "O pedido não coube no modelo, e ele parou antes de responder. Aumente o contexto dele em Configurações → Provedores ou escolha outro modelo."
+    },
+    {
+      "args": [
+        "machine_offline"
+      ],
+      "result": "O computador está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo."
+    },
+    {
+      "args": [
+        "machine_failed"
+      ],
+      "result": "O computador não conseguiu responder. Tente de novo ou escolha outro modelo."
     },
     {
       "args": [

@@ -3,7 +3,7 @@
 #include <QtTest>
 
 #include "remotefolders.h"
-#include "remoteturnrunner.h"
+#include "generationrunner.h"
 #include "testsupport.h"
 
 using testsupport::Harness;
@@ -39,7 +39,7 @@ struct Rig {
     Disk disk;
     LlamaHost host;
     Harness h;
-    std::unique_ptr<RemoteTurnRunner> runner;
+    std::unique_ptr<GenerationRunner> runner;
     std::unique_ptr<RemoteFolders> folders;
     int asked = 0;
 
@@ -47,22 +47,22 @@ struct Rig {
         h.api.setProjects({kCasa});
         h.api.setOrderWait(20);
         QVERIFY(h.signIn());
-        runner = std::make_unique<RemoteTurnRunner>(&h.api, &h.session, &host, &h.localChats, kMachine);
+        runner = std::make_unique<GenerationRunner>(&h.api, &h.session, &host, kMachine);
         runner->setPollGap(10);
         runner->setRetryInterval(30);
         folders = std::make_unique<RemoteFolders>(&h.api, &h.session, &h.folderLinks, kMachine);
         folders->setHome(disk.home);
-        QObject::connect(runner.get(), &RemoteTurnRunner::folderRequested, folders.get(), &RemoteFolders::handle);
+        QObject::connect(runner.get(), &GenerationRunner::folderRequested, folders.get(), &RemoteFolders::handle);
     }
     QString ask(const QString &kind, const QString &path, const QString &projectId = {}, bool replace = false) {
         MachineOrder order;
-        order.requestId = QStringLiteral("request-%1").arg(++asked);
+        order.id = QStringLiteral("request-%1").arg(++asked);
         order.kind = kind;
         order.path = path;
         order.projectId = projectId;
         order.replace = replace;
         h.api.pushFolderRequest(order);
-        return order.requestId;
+        return order.id;
     }
     // Asks and waits for what the web gets.
     QJsonObject answerTo(const QString &kind, const QString &path, const QString &projectId = {}, bool replace = false) {
@@ -227,7 +227,7 @@ private slots:
     void whatOneAccountAskedIsNotLinkedForTheNext() {
         Rig rig;
         MachineOrder order;
-        order.requestId = "request-x";
+        order.id = "request-x";
         order.kind = "link_folder";
         order.path = "projetos/braid";
         order.projectId = kCasa.id;

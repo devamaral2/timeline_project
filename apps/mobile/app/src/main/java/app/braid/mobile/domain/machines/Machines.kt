@@ -7,6 +7,14 @@ import java.time.Instant
  * computador e a API só guarda: aqui o app lê a lista e remove, sem nunca relatar.
  */
 
+/** O provedor de um computador nas escolhas de modelo é o prefixo mais o id dele (`MACHINE_PROVIDER_ID_PREFIX` do contrato). */
+private const val MACHINE_PROVIDER_ID_PREFIX = "machine-"
+
+/** Quem escreveu, quando só se sabe o id: o computador está desligado ou saiu da lista (`MACHINE_PROVIDER_LABEL` do contrato). */
+const val MACHINE_PROVIDER_LABEL = "Computador"
+
+fun isMachineProviderId(id: String): Boolean = id.startsWith(MACHINE_PROVIDER_ID_PREFIX)
+
 /** De quanto em quanto se relê os computadores com a página à vista: o `MACHINES_POLL_MS` do `models-screen.tsx` do web. */
 const val MACHINES_POLL_MS = 30_000L
 
@@ -141,33 +149,8 @@ data class MachineList(
     val catalog: List<CatalogModel>,
 )
 
-/** O que a API devolve ao aceitar a mensagem para o computador: a conversa que o chat acompanha (`MachineTurnAccepted`). */
-data class MachineTurnAccepted(
-    /** O id da conversa (o mesmo de `GET /api/requests/{id}`). */
-    val requestId: String,
-    val turnId: String,
-    /** Só na chamada que criou o turno: o reenvio do mesmo id devolve falso e o mesmo resto. */
-    val created: Boolean,
-)
-
 interface MachinesRepository {
     suspend fun list(): MachineList
-
-    /**
-     * Manda a mensagem a um modelo pronto de um computador ligado (ADR 0093): a API abre (ou continua) a conversa e o turno e
-     * entrega a ordem ao app do computador, que roda o modelo lá. [id] é estável por mensagem (a chave do envio, o id do turno
-     * e, na conversa nova, o da sessão): reenviar o mesmo [id] é seguro. [sessionId] só vai ao continuar a conversa. Só texto.
-     * As recusas sobem como [app.braid.mobile.domain.chat.ChatRequestException], com o texto que o web dá a cada uma.
-     */
-    suspend fun sendTurn(
-        machineId: String,
-        id: String,
-        modelId: String,
-        message: String,
-        sessionId: String?,
-        /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. */
-        allowSensitive: Boolean = false,
-    ): MachineTurnAccepted
 
     /** Esquece o computador: se o app dele segue aberto, o próximo sinal o põe de volta. */
     suspend fun remove(id: String)

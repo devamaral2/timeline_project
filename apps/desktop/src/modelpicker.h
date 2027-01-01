@@ -14,19 +14,10 @@
 #include "modelrules.h"
 #include "session.h"
 
-// A model of a computer of the person, chosen for a conversation (ADR 0093).
-struct ComputerTarget {
-    QString machineId;
-    QString modelId;
-    QString name; // "Bonsai 2 9B"
-
-    bool isValid() const { return !machineId.isEmpty() && !modelId.isEmpty(); }
-};
-
 // Which model answers, for the chat and for its sheet (ModelSheet.qml). It reads what the server offers, keeps the choice of every tab
-// (a new conversation starts on the person's default; an opened one shows its own model), the favourites of this computer, the models
-// of the person's computers, and the models of the router and of the agents. What can be chosen, and what each touch changes, is in
-// modelrules.h; the same rules as the web's.
+// (a new conversation starts on the person's default; an opened one shows its own model), the favourites of this computer, and the
+// models of the router and of the agents. The models of the person's computers are connections like any other (the server names them
+// after the computer). What can be chosen, and what each touch changes, is in modelrules.h; the same rules as the web's.
 class ModelPicker : public QObject {
     Q_OBJECT
     // "idle" | "loading" | "ready" | "off" (no provider connected) | "error"
@@ -41,10 +32,10 @@ class ModelPicker : public QObject {
     Q_PROPERTY(QVariantMap target READ target NOTIFY targetChanged)
     // {name, mark, note}
     Q_PROPERTY(QVariantMap subtitle READ subtitle NOTIFY subtitleChanged)
-    // [{id, name, count, mark}]: the favourites, the computer and the providers connected.
+    // [{id, name, count, mark}]: the favourites and the providers connected.
     Q_PROPERTY(QVariantList strip READ strip NOTIFY stripChanged)
     Q_PROPERTY(QString block READ block NOTIFY blockChanged)
-    // The rows of the tab in front, or the ones of it the search finds: `row` is {id, type: "follow" | "head" | "text" | "model" | "computer", name, ...}.
+    // The rows of the tab in front, or the ones of it the search finds: `row` is {id, type: "follow" | "head" | "text" | "model", name, ...}.
     Q_PROPERTY(QObject *rows READ rowsObject CONSTANT)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY queryChanged)
@@ -70,15 +61,15 @@ public:
     void forget(const QString &tab);
     // The choice as a request carries it; not valid when there is none (the server then uses its own).
     ModelChoice sent(const QString &tab) const;
-    ComputerTarget computerOf(const QString &tab) const { return m_states.value(tab).computer; }
-    // The conversation of the tab is a computer's, and no model of the list was picked since: `computerOf` says which model answers
-    // it, not valid while it is not known or when that computer cannot.
+    // The conversation of the tab is a program's of a computer, and no model of the list was picked since.
     bool onComputer(const QString &tab) const { return m_states.value(tab).onComputer; }
-    void useComputer(const QString &tab, const ComputerTarget &target);
-    // The conversation of the tab was read: its model, or the one of its computer, is what shows.
+    // The conversation of the tab was read: its model, or the one that answered it on a computer, is what shows.
     void showConversation(const QString &tab, const RequestDto &request);
-    // The conversation of the tab was left for a new one: the choice stays, the computer's model does not.
+    // The conversation of the tab was left for a new one: the choice stays, what answered on a computer does not.
     void leaveComputer(const QString &tab);
+    // A model asked for from outside the sheet (one of this computer, from the models screen): the tab sends it from now on, also when
+    // the options read before do not have it yet. The server refuses what it does not offer, so no other model answers in its place.
+    void useModel(const QString &tab, const QString &provider, const QString &model);
     // `/claude`, `/openai`, `/openrouter`: false when the person does not have that provider.
     bool chooseProvider(const QString &tab, const QString &provider);
     // Runs `then` when the options were read (or could not be), at once when they already were. `again`: asks the server once more when
@@ -114,6 +105,9 @@ public:
     QString menuStatus() const { return m_menuStatus; }
 
     Q_INVOKABLE void read(); // the options, again
+    // What the server offers changed (a model of this computer was downloaded or deleted): read once more, after the reading that is
+    // on its way when there is one. Nothing before the first reading.
+    void reload();
     Q_INVOKABLE void show();
     Q_INVOKABLE void close();
     Q_INVOKABLE void selectTarget(const QString &key);
@@ -123,7 +117,6 @@ public:
     // Enter in the search: the first result.
     Q_INVOKABLE void pickFirst();
     Q_INVOKABLE void pickConnection(const QString &provider);
-    Q_INVOKABLE void pickComputer(const QString &machineId, const QString &modelId);
     // "Same as the conversation" (or "The app's model").
     Q_INVOKABLE void follow();
     Q_INVOKABLE void toggleFavorite(const QString &id);
@@ -153,11 +146,9 @@ private:
         // them; a conversation's stays as it is (a key gone is the server's refusal, never another provider in silence).
         enum Origin { Default, Pick, Conversation } origin = Default;
         QMap<QString, QString> models; // the last model of each provider
-        ComputerTarget computer;
-        // A conversation of a computer. Until the computers are read its model is known by name only (`awaited`).
+        // A conversation of a program of a computer, and the name of the model that answered it.
         bool onComputer = false;
-        QString machineId, machineModel;
-        bool awaited = false;
+        QString computerModel;
     };
 
     State &state(const QString &tab);
@@ -168,15 +159,12 @@ private:
     void apply(const ModelRules::Picked &picked);
     void save(const QString &target, const ModelChoice &model);
     void write(const QString &target, const ModelChoice &model);
-    void readMachines();
-    void findComputers();
     void sessionChanged();
     void refresh();
     void openAtChosen();
     // A result was picked: the tab comes back whole, at its row (`row`: the id of it without the tab).
     void leaveSearch(const QString &row);
     QVariantMap modelRow(const QString &block, const ModelRules::Entry &entry, const ModelChoice &asked) const;
-    QVariantMap computerRow(const QString &block, const ModelRules::ComputerRow &row) const;
 
     ApiClient *m_api;
     Session *m_session;
@@ -186,13 +174,13 @@ private:
     ModelOptions m_options;
     FreeUsage m_free;
     bool m_reading = false;
+    bool m_stale = false; // `reload` came while reading
     QList<std::function<void()>> m_waiting;
     int m_generation = 0; // of the signed-in person: an answer of another one is dropped
 
     QHash<QString, State> m_states;
     QString m_front;
     QStringList m_favorites;
-    MachineList m_machines;
 
     std::optional<PersonAgents> m_agents;
     QString m_menuStatus = "loading";

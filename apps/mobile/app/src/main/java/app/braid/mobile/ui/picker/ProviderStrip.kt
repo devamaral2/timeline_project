@@ -39,18 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.PickerTexts
-import app.braid.mobile.domain.chat.providerMarkId
-import app.braid.mobile.domain.machines.ComputerModelTexts
-import app.braid.mobile.ui.settings.SettingsIcons
 
 internal const val STAR_PATH = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
 
@@ -82,8 +77,7 @@ internal fun ProviderStrip(
         ) {
             items(blocks, key = { it.id }) { block ->
                 val on = block.id == current
-                // A aba do computador tem outro nome na faixa ("Computador") que no cabeçalho da lista ("No seu computador").
-                val name = if (block.id == COMPUTER_BLOCK) ComputerModelTexts.PICKER_STRIP else block.name
+                val name = block.name
                 val label = "$name, ${PickerTexts.modelCount(block.count)}"
                 Column(
                     Modifier
@@ -111,10 +105,8 @@ internal fun ProviderStrip(
                     ) {
                         if (block.id == FAVORITES_BLOCK) {
                             SvgIcon(listOf(SvgPart(STAR_PATH)), size = 22.dp, color = scheme.onBackground, strokeWidth = 1.6f)
-                        } else if (block.id == COMPUTER_BLOCK) {
-                            SvgIcon(SettingsIcons.monitor, size = 22.dp, color = scheme.onBackground)
                         } else {
-                            BrandMark(providerMarkId(block.id, BRAND_ART.keys), 22.dp)
+                            ProviderLogo(block.id, 22.dp)
                         }
                     }
                     Text(

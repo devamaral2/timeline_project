@@ -95,7 +95,7 @@ class Chat : public QObject {
     // error ({kind, detail, command, turnId, retryable} or {}), usage (see
     // ClaudeLiveSession::usage), setup ("" | "checking" | "missing" | "notLoggedIn"),
     // forked, and (ticket 277) fresh (made here and not saved yet), worktree (it asked for a new
-    // one), opening (a local model is being loaded), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
+    // one), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
     // ({kind: worktree|worktreeTimeout|missing|process, detail} or {}: the process could not be
     // started before any message).
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
@@ -113,12 +113,13 @@ class Chat : public QObject {
 
     // Composer (of the front tab).
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
-    // What answers in the front tab: "steps" (the assistant), "model" (model mode) or "local" (a computer: this one's program, or a
-    // model of any computer of the person). In a new conversation it is where the next message goes.
+    // What answers in the front tab: "steps" (the assistant), "model" (model mode) or "local" (a program of a computer). In a new
+    // conversation it is where the next message goes.
     Q_PROPERTY(QString route READ route NOTIFY composerChanged)
     // Which model answers, and the sheet it is chosen in; the same choice as on the web (modelpicker.h).
     Q_PROPERTY(QObject *picker READ pickerObject CONSTANT)
-    // A conversation of a computer that cannot be written to from here: that computer is off, or its model is not there.
+    // A conversation of a program of a computer that cannot be written to from here: this one does not hold its session (or it is one
+    // with the old model of a computer, which is only read).
     Q_PROPERTY(bool elsewhere READ elsewhere NOTIFY composerChanged)
     // The program that answers the local chat in front (a row of AgentPrograms: "claude", "opencode"), "" for a tab that is no
     // local chat. A chat read from the list is the program its report names.
@@ -127,7 +128,7 @@ class Chat : public QObject {
     Q_PROPERTY(QVariantList chips READ chips NOTIFY composerChanged)
     Q_PROPERTY(bool canSend READ canSend NOTIFY composerChanged)
     Q_PROPERTY(bool sending READ sending NOTIFY composerChanged)
-    // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable" | "sensitive" | "refused" | "machineGone" | "notAVideo"
+    // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable" | "sensitive" | "refused" | "notAVideo"
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
     // The server's own words for a refusal only it can explain ("sensitive", "refused"), else empty.
     Q_PROPERTY(QString sendErrorText READ sendErrorText NOTIFY composerChanged)
@@ -253,8 +254,6 @@ public:
     void setAgentClient(AgentClient *client);
     // The client of a program of this computer, or null when this computer's chat has none.
     AgentClient *clientOf(const QString &program) const;
-    // Whether a tab of the window holds that session of a model of this computer (a turn asked from the web must not write its history too).
-    bool holdsLocalSession(const QString &sessionId) const;
     // [{id, name, label, executable, loginCommand, startOptions}] of the programs that have a client, in the order of the list.
     QVariantList availablePrograms() const;
     // The live process of a session tab, null until its first message (later tickets
@@ -273,10 +272,9 @@ public:
     // Claude Code names it). The process starts at once, after the same `claude` check as a first
     // message. Its turns are reported to the API (`LocalChatReporter`) as they go: preparing while
     // the process or the worktree hook starts, running, waiting for a permission, a question or a plan,
-    // and how it ended. Returns the tab's key, "" when there is no client. A program that needs no folder (a model of this computer,
-    // ADR 0091) takes none: `folder` is empty and `model` is the model of its catalog the person picked.
+    // and how it ended. Returns the tab's key, "" when there is no client or no folder.
     QString openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name, bool useWorktree,
-                             const QString &worktree, const QString &model = {});
+                             const QString &worktree);
     // Where the turns of the local chats are told to the API (main.cpp and the test Harness set it; without
     // one nothing is reported).
     void setLocalReporter(LocalChatReporter *reporter);
@@ -410,9 +408,6 @@ private:
         QString sendError;
         QString sendErrorText;
         QString notice;
-        // The conversation was written to through the API, as the turns of a computer (`/api/ai/machines/{id}/turns`): the app of that
-        // computer runs them, so this tab never takes up the session on disk (two processes must not write one history).
-        bool viaMachine = false;
         // A failed send keeps its message id, so retrying the same text is the
         // same message (the server dedupes by id).
         QString pendingId;
@@ -427,7 +422,6 @@ private:
         QString program = "claude";
         bool sessionPending = false;
         QString setupDetail; // the version of a program the app was not proven on
-        QString localModel; // a program with no folder (a model of this computer): the model the person picked, until the session knows it
         QString claudeCwd;
         QPointer<ClaudeConversation> conversation;
         QPointer<ClaudeTranscriptFollower> follower;
@@ -490,7 +484,6 @@ private:
     void done(const QString &key, const QString &notice);
     void enterModelMode(const Outgoing &out, const QString &provider);
     void sendToServer(const Outgoing &out);
-    void sendToComputer(const Outgoing &out);
     void sendVideo(const Outgoing &out, const QString &link);
     QString messageIdFor(Tab &tab, const QString &signature);
     void leaveConversation(Tab &tab);

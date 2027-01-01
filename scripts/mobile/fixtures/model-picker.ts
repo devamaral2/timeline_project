@@ -93,6 +93,14 @@ const COMPANIES = [
   },
 ];
 
+/** O modelo num computador da pessoa (ADR 0107): um provedor como os outros, com o nome do computador na conexão. */
+const COMPUTER = "machine-00000000-0000-4000-8000-000000000001";
+const WITH_COMPUTER = {
+  id: "prism-ml",
+  name: "PrismML",
+  models: [{ id: "prism-ml/bonsai-2-9b", name: "Bonsai 2 9B", connections: [connection(COMPUTER, "mesa-linux", "bonsai-2-9b", ["none", "medium"])] }],
+};
+
 const PRIVATE = ["anthropic", "openrouter"];
 
 /** Uma empresa grande, para o corte da busca. */
@@ -113,7 +121,7 @@ const select = (provider: string, model: string, effort: Effort, extra: { fast?:
 
 /** As opções do seletor, que as fixtures dos agentes também usam. */
 export const PICKER_OPTIONS = modelOptionsSchema.parse({
-  companies: COMPANIES,
+  companies: [...COMPANIES, WITH_COMPUTER],
   default: select("anthropic", "claude-sonnet-5-6", "medium"),
 });
 
@@ -140,6 +148,9 @@ const ASKED: (ModelSelection | null)[] = [
   select("openai", "gpt-image", "high"),
   select("openrouter", "google/gemini-4-neon", "none"),
   select("openrouter", "sumiu/modelo", "max", { fast: true }),
+  select(COMPUTER, "bonsai-2-9b", "medium"),
+  // Um computador que desligou.
+  select("machine-00000000-0000-4000-8000-000000000009", "bonsai-2-9b", "none"),
 ];
 
 const KINDS: PickerTargetKind[] = ["conversation", "default", "router", "checker", "helper", "agent"];
@@ -158,7 +169,7 @@ const companiesOf = (companies: ReturnType<typeof allowedCompanies>) =>
     models: company.models.map((model) => ({ id: model.id, providers: model.connections.map((item) => item.provider) })),
   }));
 
-const MODELS = COMPANIES.flatMap((company) => company.models);
+const MODELS = PICKER_OPTIONS.companies.flatMap((company) => company.models);
 
 const TARGETS: PickerTarget[] = [
   { kind: "conversation", name: "Conversa", icon: "conversation" },
@@ -333,13 +344,13 @@ export function modelPickerFixtures(): Record<string, unknown> {
         })),
       })),
       openingBlock: FAVORITES.flatMap((favorites) =>
-        ASKED.flatMap((asked) => [null, false, true].map((computerFavorite) => {
+        ASKED.map((asked) => {
           const blocks = modelBlocks(companies, favorites);
           return {
-            favorites, asked, computerFavorite, result: openingBlock(blocks, asked, computerFavorite === null ? null : { favorite: computerFavorite }),
+            favorites, asked, result: openingBlock(blocks, asked),
             marked: blocks.filter((block) => block.rows.some((row) => isChosen(row.model, asked))).map((block) => block.id),
           };
-        }))),
+        })),
       search: FAVORITES.flatMap((favorites) =>
         // Cada aba busca só no que ela tem.
         modelBlocks(companies, favorites).flatMap(({ id: tab, rows }) =>

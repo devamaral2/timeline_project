@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
-import app.braid.mobile.domain.machines.ComputerPickerGroup
+import app.braid.mobile.domain.machines.MACHINE_PROVIDER_LABEL
+import app.braid.mobile.domain.machines.isMachineProviderId
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.FREE_PROVIDER
 import app.braid.mobile.domain.request.ModelCompany
@@ -370,7 +371,13 @@ fun pickerSubtitle(
     conversation: Followed?,
 ): PickerSubtitle {
     if (asked != null) {
-        val choice = findChoice(companies, asked) ?: return PickerSubtitle(name = asked.model, detail = asked.provider.code)
+        val choice =
+            findChoice(companies, asked)
+                ?: return PickerSubtitle(
+                    name = asked.model,
+                    // O computador desligado sai das opções: o id dele não diz nada a quem lê.
+                    detail = if (isMachineProviderId(asked.provider.code)) MACHINE_PROVIDER_LABEL else asked.provider.code,
+                )
         return PickerSubtitle(choice.company.id, choice.model.name, choice.connection.name)
     }
     if (kind.isRestricted || kind == PickerTargetKind.Default) return PickerSubtitle(name = PickerTexts.APP_MODEL)
@@ -381,32 +388,13 @@ fun pickerSubtitle(
 
 const val FAVORITES_BLOCK = "favorites"
 
-/** A aba "Computador": os modelos que os computadores da pessoa têm ou podem instalar; na conversa os instalados se escolhem (ADR 0093). */
-const val COMPUTER_BLOCK = "computer"
-
-/** Uma aba do seletor: "Favoritos", o computador ou um provedor que a pessoa ligou. A lista mostra uma de cada vez. */
+/** Uma aba do seletor: "Favoritos" ou um provedor que a pessoa ligou. A lista mostra uma de cada vez. */
 data class ModelBlock(
     val id: String,
     val name: String,
-    /** Vazia na aba do computador, que tem as linhas dela ([ComputerPickerGroup.rows]). */
     val rows: List<ModelEntry>,
     val count: Int,
 )
-
-/**
- * A aba do computador logo depois dos favoritos, que contam também os [starred] modelos do computador guardados neles. Sem [group] (a leitura falhou, nada para instalar) as
- * abas ficam como estão.
- */
-fun withComputerBlock(
-    blocks: List<ModelBlock>,
-    group: ComputerPickerGroup?,
-    starred: Int = 0,
-): List<ModelBlock> {
-    if (group == null) return blocks
-    return blocks.take(1).map { it.copy(count = it.count + starred) } +
-        ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size) +
-        blocks.drop(1)
-}
 
 /** Se a linha é o modelo escolhido: na aba de um provedor, só pela conexão dele. */
 fun isChosen(
@@ -454,14 +442,12 @@ fun modelBlocks(
 
 /**
  * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
- * primeiro provedor. [computerFavorite] só vem quando a conversa usa um modelo do computador, e diz se ele é um favorito.
+ * primeiro provedor.
  */
 fun openingBlock(
     blocks: List<ModelBlock>,
     asked: ModelSelection?,
-    computerFavorite: Boolean? = null,
 ): String {
-    if (computerFavorite != null) return if (computerFavorite) FAVORITES_BLOCK else COMPUTER_BLOCK
     val chosen = blocks.firstOrNull { block -> block.rows.any { isChosen(it.model, asked) } }
     return (chosen ?: blocks.firstOrNull { it.rows.isNotEmpty() })?.id ?: FAVORITES_BLOCK
 }

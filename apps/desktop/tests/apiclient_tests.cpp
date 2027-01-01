@@ -428,8 +428,8 @@ private slots:
                               {"handledRequestId", 0}}));
     }
 
-    // ADR 0093: the orders of the web come as a `text/event-stream` (comments, `id:` and `data:` lines); the app reads each frame and
-    // the empty answer of a wait that ended with no order.
+    // The orders come as a `text/event-stream` (comments, `id:` and `data:` lines); the app reads each frame and the empty answer of a
+    // wait that ended with no order.
     void theOrdersOfTheWebAreReadFromTheEventStream() {
         HttpStub server;
         QByteArray body;
@@ -440,20 +440,18 @@ private slots:
         client.setSession(oldSession(server.url()));
         const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
         body = ": keep-alive\n\n"
-               "id: 7\ndata: {\"id\":7,\"kind\":\"turn\",\"turnId\":\"t1\",\"sessionId\":\"s1\",\"modelId\":\"bonsai-2-9b\","
-               "\"message\":\"oi\",\"projectId\":\"p1\",\"resume\":true}\n\n"
-               "id: 8\ndata: {\"id\":8,\"kind\":\"stop\",\"turnId\":\"t1\",\"sessionId\":\"s1\"}\n\n";
+               "id: g-1\ndata: {\"id\":\"g-1\",\"kind\":\"generate\",\"modelId\":\"bonsai-2-9b\"}\n\n"
+               "id: g-2\ndata: {\"id\":\"g-2\",\"kind\":\"generate\",\"modelId\":\"qwen\"}\n\n";
         std::optional<ApiReply<QList<MachineOrder>>> answer;
         client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { answer = r; });
         QTRY_VERIFY(answer.has_value());
         QVERIFY(answer->ok());
         QCOMPARE(answer->value.size(), 2);
-        QCOMPARE(answer->value.at(0).id, qint64(7));
-        QCOMPARE(answer->value.at(0).kind, QString("turn"));
-        QCOMPARE(answer->value.at(0).message, QString("oi"));
+        QCOMPARE(answer->value.at(0).id, QString("g-1"));
+        QCOMPARE(answer->value.at(0).kind, QString("generate"));
         QCOMPARE(answer->value.at(0).modelId, QString("bonsai-2-9b"));
-        QVERIFY(answer->value.at(0).resume);
-        QCOMPARE(answer->value.at(1).kind, QString("stop"));
+        QVERIFY(!answer->value.at(0).isFolderRequest());
+        QCOMPARE(answer->value.at(1).id, QString("g-2"));
         const HttpStub::Request sent = server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders").value(0);
         QCOMPARE(sent.method, QByteArray("GET"));
         QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
@@ -465,24 +463,55 @@ private slots:
         QVERIFY(answer->value.isEmpty());
     }
 
-    void theYesToAnOrderIsAskedWithAPostAndIsReadWithItsReason() {
+    // ADR 0107: a model call is claimed with a post that answers the body for `llama-server`, and its answer goes back in ordered posts.
+    void aModelCallIsClaimedAndItsAnswerIsSentInPieces() {
         HttpStub server;
         server.setHandler([](const HttpStub::Request &request) {
-            return request.path.endsWith("/orders/7/accept") ? HttpStub::Response{200, R"({"accepted":true})", {}}
-                                                             : HttpStub::Response{200, R"({"accepted":false,"reason":"expired"})", {}};
+            if (request.path.endsWith("/claim"))
+                return request.path.contains("/taken/")
+                           ? HttpStub::Response{404, R"({"error":"x"})", {}}
+                           : HttpStub::Response{200, R"({"modelId":"bonsai-2-9b","request":{"model":"bonsai-2-9b","stream":true}})", {}};
+            return HttpStub::Response{200, R"({"wanted":true})", {}};
         });
         HttpApiClient client(server.url());
         client.setSession(oldSession(server.url()));
         const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
-        std::optional<ApiReply<MachineOrderAcceptance>> yes;
-        std::optional<ApiReply<MachineOrderAcceptance>> no;
-        client.acceptMachineOrder(machine, 7, [&](const ApiReply<MachineOrderAcceptance> &r) { yes = r; });
-        client.acceptMachineOrder(machine, 8, [&](const ApiReply<MachineOrderAcceptance> &r) { no = r; });
-        QTRY_VERIFY(yes.has_value() && no.has_value());
-        QVERIFY(yes->ok() && yes->value.accepted);
-        QVERIFY(no->ok() && !no->value.accepted);
-        QCOMPARE(no->value.reason, QString("expired"));
-        QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
+        const QByteArray base = "/api/ai/machines/" + machine.toUtf8() + "/generations/g-1";
+
+        std::optional<ApiReply<MachineGenerationJob>> job, gone;
+        client.claimGeneration(machine, "g-1", [&](const ApiReply<MachineGenerationJob> &r) { job = r; });
+        client.claimGeneration(machine, "taken", [&](const ApiReply<MachineGenerationJob> &r) { gone = r; });
+        QTRY_VERIFY(job.has_value() && gone.has_value());
+        QVERIFY(job->ok());
+        QCOMPARE(job->value.modelId, QString("bonsai-2-9b"));
+        QCOMPARE(job->value.request, (QJsonObject{{"model", "bonsai-2-9b"}, {"stream", true}}));
+        QCOMPARE(gone->error.status, 404);
+        QCOMPARE(server.requestsTo(base + "/claim").value(0).method, QByteArray("POST"));
+
+        MachineGenerationOutput heartbeat;
+        MachineGenerationOutput last;
+        last.seq = 1;
+        last.status = 200;
+        last.text = "data: [DONE]\n\n";
+        last.done = true;
+        MachineGenerationOutput failed;
+        failed.seq = 2;
+        failed.failure = "memory";
+        int answered = 0;
+        for (const MachineGenerationOutput &output : {heartbeat, last, failed})
+            client.sendGenerationOutput(machine, "g-1", output, [&](const ApiReply<MachineGenerationReceipt> &r) {
+                QVERIFY(r.ok() && r.value.wanted);
+                ++answered;
+            });
+        QTRY_COMPARE(answered, 3);
+        QHash<int, QJsonObject> sent;
+        for (const HttpStub::Request &request : server.requestsTo(base + "/output")) {
+            const QJsonObject body = QJsonDocument::fromJson(request.body).object();
+            sent.insert(body.value("seq").toInt(), body);
+        }
+        QCOMPARE(sent.value(0), (QJsonObject{{"seq", 0}, {"text", ""}}));
+        QCOMPARE(sent.value(1), (QJsonObject{{"seq", 1}, {"status", 200}, {"text", "data: [DONE]\n\n"}, {"done", true}}));
+        QCOMPARE(sent.value(2), (QJsonObject{{"seq", 2}, {"text", ""}, {"failure", "memory"}}));
     }
 
     // ADR 0102: a folder request comes in the same stream with a text id, and what answers it is the contract's own example.
@@ -504,7 +533,7 @@ private slots:
         QTRY_VERIFY(orders.has_value());
         QCOMPARE(orders->value.size(), 2);
         QVERIFY(orders->value.at(0).isFolderRequest());
-        QCOMPARE(orders->value.at(0).requestId, QString("r-1"));
+        QCOMPARE(orders->value.at(0).id, QString("r-1"));
         QCOMPARE(orders->value.at(1).kind, QString("link_folder"));
         QCOMPARE(orders->value.at(1).path, QString("a/b"));
         QCOMPARE(orders->value.at(1).projectId, QString("p1"));
