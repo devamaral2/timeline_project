@@ -627,9 +627,12 @@ describe("regras de fronteira", () => {
     escrever("packages/domain/src/d.cjs", `const agents = require("${alvo}");`);
     escrever("packages/domain/src/e.ts", `export type A = import("${alvo}").A;`);
     escrever("packages/domain/src/f.test.ts", `import { x } from "${alvo}";`);
+    escrever("packages/domain/src/g.cjs", `const agents = module.require("${alvo}");`);
+    escrever("packages/domain/src/h.ts", `export {};\ndeclare module "${alvo}" { interface A {} }`);
+    escrever("packages/domain/src/i.ts", `import agents = require("${alvo}");`);
 
     expect(atravessadas()).toEqual(
-      ["a.ts", "b.ts", "c.ts", "d.cjs", "e.ts", "f.test.ts"].map((file) => `packages/domain/src/${file} -> ${alvo}`),
+      ["a.ts", "b.ts", "c.ts", "d.cjs", "e.ts", "f.test.ts", "g.cjs", "h.ts", "i.ts"].map((file) => `packages/domain/src/${file} -> ${alvo}`),
     );
   });
 

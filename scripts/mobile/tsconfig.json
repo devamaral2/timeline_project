@@ -7,7 +7,6 @@
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
     "paths": {
       "@repo/contracts": ["../../packages/contracts/src/index.ts"],
       "@repo/contracts/youtube": ["../../packages/contracts/src/youtube.ts"],

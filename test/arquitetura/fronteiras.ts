@@ -282,8 +282,8 @@ function proibe(raiz: string, regra: Regra, arquivo: string, especificador: stri
   );
 }
 
-/** O compilador roda num processo so dele, que a API abre no primeiro uso e termina junto com o do teste. */
-const typescript = new API();
+/** O compilador roda num processo so dele, aberto na primeira leitura e encerrado junto com o do teste. */
+let compilador: API | undefined;
 
 /** Percorre a arvore do arquivo, lida pelo TypeScript: comentario nao e no. */
 function percorrer(arquivo: string, codigo: string, ver: (no: ast.Node) => void): void {
@@ -291,7 +291,8 @@ function percorrer(arquivo: string, codigo: string, ver: (no: ast.Node) => void)
     ver(no);
     no.forEachChild(visitar);
   };
-  using lido = typescript.createSourceFile(resolve(arquivo), codigo);
+  compilador ??= new API();
+  using lido = compilador.createSourceFile(resolve(arquivo), codigo);
   visitar(lido.sourceFile);
 }
 
@@ -301,10 +302,10 @@ const ehTexto = (no: ast.Node) => ast.isStringLiteral(no) || ast.isNoSubstitutio
 /** Os pedacos de texto em volta dos `${}` de um template. */
 const ehPedacoDeTemplate = (no: ast.Node) => ast.isTemplateHead(no) || ast.isTemplateMiddle(no) || ast.isTemplateTail(no);
 
-/** Varias regras olham a mesma area: cada arquivo e lido uma vez. */
+/** Varias regras olham a mesma area: os imports de cada arquivo sao lidos uma vez. */
 const importadosPorArquivo = new Map<string, readonly string[]>();
 
-/** `import`, `export from`, `import()`, `require()` e `import("x").Tipo`, lidos pelo proprio TypeScript: comentario nao conta. */
+/** `import`, `export from`, `import()`, `require()`, `import("x").Tipo` e `declare module "x"`, lidos pelo proprio TypeScript: comentario nao conta. */
 function importados(arquivo: string, codigo: string): readonly string[] {
   const chave = `${arquivo}\0${codigo}`;
   const jaLidos = importadosPorArquivo.get(chave);
@@ -316,11 +317,13 @@ function importados(arquivo: string, codigo: string): readonly string[] {
   percorrer(arquivo, codigo, (no) => {
     if (ast.isImportDeclaration(no) || ast.isExportDeclaration(no)) anotar(no.moduleSpecifier);
     else if (ast.isExternalModuleReference(no)) anotar(no.expression);
+    else if (ast.isModuleDeclaration(no)) anotar(no.name);
     else if (ast.isImportTypeNode(no)) anotar(ast.isLiteralTypeNode(no.argument) ? no.argument.literal : undefined);
     else if (ast.isCallExpression(no)) {
       const { expression: chamada } = no;
-      const carrega = chamada.kind === ast.SyntaxKind.ImportKeyword || (ast.isIdentifier(chamada) && chamada.text === "require");
-      if (carrega) anotar(no.arguments[0]);
+      const funcao = ast.isPropertyAccessExpression(chamada) ? chamada.name : chamada;
+      const ehRequire = ast.isIdentifier(funcao) && funcao.text === "require";
+      if (ehRequire || chamada.kind === ast.SyntaxKind.ImportKeyword) anotar(no.arguments[0]);
     }
   });
   importadosPorArquivo.set(chave, modulos);
