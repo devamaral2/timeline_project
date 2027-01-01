@@ -249,8 +249,8 @@ Abra o SDK Manager:
 1. Na tela inicial, clique em **More Actions > SDK Manager**; ou, com um
    projeto aberto, use **Tools > SDK Manager**.
 2. Anote o **Android SDK Location** exibido no topo da janela.
-3. Na aba **SDK Platforms**, marque **Android API 37** ou **Android SDK
-   Platform 37**, pois o projeto usa `compileSdk = 37`.
+3. Na aba **SDK Platforms**, marque **Android SDK Platform 37.1**, pois o projeto
+   compila com a API 37.1 (`compileSdk`) e mira a 37 (`targetSdk`).
 4. Na aba **SDK Tools**, marque:
    - **Android SDK Build-Tools**;
    - **Android SDK Platform-Tools**;
@@ -260,7 +260,7 @@ Abra o SDK Manager:
 6. Aceite as licenças exibidas.
 7. Aguarde o download terminar sem fechar o Android Studio.
 
-Se a API 37 não aparecer, atualize o Android Studio e o SDK Manager. Não altere
+Se a API 37.1 não aparecer, atualize o Android Studio e o SDK Manager. Não altere
 `compileSdk` no código apenas para contornar uma instalação incompleta.
 
 ### 3.3 Configurar `ANDROID_HOME` e o `PATH`
@@ -964,12 +964,12 @@ O Android Gradle Plugin exige no mínimo Java 17, mas este projeto padroniza JDK
 
 5. Tente novamente.
 
-### `Failed to find target with hash string android-37`
+### `Failed to find target with hash string android-37.1`
 
-O SDK Platform 37 não está instalado.
+O SDK Platform 37.1 não está instalado.
 
 1. Abra o SDK Manager.
-2. Instale **Android SDK Platform 37**.
+2. Instale **Android SDK Platform 37.1**.
 3. Instale ou atualize **Android SDK Build-Tools**.
 4. Rode o build novamente.
 
