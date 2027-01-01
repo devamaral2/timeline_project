@@ -1,4 +1,6 @@
-import { type ModelConnectionDto, type ModelEffort, MODEL_EFFORTS, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
+import {
+  isMachineProviderId, MACHINE_PROVIDER_LABEL, type ModelConnectionDto, type ModelEffort, MODEL_EFFORTS, type ModelOptionsDto, type ModelProvider, type ModelSelection,
+} from "@repo/contracts";
 import { CUSTOM_PROVIDER_LABEL, isCustomProviderId } from "@repo/contracts/providers";
 
 export const EFFORT_LABELS: Record<ModelEffort, string> = {
@@ -33,9 +35,12 @@ export function modelName(options: ModelOptionsDto | null, selection: Pick<Model
   return selection.model;
 }
 
-/** O nome da conexao de um provedor ("Anthropic"); sem ele na lista, o proprio id ou, numa API personalizada, o que ela e. */
+/** O nome da conexao de um provedor ("Anthropic"); sem ele na lista, o proprio id ou, numa API personalizada ou num computador, o que ele e. */
 export function providerName(options: ModelOptionsDto | null, id: ModelProvider): string {
-  return (options && connectionsOf(options, id)[0]?.name) || (isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id);
+  const listed = options && connectionsOf(options, id)[0]?.name;
+  if (listed) return listed;
+  if (isMachineProviderId(id)) return MACHINE_PROVIDER_LABEL;
+  return isCustomProviderId(id) ? CUSTOM_PROVIDER_LABEL : id;
 }
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */

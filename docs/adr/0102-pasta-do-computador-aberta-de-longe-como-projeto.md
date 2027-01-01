@@ -13,6 +13,8 @@ Emenda a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e a
 [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) (nenhum caminho ia à API) e a
 [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md) (o long poll das ordens leva mais dois tipos).
 
+> Emendada pela [ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md): o long poll leva as pastas e as gerações do agente; `turn`, `stop` e o aceite saíram.
+>
 > Emendada pela [ADR 0101](./0101-candeia-e-o-unico-programa-do-computador-e-fica-aberto.md): o app fica aberto sem janela, e o web tem "Abrir o Candeia".
 >
 > Emendada pela [ADR 0103](./0103-projetos-e-a-unica-entrada-do-codigo.md): a tela "Abrir pasta" deixou de existir. A pasta se escolhe em "Projetos", ao

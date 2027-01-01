@@ -1,4 +1,4 @@
-import { effectiveEffort, FREE_PROVIDER_ID, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
+import { effectiveEffort, FREE_PROVIDER_ID, type FreeUsageDto, isMachineProviderId, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
@@ -116,8 +116,12 @@ export function localWayName(serviceId: string): string | undefined {
   return program ? MACHINE_TEXTS.programWay[program] : undefined;
 }
 
-/** `locals` são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). */
-export function serviceList(providers: readonly ProviderDto[], locals: readonly string[], computer?: ComputerModelsInput): Service[] {
+/**
+ * `locals` são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). Um computador da pessoa
+ * também vem entre os provedores (ADR 0107), mas não é um serviço que pede chave: os modelos dele estão em "Modelos no computador".
+ */
+export function serviceList(all: readonly ProviderDto[], locals: readonly string[], computer?: ComputerModelsInput): Service[] {
+  const providers = all.filter((provider) => !isMachineProviderId(provider.id));
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
   const others = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
   const services = [...ORDER, ...others].flatMap((id) => {
@@ -270,7 +274,9 @@ export function currentModel(
     return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? "desse serviço") };
   }
   if (chosen.status === "retired") return { kind: "warning", title: TEXTS.retiredTitle(name), text: TEXTS.retiredText };
-  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? "Por outro serviço");
+  let by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? "Por outro serviço");
+  // O computador não é um serviço da lista: o cartão diz o nome dele.
+  if (isMachineProviderId(selection.provider)) by = `No computador ${provider?.name ?? "da sua lista"}`;
   const efforts = model?.efforts ?? [];
   let level = "";
   if (thinkLevel(efforts)) level = selection.effort === "none" ? PICKER_TEXTS.doesNotThink : PICKER_TEXTS.thinks;

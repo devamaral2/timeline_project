@@ -3,9 +3,7 @@
 import type { AnswerToInput, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { sendMachineTurn } from "@/lib/api/machines";
 import { ModelOffError, sendModelMessage, startRequest } from "@/lib/api/requests";
-import { type LocalTarget, localSendFailureText } from "@/lib/machines/local-turn";
 import { operationId } from "@/lib/api/operation-id";
 import { requestTranscription } from "@/lib/api/transcription";
 import { soleYouTubeVideoLink } from "@/lib/notes/youtube";
@@ -19,8 +17,7 @@ import {
 import { chatOffText } from "@/lib/providers/free-usage";
 import { isClaudeCode, connectionsOf, providerOffText } from "./model-selection";
 import {
-  chooseLocalModel, chooseModelProvider, clearLocalModel, currentFreeUsage, currentLocalChoice, currentModelOptions, currentModelSelection, loadModelOptions,
-  modelSelectionForRequest,
+  chooseModelProvider, currentFreeUsage, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
 } from "./model-selection-store";
 import type { ChatOpenOptions } from "./chat-types";
 import type { ChatFollowing } from "./use-chat-following";
@@ -53,9 +50,8 @@ interface ChatSendingOptions {
  */
 export function useChatSending(session: ChatSession, following: ChatFollowing, { userId, context, openConversation }: ChatSendingOptions) {
   const {
-    disposedRef, agentModeRef, sessionRef, localRef, fixedRef, followingRef, recoveringRef, deferredRef, epochRef, pendingRef, messagesRef,
-    onEntitiesChangedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, showTrace, fixedFor,
-    rememberConversation,
+    disposedRef, agentModeRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, pendingRef, messagesRef,
+    onEntitiesChangedRef, commitAgentMode, commitMessages, commitPending, commitTraces, showTrace, fixedFor, rememberConversation,
   } = session;
   const { fail, followRequest, watchInBackground } = following;
 
@@ -183,63 +179,6 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   );
 
   /**
-   * A mensagem a um modelo do computador da pessoa: a API abre a conversa e o turno e entrega a ordem ao app do computador, que
-   * roda o modelo la; daqui em diante o turno e acompanhado como os demais, com o texto parcial aparecendo aos poucos. So texto:
-   * nada alem da mensagem vai ao computador. A conversa so continua no computador que a comecou.
-   */
-  const runLocal = useCallback(
-    async (id: string, text: string, target: LocalTarget, startEpoch?: number): Promise<void> => {
-      if (!userId) return;
-      const epoch = startEpoch ?? epochRef.current;
-      const continuing = localRef.current && localRef.current.id === sessionRef.current ? localRef.current.id : undefined;
-      let requestId: string;
-      try {
-        requestId = (
-          await sendMachineTurn(target.machineId, {
-            id,
-            modelId: target.modelId,
-            message: text,
-            ...(continuing ? { sessionId: continuing } : {}),
-            ...consentOf(id),
-          })
-        ).requestId;
-      } catch (error) {
-        if (epochRef.current !== epoch) return;
-        fail(id, startFailureCode(error), localSendFailureText(error) ?? refusalText(error));
-        return;
-      }
-      if (epochRef.current !== epoch) {
-        void watchInBackground(requestId, text);
-        return;
-      }
-      sessionRef.current = requestId;
-      rememberConversation(requestId, null, undefined);
-      localRef.current = { id: requestId, ...target };
-      // A conversa abre aqui como a de um computador ligado: o campo segue ligado, e o seletor mostra o modelo.
-      commitConversation({ id: requestId, title: text.slice(0, 60), local: true, machine: { id: target.machineId } });
-      chooseLocalModel(target);
-
-      showTrace({ id, request: text, route: "local", running: true, trace: null });
-      commitPending({ id, label: `${target.name} respondendo no seu computador`, requestId });
-      await followRequest(id, requestId);
-    },
-    [commitConversation, commitPending, consentOf, epochRef, fail, followRequest, localRef, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
-  );
-
-  /**
-   * A conversa com o modelo de um computador (ADR 0093) so continua nele: a mensagem a um modelo da lista abre outra, e a da
-   * tela fica como estava. Se o envio falhar, "Tentar de novo" tambem parte da conversa nova.
-   */
-  const leaveComputer = useCallback((): boolean => {
-    if (localRef.current === null || localRef.current.id !== sessionRef.current) return false;
-    localRef.current = null;
-    sessionRef.current = undefined;
-    fixedRef.current = null;
-    commitConversation(null);
-    return true;
-  }, [commitConversation, fixedRef, localRef, sessionRef]);
-
-  /**
    * A mensagem ao agente do modo modelo: vira um pedido na rota do modelo, com o id da mensagem (reenviar não abre
    * outro), a sessão e a escolha atual de provedor, modelo e esforço. O pedido é acompanhado como os demais: os
    * passos vêm do rastro e a resposta, em `message`. Com o modo desligado a API responde não encontrado: o chat
@@ -249,7 +188,6 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
     async (agent: ChatAgent, id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
       if (!userId) return;
       const epoch = startEpoch ?? epochRef.current;
-      if (!chosen) leaveComputer();
       // A conversa e o modelo dela sao lidos antes de esperar as opcoes: a mensagem fora de um modo ja os traz ([chosen]).
       const session = chosen ? chosen.session : sessionRef.current;
       let request: RequestDto;
@@ -294,7 +232,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label, requestId: request.id });
       await followRequest(id, request.id);
     },
-    [commitAgentMode, commitMessages, commitPending, consentOf, epochRef, fail, followRequest, followingRef, leaveComputer, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitAgentMode, commitMessages, commitPending, consentOf, epochRef, fail, followRequest, followingRef, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -326,8 +264,6 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         commitMessages((current) => [...current, { id: `${id}-notice`, role: "assistant", text: providerOffText(provider), entities: [] }]);
         return;
       }
-      // O modo e dos modelos da lista: o do computador, se era o escolhido, deixa de ser.
-      clearLocalModel();
       const chosen = provider ? chooseModelProvider(provider) : currentModelSelection();
       commitAgentMode("model");
       if (text === null) {
@@ -352,7 +288,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    */
   const sendOutsideMode = useCallback(
     async (id: string, text: string, epoch: number): Promise<void> => {
-      if (!leaveComputer() && fixedFor(null)) {
+      if (fixedFor(null)) {
         await runRequest(id, text, epoch);
         return;
       }
@@ -362,7 +298,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       if (isClaudeCode(chosen.selection)) await runAgent("model", id, text, epoch, chosen);
       else await runRequest(id, text, epoch, chosen);
     },
-    [fixedFor, leaveComputer, runAgent, runRequest, sessionRef],
+    [fixedFor, runAgent, runRequest, sessionRef],
   );
 
   /**
@@ -400,7 +336,6 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         if (answerTo) void runRequest(id, trimmed, epoch, undefined, answerTo);
         else if (videoLink) void runTranscription(id, videoLink);
         else if (command?.kind === "agent") void enterModelMode(id, command.provider, command.text);
-        else if (!command && currentLocalChoice()) void runLocal(id, trimmed, currentLocalChoice() as LocalTarget, epoch);
         else if (agent) void runAgent(agent, id, trimmed);
         else void sendOutsideMode(id, trimmed, epoch);
       };
@@ -408,7 +343,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       else run();
       return true;
     },
-    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runLocal, runRequest, runTranscription, sendOutsideMode, userId],
+    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runRequest, runTranscription, sendOutsideMode, userId],
   );
 
   const send = useCallback((text: string) => dispatch(text, operationId()), [dispatch]);

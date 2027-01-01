@@ -12,7 +12,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, machineFolderAnswerSchema, machineFoldersInputSchema, machineFoldersSchema, openMachineFolderInputSchema, openedMachineFolderSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineFolderAnswerSchema, machineGenerationJobSchema, machineGenerationOutputSchema, machineGenerationReceiptSchema, machineFoldersInputSchema, machineFoldersSchema, openMachineFolderInputSchema, openedMachineFolderSchema, machineModelRequestSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
@@ -136,15 +136,15 @@ export const documentedSchemas = {
   MachineReportResult: machineReportResultSchema,
   MachineModelRequest: machineModelRequestSchema,
   MachineRequestResult: machineRequestResultSchema,
-  MachineTurnInput: machineTurnInputSchema,
-  MachineTurnAccepted: machineTurnAcceptedSchema,
   MachineOrder: machineOrderSchema,
-  MachineOrderAcceptance: machineOrderAcceptanceSchema,
   MachineFoldersInput: machineFoldersInputSchema,
   MachineFolders: machineFoldersSchema,
   OpenMachineFolderInput: openMachineFolderInputSchema,
   OpenedMachineFolder: openedMachineFolderSchema,
   MachineFolderAnswer: machineFolderAnswerSchema,
+  MachineGenerationJob: machineGenerationJobSchema,
+  MachineGenerationOutput: machineGenerationOutputSchema,
+  MachineGenerationReceipt: machineGenerationReceiptSchema,
   PersonAgents: personAgentsSchema,
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
@@ -757,34 +757,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     },
   },
 
-  "POST /api/ai/machines/{machineId}/turns": {
-    tag: "Computadores da pessoa",
-    summary: "Manda uma mensagem a um modelo do computador",
-    description: "A pessoa escolhe, no web, um modelo `ready` de um computador ligado e escreve (ADR 0093). O corpo é fechado: `id` (UUID que o cliente sorteia: a chave de idempotência, o id do turno e, na conversa nova, o id da sessão no computador), `modelId`, `message` (sem os segredos conhecidos, como no relato), `projectId` (só na primeira mensagem; sem ele vale o projeto padrão das ações de IA da pessoa (`Geral`)) e `sessionId` (o id da conversa que esta continua; só o computador que guarda o histórico dela a continua). A API cria a conversa `local` (programa `local-model`, com o computador guardado nela) e o turno aberto em `preparing`, grava a ordem para o app e responde com o id da conversa, que o web abre com `GET /api/requests/{requestId}`: o turno vira `running` e o texto vai aparecendo em `draft` quando o computador aceita e começa. Reenviar o mesmo `id` devolve a mesma resposta (`created: false`), mesmo depois de o app aceitar, e nunca roda o turno duas vezes; o mesmo `id` com outro conteúdo é recusado. A API nunca roda, baixa nem carrega modelo. Só sessão.",
-    body: "MachineTurnInput",
-    success: { status: 200, description: "A conversa e o turno aceitos.", schema: "MachineTurnAccepted" },
-    errors: {
-      400: `${invalid} Ou o id do computador não é um UUID.`,
-      404: "O computador não existe para esta pessoa, ou a conversa não existe, é de outro usuário ou não é de um modelo do computador.",
-      409: "`code: machine_offline` (sem sinal há mais de 3 minutos), `model_not_ready` (o computador não relatou o modelo `ready`), `conversation_elsewhere` (a conversa é de outro computador), `turn_open` (a conversa ainda responde) ou `turn_id_reused` (o `id` serviu a outra mensagem).",
-    },
-  },
-
   "GET /api/ai/machines/{machineId}/orders": {
     tag: "Computadores da pessoa",
     summary: "O app espera as ordens da pessoa (long poll)",
     description:
-      "Só do app do computador, com a sessão da pessoa (ADR 0093). Responde `text/event-stream` e acaba sozinho: na primeira leva de ordens (um frame `data:` por ordem, com `id` o número dela) ou em cerca de 25 s sem nenhuma, quando o app chama de novo. Um app por computador escuta de cada vez: o poll novo encerra o anterior. Comentários `: keep-alive` mantêm a conexão viva. A ordem entregue volta no poll seguinte até o app aceitá-la; ordem de turno vence em 120 s. O poll não conta nos 10 streams por pessoa e não renova o sinal de vida do computador (quem faz isso é o relato `PUT /api/ai/machines/{machineId}`).",
-    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn`, `stop`, `folders` ou `link_folder`; as duas de pasta não se aceitam: respondem-se em `/folders/{requestId}/answer`).", schema: "MachineOrder", contentType: "text/event-stream" },
+      "Só do app do computador, com a sessão da pessoa. Responde `text/event-stream` e acaba sozinho: na primeira leva de ordens (um frame `data:` por ordem, com o `id` dela) ou em cerca de 25 s sem nenhuma, quando o app chama de novo. Um app por computador escuta de cada vez: o poll novo encerra o anterior. Comentários `: keep-alive` mantêm a conexão viva. A ordem entregue volta no poll seguinte até o app responder ou pegar. O poll não conta nos 10 streams por pessoa e não renova o sinal de vida do computador (quem faz isso é o relato `PUT /api/ai/machines/{machineId}`).",
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`folders` e `link_folder` se respondem em `/folders/{requestId}/answer`; `generate` se pega em `/generations/{generationId}/claim`).", schema: "MachineOrder", contentType: "text/event-stream" },
     errors: { 400: "O id do computador não é um UUID.", 404: "O computador não existe para esta pessoa." },
-  },
-
-  "POST /api/ai/machines/{machineId}/orders/{orderId}/accept": {
-    tag: "Computadores da pessoa",
-    summary: "O app aceita a ordem, o \"sim\" que a API dá uma vez só",
-    description: "O app só roda a ordem depois de `accepted: true`. A passagem de `pending` para aceita é atômica e só vale dentro da validade (120 s): ordem vencida ou cancelada responde `accepted: false` com o motivo (`expired`, `cancelled` ou `unknown`) e nunca roda; a API fecha o turno que ela abriu como falho, com o texto do motivo. Aceitar de novo a mesma ordem, do mesmo computador, repete o \"sim\". Só sessão.",
-    success: { status: 200, description: "Se o app pode rodar a ordem.", schema: "MachineOrderAcceptance" },
-    errors: { 400: "O id do computador não é um UUID ou o número da ordem não é válido." },
   },
 
   "POST /api/ai/machines/{machineId}/folders": {
@@ -820,6 +799,23 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "MachineFolderAnswer",
     success: { status: 204, description: "Entregue a quem esperava." },
     errors: { 400: invalid, 404: "Ninguém espera mais por essa resposta." },
+  },
+
+  "POST /api/ai/machines/{machineId}/generations/{generationId}/claim": {
+    tag: "Computadores da pessoa",
+    summary: "O app pega o que o agente pediu a um modelo dele",
+    description: "Só do app do computador, com a sessão da pessoa (ADR 0107): `generationId` é o `id` da ordem `generate` que o long poll trouxe. Devolve o corpo do `/v1/chat/completions` do `llama-server`, uma vez só. Só sessão.",
+    success: { status: 200, description: "O pedido.", schema: "MachineGenerationJob" },
+    errors: { 404: "O pedido já foi pego, acabou ou não é deste computador." },
+  },
+
+  "POST /api/ai/machines/{machineId}/generations/{generationId}/output": {
+    tag: "Computadores da pessoa",
+    summary: "O app devolve um pedaço do que o modelo escreveu",
+    description: "Só do app do computador, com a sessão da pessoa (ADR 0107). Os pedaços vão em ordem (`seq`), e reenviar o mesmo é seguro; `text` vazio é só o sinal de vida. Com `wanted: false` ninguém mais espera, e o app para o modelo. Só sessão.",
+    body: "MachineGenerationOutput",
+    success: { status: 200, description: "Se ainda há quem espere.", schema: "MachineGenerationReceipt" },
+    errors: { 400: invalid },
   },
 
   "DELETE /api/ai/machines/{machineId}": {

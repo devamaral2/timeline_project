@@ -1,6 +1,8 @@
 import {
   completeStructured,
+  historyForWindow,
   type HistorySettings,
+  isMachineProvider,
   type JobContext,
   LeaseLostError,
   type ModelChoice,
@@ -16,6 +18,7 @@ import { type AgentWorkspace, type ArtifactModel, artifactModelOf, type External
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery, SqliteVaultKeyStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { LOCAL_MODEL_CONTEXT_TOKENS } from "@repo/contracts";
 import { Logger } from "@repo/runtime";
 import { sanitizeEntries } from "@repo/sanitizer";
 import { approvalSentence } from "../external-writes/approval";
@@ -36,6 +39,9 @@ import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeSchemaModel } from "../free-model/free-model";
 import { createRunKeys, maskCapability, ModelNoCreditError, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
+
+/** A resposta quando o modelo gravou o que se pediu e parou sem escrever nada. */
+const SAVED_WITHOUT_WORDS = "Pronto, está gravado.";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -194,7 +200,9 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           projectExists: async (userId, projectId) => (await projects.find(userId, projectId)) !== undefined,
         }),
     },
-    history: () => loadHistory(ctx, historySettings),
+    history: () =>
+      // O contexto de um modelo do computador da pessoa e pequeno: o orcamento padrao sozinho o encheria (ADR 0107).
+      loadHistory(ctx, model.choice && isMachineProvider(model.choice.provider) ? historyForWindow(historySettings, LOCAL_MODEL_CONTEXT_TOKENS) : historySettings),
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
     },
@@ -221,6 +229,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
         fence,
         signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
         finalAnswer: () => waitingSpeech(store, run, writeRequests),
+        // O que foi gravado aparece nos cartoes da resposta; sem esta frase, um trabalho feito acabaria como falha.
+        emptyAnswer: async () => ((await store.log.read(run.id)).some((entry) => entry.type === "entity.touched") ? SAVED_WITHOUT_WORDS : undefined),
       }).catch((error: unknown) => {
         throw model.naming(error);
       }),

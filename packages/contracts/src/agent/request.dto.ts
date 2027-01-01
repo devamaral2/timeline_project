@@ -5,7 +5,6 @@ import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelEffort, ModelProvider, ModelSelection } from "./model.dto";
 import type { LocalResponderDto } from "../tasks/local-chat-report";
-import type { LocalMachineDto } from "../machine-turns";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
@@ -56,6 +55,8 @@ export type RequestErrorCode =
   | "model_no_credit"
   /** O modelo parou sem escrever nada por falta de espaco no contexto ou na resposta. */
   | "model_no_room"
+  | "machine_offline"
+  | "machine_failed"
   /** O uso gratis (spec #436): o total acabou, o teto de passos do pedido, o app sem a chave gratis, o modelo so do administrador. */
   | "free_limit_reached"
   | "free_step_limit"
@@ -275,11 +276,6 @@ export interface RequestDto {
    * desktop de origem retomar a mesma sessao. Ausente nas demais.
    */
   localSessionId?: string;
-  /**
-   * So na conversa local do modelo do computador (ADR 0093): o computador que guarda o historico dela, ligado ou nao. Com o computador
-   * ligado a conversa continua pelo web; sem ele (desligado, removido, ou conversa de outro programa) so se le.
-   */
-  localMachine?: LocalMachineDto;
   /**
    * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
    * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.

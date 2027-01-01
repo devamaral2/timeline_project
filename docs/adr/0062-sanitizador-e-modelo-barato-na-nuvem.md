@@ -191,9 +191,7 @@ O sanitizador avisa; quem decide o que compartilha é a pessoa. Por pedido do do
   aviso, e a próxima mensagem com um dado sensível avisa de novo.
 - Com o aceite, a API e o worker não conferem o texto, e o Roteador não recebe o rótulo `SENSIVEL`. O texto é gravado e vai ao
   Roteador e ao modelo como foi escrito. O nome da conversa sai do texto mascarado, porque aparece nas listas.
-- Na conversa com o modelo do computador (ADR 0093), a ordem leva o texto como foi escrito; o relatório da conversa que o
-  servidor guarda segue mascarado.
-- **Só no chat** (`POST /api/requests`, `/api/requests/model` e `/api/ai/machines/:id/turns`). A voz, a edição por IA, a tarefa
+- **Só no chat** (`POST /api/requests` e `/api/requests/model`; o modelo do computador usa as mesmas rotas, ADR 0107). A voz, a edição por IA, a tarefa
   agendada, o alimento, `POST /api/agent-runs` e o que o próprio agente grava continuam recusando.
 - A conferência do que vem de fora (itens 6 e 7) não muda.
 

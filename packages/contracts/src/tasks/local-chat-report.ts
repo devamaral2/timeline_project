@@ -6,10 +6,16 @@
  */
 
 /**
- * Os programas da maquina da pessoa que o app do computador pode abrir: o Claude, o OpenCode, o Codex e o modelo que roda no
- * proprio computador. Cada conversa e de um so, do primeiro turno ao ultimo, e dois programas podem repetir o id de sessao.
+ * Os programas da maquina da pessoa que o app do computador pode abrir: o Claude, o OpenCode e o Codex. Cada conversa e de um so, do
+ * primeiro turno ao ultimo, e dois programas podem repetir o id de sessao.
  */
-export type LocalProgram = "claude" | "opencode" | "codex" | "local-model";
+export type ReportedProgram = "claude" | "opencode" | "codex";
+
+/**
+ * Quem responde numa conversa local. `local-model` e so de leitura: as conversas de quando o modelo do computador falava sem o agente. Hoje ele e
+ * um provedor do agente (ADR 0107), e a conversa com ele e uma conversa como as outras.
+ */
+export type LocalProgram = ReportedProgram | "local-model";
 
 /** Numa conversa local, quem respondeu: o programa e, quando se sabe, o modelo (no do computador, e o nome dele na tela). */
 export interface LocalResponderDto {
@@ -44,13 +50,13 @@ export interface LocalChatTurnReport {
   message: string;
   status: LocalChatTurnStatus;
   /**
-   * A resposta de texto do programa. Num turno aberto (`running`, so no modelo do computador, ADR 0093) e o texto ate agora, o
+   * A resposta de texto do programa. Num turno aberto (`running`) e o texto ate agora, o
    * rascunho que o web mostra aos poucos; o fim a grava como a resposta.
    */
   answer?: string;
   /** O rastro resumido; so e gravado quando o turno termina. */
   trace?: LocalChatTraceItem[];
-  /** O modelo que valeu no turno, como o programa o chama; obrigatorio em todo turno do modelo do computador. */
+  /** O modelo que valeu no turno, como o programa o chama. */
   model?: string;
   effort?: string;
   usage?: LocalChatUsage;
@@ -67,14 +73,9 @@ export interface LocalChatTurnReport {
  */
 export interface LocalChatReport {
   /** Que programa da maquina respondeu: parte da identidade da conversa, com a pessoa e a sessao. */
-  program: LocalProgram;
+  program: ReportedProgram;
   /** Obrigatorio na primeira chamada; depois e ignorado (mudar o projeto da conversa e outra operacao). */
   projectId?: string;
-  /**
-   * O computador que guarda o historico da conversa: o id que o app relata em `PUT /api/ai/machines/:id`. Obrigatorio no
-   * `local-model` e recusado nos demais programas; fica na conversa na primeira chamada e so ela o define (ADR 0093).
-   */
-  machineId?: string;
   /** O titulo curto que o desktop gerou: so vale enquanto o nome da conversa ainda e o por codigo. */
   title?: string;
   turns: LocalChatTurnReport[];

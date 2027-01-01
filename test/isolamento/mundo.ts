@@ -67,6 +67,8 @@ export interface Mundo {
   perguntar(pessoa: Credenciais, conversa: string): Promise<string>;
   /** Grava um pedido de aprovacao de escrita da pessoa, como o worker faria, e devolve o id dele. */
   reter(pessoa: Credenciais, runId: string, threadId: string): Promise<string>;
+  /** Grava o que o agente da pessoa pede a um modelo do computador dela, como o worker faria, e devolve o id. */
+  gerar(pessoa: Credenciais, maquina: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -184,6 +186,8 @@ export async function montarMundo(): Promise<Mundo> {
       await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
       return run.id;
     },
+    gerar: (pessoa, maquina) =>
+      agents.machineGenerations.create({ userId: pessoa.userId, machineId: maquina, modelId: "bonsai-2-4b", request: { messages: [{ role: "user", content: MARCA }] } }),
     async reter(pessoa, runId, threadId) {
       const agora = new Date();
       const { id } = await new SqliteWriteRequestStore(ctx.db).create({

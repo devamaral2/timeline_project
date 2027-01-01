@@ -24,7 +24,9 @@ export type PublishedProviders = readonly {
   id: string;
   name: string;
   defaultModel?: string;
-  models: readonly { id: string; name: string; efforts?: readonly ModelEffort[] }[];
+  models: readonly { id: string; name: string; efforts?: readonly ModelEffort[]; company?: { id: string; name: string } }[];
+  /** So num computador da pessoa (ADR 0107): se ele esta ligado. */
+  machine?: { online: boolean };
 }[];
 
 /** Um provedor ligado, com os modelos dele e o que ele marca quando e escolhido. */
@@ -48,20 +50,27 @@ interface ModelChoices {
   efforts?: readonly ModelEffort[] | undefined;
   fast?: boolean | undefined;
   ultracode?: boolean | undefined;
+  company?: { id: string; name: string } | undefined;
 }
 
 /** Um modelo de uma lista, com o que se pode escolher nele quando quem o lista o diz (o Claude Code). */
 export type ListedModel = ModelOptionDto & ModelChoices & { resolved?: string | undefined };
 
+/** Os computadores da pessoa que dao para usar agora: ligados e com modelo baixado. */
+const onlineMachines = (published: PublishedProviders): string[] =>
+  published.filter((provider) => provider.machine?.online && provider.models.length > 0).map((provider) => provider.id);
+
+const publishedModel = (published: PublishedProviders | undefined, provider: string, model: string) =>
+  published?.find((item) => item.id === provider)?.models.find((item) => item.id === model);
 const publishedEfforts = (published: PublishedProviders | undefined, provider: string, model: string) =>
-  published?.find((item) => item.id === provider)?.models.find((item) => item.id === model)?.efforts ?? [];
+  publishedModel(published, provider, model)?.efforts ?? [];
 
 export async function personProviders(
   userId: string,
   sources: Omit<ModelStateSources, "catalog"> & { catalog(userId: string): Promise<PublishedProviders | undefined> },
 ): Promise<PersonProviders> {
   const [published = [], state] = await Promise.all([sources.catalog(userId), readModelState(sources, userId)]);
-  const providers = state.connected.flatMap((id) => {
+  const providers = [...state.connected, ...onlineMachines(published)].flatMap((id) => {
     const provider = published.find((item) => item.id === id);
     if (!provider) return [];
     const models = provider.models.map((model) => ({ id: model.id, name: model.name }));
@@ -131,7 +140,7 @@ export async function modelOptions(
     provider: id,
     name,
     defaultModel,
-    models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id) })),
+    models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id), company: publishedModel(person.published, id, model.id)?.company })),
   }));
   if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
     const models = await lists.models("claude_code");
@@ -167,8 +176,8 @@ export async function modelOptions(
   };
 }
 
-const connectionModel = ({ id, name }: ModelOptionDto, { efforts = [], fast = false, ultracode = false }: ModelChoices): ConnectionModel => ({
-  id, name, efforts, fast, ultracode,
+const connectionModel = ({ id, name }: ModelOptionDto, { efforts = [], fast = false, ultracode = false, company }: ModelChoices): ConnectionModel => ({
+  id, name, efforts, fast, ultracode, ...(company ? { company } : {}),
 });
 
 /** Um modelo do Claude local na conexao: o id completo junta o apelido ao mesmo modelo das outras conexoes. */

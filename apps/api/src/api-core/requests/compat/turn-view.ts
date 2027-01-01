@@ -44,7 +44,7 @@ export interface TurnView {
   entities: RequestEntityDto[];
   scheduledTasks?: RequestScheduledTaskDto[];
   message?: string;
-  /** O texto que o modelo do computador escreveu ate agora, enquanto o turno esta aberto (so o `local-model`, ADR 0093). */
+  /** O texto que o programa do computador relatou ate agora, enquanto o turno esta aberto. */
   draft?: string;
   errorCode?: RequestErrorCode;
   progress?: string;

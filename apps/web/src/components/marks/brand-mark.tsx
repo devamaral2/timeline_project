@@ -1,5 +1,7 @@
 "use client";
 
+import { isMachineProviderId } from "@repo/contracts";
+import { Monitor } from "lucide-react";
 import { useId, type SVGProps } from "react";
 import { BRAND_MARK_BODIES, type BrandMarkId } from "./brand-marks.data";
 import styles from "./brand-mark.module.css";
@@ -57,4 +59,10 @@ export function BrandMark({ mark, size = 24, className, ...props }: { mark: Bran
       dangerouslySetInnerHTML={{ __html: body.replaceAll("__ID", unique) }}
     />
   );
+}
+
+/** O logo de quem atende. Um computador da pessoa não tem marca: vale o ícone de computador. */
+export function ProviderMark({ provider, size = 24 }: { provider: string; size?: number }) {
+  if (isMachineProviderId(provider)) return <Monitor size={size} data-mark="computer" aria-hidden />;
+  return <BrandMark mark={providerMark(provider)} size={size} />;
 }

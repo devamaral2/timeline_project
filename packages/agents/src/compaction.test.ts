@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateContextTokens,
+  compactionForWindow,
   COMPACTION_SUMMARY_PREFIX,
   compactionSummaryMessage,
   DEFAULT_COMPACTION_SETTINGS,
   estimateContextTokens,
   estimateTokens,
   findCutPoint,
+  isSmallWindow,
   prepareCompaction,
   projectContext,
   serializeConversation,
@@ -266,5 +268,17 @@ describe("o que o modelo do resumo le", () => {
   it("quando so o pedido sairia, nao ha o que resumir", () => {
     const transcript = [system(), user(filler(100)), say(filler(100))];
     expect(prepareCompaction(transcript, { boundaryStart: 0, keepRecentTokens: 100 })).toBeUndefined();
+  });
+});
+
+describe("compactionForWindow", () => {
+  it("numa janela pequena a reserva e o fim intacto ocupam um oitavo cada", () => {
+    expect(isSmallWindow(32_768)).toBe(true);
+    expect(compactionForWindow(DEFAULT_COMPACTION_SETTINGS, 32_768)).toEqual({ ...DEFAULT_COMPACTION_SETTINGS, reserveTokens: 4_096, keepRecentTokens: 4_096 });
+  });
+
+  it("nas da nuvem nada muda, nem numa configuracao ja menor", () => {
+    expect(compactionForWindow(DEFAULT_COMPACTION_SETTINGS, 200_000)).toEqual(DEFAULT_COMPACTION_SETTINGS);
+    expect(compactionForWindow({ ...DEFAULT_COMPACTION_SETTINGS, reserveTokens: 100, keepRecentTokens: 200 }, 32_768)).toMatchObject({ reserveTokens: 100, keepRecentTokens: 200 });
   });
 });

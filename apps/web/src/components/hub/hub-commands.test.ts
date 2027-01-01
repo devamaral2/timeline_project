@@ -98,7 +98,6 @@ test("only who reads the next message decides the commands of the person that ar
   expect(names("agents")).toEqual(["compact", "tdd", "research", "context7"]);
   expect(names("model")).toEqual(["compact"]);
   expect(names("claude")).toEqual([]);
-  expect(names("local")).toEqual([]);
 });
 
 test("the way back to the assistant is only offered in the model mode, and the app areas only to who is signed in", () => {

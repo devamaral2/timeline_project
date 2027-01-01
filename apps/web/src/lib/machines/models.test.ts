@@ -2,7 +2,7 @@ import type { MachineDto, MachineModelDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
 import { machineFixture, machineModelFixture } from "@/test/fake-api/machines";
 import {
-  computerBadges, computerGroups, computerNote, computerPickerGroup, downloadTargets, favoriteComputerRows, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
+  computerBadges, computerGroups, computerNote, downloadTargets, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
 } from "./models";
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
@@ -204,63 +204,5 @@ describe("a busca acha os modelos", () => {
     expect(searchCount(groups, "gemma")).toBe(1);
     expect(searchCount(groups, "bonsai")).toBe(1);
     expect(searchCount(groups, "baixar")).toBe(2);
-  });
-});
-
-describe("o grupo 'No seu computador' do seletor", () => {
-  test("lista os modelos instalados e os que dá para instalar, com o tamanho, e quem os fez", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", company: "Google", companyId: "google" })])], []);
-    expect(group?.title).toBe("No seu computador");
-    expect(group?.rows).toEqual([
-      {
-        key: "00000000-0000-4000-8000-000000000001|bonsai-2-9b", machineId: "00000000-0000-4000-8000-000000000001", modelId: "bonsai-2-9b",
-        name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB", selectable: false, favoriteId: null, reason: null,
-      },
-      expect.objectContaining({ name: "Gemma 4 E4B", detail: expect.stringMatching(/ GB, para baixar$/), selectable: false, reason: null }),
-    ]);
-    expect(group?.explanation).toContain("se baixam em Provedores");
-    // Fora da conversa (o modelo padrão, os agentes) o grupo só se lê, e diz onde se escolhe.
-    expect(group?.explanation).toContain("Escolha estes modelos na conversa");
-  });
-
-  test("na conversa o modelo de um computador ligado se escolhe e o de um desligado diz por que não", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], [], true);
-    expect(group?.explanation).toContain("a mensagem vai até ele");
-    expect(group?.rows.map((row) => [row.machineId, row.selectable, row.reason])).toEqual([
-      [desk([]).id, true, null],
-      [laptop([]).id, false, "Desligado: abra o app Candeia nele para usar este modelo."],
-    ]);
-  });
-
-  test("na conversa os instalados vão aos favoritos, também os de um computador desligado, na ordem em que foram guardados", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b" })]), laptop([model({ state: "ready" })], { online: false })], [], true);
-    const [here, there, missing] = group?.rows ?? [];
-    expect([here?.favoriteId, there?.favoriteId, missing?.favoriteId]).toEqual([`computer|${here?.key}`, `computer|${there?.key}`, null]);
-    const saved = [`computer|${there?.key}`, "openai/gpt-6", `computer|${here?.key}`, `computer|${missing?.key}`];
-    expect(favoriteComputerRows(group, saved)).toEqual([there, here]);
-    expect(favoriteComputerRows(null, saved)).toEqual([]);
-  });
-
-  test("com mais de um computador, a linha diz qual; computador desligado também", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], []);
-    expect(group?.rows.map((row) => row.detail)).toEqual(["2,6 GB, no mesa-linux", "2,6 GB, no notebook, desligado"]);
-  });
-
-  test("os instalados vêm primeiro, o que baixa diz quanto, e o que não cabe fica de fora", () => {
-    const group = computerPickerGroup([desk([
-      model({ id: "a" }), model({ id: "b", fit: "no" }), model({ id: "c", state: "downloading", downloadedBytes: 1 }), model({ id: "d", state: "ready" }),
-    ])], [], true);
-    expect(group?.rows.map((row) => [row.modelId, row.detail, row.selectable])).toEqual([
-      ["d", "2,6 GB", true], ["c", "2,6 GB, baixando, 0%", false], ["a", "2,6 GB, para baixar", false],
-    ]);
-  });
-
-  test("sem computador com modelos, mostra o catálogo e manda baixar em Provedores; sem nada, não há aba", () => {
-    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve.", bytes: 1_212_103_520, ramGb: 8 }];
-    const group = computerPickerGroup([desk([])], catalog, true);
-    expect(group?.rows).toEqual([expect.objectContaining({ key: "|bonsai-2-4b", machineId: "", detail: "1,2 GB, para baixar", selectable: false })]);
-    expect(group?.explanation).toContain("Instale o app Candeia");
-    expect(computerPickerGroup([], [])).toBeNull();
-    expect(computerPickerGroup([desk([model({ fit: "no" })])], catalog)).toBeNull();
   });
 });

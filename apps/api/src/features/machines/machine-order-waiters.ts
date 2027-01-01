@@ -1,7 +1,7 @@
 /**
- * Quem espera ordens agora, na memoria do processo (ADR 0093): um app por computador, um long poll de cada vez. O poll novo
+ * Quem espera ordens agora, na memoria do processo: um app por computador, um long poll de cada vez. O poll novo
  * substitui o antigo (o antigo acaba na hora), e uma ordem nova acorda o poll sem esperar o intervalo de leitura do banco.
- * Nao guarda ordem nenhuma: a fila e a tabela `machine_orders`; se o processo reinicia, o app volta a chamar e le o que ficou.
+ * Nao guarda ordem nenhuma: se o processo reinicia, o app volta a chamar e le o que ficou.
  */
 export class MachineOrderWaiters {
   private readonly open = new Map<string, Waiter>();

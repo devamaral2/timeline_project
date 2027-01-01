@@ -7,8 +7,8 @@ import {
   MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
   MAX_MACHINE_LINKED_PROJECTS, MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
+import { MACHINE_GENERATION_FAILURES, MAX_MACHINE_GENERATION_CHUNK } from "./machine-generations";
 import { MACHINE_FOLDER_NAME_PATTERN, MACHINE_FOLDER_REFUSALS, MAX_MACHINE_FOLDER_NAME, MAX_MACHINE_FOLDER_PATH, MAX_MACHINE_FOLDERS, machineFolderPathValid } from "./machine-folders";
-import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
 import { MAX_OLLAMA_RESULTS, MAX_OLLAMA_TAGS, OLLAMA_NAME_PATTERN, OLLAMA_TAG_PATTERN } from "./ollama-models";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
@@ -644,7 +644,8 @@ export const LOCAL_CHAT_LIMITS = {
 } as const;
 
 /** Os programas da maquina da pessoa (`LocalProgram`). */
-export const LOCAL_PROGRAMS = ["claude", "opencode", "codex", "local-model"] as const;
+export const REPORTED_PROGRAMS = ["claude", "opencode", "codex"] as const;
+export const LOCAL_PROGRAMS = [...REPORTED_PROGRAMS, "local-model"] as const;
 export const localProgramSchema = z.enum(LOCAL_PROGRAMS);
 /** `LocalResponderDto`. */
 const localResponderSchema = z.object({ program: localProgramSchema, model: z.string().optional() }).strict();
@@ -672,23 +673,11 @@ export const localChatTurnReportSchema = z.object({
 }).strict();
 
 export const localChatReportSchema = z.object({
-  program: localProgramSchema,
+  program: z.enum(REPORTED_PROGRAMS),
   projectId: z.string().min(1).optional(),
-  machineId: z.string().regex(MACHINE_ID_PATTERN).optional(),
   title: z.string().max(LOCAL_CHAT_LIMITS.titleChars).optional(),
   turns: z.array(localChatTurnReportSchema).min(1).max(LOCAL_CHAT_LIMITS.turnsPerReport),
-}).strict().superRefine((report, context) => {
-  // O computador que guarda o historico e coisa do modelo do computador: os outros programas nao o dizem (ADR 0093).
-  if (report.program !== "local-model") {
-    if (report.machineId !== undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "only a local model names its computer" });
-    return;
-  }
-  if (report.machineId === undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "machineId is required for a local model" });
-  // O modelo do computador nao tem outro nome: sem ele, a conversa nao teria como ser chamada na tela.
-  report.turns.forEach((turn, index) => {
-    if (!turn.model) context.addIssue({ code: "custom", path: ["turns", index, "model"], message: "model is required for a local model" });
-  });
-});
+}).strict();
 
 export const localChatReportResultSchema = z.object({
   taskId: z.string(), created: z.boolean(), turns: z.array(z.object({ id: z.string(), status: localChatTurnStatusSchema }).strict()),
@@ -986,7 +975,7 @@ export const requestEditEntityTypeSchema = z.enum([
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum([
   "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
-  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
+  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "model_no_room", "machine_offline", "machine_failed", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
 ]);
 
 /** O agente da pessoa como um turno o mostra (`TurnAgentDto`). */
@@ -1048,7 +1037,6 @@ export const requestSchema = z.object({
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   localSessionId: z.string().optional(),
-  localMachine: z.object({ id: z.string().regex(MACHINE_ID_PATTERN), name: z.string(), online: z.boolean() }).strict().optional(),
   local: localResponderSchema.optional(),
   skipReview: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
@@ -1499,19 +1487,6 @@ export const ollamaTagsSchema = z
   })
   .strict();
 
-/** `POST /api/ai/machines/:machineId/turns` (ADR 0093): a mensagem, de um modelo pronto, a um computador ligado. */
-export const machineTurnInputSchema = z
-  .object({
-    id: z.string().regex(MACHINE_TURN_ID_PATTERN),
-    modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
-    message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
-    projectId: z.string().min(1).max(128).optional(),
-    sessionId: z.string().min(1).max(128).optional(),
-    allowSensitive: z.boolean().optional(),
-  })
-  .strict();
-export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
-
 /** As pastas do computador (ADR 0102): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
 const machineFolderPathSchema = z.string().max(MAX_MACHINE_FOLDER_PATH).refine(machineFolderPathValid, { message: "a path inside the home folder" });
 const machineFolderNameSchema = z.string().max(MAX_MACHINE_FOLDER_NAME).regex(MACHINE_FOLDER_NAME_PATTERN);
@@ -1544,28 +1519,24 @@ export const machineFolderAnswerSchema = z.discriminatedUnion("result", [
 
 /** Uma ordem ao app do computador, como cada frame do long poll a leva. */
 export const machineOrderSchema = z.discriminatedUnion("kind", [
-  z
-    .object({
-      id: machineRequestIdSchema,
-      kind: z.literal("turn"),
-      turnId: z.string().regex(MACHINE_TURN_ID_PATTERN),
-      sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN),
-      modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
-      message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
-      projectId: z.string().min(1).max(128),
-      resume: z.boolean(),
-    })
-    .strict(),
-  z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
   z.object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("folders"), path: machineFolderPathSchema }).strict(),
   z
     .object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("link_folder"), path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean() })
     .strict(),
+  z.object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("generate"), modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN) }).strict(),
 ]);
-export const machineOrderAcceptanceSchema = z.union([
-  z.object({ accepted: z.literal(true) }).strict(),
-  z.object({ accepted: z.literal(false), reason: z.enum(MACHINE_ORDER_REFUSALS) }).strict(),
-]);
+/** A geracao que o agente pede ao computador (ADR 0107): o pedido inteiro, e cada pedaco da resposta. */
+export const machineGenerationJobSchema = z.object({ modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), request: z.record(z.string(), z.unknown()) }).strict();
+export const machineGenerationOutputSchema = z
+  .object({
+    seq: z.number().int().min(0).max(1_000_000),
+    status: z.number().int().min(100).max(599).optional(),
+    text: z.string().max(MAX_MACHINE_GENERATION_CHUNK),
+    done: z.boolean().optional(),
+    failure: z.enum(MACHINE_GENERATION_FAILURES).optional(),
+  })
+  .strict();
+export const machineGenerationReceiptSchema = z.object({ wanted: z.boolean() }).strict();
 
 /** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
 const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);

@@ -24,6 +24,12 @@ export function resolveHistorySettings(settings?: Partial<HistorySettings>): His
   return { ...DEFAULT_HISTORY_SETTINGS, ...settings };
 }
 
+/** O orcamento numa janela pequena: um oitavo dela, para caberem as instrucoes, as ferramentas e a resposta. */
+export function historyForWindow(settings: HistorySettings, contextWindow: number): HistorySettings {
+  const most = Math.floor(contextWindow / 8);
+  return { historyBudgetTokens: Math.min(settings.historyBudgetTokens, most), summaryTriggerTokens: Math.min(settings.summaryTriggerTokens, most) };
+}
+
 /** Uma troca da conversa: o pedido da pessoa e a resposta do agente. `id` e o da execucao do turno (ordenavel). */
 export interface HistoryTurn {
   id: string;

@@ -1,4 +1,4 @@
-import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
+import { type AgentCapability, type HistoryEntry, historyBlock, isSmallWindow, type ModelChoice } from "@repo/agents";
 import { runOriginPort } from "@repo/agents/store";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { SqlitePersonSkillStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
@@ -17,7 +17,7 @@ import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { recordedComputer, recordedResponder } from "../route";
-import { formatNow, isoNow, TIME_ZONE } from "../time";
+import { calendarLine, formatNow, isoNow, TIME_ZONE } from "../time";
 import { type TurnRequest, turnRequest } from "../turn-request";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -33,11 +33,11 @@ function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
 }
 
 /** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora, o pedido e o que o comando dele manda (`note`). */
-function agentMessage(input: TurnRequest & { history: readonly HistoryEntry[]; now: Date; note?: string }): { context?: string; prompt: string } {
+function agentMessage(input: TurnRequest & { history: readonly HistoryEntry[]; now: Date; note?: string; contextWindow: number }): { context?: string; prompt: string } {
   const context = [historyBlock(input.history), input.results].filter((part) => part !== undefined).join("\n\n");
   return {
     ...(context ? { context } : {}),
-    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}${input.note ? `\n\n${input.note}` : ""}`,
+    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.${isSmallWindow(input.contextWindow) ? `\n${calendarLine(input.now)}` : ""}\n\n${input.text}${input.note ? `\n\n${input.note}` : ""}`,
   };
 }
 
@@ -163,8 +163,9 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
       {
         ...mounted.setup,
         // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
-        instructions: `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
-        ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, ...(called ? { note: commandNote(called, mounted) } : {}) }),
+        // Numa janela pequena elas ficam de fora: o modelo responde em texto.
+        instructions: isSmallWindow(resolved.model.contextWindow) ? mounted.setup.instructions : `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
+        ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, contextWindow: resolved.model.contextWindow, ...(called ? { note: commandNote(called, mounted) } : {}) }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
       },
@@ -211,7 +212,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       instructions: CHAT_AGENT_INSTRUCTIONS,
       capabilities: [domain, ...extras],
       active: [domain.name, ...extras.map((capability) => capability.name)],
-      ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt }),
+      ...agentMessage({ ...(await turnRequest(ctx)), history, now: ctx.run.createdAt, contextWindow: resolved.model.contextWindow }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });

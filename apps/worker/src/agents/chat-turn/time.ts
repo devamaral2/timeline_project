@@ -10,4 +10,16 @@ export function isoNow(now: Date): string {
   return `${new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 19)}-03:00`;
 }
 
+/** Ontem, hoje e os sete dias seguintes com a data: um modelo pequeno erra a conta de "amanhã" e de "sexta que vem" (ADR 0107). */
+export function calendarLine(now: Date): string {
+  const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, weekday: "long" });
+  const names: Record<number, string> = { [-1]: "ontem", 0: "hoje", 1: "amanhã" };
+  const days = Array.from({ length: 9 }, (_, index) => {
+    const offset = index - 1;
+    const day = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
+    return `${names[offset] ? `${names[offset]} = ` : ""}${weekday.format(day)} ${isoNow(day).slice(0, 10)}`;
+  });
+  return `Calendário: ${days.join("; ")}.`;
+}
+
 export { TIME_ZONE };

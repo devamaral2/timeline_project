@@ -1,4 +1,4 @@
-import { RunFailedError } from "@repo/agents";
+import { isSmallWindow, RunFailedError } from "@repo/agents";
 import { artifactModelOf } from "@repo/domain";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { chatCapabilities } from "../capabilities";
@@ -68,7 +68,7 @@ async function run(ctx: TurnContext) {
         instructions: writeInstructions(),
         capabilities: [capability, ...extras],
         active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
-        ...writePrompt({ text: promptOf(ctx.turn.text), history, now, screen: ctx.turn.context, context }),
+        ...writePrompt({ text: promptOf(ctx.turn.text), history, now, screen: ctx.turn.context, context, small: isSmallWindow(resolved.model.contextWindow) }),
         maxTurns: MAX_TURNS,
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),

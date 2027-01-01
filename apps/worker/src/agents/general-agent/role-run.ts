@@ -1,4 +1,4 @@
-import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
+import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, compactionForWindow, isSmallWindow, LeaseLostError, type ResolvedModel, RunCancelledError, SUB_AGENT_CAPABILITY, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
@@ -21,6 +21,7 @@ import { createMcpCapability, MCP_CAPABILITY, type McpKeys, type McpUpdate } fro
 import { serversOf } from "./mcp/runtime";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
+import { fitSmallWindow, TOOL_DETAILS_CAPABILITY } from "./small-window";
 import type { Skill } from "./skills/skills";
 
 /**
@@ -417,7 +418,9 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
         )
       : undefined;
     let codemode: AgentCapability | undefined;
-    if (!features.allowsTool(CODEMODE_TOOL)) without(CODEMODE_CAPABILITY);
+    // Ele repete a declaracao de todas as tools no prompt: numa janela pequena, o modelo as chama direto.
+    const small = isSmallWindow(options.model.model.contextWindow);
+    if (small || !features.allowsTool(CODEMODE_TOOL)) without(CODEMODE_CAPABILITY);
     if (names.includes(CODEMODE_CAPABILITY)) {
       const others = [...catalog, ...(app ? [app] : []), ...(mcp ? [mcp] : []), ...(workspace ? [workspace] : [])];
       codemode = await createCodemodeCapability({
@@ -443,29 +446,32 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
     const repository = workspace && box?.repository && features.allowsTool("read") ? await screenedRepository(box.repository, options.screenContent) : undefined;
 
+    const all = [
+      ...catalog,
+      ...(app ? [app] : []),
+      ...extras,
+      ...(mcp ? [mcp] : []),
+      ...(workspace ? [workspace] : []),
+      ...(codemode ? [codemode] : []),
+      ...(skills ? [skills] : []),
+      ...(repository ? [repository] : []),
+    ];
+    const capabilities = small ? await fitSmallWindow(all) : all;
     const setup: RoleSetup = {
       model: options.model.model,
       streamFn: options.model.streamFn,
       instructions: [role.instructions, options.agent && personAgentInstructions(options.agent), features.note].filter(Boolean).join("\n\n"),
-      capabilities: [
-        ...catalog,
-        ...(app ? [app] : []),
-        ...extras,
-        ...(mcp ? [mcp] : []),
-        ...(workspace ? [workspace] : []),
-        ...(codemode ? [codemode] : []),
-        ...(skills ? [skills] : []),
-        ...(repository ? [repository] : []),
-      ],
+      capabilities,
       // A ordem do prompt e a de `active` (papel, depois as capabilities nesta ordem, que e fixa por papel).
       active: [
         ...names,
         ...extras.map((capability) => capability.name),
         ...(skills ? [SKILLS_CAPABILITY] : []),
         ...(repository ? [repository.name] : []),
+        ...(capabilities.some((capability) => capability.name === TOOL_DETAILS_CAPABILITY) ? [TOOL_DETAILS_CAPABILITY] : []),
       ],
       maxTurns: role.definition.maxTurns,
-      compaction: resolveRoleCompaction(role.definition, env.compaction),
+      compaction: compactionForWindow(resolveRoleCompaction(role.definition, env.compaction), options.model.model.contextWindow),
     };
     return { role, setup, skills: usable.map(({ name }) => name), servers, ...(refused ? { refused } : {}), dispose: closeOpened };
   } catch (error) {
