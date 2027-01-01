@@ -2,6 +2,7 @@ import { type AgentFeatureId, enabledFeatures, isReachable } from "@repo/contrac
 import { isVaultKeyName } from "@repo/contracts/vault";
 import { readPersonAgents } from "@repo/domain";
 import { SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { serviceName } from "../run-keys/run-keys";
 import { calledCommand } from "./called-command";
 import { hasEmailCommand, parseCompactCommand } from "./commands";
 import type { TurnContext } from "./destination";
@@ -45,12 +46,12 @@ async function lastAgentId(ctx: TurnContext): Promise<string | undefined> {
 async function refusedAgentCommand(ctx: TurnContext): Promise<string | undefined> {
   const called = await calledCommand(ctx);
   if (!called) return undefined;
-  const { name, source, target, label } = called.command;
+  const { name, source, target } = called.command;
   if (await alreadyWithGmail(ctx)) return `Esta conversa usa o Gmail, e nela os seus agentes não atendem. Para usar o /${name}, comece outra conversa.`;
   if (!isReachable(called.command)) return `Nenhum agente seu pode usar o /${name} agora. Ligue em Agentes o que ele precisa e mande de novo.`;
   if (source !== "mcp" || !isVaultKeyName(target)) return undefined;
   const key = await new SqliteVaultKeyStore(ctx.domain.database).findUsable(ctx.run.userId, target);
-  return key ? undefined : `O /${name} precisa da sua chave do serviço ${label}. Salve no Vault e mande de novo.`;
+  return key ? undefined : `O /${name} precisa da sua chave do serviço ${serviceName(target)}. Salve no Vault e mande de novo.`;
 }
 
 /**
