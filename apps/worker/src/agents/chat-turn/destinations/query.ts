@@ -4,6 +4,7 @@ import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import type { Destination } from "../destination";
 import { fastQuery } from "../fast-db/fast-query";
 import { streamAtEffort } from "../model/reasoning";
+import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { queryInstructions, queryPrompt } from "../query/query-prompt";
 import { createQuerySqlCapability, lastQueryResult, queryAttempted } from "../query/query-sql";
 
@@ -30,6 +31,7 @@ export const queryDestination: Destination = {
 };
 
 async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
+  const { choice } = ctx.model;
   const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
   const streamFn = await streamAtEffort(resolved);
@@ -43,23 +45,33 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
   }), "app");
 
   return ctx.updates.withStep(QUERY_STEP, async (step) => {
-    const answer = await ctx.runAgent({
-      model: resolved.model,
-      streamFn,
-      instructions: queryInstructions(small),
-      capabilities: [capability],
-      active: [capability.name],
-      ...queryPrompt({ text: ctx.turn.text, history, now: ctx.run.createdAt, screen: ctx.turn.context, small }),
-      maxTurns: MAX_TURNS,
-    });
-    // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.
-    const transcript = await ctx.store.log.transcript(ctx.run.id);
-    const result = lastQueryResult(transcript);
-    if (!result && (queryAttempted(transcript) || !answer.text.trim())) {
-      await step.finish("failed", { errorCode: "query_rejected" });
-      throw new RunFailedError("query_rejected: no query ran successfully", false);
+    const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+    if (choice) await recordAnsweredBy(ctx, choice);
+    try {
+      const answer = await ctx.runAgent({
+        model: resolved.model,
+        streamFn,
+        instructions: queryInstructions(small),
+        capabilities: [capability],
+        active: [capability.name],
+        ...queryPrompt({ text: ctx.turn.text, history, now: ctx.run.createdAt, screen: ctx.turn.context, small }),
+        maxTurns: MAX_TURNS,
+        ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),
+      });
+      await usageRecorder?.flush();
+      // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.
+      const transcript = await ctx.store.log.transcript(ctx.run.id);
+      const result = lastQueryResult(transcript);
+      if (!result && (queryAttempted(transcript) || !answer.text.trim())) {
+        await step.finish("failed", { errorCode: "query_rejected" });
+        throw new RunFailedError("query_rejected: no query ran successfully", false);
+      }
+      await step.finish("completed", result ? { result } : {});
+      return { text: answer.text };
+    } catch (error) {
+      // O que o modelo ja gastou conta mesmo quando a consulta falha ou e cancelada.
+      await usageRecorder?.flush().catch(() => undefined);
+      throw error;
     }
-    await step.finish("completed", result ? { result } : {});
-    return { text: answer.text };
   });
 }

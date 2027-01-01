@@ -180,8 +180,8 @@ function agentOf(folded: FoldedUpdates): TurnAgentDto | undefined {
 
 function usageOf(run: CompatRun, folded: FoldedUpdates): { inputTokens: number; outputTokens: number; costUsd: number } {
   if (run.kind !== "local-chat-turn") {
-    // O resumo de uma compactacao gasta tokens e dinheiro do turno, mesmo sem ser rodada.
-    const { inputTokens, outputTokens, costUsd } = folded.compactionUsage;
+    // O resumo de uma compactacao e o titulo gastam tokens e dinheiro do turno, mesmo sem serem rodada.
+    const { inputTokens, outputTokens, costUsd } = folded.sideUsage;
     return {
       inputTokens: folded.usage.inputTokens + inputTokens,
       outputTokens: folded.usage.outputTokens + outputTokens,

@@ -300,6 +300,23 @@ test("o contexto resumido vira uma linha do processo e a chamada do resumo nao e
   expect(state.usage?.costUsd).toBeCloseTo(0.37, 6);
 });
 
+test("o titulo nao vira rodada, e o custo dele entra com a primeira rodada do agente", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["usage", { provider: "openrouter", model: "barato", purpose: "title", inputTokens: 900, outputTokens: 20, costUsd: 0.01 }],
+    ["usage", { provider: "anthropic", model: "m", round: 1, inputTokens: 14_000, outputTokens: 100, costUsd: 0.3 }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+
+  const title = applyUpdates(emptyTimeline(), [update(...wire[0]!)]);
+  expect(title).toMatchObject({ entries: [], usage: null });
+
+  const state = applyUpdates(title, [update(...wire[1]!)]);
+  expect(state.entries).toMatchObject([{ kind: "round", round: 1, model: "m", costUsd: 0.3 }]);
+  expect(state.usage).toMatchObject({ rounds: 1, model: "m", inputTokens: 14_000 });
+  expect(state.usage?.costUsd).toBeCloseTo(0.31, 6);
+});
+
 test("uma atualizacao compaction sem os tamanhos nao quebra a lista", () => {
   next = 0;
   const state = applyUpdates(emptyTimeline(), [update("compaction", { trigger: "auto" })]);

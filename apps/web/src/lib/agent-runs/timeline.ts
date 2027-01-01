@@ -156,6 +156,8 @@ export type Timeline = {
   /** As tarefas e os artefatos que a execucao tocou, sem repetir: a ultima operacao de cada um vale. */
   touched: TouchedEntity[];
   usage: RunUsage | null;
+  /** O gasto (USD) das chamadas que nao sao rodada, como a do titulo, feitas antes da primeira: entra no `usage` com ela. */
+  costBeforeRounds: number;
   answeredBy: AnsweredBy | null;
   /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
   usesScreen?: true;
@@ -166,7 +168,7 @@ export type Timeline = {
 };
 
 export function emptyTimeline(): Timeline {
-  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, answeredBy: null };
+  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, costBeforeRounds: 0, answeredBy: null };
 }
 
 const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
@@ -270,11 +272,13 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, entries: [...state.entries, entry] };
     }
     case "usage": {
-      if (data.purpose === "compaction") {
-        // A chamada do resumo gasta, mas nao e uma rodada do agente: so o custo soma, sem mexer na conta do cache.
-        const cost = num(data.costUsd);
+      if (text(data.purpose)) {
+        // O resumo e o titulo gastam, mas nao sao rodada do agente: so o custo soma, sem mexer na conta do cache.
+        const cost = num(data.costUsd) ?? 0;
         const before = state.usage;
-        return cost === null || !before ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
+        // O titulo sai antes da primeira rodada: o custo dele espera por ela.
+        if (!before) return { ...base, costBeforeRounds: state.costBeforeRounds + cost };
+        return cost === 0 ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
       }
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
@@ -292,6 +296,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
           ? data.cacheTtlKind
           : null;
       const before = state.usage;
+      const spent = before ? before.costUsd : state.costBeforeRounds || null;
       const rounds = (before?.rounds ?? 0) + 1;
       const round = num(data.round) ?? rounds;
       const touchedCache = cacheRead > 0 || cacheWrite > 0 || ttlKind !== null;
@@ -305,7 +310,7 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
         cacheWriteTokens: (before?.cacheWriteTokens ?? 0) + cacheWrite,
         cacheWrite1hTokens: (before?.cacheWrite1hTokens ?? 0) + cacheWrite1h,
         cachedTokens: cacheRead + cacheWrite,
-        costUsd: cost === null ? (before?.costUsd ?? null) : (before?.costUsd ?? 0) + cost,
+        costUsd: cost === null ? spent : (spent ?? 0) + cost,
         savingsUsd: savings === null ? (before?.savingsUsd ?? null) : (before?.savingsUsd ?? 0) + savings,
         readSavingsUsd:
           readSavings === null ? (before?.readSavingsUsd ?? null) : (before?.readSavingsUsd ?? 0) + readSavings,

@@ -1908,6 +1908,26 @@ describe("a busca pelo id (leitura dupla)", () => {
       expect.arrayContaining(["Rodadas", "Cache lido", "Cache gravado", "Em cache (última)", "Economia líquida", "Cache expira"]),
     );
   });
+  test("o titulo soma nos totais do turno sem virar rodada nem quem respondeu", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Titulo" });
+    const run = await startTurn(conversation.id, "m-title", { text: "oi", route: "model" }, "RUNT");
+    const usage = (payload: Record<string, unknown>) => ({ type: "usage", payload: { cacheReadTokens: 0, cacheWriteTokens: 0, ...payload } });
+    await work(run.id, "chat-turn", [
+      usage({ provider: "openrouter", model: "barato", purpose: "title", inputTokens: 900, outputTokens: 20, costUsd: 0.01 }),
+      usage({ provider: "anthropic", model: "claude-sonnet-5-5", round: 1, inputTokens: 14000, outputTokens: 100, costUsd: 0.3 }),
+      text("Oi."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    const req = contract(lookup.request);
+    const rounds = (req.trace?.entries ?? []).filter((entry) => entry.kind === "round");
+    expect(rounds.map((entry) => [entry.label, entry.source])).toEqual([["Rodada 1", "claude-sonnet-5-5"]]);
+    expect(req.cache).toMatchObject({ rounds: 1, inputTokens: 14000 });
+    const fields = Object.fromEntries((req.trace?.fields ?? []).map((field) => [field.label, field.value]));
+    expect(fields).toMatchObject({ Rodadas: "1", "Tokens de entrada": "14.900", "Tokens de saída": "120" });
+  });
   test("a compactacao entra no rastro como \"Contexto resumido\", e o resumo gasta nos totais sem ser rodada", async () => {
     const { conversation } = await store.conversations.create({ userId: USER, title: "Compacta" });
     const run = await startTurn(conversation.id, "m-compact", { text: "oi", route: "model" }, "RUNK");
