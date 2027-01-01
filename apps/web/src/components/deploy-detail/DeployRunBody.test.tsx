@@ -13,6 +13,14 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 
 const { DeployRunBody } = await import("./DeployRunBody");
 
+/**
+ * Na tela as partes do botão ficam em flex e grid, e o navegador separa as palavras no nome dele ("typecheck feito 30 s").
+ * Os testes rodam sem o CSS: sem esta regra os `span` ficam em linha, e o nome sai grudado.
+ */
+const layout = document.createElement("style");
+layout.textContent = '[aria-label="Sessões do deploy"] button span { display: block }';
+document.head.append(layout);
+
 let api: FakeApi;
 
 const at = (time: string) => `2026-12-04T${time}.000Z`;
