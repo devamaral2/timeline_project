@@ -1,0 +1,766 @@
+{
+  "before": {
+    "machines": [
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "oficina",
+        "os": "linux",
+        "appVersion": "0.4.2",
+        "programs": [],
+        "models": [
+          {
+            "id": "bonsai-2-9b",
+            "name": "Bonsai 2 9B",
+            "company": "PrismML",
+            "companyId": "prism-ml",
+            "bytes": 2556640128,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": "Conversa e tarefas gerais.",
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~qwen3~4b",
+            "name": "qwen3 4b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 2500000000,
+            "fit": null,
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~qwen3~8b",
+            "name": "qwen3 8b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 5200000000,
+            "fit": null,
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 12,
+            "request": {
+              "id": 12,
+              "action": "download",
+              "requestedAt": "2026-12-24T11:55:00.000Z"
+            }
+          },
+          {
+            "id": "ollama~qwen3~1.7b",
+            "name": "qwen3 1.7b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 1400000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~llama3.2~3b",
+            "name": "llama3.2 3b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 2000000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": "in_use",
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~gemma3~1b",
+            "name": "gemma3 1b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 800000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": {
+              "id": 13,
+              "action": "delete",
+              "requestedAt": "2026-12-24T11:55:00.000Z"
+            }
+          }
+        ],
+        "online": true,
+        "lastSeenAt": "2026-12-24T12:00:00.000Z"
+      }
+    ],
+    "catalog": [
+      {
+        "id": "bonsai-2-9b",
+        "name": "Bonsai 2 9B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "description": "Conversa e tarefas gerais.",
+        "bytes": 2556640128,
+        "ramGb": 8
+      },
+      {
+        "id": "bonsai-2-4b",
+        "name": "Bonsai 2 4B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "description": "O mais leve da lista.",
+        "bytes": 1212103520,
+        "ramGb": 8
+      }
+    ]
+  },
+  "beforeTwo": {
+    "machines": [
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "oficina",
+        "os": "linux",
+        "appVersion": "0.4.2",
+        "programs": [],
+        "models": [
+          {
+            "id": "bonsai-2-9b",
+            "name": "Bonsai 2 9B",
+            "company": "PrismML",
+            "companyId": "prism-ml",
+            "bytes": 2556640128,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": "Conversa e tarefas gerais.",
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~qwen3~4b",
+            "name": "qwen3 4b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 2500000000,
+            "fit": null,
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~qwen3~8b",
+            "name": "qwen3 8b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 5200000000,
+            "fit": null,
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 12,
+            "request": {
+              "id": 12,
+              "action": "download",
+              "requestedAt": "2026-12-24T11:55:00.000Z"
+            }
+          },
+          {
+            "id": "ollama~qwen3~1.7b",
+            "name": "qwen3 1.7b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 1400000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~llama3.2~3b",
+            "name": "llama3.2 3b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 2000000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": "in_use",
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          },
+          {
+            "id": "ollama~gemma3~1b",
+            "name": "gemma3 1b",
+            "company": "Ollama",
+            "companyId": "ollama",
+            "bytes": 800000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": {
+              "id": 13,
+              "action": "delete",
+              "requestedAt": "2026-12-24T11:55:00.000Z"
+            }
+          }
+        ],
+        "online": true,
+        "lastSeenAt": "2026-12-24T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "name": "notebook",
+        "os": "linux",
+        "appVersion": "0.4.2",
+        "programs": [],
+        "models": [
+          {
+            "id": "bonsai-2-9b",
+            "name": "Bonsai 2 9B",
+            "company": "Google",
+            "companyId": "google",
+            "bytes": 2600000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "description": null,
+            "ramGb": 8,
+            "request": null
+          }
+        ],
+        "online": true,
+        "lastSeenAt": "2026-12-24T12:00:00.000Z"
+      }
+    ],
+    "catalog": [
+      {
+        "id": "bonsai-2-9b",
+        "name": "Bonsai 2 9B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "description": "Conversa e tarefas gerais.",
+        "bytes": 2556640128,
+        "ramGb": 8
+      },
+      {
+        "id": "bonsai-2-4b",
+        "name": "Bonsai 2 4B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "description": "O mais leve da lista.",
+        "bytes": 1212103520,
+        "ramGb": 8
+      }
+    ]
+  },
+  "search": {
+    "models": [
+      {
+        "name": "qwen3",
+        "description": "Qwen3 is the latest generation of large language models.",
+        "sizes": [
+          "4b",
+          "8b"
+        ],
+        "capabilities": [
+          "tools"
+        ],
+        "downloads": 32042829
+      },
+      {
+        "name": "ana/qwen-pt",
+        "description": null,
+        "sizes": [],
+        "capabilities": [],
+        "downloads": 912
+      },
+      {
+        "name": "tiny",
+        "description": "A very small model.",
+        "sizes": [
+          "1b"
+        ],
+        "capabilities": [],
+        "downloads": null
+      },
+      {
+        "name": "mini",
+        "description": null,
+        "sizes": [],
+        "capabilities": [],
+        "downloads": null
+      }
+    ]
+  },
+  "searchEmpty": {
+    "models": []
+  },
+  "tags": {
+    "name": "qwen3",
+    "tags": [
+      {
+        "tag": "4b",
+        "id": "ollama~qwen3~4b",
+        "bytes": 2500000000,
+        "ramGb": 8
+      },
+      {
+        "tag": "8b",
+        "id": "ollama~qwen3~8b",
+        "bytes": 5200000000,
+        "ramGb": 12
+      },
+      {
+        "tag": "1.7b",
+        "id": "ollama~qwen3~1.7b",
+        "bytes": 1400000000,
+        "ramGb": 8
+      },
+      {
+        "tag": "8b-q4_K_M",
+        "id": "ollama~qwen3~8b-q4_k_m",
+        "bytes": 5200000000,
+        "ramGb": 12
+      },
+      {
+        "tag": "8b-q8_0",
+        "id": "ollama~qwen3~8b-q8_0",
+        "bytes": 8900000000,
+        "ramGb": 16
+      },
+      {
+        "tag": "14b",
+        "id": "ollama~qwen3~14b",
+        "bytes": 9000000000,
+        "ramGb": 16
+      },
+      {
+        "tag": "30b",
+        "id": "ollama~qwen3~30b",
+        "bytes": 19000000000,
+        "ramGb": 24
+      },
+      {
+        "tag": "32b",
+        "id": "ollama~qwen3~32b",
+        "bytes": 20000000000,
+        "ramGb": 32
+      }
+    ]
+  },
+  "tagsEmpty": {
+    "name": "ana/qwen-pt",
+    "tags": []
+  },
+  "deleted": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "oficina",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": "Conversa e tarefas gerais.",
+          "ramGb": 8,
+          "request": {
+            "id": 31,
+            "action": "delete",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~4b",
+          "name": "qwen3 4b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2500000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "name": "qwen3 8b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 5200000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 12,
+          "request": {
+            "id": 12,
+            "action": "download",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "name": "qwen3 1.7b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 1400000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~llama3.2~3b",
+          "name": "llama3.2 3b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2000000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": "in_use",
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~gemma3~1b",
+          "name": "gemma3 1b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 800000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": {
+            "id": 13,
+            "action": "delete",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  },
+  "dropped": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "oficina",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": "Conversa e tarefas gerais.",
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~qwen3~4b",
+          "name": "qwen3 4b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2500000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": {
+            "id": 32,
+            "action": "delete",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "name": "qwen3 8b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 5200000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 12,
+          "request": {
+            "id": 12,
+            "action": "download",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "name": "qwen3 1.7b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 1400000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~llama3.2~3b",
+          "name": "llama3.2 3b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2000000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": "in_use",
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~gemma3~1b",
+          "name": "gemma3 1b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 800000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": {
+            "id": 13,
+            "action": "delete",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  },
+  "downloaded": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "oficina",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": "Conversa e tarefas gerais.",
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~qwen3~4b",
+          "name": "qwen3 4b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2500000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~qwen3~8b",
+          "name": "qwen3 8b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 5200000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 12,
+          "request": {
+            "id": 12,
+            "action": "download",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~1.7b",
+          "name": "qwen3 1.7b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 1400000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~llama3.2~3b",
+          "name": "llama3.2 3b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 2000000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": "in_use",
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~gemma3~1b",
+          "name": "gemma3 1b",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 800000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": {
+            "id": 13,
+            "action": "delete",
+            "requestedAt": "2026-12-24T11:55:00.000Z"
+          }
+        },
+        {
+          "id": "ollama~qwen3~8b-q8_0",
+          "name": "qwen3 8b-q8_0",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 8900000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 16,
+          "request": {
+            "id": 30,
+            "action": "download",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  },
+  "downloadedOnSecond": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "notebook",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 2600000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 8,
+          "request": null
+        },
+        {
+          "id": "ollama~qwen3~8b-q8_0",
+          "name": "qwen3 8b-q8_0",
+          "company": "Ollama",
+          "companyId": "ollama",
+          "bytes": 8900000000,
+          "fit": null,
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "description": null,
+          "ramGb": 16,
+          "request": {
+            "id": 30,
+            "action": "download",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  }
+}

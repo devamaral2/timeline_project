@@ -9,6 +9,7 @@ Spec #524, tickets #530 e #531. Estende a [ADR 0032](./0032-chat-local-do-claude
 relatado pelo desktop), a [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes instalados na máquina) e
 a [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (a interface comum de cliente), na mesma
 porta do OpenCode. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o web escolhe o modelo e pede o turno por ordens, o catálogo é o JSON de contratos e o relato leva `machineId`.
+Emendada também pela [ADR 0100](./0100-modelos-sugeridos-busca-no-ollama-e-exclusao-de-longe.md): além do catálogo, baixam-se modelos do Ollama, e o web também exclui.
 Usa o relato dos computadores da [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) sem acrescentar nada
 a ele.
 
@@ -28,11 +29,20 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    faziam. **Conversa pura**: sem ferramenta, pasta, arquivo nem imagem; o `reportedAsAgent` da linha em `AgentPrograms` é falso, então
    o relato do computador (`MachineReporter`, ADR 0090) nunca diz `local-model` (o contrato só aceita claude, opencode e codex ali). Os
    modelos que a máquina tem (e os do catálogo que ela ainda não baixou) são o relato da #532, no contrato do ADR 0090, "Os modelos do computador".
+   **Emenda (2026-12-28).** Todo pedido começa por uma instrução curta do app (`LocalModelSession::instructions`): o nome do modelo, que
+   ele roda no computador da pessoa pelo Candeia, que a conversa também fica guardada na conta dela e o que ele não faz ali. Sem ela, o
+   modelo respondia pelo treino (o Bonsai, que vem do Qwen, dizia rodar na nuvem da Alibaba). Ela conta no contexto e nunca é cortada.
 2. **Catálogo em C++** (`src/localmodels.*`), um lugar só: id, nome, empresa, repositório e **revisão fixada** no Hugging Face,
    arquivo, tamanho, sha256, licença, build mínimo e contexto. Ordem: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b. Todo valor foi
    lido em 2026-12-24 na página oficial (a API do repositório com `?blobs=true` e o cartão do modelo); o que não se leu lá ficou fora (o
    Qwen não tem GGUF do 9B na conta oficial: o arquivo é a quantização da Unsloth, dito no catálogo). O contexto (`-c 16384`) é escolha
    do app, não o máximo do modelo, que esgotaria a memória.
+   **Emenda (2026-12-27).** O catálogo (hoje `local-models.json`, ADR 0093) passou a 24 entradas, o teto de `MAX_MACHINE_MODELS`: os
+   cinco de antes, na mesma ordem, e depois os modelos de conversa em texto mais baixados da biblioteca do Ollama que um computador
+   pessoal roda (Gemma, Qwen, DeepSeek-R1, Llama, Mistral, Phi, Granite, GLM). O Ollama serve só de lista: o arquivo continua vindo
+   do Hugging Face, numa revisão fixada, e baixável sem conta; quando a empresa não publica um `.gguf` aberto, vale o de quem o
+   publicou (`publisher`). Ficaram fora os de embedding, os só de nuvem, os de visão ou áudio, os grandes demais e o que foi treinado
+   com contexto menor que o de 16 mil do app. Llama e Gemma 3 têm licença própria (`LicenseRef-*`). Nenhum deles foi rodado aqui.
 3. **"Já baixado"** é o arquivo do catálogo, inteiro (tamanho exato) e com a marca `<arquivo>.verified` (uma linha `sha256 tamanho` da
    entrada do catálogo), em `$XDG_DATA_HOME/candeia/models/<id>/` (pasta do app, sem link simbólico). O app nunca calcula o hash de
    gigabytes ao abrir; quem confere o sha256 e grava a marca é o download da #531 (`ModelLibrary`, decisões 12 a 18). Entrada de catálogo nova

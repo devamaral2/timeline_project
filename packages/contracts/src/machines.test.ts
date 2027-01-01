@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MACHINE_OFFLINE_AFTER_SECONDS, MACHINE_PROGRAMS, MACHINE_REQUEST_VALID_SECONDS, MAX_MACHINE_MODELS, machineOnline, requestValid } from "./machines";
 import {
-  LOCAL_PROGRAMS, machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machinesSchema,
+  LOCAL_PROGRAMS, machineDtoSchema, machineModelRequestSchema, machineModelSpecSchema, machineReportResultSchema, machineReportSchema, machinesSchema,
 } from "./schemas";
 
 const ID = "0b7f3a52-6c1e-4d8a-9a43-2f1d5c8e7b90";
@@ -28,6 +28,18 @@ const model = {
   downloadedBytes: null,
   failure: null,
 };
+
+/** O que o computador recebe para baixar: so partes conferidas, nunca o endereco. */
+const spec = {
+  id: "bonsai-2-9b",
+  name: "Bonsai 2 9B",
+  company: "PrismML",
+  companyId: "prismml",
+  bytes: 2_600_000_000,
+  sha256: "a".repeat(64),
+  source: { kind: "huggingface", repository: "prism/bonsai", revision: "b".repeat(40), file: "bonsai-q4.gguf" },
+};
+const ollamaSpec = { ...spec, id: "ollama~qwen3~8b", source: { kind: "ollama", name: "qwen3", tag: "8b" } };
 
 describe("o relato da maquina", () => {
   it("aceita maquina, versao do app e, por programa, a situacao e a versao", () => {
@@ -90,12 +102,16 @@ describe("a maquina na leitura", () => {
   it("e estrita: o que a API devolve e o que o relato trouxe, mais ligada e visto em", () => {
     expect(machineDtoSchema.parse(machine)).toEqual(machine);
     expect(machineDtoSchema.safeParse({ ...machine, extra: 1 }).success).toBe(false);
-    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1212103520 }];
+    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve da lista.", bytes: 1212103520, ramGb: 8 }];
     expect(machinesSchema.parse({ machines: [machine], catalog })).toEqual({ machines: [machine], catalog });
     expect(machinesSchema.parse({ machines: [], catalog })).toEqual({ machines: [], catalog });
     expect(machinesSchema.safeParse({ machines: [machine] }).success).toBe(false);
     expect(machinesSchema.safeParse({ machines: [machine], catalog, extra: 1 }).success).toBe(false);
     expect(machinesSchema.safeParse({ machines: [], catalog: [...catalog, ...catalog] }).success).toBe(false);
+    for (const field of ["description", "ramGb"]) {
+      const { [field]: _missing, ...without } = catalog[0] as Record<string, unknown>;
+      expect(machinesSchema.safeParse({ machines: [], catalog: [without] }).success).toBe(false);
+    }
   });
 });
 
@@ -152,6 +168,9 @@ describe("os modelos do relato", () => {
     for (const failure of ["no_space", "needs_program", "does_not_fit", "failed"]) expect(withModel({ failure })).toBe(true);
     expect(withModel({ failure: "disk exploded" })).toBe(false);
     expect(withModel({ state: "ready", failure: "no_space" })).toBe(false);
+    // So apagar falha num modelo baixado: ele esta respondendo.
+    expect(withModel({ state: "ready", failure: "in_use" })).toBe(true);
+    expect(withModel({ failure: "in_use" })).toBe(false);
     expect(withModel({ state: "downloading", downloadedBytes: 1, failure: "failed" })).toBe(false);
   });
 
@@ -171,29 +190,63 @@ describe("os modelos do relato", () => {
 describe("os modelos na leitura e o pedido de longe", () => {
   const { handledRequestId: _handled, ...shown } = report;
   const machine = { id: ID, ...shown, online: true, lastSeenAt: "2026-12-24T12:00:00.000Z" };
-  const read = { ...model, request: null };
+  const read = { ...model, description: "Conversa e tarefas gerais.", ramGb: 8, request: null };
 
   it("a leitura devolve cada modelo com o pedido que espera o computador, ou nenhum", () => {
     const asked = { ...read, request: { id: 3, action: "download", requestedAt: "2026-12-24T12:00:00.000Z" } };
     expect(machineDtoSchema.parse({ ...machine, models: [read, { ...asked, id: "outro" }] }).models).toHaveLength(2);
     expect(machineDtoSchema.safeParse({ ...machine, models: [{ ...model }] }).success).toBe(false);
-    expect(machineDtoSchema.safeParse({ ...machine, models: [{ ...asked, request: { ...asked.request, action: "delete" } }] }).success).toBe(false);
+    expect(machineDtoSchema.safeParse({ ...machine, models: [{ ...asked, request: { ...asked.request, action: "delete" } }] }).success).toBe(true);
+    expect(machineDtoSchema.safeParse({ ...machine, models: [{ ...asked, request: { ...asked.request, action: "install" } }] }).success).toBe(false);
     expect(machineDtoSchema.safeParse({ ...machine, models: [{ ...asked, request: { ...asked.request, extra: 1 } }] }).success).toBe(false);
   });
 
-  it("a resposta do relato leva os pedidos a cumprir: id, modelo e acao", () => {
-    const requests = [{ id: 3, modelId: "bonsai-2-9b", action: "download" }, { id: 4, modelId: "gemma-4-e4b", action: "stop" }];
+  it("um modelo pedido no Ollama, que o computador ainda nao mediu, nao tem descricao nem diz se cabe", () => {
+    const asked = { ...read, id: "ollama~qwen3~8b", name: "qwen3 8b", description: null, fit: null };
+    expect(machineDtoSchema.safeParse({ ...machine, models: [asked] }).success).toBe(true);
+    expect(machineReportSchema.safeParse({ ...report, models: [{ ...model, fit: null }] }).success).toBe(false);
+  });
+
+  it("a resposta do relato leva os pedidos a cumprir: id, modelo, acao e o que baixar", () => {
+    const requests = [
+      { id: 3, modelId: "bonsai-2-9b", action: "download", model: spec },
+      { id: 4, modelId: "gemma-4-e4b", action: "stop", model: null },
+      { id: 5, modelId: "gemma-4-e4b", action: "delete", model: null },
+      // So o computador conhece este: foi ele que o relatou.
+      { id: 6, modelId: "so-do-app", action: "download", model: null },
+    ];
     expect(machineReportResultSchema.parse({ machine, requests })).toEqual({ machine, requests });
     expect(machineReportResultSchema.safeParse({ machine }).success).toBe(false);
     expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], path: "/x" }] }).success).toBe(false);
-    expect(machineReportResultSchema.safeParse({ machine, requests: [{ id: 0, modelId: "bonsai-2-9b", action: "download" }] }).success).toBe(false);
-    expect(machineReportResultSchema.safeParse({ machine, requests: [{ id: 1, modelId: "bonsai-2-9b", action: "install" }] }).success).toBe(false);
+    expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], id: 0 }] }).success).toBe(false);
+    for (const action of ["stop", "delete"]) expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], action }] }).success).toBe(false);
+    expect(machineReportResultSchema.safeParse({ machine, requests: [{ ...requests[0], action: "install" }] }).success).toBe(false);
   });
 
-  it("o pedido da pessoa leva so a acao: baixar ou parar", () => {
-    expect(machineModelRequestSchema.parse({ action: "download" })).toEqual({ action: "download" });
-    expect(machineModelRequestSchema.parse({ action: "stop" })).toEqual({ action: "stop" });
-    expect(machineModelRequestSchema.safeParse({ action: "delete" }).success).toBe(false);
+  it("o que baixar vem em partes conferidas: nem endereco, nem caminho, nem campo a mais", () => {
+    const accepts = (value: unknown) => machineModelSpecSchema.safeParse(value).success;
+    const fromFile = (patch: Record<string, unknown>) => accepts({ ...spec, source: { ...spec.source, ...patch } });
+    const fromOllama = (patch: Record<string, unknown>) => accepts({ ...ollamaSpec, source: { ...ollamaSpec.source, ...patch } });
+
+    expect(accepts(spec)).toBe(true);
+    expect(accepts(ollamaSpec)).toBe(true);
+    expect(fromOllama({ name: "ana/qwen-pt" })).toBe(true);
+    for (const file of ["../fora.gguf", "pasta/modelo.gguf", ".oculto.gguf", "modelo.sh", "modelo.gguf\n"]) expect(fromFile({ file })).toBe(false);
+    for (const repository of ["prism", "https://exemplo.com/a", "../a", "a/b/c"]) expect(fromFile({ repository })).toBe(false);
+    expect(fromFile({ revision: "main" })).toBe(false);
+    for (const name of ["../qwen3", "a/b/c", "qwen3?x=1", "https://exemplo.com", ""]) expect(fromOllama({ name })).toBe(false);
+    for (const tag of ["../8b", "8b/x", "8b\n", ""]) expect(fromOllama({ tag })).toBe(false);
+    expect(accepts({ ...spec, sha256: "a".repeat(63) })).toBe(false);
+    expect(accepts({ ...spec, sha256: "A".repeat(64) })).toBe(false);
+    expect(accepts({ ...spec, bytes: 0 })).toBe(false);
+    expect(accepts({ ...spec, url: "https://exemplo.com/a.gguf" })).toBe(false);
+    expect(fromFile({ url: "https://exemplo.com/a.gguf" })).toBe(false);
+    expect(accepts({ ...spec, source: { kind: "http", url: "https://exemplo.com/a.gguf" } })).toBe(false);
+  });
+
+  it("o pedido da pessoa leva so a acao: baixar, parar ou apagar", () => {
+    for (const action of ["download", "stop", "delete"]) expect(machineModelRequestSchema.parse({ action })).toEqual({ action });
+    expect(machineModelRequestSchema.safeParse({ action: "install" }).success).toBe(false);
     expect(machineModelRequestSchema.safeParse({ action: "download", url: "https://exemplo.com/a.gguf" }).success).toBe(false);
     expect(machineModelRequestSchema.safeParse({}).success).toBe(false);
   });

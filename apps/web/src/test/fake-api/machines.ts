@@ -1,11 +1,12 @@
-import type {
-  MachineCatalogModelDto, MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto, MachineTurnAccepted, MachineTurnInput, RequestDto,
+import {
+  type MachineCatalogModelDto, type MachineDto, type MachineModelDto, type MachineRequestAction, type MachineRequestResult, type MachinesDto, type MachineTurnAccepted,
+  type MachineTurnInput, ollamaModelRef, type RequestDto,
 } from "@repo/contracts";
 import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
 
-/** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do app do computador. */
+/** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do computador. */
 
 const STATE = "machines";
 
@@ -36,6 +37,8 @@ export function machineModelFixture(overrides: Partial<MachineModelDto> = {}): M
     state: "available",
     downloadedBytes: null,
     failure: null,
+    description: null,
+    ramGb: 8,
     request: null,
     ...overrides,
   };
@@ -43,8 +46,8 @@ export function machineModelFixture(overrides: Partial<MachineModelDto> = {}): M
 
 /** O catálogo do app como a API o entrega: o que a tela lista antes de existir computador. */
 export const MACHINE_CATALOG_FIXTURE: MachineCatalogModelDto[] = [
-  { id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prism-ml", bytes: 2_556_640_128 },
-  { id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520 },
+  { id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prism-ml", description: "Conversa e tarefas gerais.", bytes: 2_556_640_128, ramGb: 8 },
+  { id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve da lista.", bytes: 1_212_103_520, ramGb: 8 },
 ];
 
 export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
@@ -77,9 +80,15 @@ export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
           const machines = read(store);
           const machine = machines.find((entry) => entry.id === request.params.machineId);
           if (!machine) return { status: 404 };
-          const model = machine.models.find((entry) => entry.id === request.params.modelId);
-          if (!model) return { status: 404, code: "model_not_on_machine" };
           const action = (request.body as { action: MachineRequestAction }).action;
+          const id = request.params.modelId ?? "";
+          // Um achado na busca do Ollama entra na lista ao ser pedido, sem que o computador o tenha medido.
+          if (action === "download" && ollamaModelRef(id) && !machine.models.some((entry) => entry.id === id)) {
+            const { name, tag } = ollamaModelRef(id)!;
+            machine.models.push(machineModelFixture({ id, name: `${name} ${tag}`, company: "Ollama", companyId: "ollama", bytes: 5_200_000_000, ramGb: 12, fit: null }));
+          }
+          const model = machine.models.find((entry) => entry.id === id);
+          if (!model) return { status: 404, code: "model_not_on_machine" };
           if (action === "download" && model.state === "available" && model.fit === "no") return { status: 409, code: "model_does_not_fit" };
           const next = Math.max(0, ...machine.models.map((entry) => entry.request?.id ?? 0)) + 1;
           if (!model.request || model.request.action !== action) model.request = { id: next, action, requestedAt };

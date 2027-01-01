@@ -68,7 +68,9 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.MachineTexts
+import app.braid.mobile.domain.machines.formatGb
 import app.braid.mobile.domain.providers.CustomApiTexts
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.Service
@@ -119,6 +121,13 @@ fun ProvidersScreen(
                 onEditApi = viewModel::editApi,
                 onAskRemoveApi = viewModel::askRemoveApi,
                 onApiFocused = viewModel::apiFocused,
+                onDiscardModel = viewModel::discardModel,
+                onDiscardFocused = viewModel::discardFocused,
+                onSearchOllama = viewModel::searchOllama,
+                onToggleOllamaFamily = viewModel::toggleOllamaFamily,
+                onShowAllOllamaVersions = viewModel::showAllOllamaVersions,
+                onChooseOllamaTarget = viewModel::chooseOllamaTarget,
+                onDownloadOllama = viewModel::downloadOllama,
             )
         }
     val apiActions =
@@ -148,7 +157,16 @@ fun ProvidersScreen(
             canSave = state.catalog?.ready == true,
             computer =
                 service.computer?.let {
-                    ComputerRowState(state.query.trim(), state.sending, state.modelErrors, state.modelFocus)
+                    ComputerRowState(
+                        query = state.query.trim(),
+                        sending = state.sending,
+                        errors = state.modelErrors,
+                        focus = state.modelFocus,
+                        discardFocus = state.discardFocus,
+                        targets = state.targets,
+                        target = state.ollamaTarget,
+                        ollama = state.ollama,
+                    )
                 },
             custom =
                 if (service.custom) {
@@ -212,6 +230,24 @@ fun ProvidersScreen(
 
     state.removal?.let { removal ->
         RemoveKeyDialog(removal, reduced, onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
+    }
+    state.modelRemoval?.let { removal ->
+        ConfirmRemoveDialog(
+            texts =
+                ConfirmRemoveTexts(
+                    title = ComputerModelTexts.deleteQuestion(removal.model.name),
+                    warning = ComputerModelTexts.deleteWarning(formatGb(removal.model.bytes), removal.model.machineName),
+                    confirm = ComputerModelTexts.DELETE_CONFIRM,
+                    busy = ComputerModelTexts.DELETING,
+                    failed = ComputerModelTexts.DELETE_FAILED,
+                    cancel = ProvidersTexts.CANCEL,
+                ),
+            busy = removal.busy,
+            failed = removal.failed,
+            reduced = reduced,
+            onConfirm = viewModel::confirmRemoveModel,
+            onCancel = viewModel::cancelRemoveModel,
+        )
     }
     state.apiRemoval?.let { removal ->
         ConfirmRemoveDialog(

@@ -4,7 +4,23 @@
     "code": "model_not_on_machine"
   },
   "doesNotFit": {
-    "error": "Esse modelo não cabe nesse computador.",
+    "error": "Esse modelo não cabe na memória livre desse computador agora.",
     "code": "model_does_not_fit"
+  },
+  "limitReached": {
+    "error": "Esse computador já tem modelos demais na lista. Apague um que não usa mais.",
+    "code": "model_limit_reached"
+  },
+  "ollamaUnavailable": {
+    "error": "A busca no Ollama não respondeu. Tente de novo em instantes.",
+    "code": "ollama_unavailable"
+  },
+  "ollamaNotFound": {
+    "error": "O Ollama não tem mais esse modelo.",
+    "code": "ollama_model_not_found"
+  },
+  "ollamaNotSupported": {
+    "error": "Esse modelo do Ollama não roda no computador por aqui. Escolha outra versão.",
+    "code": "ollama_model_not_supported"
   }
 }

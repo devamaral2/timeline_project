@@ -1,14 +1,27 @@
 import type { MachineDto, MachinesDto } from "@repo/contracts";
 import { MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "@repo/contracts";
 import { MACHINE_REQUEST_VALID_SECONDS } from "@repo/contracts";
-import { machineDtoSchema, machineReportResultSchema, machineRequestResultSchema, machinesSchema } from "@repo/contracts/schemas";
+import { localModelSpec } from "@repo/contracts/local-models";
+import { machineDtoSchema, machineReportResultSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema } from "@repo/contracts/schemas";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { OllamaLibraryError, type OllamaLibraryGateway } from "../infrastructure/ollama/ollama-library.gateway";
 import { as } from "../testing/auth-badges";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
 
 /** O registro de computadores (spec #501, ticket #526) pela API de verdade, sobre o `app.db` migrado. */
+
+const FILE = { bytes: 5_225_376_047, sha256: "a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f" };
+/** A biblioteca do Ollama de mentira: conhece um modelo, nao serve outro e, no terceiro, nao responde. */
+const ollamaLibrary: OllamaLibraryGateway = {
+  search: async (query) => (query === "fora" ? Promise.reject(new OllamaLibraryError("ollama_unavailable")) : [{ name: "qwen3", description: `Achado por ${query}`, sizes: ["8b"], capabilities: ["tools"], downloads: 12 }]),
+  tags: async (name) => (name === "qwen3" ? [{ tag: "8b", bytes: 5_200_000_000 }] : Promise.reject(new OllamaLibraryError("ollama_model_not_found"))),
+  file: async ({ name }) => {
+    if (name === "qwen3") return FILE;
+    throw new OllamaLibraryError(name === "mlx" ? "ollama_model_not_supported" : name === "fora" ? "ollama_unavailable" : "ollama_model_not_found");
+  },
+};
 
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
@@ -17,7 +30,7 @@ let now = new Date("2026-12-24T12:00:00.000Z");
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
-  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { clock: () => now });
+  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { clock: () => now, ollamaLibrary });
 }, 120_000);
 
 beforeEach(async () => {
@@ -73,7 +86,13 @@ describe("o relato", () => {
     const listed = machinesSchema.parse(await list());
     expect(listed.machines).toEqual([reply.json.machine]);
     // O catalogo vem do mesmo arquivo que o app embute, com ou sem computador (ADR 0093).
-    expect(listed.catalog.map((model) => model.id)).toEqual(["bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b"]);
+    expect(listed.catalog.map((model) => model.id)).toEqual([
+      "bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b",
+      "gemma-3-4b", "gemma-4-e2b", "gemma-4-12b", "qwen3-5-2b", "qwen3-5-4b",
+      "qwen3-8b", "qwen2-5-coder-7b", "qwen3-coder-30b", "deepseek-r1-8b", "deepseek-r1-14b",
+      "llama-3-2-3b", "llama-3-1-8b", "mistral-7b", "mistral-nemo-12b", "mistral-small-3-2-24b",
+      "phi-4-mini", "phi-4-14b", "granite-4-micro", "glm-4-7-flash",
+    ]);
   });
 
   it("repetir o relato nao duplica e leva o sinal adiante", async () => {
@@ -216,7 +235,7 @@ describe("os modelos do computador e o pedido de longe", () => {
     expect(machineRequestResultSchema.parse(asked.json).machine.models[0]?.request).toEqual({ id: 1, action: "download", requestedAt: "2026-12-24T12:00:00.000Z" });
 
     const read = await put(1, report({ models: [model()] }));
-    expect(read.json.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download" }]);
+    expect(read.json.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download", model: localModelSpec("bonsai-2-9b") }]);
     const answered = await put(1, report({ handledRequestId: 1, models: [model({ state: "downloading", downloadedBytes: 1000 })] }));
     expect(answered.json.requests).toEqual([]);
     expect((await list()).machines[0]?.models[0]).toMatchObject({ state: "downloading", downloadedBytes: 1000, request: null });
@@ -233,21 +252,62 @@ describe("os modelos do computador e o pedido de longe", () => {
     expect(stop.json.machine.models[0].request).toMatchObject({ id: 2, action: "stop" });
   });
 
+  it("o modelo do Ollama que o computador nunca viu entra no pedido com o arquivo que a API leu do registro, e aparece na lista", async () => {
+    await put(1);
+
+    const asked = await ask(1, "ollama~qwen3~8b", "download");
+    expect(asked.status).toBe(200);
+    expect((await list()).machines[0]?.models).toEqual([
+      expect.objectContaining({ id: "ollama~qwen3~8b", name: "qwen3 8b", companyId: "ollama", bytes: FILE.bytes, fit: null, request: expect.objectContaining({ action: "download" }) }),
+    ]);
+    const read = machineReportResultSchema.parse((await put(1)).json);
+    expect(read.requests).toEqual([
+      { id: 1, modelId: "ollama~qwen3~8b", action: "download", model: expect.objectContaining({ ...FILE, source: { kind: "ollama", name: "qwen3", tag: "8b" } }) },
+    ]);
+  });
+
+  it("diz por que um modelo do Ollama nao baixa, e nao grava nada", async () => {
+    await put(1);
+    for (const [modelId, status, code] of [
+      ["ollama~nao-existe~8b", 404, "ollama_model_not_found"], ["ollama~mlx~8b", 422, "ollama_model_not_supported"], ["ollama~fora~8b", 502, "ollama_unavailable"],
+    ] as const) {
+      const reply = await ask(1, modelId, "download");
+      expect(reply.status, modelId).toBe(status);
+      expect(reply.json).toMatchObject({ code });
+    }
+    expect((await list()).machines[0]?.models).toEqual([]);
+  });
+
+  it("pedir apagar entrega o pedido; o que o computador nao tem nao se apaga", async () => {
+    await put(1, report({ models: [model({ state: "ready" })] }));
+
+    expect((await ask(1, "bonsai-2-9b", "delete")).status).toBe(200);
+    expect((await ask(1, "gemma-4-e4b", "delete")).status).toBe(404);
+    expect((await put(1, report({ models: [model({ state: "ready" })] }))).json.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "delete", model: null }]);
+    await put(1, report({ handledRequestId: 1 }));
+    expect((await list()).machines[0]?.models).toEqual([]);
+  });
+
   it("recusa o modelo que o computador nao relatou (404) e o que nao cabe (409), com o code que a tela traduz", async () => {
-    await put(1, report({ models: [model({ id: "grande", fit: "no" })] }));
+    await put(1, report({ models: [model({ id: "gemma-4-12b", fit: "no" })] }));
 
     const unknown = await ask(1, "outro", "download");
     expect(unknown.status).toBe(404);
     expect(unknown.json).toMatchObject({ code: "model_not_on_machine" });
-    const tooBig = await ask(1, "grande", "download");
+    // O que o computador relatou e o servidor nao conhece se baixa: quem sabe onde ele esta e o computador.
+    await put(2, report({ models: [model({ id: "so-do-app" })] }));
+    expect((await ask(2, "so-do-app", "download")).status).toBe(200);
+    const again = await put(2, report({ models: [model({ id: "so-do-app" })] }));
+    expect(again.json.requests).toEqual([{ id: 1, modelId: "so-do-app", action: "download", model: null }]);
+    const tooBig = await ask(1, "gemma-4-12b", "download");
     expect(tooBig.status).toBe(409);
     expect(tooBig.json).toMatchObject({ code: "model_does_not_fit" });
     expect((await list()).machines[0]?.models[0]?.request).toBeNull();
   });
 
-  it("o corpo e fechado: so baixar ou parar, nunca um endereco, um arquivo, um caminho ou um id de programa", async () => {
+  it("o corpo e fechado: so baixar, parar ou apagar, nunca um endereco, um arquivo, um caminho ou um id de programa", async () => {
     await put(1, report({ models: [model()] }));
-    for (const body of [{ action: "delete" }, { action: "install" }, {}, { action: "download", url: "https://exemplo.com/a.gguf" }, { action: "download", path: "/tmp/a" }]) {
+    for (const body of [{ action: "install" }, { action: "delete", path: "/tmp/a" }, {}, { action: "download", url: "https://exemplo.com/a.gguf" }, { action: "download", path: "/tmp/a" }]) {
       expect((await call("PUT", `/api/ai/machines/${id(1)}/models/bonsai-2-9b/request`, { body })).status).toBe(400);
     }
     expect((await call("PUT", `/api/ai/machines/${id(1)}/models/bonsai-2-9b/request`, { raw: "{" })).status).toBe(400);
@@ -274,5 +334,31 @@ describe("os modelos do computador e o pedido de longe", () => {
     now = new Date(Date.parse("2026-12-24T12:00:00.000Z") + (MACHINE_REQUEST_VALID_SECONDS + 1) * 1000);
     expect((await list()).machines[0]?.models[0]?.request).toBeNull();
     expect((await put(1, report({ models: [model()] }))).json.requests).toEqual([]);
+  });
+});
+
+describe("a busca no Ollama", () => {
+  it("devolve o que a biblioteca achou e as versoes com o id do pedido e a memoria recomendada", async () => {
+    const found = await call("GET", `/api/ai/ollama-models?q=${encodeURIComponent("  modelo   pequeno ")}`);
+    expect(found.status).toBe(200);
+    expect(ollamaSearchSchema.parse(found.json).models).toEqual([{ name: "qwen3", description: "Achado por modelo pequeno", sizes: ["8b"], capabilities: ["tools"], downloads: 12 }]);
+
+    const tags = await call("GET", "/api/ai/ollama-models/tags?name=qwen3");
+    expect(ollamaTagsSchema.parse(tags.json)).toEqual({ name: "qwen3", tags: [{ tag: "8b", id: "ollama~qwen3~8b", bytes: 5_200_000_000, ramGb: 12 }] });
+  });
+
+  it("recusa a busca curta, longa ou o nome invalido, e diz quando o Ollama nao responde", async () => {
+    for (const path of ["", "?q=a", `?q=${"x".repeat(61)}`, "/tags", "/tags?name=../etc", "/tags?name=a/b/c"]) {
+      expect((await call("GET", `/api/ai/ollama-models${path}`)).status, path).toBe(400);
+    }
+    const down = await call("GET", "/api/ai/ollama-models?q=fora");
+    expect(down).toMatchObject({ status: 502, json: { code: "ollama_unavailable" } });
+    expect(await call("GET", "/api/ai/ollama-models/tags?name=outro")).toMatchObject({ status: 404, json: { code: "ollama_model_not_found" } });
+  });
+
+  it("so com sessao", async () => {
+    for (const credential of ["access-key", "run-token"] as const) {
+      expect((await call("GET", "/api/ai/ollama-models?q=qwen", { headers: as("ana", { credential }) })).status).toBe(403);
+    }
   });
 });

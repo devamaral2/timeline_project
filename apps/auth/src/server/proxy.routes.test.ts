@@ -2,7 +2,7 @@ import { createServer, request as httpRequest, type Server, type ServerResponse 
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
-import { CHAT_TEXT_MAX_LENGTH } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 import {
   DEPLOY_REPORT_PERMISSION,
   DEPLOY_LOG_BODY_LIMIT_BYTES,
@@ -704,6 +704,17 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES))).status).toBe(200);
       expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1))).status).toBe(413);
       expect((await sender(base, "/api/requests", "POST", token)(bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1))).status).toBe(413);
+    });
+
+    it("aceita no relato do computador até o teto próprio e recusa um byte acima, sem alargar o resto de /api/ai/machines", async () => {
+      const base = await startWith();
+      const token = accessToken();
+      const send = sender(base, "/api/ai/machines/mesa-linux", "PUT", token);
+
+      expect((await send(bodyOf("name", MACHINE_REPORT_BODY_LIMIT_BYTES))).status).toBe(200);
+      expect((await send(bodyOf("name", MACHINE_REPORT_BODY_LIMIT_BYTES + 1))).status).toBe(413);
+      const requests = sender(base, "/api/ai/machines/mesa-linux/model-requests", "POST", token);
+      expect((await requests(bodyOf("model", SECURITY_POLICY.maxRequestBodyBytes + 1))).status).toBe(413);
     });
 
     it("deixa passar um pedido do chat no limite de caracteres, todos acentuados", async () => {

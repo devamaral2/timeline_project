@@ -1,5 +1,6 @@
 #include "machinemodels.h"
 
+#include "localmodels.h"
 #include "modellibrary.h"
 
 MachineModels::MachineModels(ModelLibrary *library, QObject *parent) : QObject(parent), m_library(library) {
@@ -50,16 +51,43 @@ QList<MachineModelReport> MachineModels::report() const {
     const QString program = m_library->program().value("state").toString();
     const bool installing = program == "downloading" || program == "checking" || program == "unpacking";
     QList<MachineModelReport> out;
-    for (const QVariant &row : m_library->models())
-        out << reportOf(row.toMap(), installing);
+    for (const QVariant &row : m_library->models()) {
+        if (out.size() >= LocalModels::kMaxModels) // what the API takes of one report
+            break;
+        MachineModelReport model = reportOf(row.toMap(), installing);
+        if (model.state != QLatin1String("ready"))
+            m_inUse.remove(model.id); // it is gone, or going, so the refusal is no more
+        else if (m_inUse.contains(model.id))
+            model.failure = QStringLiteral("in_use");
+        out << model;
+    }
     return out;
 }
 
 void MachineModels::fulfil(const MachineModelRequest &request) {
-    if (request.action == "download")
-        m_library->download(request.modelId);
-    else if (request.action == "stop")
-        m_library->stop(request.modelId);
+    const QString &id = request.modelId;
+    if (request.action == "download") {
+        m_inUse.remove(id); // asked for again: the refusal of the delete is old news
+        if (LocalModels::inCatalog(id) || !request.model)
+            m_library->download(id); // a model that was remembered before needs no spec; an unknown one answers `Unknown`
+        else
+            m_library->download(id, *request.model);
+    } else if (request.action == "stop") {
+        m_library->stop(id);
+    } else if (request.action == "delete") {
+        switch (m_library->remove(id)) {
+        case ModelLibrary::Removal::InUse:
+            m_inUse.insert(id);
+            break;
+        case ModelLibrary::Removal::Removed:
+            m_inUse.remove(id);
+            break;
+        case ModelLibrary::Removal::Failed:
+        case ModelLibrary::Removal::Unknown:
+            break;
+        }
+    }
+    look(); // an `in_use` is no change of the library, and the person waits to see it
 }
 
 QList<MachineModelReport> MachineModels::withoutProgress() const {

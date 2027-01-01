@@ -17,6 +17,8 @@
           "state": "ready",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": null
         },
         {
@@ -29,6 +31,8 @@
           "state": "available",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": null
         }
       ],
@@ -52,6 +56,8 @@
           "state": "ready",
           "downloadedBytes": null,
           "failure": null,
+          "description": null,
+          "ramGb": 8,
           "request": null
         }
       ],
