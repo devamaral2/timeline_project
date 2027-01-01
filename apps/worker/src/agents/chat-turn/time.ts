@@ -17,7 +17,7 @@ export function calendarLine(now: Date): string {
   const days = Array.from({ length: 9 }, (_, index) => {
     const offset = index - 1;
     const day = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
-    return `${names[offset] ? `${names[offset]} = ` : ""}${weekday.format(day)} ${isoNow(day).slice(0, 10)}`;
+    return `${names[offset] ? `${names[offset]} (${weekday.format(day)})` : weekday.format(day)} = ${isoNow(day).slice(0, 10)}`;
   });
   return `Calendário: ${days.join("; ")}.`;
 }

@@ -236,7 +236,7 @@ describe("decideModel: o computador da pessoa como provedor (ADR 0107)", () => {
     const decision = decide(false);
     expect(decision).toMatchObject({ ok: false, reason: "offline", choice });
     if (decision.ok) return;
-    expect(modelDecisionError(decision, "mesa-linux")).toBe(
+    expect(modelDecisionError(decision)).toBe(
       "machine_offline: O computador mesa-linux está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo.",
     );
   });

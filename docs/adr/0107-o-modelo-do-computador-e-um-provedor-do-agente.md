@@ -26,6 +26,8 @@ acesso ao calendário. O agente do app roda no worker, com o pi; a API e o worke
 2. **O computador é um provedor.** `machine-<id do computador>`, com o nome do computador e os modelos baixados nele, no catálogo de cada
    pessoa. Sem chave: vale enquanto o computador está ligado. Entra na conversa, no modelo padrão e no modelo de cada agente. Desligado, a
    escolha fica e o pedido falha com `machine_offline`; o app nunca troca de modelo em silêncio. Não pode ser o Roteador.
+   Por isso o caminho rápido do banco (o modelo barato que preenche o comando de um pedido simples) fica de fora: "crie uma tarefa de
+   caminhada" vai ao agente, com o modelo do computador, mesmo mais devagar.
 3. **A fila.** O worker grava a geração no `agents.db` (`machine_generations`). A API entrega a ordem `generate` (só o id e o modelo) pelo long
    poll do app, que **pega** o pedido (`/claim`, uma vez só) e devolve em pedaços o que o `llama-server` escreveu (`/output`). O worker lê os
    pedaços e os entrega ao pi como a resposta de um `fetch`. A linha some no fim, no cancelamento e na falha.
@@ -43,7 +45,7 @@ acesso ao calendário. O agente do app roda no worker, com o pi; a API e o worke
 ## O que isto muda para a pessoa
 
 - A conversa com o modelo do computador é uma conversa do servidor, como com qualquer provedor. Para o rótulo "roda no seu computador" não enganar:
-  o texto passa pelo servidor, e o Roteador e a conferência de conteúdo usam o modelo barato da nuvem (ADR 0062), como nas outras.
+  o texto passa pelo servidor, e o Roteador (que escolhe o destino) e a conferência de conteúdo usam o modelo barato da nuvem (ADR 0062), como nas outras.
 - Sem servidor, o modelo do computador não conversa.
 - A memória recomendada subiu, pelo contexto maior.
 

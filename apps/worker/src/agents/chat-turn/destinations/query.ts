@@ -1,4 +1,4 @@
-import { RunFailedError } from "@repo/agents";
+import { isSmallWindow, RunFailedError } from "@repo/agents";
 import { runOriginPort } from "@repo/agents/store";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import type { Destination } from "../destination";
@@ -33,6 +33,7 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
   const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
   const streamFn = await streamAtEffort(resolved);
+  const small = isSmallWindow(resolved.model.contextWindow);
   const history = await ctx.history();
   // As linhas que a consulta devolve sao conteudo guardado no app (titulos, notas, paginas salvas): passam pela conferencia.
   const capability = ctx.guardInternet(createQuerySqlCapability({
@@ -45,10 +46,10 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn,
-      instructions: queryInstructions(),
+      instructions: queryInstructions(small),
       capabilities: [capability],
       active: [capability.name],
-      ...queryPrompt({ text: ctx.turn.text, history, now: ctx.run.createdAt, screen: ctx.turn.context }),
+      ...queryPrompt({ text: ctx.turn.text, history, now: ctx.run.createdAt, screen: ctx.turn.context, small }),
       maxTurns: MAX_TURNS,
     });
     // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.

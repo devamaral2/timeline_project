@@ -161,7 +161,8 @@ campo: campo a mais, tipo errado, texto fora do formato ou data que nao existe c
 hora, dia ou projeto que o pedido nao diz, ou uma pergunta que mandaria concluir, deixam o pedido ao agente. A consulta vira um
 SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de
 `apply_changes` da capability de dominio, no passo `entity`, com a chave `fast-write:<runId>`. A resposta e uma frase montada do
-resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
+resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita. Com um
+modelo do computador da pessoa (ADR 0107) o caminho rapido nem roda (`leavesToAgent`): quem grava e responde e o modelo escolhido.
 Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente", com o motivo quando o modelo nao respondeu) vai para `agent_runs.meta.fastWrite` antes de gravar:
 uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
 roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, com o modelo de verdade, so por
