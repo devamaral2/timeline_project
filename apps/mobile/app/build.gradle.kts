@@ -53,7 +53,9 @@ fun buildConfigString(value: String): String = "\"${value.replace("\\", "\\\\").
 
 android {
     namespace = "app.braid.mobile"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "app.braid.mobile"
@@ -143,6 +145,14 @@ tasks.configureEach {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// O Hilt 2.61 traz um leitor de metadados que só vai até o Kotlin 2.4 (https://github.com/google/dagger/issues/5415).
+// O processador usa o da versão do Kotlin do projeto; pode sair quando o Hilt acompanhar.
+configurations.configureEach {
+    if (name.startsWith("ksp") || name.startsWith("hiltAnnotationProcessor")) {
+        resolutionStrategy.force(libs.kotlin.metadata.jvm)
     }
 }
 
