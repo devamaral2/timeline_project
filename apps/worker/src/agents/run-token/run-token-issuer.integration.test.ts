@@ -2,7 +2,7 @@ import { createAuthPublicKeys, jwksFetcher, verifyAuthRunToken } from "@repo/run
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRunStopNotice } from "./run-stop-notice";
 import { createRunTokenIssuer, RunTokenRefusedError } from "./run-token-issuer";
@@ -11,8 +11,8 @@ import { createRunTokenIssuer, RunTokenRefusedError } from "./run-token-issuer";
  * O cliente do worker com um auth de verdade (ADR 0061): o processo do auth inteiro, na porta interna dele. O auth e importado por
  * um caminho que o TypeScript nao segue: o worker nao depende do codigo do auth, so fala com ele por HTTP.
  */
-const AUTH_ROOT = "../../../../auth/src/composition-root";
-const AUTH_ENV = "../../../../auth/src/config/env";
+const AUTH_ROOT = resolve(__dirname, "../../../../auth/src/composition-root.ts");
+const AUTH_ENV = resolve(__dirname, "../../../../auth/src/config/env.ts");
 
 interface Auth {
   url: string;
