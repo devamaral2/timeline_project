@@ -64,6 +64,12 @@ function group(name: string): HTMLElement {
 /** A tela carregou: as abas estao la. */
 const loaded = () => screen.findByRole("tab", { name: /^Aguardando revisão,/ });
 const titles = (region: HTMLElement) => [...region.querySelectorAll("[data-part=title]")].map((title) => title.textContent);
+/** O servidor recusa a gravacao. So ela: uma consulta que a tela ainda faca ao abrir nao pode gastar a recusa. */
+const refuseWrites = () =>
+  net.authedFetch.mockImplementation(async (...args: Parameters<FakeApi["authedFetch"]>) => {
+    if (args[1]?.method === "PUT") throw new Error("offline");
+    return api.authedFetch(...args);
+  });
 const putCalls = () => api.calls.filter((call) => call.method === "PUT");
 const rowOf = (name: RegExp) => screen.getByRole("link", { name }).closest("li") as HTMLElement;
 /** O elemento que desliza da linha: o pai do link. */
@@ -376,7 +382,7 @@ test("a situacao que o servidor recusa volta a linha ao grupo de antes e avisa",
   render(<ThreadsScreen userId="user-1" />);
   await loaded();
 
-  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  refuseWrites();
   drag(slider(/^organize a semana/), FAR);
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a situação");
@@ -398,7 +404,7 @@ test("a gravacao recusada antes da animacao fechar nao deixa o fim do gesto move
   // relogio do gesto dispara entre as duas coisas. Os tempos sao controlados para a ordem nao depender da carga.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
-    net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+    refuseWrites();
     drag(slider(/^organize a semana/), FAR);
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
     vi.advanceTimersByTime(motion.swipeConfirm + 1);
