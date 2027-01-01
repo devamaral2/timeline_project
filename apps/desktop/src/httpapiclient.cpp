@@ -295,17 +295,6 @@ void HttpApiClient::freeUsage(ApiCallback<FreeUsage> done) {
     });
 }
 
-void HttpApiClient::listMachines(ApiCallback<MachineList> done) {
-    call("GET", "/api/ai/machines", QJsonValue(), [done](const Result &result) {
-        done({result.error, result.error.ok() ? MachineList::fromJson(result.json.object()) : MachineList()});
-    });
-}
-
-void HttpApiClient::sendMachineTurn(const QString &machineId, const MachineTurn &turn, ApiCallback<RequestDto> done) {
-    call("POST", "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/turns", turn.toJson(),
-         [done](const Result &result) { answerRequest(done, result.error, result.json); });
-}
-
 void HttpApiClient::requestTranscription(const QString &url, ApiCallback<TranscriptionRequest> done) {
     call("POST", "/api/tasks/transcription-requests", QJsonObject{{"url", url}}, [done](const Result &result) {
         const QJsonObject object = result.json.object();
@@ -500,7 +489,7 @@ void HttpApiClient::reportMachine(const QString &machineId, const MachineReport 
          });
 }
 
-// ---- Orders from the web (ADR 0093) ----
+// ---- Orders to this computer (ADR 0102, 0107) ----
 
 // The reply is a `text/event-stream`: each frame is `id:` and `data: <json>` lines ended by a blank line, with `:` comments in between.
 // It is read whole, when the server ends it (at the first batch of orders or after the wait).
@@ -510,7 +499,7 @@ static QList<MachineOrder> ordersOfStream(const QByteArray &stream) {
         if (!line.startsWith("data:"))
             continue;
         const QJsonObject object = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
-        if (object.value("id").isDouble() && !object.value("kind").toString().isEmpty())
+        if (!object.value("id").toString().isEmpty() && !object.value("kind").toString().isEmpty())
             orders << MachineOrder::fromJson(object);
     }
     return orders;
@@ -523,12 +512,30 @@ void HttpApiClient::pollMachineOrders(const QString &machineId, ApiCallback<QLis
         {}, kOrdersTimeoutMs);
 }
 
-void HttpApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) {
+static QString generationPath(const QString &machineId, const QString &id) {
+    return "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/generations/"
+           + QString::fromUtf8(QUrl::toPercentEncoding(id));
+}
+
+void HttpApiClient::claimGeneration(const QString &machineId, const QString &id, ApiCallback<MachineGenerationJob> done) {
+    call("POST", generationPath(machineId, id) + "/claim", QJsonValue(), [done](const Result &result) {
+        done({result.error, result.error.ok() ? MachineGenerationJob::fromJson(result.json.object()) : MachineGenerationJob()});
+    });
+}
+
+void HttpApiClient::sendGenerationOutput(const QString &machineId, const QString &id, const MachineGenerationOutput &output,
+                                         ApiCallback<MachineGenerationReceipt> done) {
+    call("POST", generationPath(machineId, id) + "/output", output.toJson(), [done](const Result &result) {
+        done({result.error, {result.error.ok() && result.json.object().value("wanted").toBool()}});
+    });
+}
+
+void HttpApiClient::answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                                        ApiCallback<Unit> done) {
     call("POST",
-         "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/orders/" + QString::number(orderId) + "/accept",
-         QJsonValue(), [done](const Result &result) {
-             done({result.error, result.error.ok() ? MachineOrderAcceptance::fromJson(result.json.object()) : MachineOrderAcceptance()});
-         });
+         "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/folders/"
+             + QString::fromUtf8(QUrl::toPercentEncoding(requestId)) + "/answer",
+         answer.toJson(), [done](const Result &result) { done({result.error, {}}); });
 }
 
 // ---- Project mark (ticket 298) ----

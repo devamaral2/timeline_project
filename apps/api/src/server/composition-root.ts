@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "@repo/agent-files";
-import { AgentWorkspace } from "@repo/domain";
+import { AgentWorkspace, listMachines } from "@repo/domain";
 import { loadVaultPublicKey, VaultError, type VaultPublicKey } from "@repo/vault/seal";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
@@ -142,12 +142,15 @@ import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
 import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
 import {
-  acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
+  answerMachineFolderRoute, claimMachineGenerationRoute, listMachineFoldersRoute, listMachinesRoute, openMachineFolderRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, streamMachineOrdersRoute, writeMachineGenerationRoute,
 } from "../features/machines/machines.route";
+import { MachineFolderRequests } from "../features/machines/machine-folder-requests";
+import { MachineFoldersUseCase } from "../features/machines/machine-folders.usecase";
 import { listOllamaTagsRoute, searchOllamaModelsRoute } from "../features/ollama-models/ollama-models.route";
 import { OllamaModelsUseCase } from "../features/ollama-models/ollama-models.usecase";
 import { HttpOllamaLibraryGateway, type OllamaLibraryGateway } from "../infrastructure/ollama/ollama-library.gateway";
-import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
+import { MachineGenerationsUseCase } from "../features/machines/machine-generations.usecase";
+import { MachineOrdersUseCase } from "../features/machines/machine-orders.usecase";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
@@ -226,7 +229,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteCustomProviderStore, SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
+import { SqliteCustomProviderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqlitePersonSkillStore, SqliteVaultKeyStore, SqliteWritePermissionStore, SqliteWriteRequestStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { GithubSkillRepository } from "../infrastructure/skills/github-skill-repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
@@ -291,6 +294,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
   machineOrders?: { waitMs?: number; recheckMs?: number };
+  /** Quanto se espera o computador responder um pedido de pasta (ADR 0102); so o teste muda. */
+  machineFoldersWaitMs?: number;
   /** A biblioteca do Ollama; os testes entregam uma de mentira. */
   ollamaLibrary?: OllamaLibraryGateway;
   /** De onde as skills instaladas vem (ADR 0097). Sem valor, o GitHub; os testes dao o deles. */
@@ -347,8 +352,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const vaultKeys = new SqliteVaultKeyStore(database);
     // As APIs personalizadas (ADR 0098) entram no catalogo de quem as cadastrou, e so no dela.
     const customProviderStore = new SqliteCustomProviderStore(database);
+    // E os computadores dela, com os modelos baixados neles (ADR 0107).
+    const machineStore = new SqliteMachineStore(database);
     const modelSources = {
-      catalog: async (userId: string) => personCatalog(await providerCatalog.read(), await customProviderStore.list(userId)),
+      catalog: async (userId: string) => personCatalog(await providerCatalog.read(), await customProviderStore.list(userId), await listMachines(machineStore, userId, options.clock?.() ?? new Date())),
       keys: (userId: string) => vaultKeys.list(userId),
       preferences: modelPreferences,
     };
@@ -422,7 +429,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const vault = new VaultKeysUseCase(
       new SqliteVaultKeyStore(database),
       publicKey,
-      async (userId) => (await modelSources.catalog(userId))?.map((provider) => provider.id) ?? [],
+      // Um computador da pessoa nao tem chave (ADR 0107).
+      async (userId) => (await modelSources.catalog(userId))?.filter((provider) => !provider.machine).map((provider) => provider.id) ?? [],
     );
     // Os repositorios em que o agente trabalha sozinho (ADR 0095): a API grava e o worker le do `app.db`.
     const externalRepositories = new ExternalRepositoriesUseCase(writePermissions, repositoryVisibility);
@@ -434,7 +442,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const customProviders = new CustomProvidersUseCase(customProviderStore);
     // A API so le a biblioteca do Ollama (ADR 0100): quem baixa e o computador da pessoa.
     const ollamaModels = new OllamaModelsUseCase(options.ollamaLibrary ?? new HttpOllamaLibraryGateway());
-    const machines = new MachinesUseCase(new SqliteMachineStore(database), ollamaModels, options.clock);
+    const machines = new MachinesUseCase(machineStore, ollamaModels, options.clock);
     const personSkillStore = new SqlitePersonSkillStore(database, options.clock);
     const personSkills = new PersonSkillsUseCase(personSkillStore, options.skillRepository ?? new GithubSkillRepository());
     const personAgentStore = new SqlitePersonAgentStore(database);
@@ -497,11 +505,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     // interrompido pela varredura do worker (contexto `agents`, feature `reported-runs`, ADR 0032). Sem o `agents.db`, 503.
     const localChats = agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats;
     const reportLocalChat = new ReportLocalChatUseCase(localChats);
-    // O turno que o web pede a um modelo do computador (ADR 0093): a API grava o turno aberto e a ordem, o app a le por long poll.
-    const machineTurns = new MachineTurnsUseCase(new SqliteMachineStore(database), new SqliteMachineOrderStore(database), localChats, (userId) => projectQuery.defaultProjectId(userId), {
-      ...(options.clock ? { clock: options.clock } : {}),
+    // O que espera o app do computador da pessoa, pelo long poll dele: as pastas e o que o agente pede aos modelos.
+    const folderRequests = new MachineFolderRequests(options.machineFoldersWaitMs);
+    const machineGenerations = new MachineGenerationsUseCase(agents?.machineGenerations);
+    const machineOrders = new MachineOrdersUseCase(machineStore, {
       ...options.machineOrders,
+      folders: folderRequests,
+      generations: machineGenerations,
     });
+    // As pastas do computador passam pelo mesmo long poll das ordens (ADR 0102), sem gravar caminho nenhum.
+    const machineFolders = new MachineFoldersUseCase(machineStore, folderRequests, machineOrders.waiters, projectQuery, options.clock);
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
@@ -520,8 +533,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const conversationRuntime = agents ? new AgentsStoreRuntimeClient(agents) : noConversationRuntimeClient;
     const requestSource = agents ? new AgentsStoreRequestSource(agents) : NO_AGENTS_SOURCE;
     const requestTargets = new RequestTargets(requestSource);
-    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository, new SqliteMachineStore(database), options.clock);
-    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets, machineTurns);
+    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
+    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets);
     // A criacao das execucoes avulsas dos pedidos (S21): edicao, fala e edicao de arquivo de skill ou agente, no `agents.db`.
     const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
     const standaloneRequests = new StartStandaloneRequests(
@@ -596,9 +609,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listMachinesRoute(machines),
       reportMachineRoute(machines),
       requestMachineModelRoute(machines),
-      sendMachineTurnRoute(machineTurns),
-      streamMachineOrdersRoute(machineTurns),
-      acceptMachineOrderRoute(machineTurns),
+      streamMachineOrdersRoute(machineOrders),
+      listMachineFoldersRoute(machineFolders),
+      openMachineFolderRoute(machineFolders),
+      answerMachineFolderRoute(machineFolders),
+      claimMachineGenerationRoute(machineGenerations),
+      writeMachineGenerationRoute(machineGenerations),
       removeMachineRoute(machines),
       searchOllamaModelsRoute(ollamaModels),
       listOllamaTagsRoute(ollamaModels),

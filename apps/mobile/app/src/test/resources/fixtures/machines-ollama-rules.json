@@ -97,7 +97,7 @@
           "id": "ollama~qwen3~4b",
           "tag": "4b",
           "name": "qwen3 4b",
-          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 4b, 2,5 GB"
         },
@@ -105,7 +105,7 @@
           "id": "ollama~qwen3~8b",
           "tag": "8b",
           "name": "qwen3 8b",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 8b, 5,2 GB"
         },
@@ -113,7 +113,7 @@
           "id": "ollama~qwen3~1.7b",
           "tag": "1.7b",
           "name": "qwen3 1.7b",
-          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "needs": "1,4 GB no disco, 12 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 1.7b, 1,4 GB"
         },
@@ -121,7 +121,7 @@
           "id": "ollama~qwen3~8b-q4_k_m",
           "tag": "8b-q4_K_M",
           "name": "qwen3 8b-q4_K_M",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
         },
@@ -145,7 +145,7 @@
           "id": "ollama~qwen3~30b",
           "tag": "30b",
           "name": "qwen3 30b",
-          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "needs": "19,0 GB no disco, 32 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 30b, 19,0 GB"
         },
@@ -180,7 +180,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -194,7 +194,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -208,7 +208,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": {
                 "id": 12,
                 "action": "download",
@@ -226,7 +226,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -240,7 +240,7 @@
               "downloadedBytes": null,
               "failure": "in_use",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -254,7 +254,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 13,
                 "action": "delete",
@@ -271,7 +271,7 @@
           "id": "ollama~qwen3~4b",
           "tag": "4b",
           "name": "qwen3 4b",
-          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 4b, 2,5 GB"
         },
@@ -279,7 +279,7 @@
           "id": "ollama~qwen3~8b",
           "tag": "8b",
           "name": "qwen3 8b",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": "Pedido enviado. O computador o lê em até 1 minuto.",
           "label": "Baixar o qwen3 8b, 5,2 GB"
         },
@@ -287,7 +287,7 @@
           "id": "ollama~qwen3~1.7b",
           "tag": "1.7b",
           "name": "qwen3 1.7b",
-          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "needs": "1,4 GB no disco, 12 GB de RAM recomendados",
           "known": "Pronto para usar na conversa",
           "label": "Baixar o qwen3 1.7b, 1,4 GB"
         },
@@ -295,7 +295,7 @@
           "id": "ollama~qwen3~8b-q4_k_m",
           "tag": "8b-q4_K_M",
           "name": "qwen3 8b-q4_K_M",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
         },
@@ -319,7 +319,7 @@
           "id": "ollama~qwen3~30b",
           "tag": "30b",
           "name": "qwen3 30b",
-          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "needs": "19,0 GB no disco, 32 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 30b, 19,0 GB"
         },
@@ -354,7 +354,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -367,7 +367,7 @@
           "id": "ollama~qwen3~4b",
           "tag": "4b",
           "name": "qwen3 4b",
-          "needs": "2,5 GB no disco, 8 GB de RAM recomendados",
+          "needs": "2,5 GB no disco, 12 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 4b, 2,5 GB"
         },
@@ -375,7 +375,7 @@
           "id": "ollama~qwen3~8b",
           "tag": "8b",
           "name": "qwen3 8b",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 8b, 5,2 GB"
         },
@@ -383,7 +383,7 @@
           "id": "ollama~qwen3~1.7b",
           "tag": "1.7b",
           "name": "qwen3 1.7b",
-          "needs": "1,4 GB no disco, 8 GB de RAM recomendados",
+          "needs": "1,4 GB no disco, 12 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 1.7b, 1,4 GB"
         },
@@ -391,7 +391,7 @@
           "id": "ollama~qwen3~8b-q4_k_m",
           "tag": "8b-q4_K_M",
           "name": "qwen3 8b-q4_K_M",
-          "needs": "5,2 GB no disco, 12 GB de RAM recomendados",
+          "needs": "5,2 GB no disco, 16 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 8b-q4_K_M, 5,2 GB"
         },
@@ -415,7 +415,7 @@
           "id": "ollama~qwen3~30b",
           "tag": "30b",
           "name": "qwen3 30b",
-          "needs": "19,0 GB no disco, 24 GB de RAM recomendados",
+          "needs": "19,0 GB no disco, 32 GB de RAM recomendados",
           "known": null,
           "label": "Baixar o qwen3 30b, 19,0 GB"
         },
@@ -479,7 +479,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -493,7 +493,7 @@
               "downloadedBytes": 2600000000,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": null
             },
             {
@@ -507,7 +507,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Bom em código e em português.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -535,7 +535,7 @@
               "downloadedBytes": null,
               "failure": "no_space",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -585,7 +585,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -622,7 +622,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -636,7 +636,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -669,7 +669,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -683,7 +683,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -714,7 +714,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -728,7 +728,7 @@
               "downloadedBytes": 2600000000,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": null
             },
             {
@@ -742,7 +742,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Bom em código e em português.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -770,7 +770,7 @@
               "downloadedBytes": null,
               "failure": "no_space",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -820,7 +820,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 9,
                 "action": "stop",
@@ -873,7 +873,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -887,7 +887,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -901,7 +901,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": {
                 "id": 12,
                 "action": "download",
@@ -919,7 +919,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -933,7 +933,7 @@
               "downloadedBytes": null,
               "failure": "in_use",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -947,7 +947,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 13,
                 "action": "delete",
@@ -984,7 +984,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": "Conversa e tarefas gerais.",
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -998,7 +998,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1012,7 +1012,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 12,
+              "ramGb": 16,
               "request": {
                 "id": 12,
                 "action": "download",
@@ -1030,7 +1030,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1044,7 +1044,7 @@
               "downloadedBytes": null,
               "failure": "in_use",
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1058,7 +1058,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": {
                 "id": 13,
                 "action": "delete",
@@ -1087,7 +1087,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],
@@ -1121,7 +1121,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             },
             {
@@ -1135,7 +1135,7 @@
               "downloadedBytes": null,
               "failure": null,
               "description": null,
-              "ramGb": 8,
+              "ramGb": 12,
               "request": null
             }
           ],

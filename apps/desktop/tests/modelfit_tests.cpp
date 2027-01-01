@@ -10,7 +10,7 @@ namespace {
 constexpr qint64 kMiB = 1024LL * 1024;
 constexpr qint64 kGiB = 1024 * kMiB;
 
-LocalModel modelOf(qint64 bytes, int context = 16384) {
+LocalModel modelOf(qint64 bytes, int context = 32768) {
     LocalModel model;
     model.id = "t";
     model.name = "T";
@@ -42,13 +42,14 @@ class ModelFitTests : public QObject {
 
 private slots:
     void aModelNeedsItsFileTheCacheOfItsContextAndABuffer() {
-        const LocalModel model = modelOf(4 * kGiB, 16384);
-        QCOMPARE(ModelFit::needed(model), 4 * kGiB + 16384LL * 128 * 1024 + 512 * kMiB);
-        QCOMPARE(ModelFit::needed(model), 4 * kGiB + 2 * kGiB + 512 * kMiB);
+        const LocalModel model = modelOf(4 * kGiB, 32768);
+        // What the server and the web count too (`MODEL_MEMORY_OVERHEAD_BYTES` of the contract).
+        QCOMPARE(ModelFit::needed(model), 4 * kGiB + 32768LL * 128 * 1024 + 512 * kMiB);
+        QCOMPARE(ModelFit::needed(model), 4 * kGiB + 4 * kGiB + 512 * kMiB);
         // The context the catalog says; the app's default when it says none.
         QCOMPARE(ModelFit::needed(modelOf(1 * kGiB, 0)), ModelFit::needed(modelOf(1 * kGiB, LocalModels::kDefaultContext)));
         // A bigger context asks for more.
-        QVERIFY(ModelFit::needed(modelOf(4 * kGiB, 32768)) > ModelFit::needed(model));
+        QVERIFY(ModelFit::needed(modelOf(4 * kGiB, 65536)) > ModelFit::needed(model));
     }
 
     void withACardThatHoldsItItRunsWell() {
@@ -113,7 +114,8 @@ private slots:
 
     void theCatalogOnAMachineWithAnEightGigabyteCard() {
         // The numbers `llama-server --list-devices` and /proc/meminfo gave on a machine with an RX 6600 and 40 GB (the rule's example, not a
-        // promise for any other machine): the 2.4 GiB model runs on the card; the others spill over to the processor and run slowly.
+        // promise for any other machine): with the context of the server's agent even the 2.4 GiB model does not fit the card, so all of
+        // them spill over to the processor and run slowly.
         Memory machine;
         machine.ramTotal = 40911920LL * 1024;
         machine.ramAvailable = 29199140LL * 1024;
@@ -122,7 +124,7 @@ private slots:
         QMap<QString, Fit> verdict;
         for (const LocalModel &model : LocalModels::all())
             verdict[model.id] = ModelFit::judge(model, machine);
-        QCOMPARE(verdict["bonsai-2-9b"], Fit::Good);
+        QCOMPARE(verdict["bonsai-2-9b"], Fit::Slow);
         QCOMPARE(verdict["gemma-4-e4b"], Fit::Slow);
         QCOMPARE(verdict["qwen3-5-9b"], Fit::Slow);
         QCOMPARE(verdict["gpt-oss-20b"], Fit::Slow);

@@ -215,6 +215,17 @@ Rectangle {
                     Layout.maximumWidth: Math.round(100 * theme.textScale)
                 }
                 IconButton {
+                    objectName: "sidebarBackground"
+                    visible: backgroundMode.available
+                    icon: "power"
+                    iconSize: 14
+                    outlined: false
+                    active: backgroundMode.enabled
+                    tip: backgroundMode.enabled ? qsTr("Candeia starts with the computer and stays open when you close the window. Click to turn off")
+                                            : qsTr("Start Candeia with the computer and keep it open when you close the window")
+                    onClicked: backgroundMode.enabled = !backgroundMode.enabled
+                }
+                IconButton {
                     objectName: "sidebarModels"
                     icon: "models"
                     iconSize: 14

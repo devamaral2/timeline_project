@@ -5,7 +5,10 @@
     "personal": true,
     "glyph": "wave",
     "hue": null,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "description": "",
+    "repository": null,
+    "computers": []
   },
   {
     "id": "project-acai",
@@ -13,7 +16,15 @@
     "personal": false,
     "glyph": "diamond",
     "hue": 210,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "description": "\n  Receitas da casa.\nE as da vó.",
+    "repository": null,
+    "computers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "mesa-linux"
+      }
+    ]
   },
   {
     "id": "project-skills",
@@ -21,7 +32,10 @@
     "personal": false,
     "glyph": "cluster",
     "hue": 338,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "description": "",
+    "repository": "ana/agent-skills",
+    "computers": []
   },
   {
     "id": "project-timeline",
@@ -29,6 +43,18 @@
     "personal": false,
     "glyph": "sun",
     "hue": 227,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "description": "A linha do tempo do Braid.",
+    "repository": "ana/braid",
+    "computers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "mesa-linux"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "notebook"
+      }
+    ]
   }
 ]

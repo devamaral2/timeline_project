@@ -93,7 +93,6 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "external_write_requests",
       "idempotency_keys",
       "machine_model_requests",
-      "machine_orders",
       "machines",
       "model_preferences",
       "person_agents",

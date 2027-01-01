@@ -92,9 +92,10 @@ describe("servidor Fastify", () => {
 
     const projects = await call("GET", "/api/projects", { headers: session(user) });
     expect(projects.status).toBe(200);
+    const noCode = { description: "", repository: null, computers: [] };
     expect(projects.json).toEqual([
-      { id: expect.any(String), name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null },
-      project.json,
+      { id: expect.any(String), name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null, ...noCode },
+      { ...(project.json as object), ...noCode },
     ]);
 
     // Tags tambem e uma rota declarada; e um metodo que nenhuma rota declarou.

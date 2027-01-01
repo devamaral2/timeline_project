@@ -109,6 +109,12 @@ export interface TouchedEntity {
   operation: "create" | "update" | "delete";
 }
 
+export interface RunSpend {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}
+
 /** O consumo do modelo (`usage`), somado entre as chamadas do turno. */
 export interface RunUsage {
   provider: string | null;
@@ -156,6 +162,8 @@ export type Timeline = {
   /** As tarefas e os artefatos que a execucao tocou, sem repetir: a ultima operacao de cada um vale. */
   touched: TouchedEntity[];
   usage: RunUsage | null;
+  /** O gasto das chamadas que nao sao rodada do agente (o resumo de uma compactacao, o titulo): soma no total (`spentOf`), nunca no cache. */
+  sideUsage: RunSpend;
   answeredBy: AnsweredBy | null;
   /** A execucao chamou uma ferramenta da tela do computador: a conversa oferece o atalho para ve-la. */
   usesScreen?: true;
@@ -166,7 +174,7 @@ export type Timeline = {
 };
 
 export function emptyTimeline(): Timeline {
-  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, answeredBy: null };
+  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, sideUsage: { inputTokens: 0, outputTokens: 0, costUsd: 0 }, answeredBy: null };
 }
 
 const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
@@ -270,11 +278,16 @@ function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
       return { ...base, entries: [...state.entries, entry] };
     }
     case "usage": {
-      if (data.purpose === "compaction") {
-        // A chamada do resumo gasta, mas nao e uma rodada do agente: so o custo soma, sem mexer na conta do cache.
-        const cost = num(data.costUsd);
-        const before = state.usage;
-        return cost === null || !before ? base : { ...base, usage: { ...before, costUsd: (before.costUsd ?? 0) + cost } };
+      if (text(data.purpose)) {
+        const side = state.sideUsage;
+        return {
+          ...base,
+          sideUsage: {
+            inputTokens: side.inputTokens + (num(data.inputTokens) ?? 0),
+            outputTokens: side.outputTokens + (num(data.outputTokens) ?? 0),
+            costUsd: side.costUsd + (num(data.costUsd) ?? 0),
+          },
+        };
       }
       const input = num(data.inputTokens) ?? 0;
       const output = num(data.outputTokens) ?? 0;
@@ -376,6 +389,16 @@ export function applyUpdates(state: Timeline, updates: readonly AgentRunUpdateDt
 }
 
 /** Converte o `RunUsage` acumulado para `TurnCacheSummaryDto`, para reutilizar os formatadores de cache do chat. */
+/** Tudo o que a execucao gastou, como nos totais do rastro que a API monta; `null` sem gasto nenhum. */
+export function spentOf({ usage, sideUsage }: Pick<Timeline, "usage" | "sideUsage">): RunSpend | null {
+  const total = {
+    inputTokens: (usage?.inputTokens ?? 0) + sideUsage.inputTokens,
+    outputTokens: (usage?.outputTokens ?? 0) + sideUsage.outputTokens,
+    costUsd: (usage?.costUsd ?? 0) + sideUsage.costUsd,
+  };
+  return total.inputTokens + total.outputTokens > 0 ? total : null;
+}
+
 export function runUsageToCacheSummary(usage: RunUsage): TurnCacheSummaryDto {
   const uncachedInputTokens = Math.max(0, usage.inputTokens - usage.cacheReadTokens - usage.cacheWriteTokens);
   const hitRate = usage.inputTokens > 0 ? usage.cacheReadTokens / usage.inputTokens : undefined;

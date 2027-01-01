@@ -81,7 +81,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 | Fatia | Arquivo | O que e |
 | --- | --- | --- |
 | S09 | `route.ts`, `routing-agents.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | Roteador (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
-| S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
+| S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`; `answered.by` e `usage` por rodada, como a escrita) |
 | S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) e registro num tipo da pessoa (`save_custom_record`); criar e mudar o tipo e do `agent` (`custom-artifact-capability`, ADR 0074) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
 | S13 | `providers/claude-code.ts` | provedor `claude_code` |
@@ -161,7 +161,8 @@ campo: campo a mais, tipo errado, texto fora do formato ou data que nao existe c
 hora, dia ou projeto que o pedido nao diz, ou uma pergunta que mandaria concluir, deixam o pedido ao agente. A consulta vira um
 SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de
 `apply_changes` da capability de dominio, no passo `entity`, com a chave `fast-write:<runId>`. A resposta e uma frase montada do
-resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
+resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita. Com um
+modelo do computador da pessoa (ADR 0107) o caminho rapido nem roda (`leavesToAgent`): quem grava e responde e o modelo escolhido.
 Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente", com o motivo quando o modelo nao respondeu) vai para `agent_runs.meta.fastWrite` antes de gravar:
 uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
 roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, com o modelo de verdade, so por
@@ -171,7 +172,7 @@ roda com respostas de mentira (`db-cases.integration.test.ts`) e a avaliacao, co
 `model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo
 do ambiente (`ctx.model.fallback`, nunca a escolha do usuario) da um nome curto a partir da primeira mensagem; vai para
 `agent_conversations.title` (`store.conversations.update`) e para o log (`title`). Um nome que a pessoa escolheu nao se troca; erro
-do modelo nao falha o turno. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
+do modelo nao falha o turno. O gasto da chamada sai em `usage` com `purpose: "title"`: soma nos totais, mas nao e rodada do agente. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
 
 **Agente geral (`destinations/agent.ts`).** Com papel (ver "O agente geral com papel, no worker", abaixo) ou, na conversa com o Gmail, so
 a capability de dominio (`ctx.domain.capability()`), as do chat e o Gmail: sem leitura de pagina, busca nem sub-agente. Modelo: a escolha do usuario no turno, ou o padrao do ambiente

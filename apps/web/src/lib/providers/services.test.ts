@@ -1,3 +1,4 @@
+import { machineProviderId } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { describe, expect, test } from "vitest";
@@ -32,6 +33,11 @@ describe("os serviços", () => {
     const opencode = services[1]!;
     expect(opencode.plan?.id).toBe("opencode-go");
     expect(opencode.api?.id).toBe("opencode");
+  });
+
+  test("um computador da pessoa vem entre os provedores, mas não vira serviço que pede chave", () => {
+    const computer = provider(machineProviderId("00000000-0000-4000-8000-000000000001"), "mesa-linux");
+    expect(names(serviceList([provider("groq", "Groq"), computer], []))).toEqual(["Groq"]);
   });
 
   test("o Claude (local) entra na Anthropic, mesmo sem a chave dela no catálogo", () => {
@@ -178,6 +184,13 @@ describe("o modelo em uso", () => {
     }];
     expect(currentModel(chosen("ready"), providers, null, companies)).toMatchObject({ kind: "model", name: "M" });
     expect(currentModel(chosen("missing_key"), providers, null, companies)).toMatchObject({ title: "M está sem chave" });
+  });
+
+  test("num modelo de computador, diz o nome do computador", () => {
+    const id = machineProviderId("00000000-0000-4000-8000-000000000001");
+    const computer = provider(id, "mesa-linux", { models: [{ id: "bonsai-2-9b", name: "Bonsai 2 9B", efforts: ["none", "medium"] }] });
+    expect(currentModel(chosen("ready", { provider: id, model: "bonsai-2-9b" }), [computer], null))
+      .toEqual({ kind: "model", name: "Bonsai 2 9B", note: "No computador mesa-linux, pensa antes" });
   });
 
   test("um padrão que não dá para usar avisa, mesmo com pedidos grátis", () => {

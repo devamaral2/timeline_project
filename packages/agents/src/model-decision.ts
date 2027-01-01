@@ -18,9 +18,12 @@ export const FREE_MODEL_PROVIDER = "openrouter";
 export const MODEL_KEY_MISSING_CODE = "model_key_missing";
 export const MODEL_KEY_REFUSED_CODE = "model_key_refused";
 export const MODEL_RETIRED_CODE = "model_retired";
+/** O computador que roda o modelo esta desligado (ADR 0107). O nome e o de `@repo/contracts`. */
+export const MACHINE_OFFLINE_CODE = "machine_offline";
 
 export interface DecisionProviderModel {
   id: string;
+  name?: string;
   /** Os niveis de esforco que o modelo tem; vazio ou ausente, o modelo nao deixa escolher. */
   efforts?: readonly ModelEffort[];
 }
@@ -31,6 +34,8 @@ export interface DecisionProvider {
   name?: string;
   defaultModel?: string;
   models: readonly DecisionProviderModel[];
+  /** O provedor e um computador da pessoa (ADR 0107): nao tem chave, e vale enquanto esta ligado. */
+  machine?: { online: boolean };
 }
 
 /** Uma chave do vault como a lista a mostra. */
@@ -74,7 +79,7 @@ export type ModelDecision =
   | { ok: false; reason: "not_configured" }
   | {
       ok: false;
-      reason: "missing_key" | "refused" | "retired";
+      reason: "missing_key" | "refused" | "retired" | "offline";
       source: ModelDecisionSource;
       choice: ModelChoice;
       providerName: string;
@@ -101,6 +106,9 @@ export function decideModel(input: ModelDecisionInput): ModelDecision {
   const provider = providerById(input.catalog, choice.provider);
   const failed = { ok: false, source, choice, providerName: providerLabel(choice.provider, provider?.name) } as const;
   if (!provider?.models.some((model) => model.id === choice.model)) return { ...failed, reason: "retired" };
+  if (provider.machine) {
+    return provider.machine.online ? { ok: true, choice, source, credential: { owner: "person", provider: provider.id } } : { ...failed, reason: "offline" };
+  }
   if (!input.connected.includes(provider.id)) {
     return { ...failed, reason: input.refused?.includes(provider.id) ? "refused" : "missing_key" };
   }
@@ -119,6 +127,8 @@ export function modelDecisionFailure(decision: ModelDecision): { code: string; m
       return { code: MODEL_KEY_MISSING_CODE, message: `Falta a chave do provedor ${providerName}. Salve a chave em Configurações → Provedores.` };
     case "refused":
       return { code: MODEL_KEY_REFUSED_CODE, message: `O provedor ${providerName} recusou a sua chave. Salve outra em Configurações → Provedores.` };
+    case "offline":
+      return { code: MACHINE_OFFLINE_CODE, message: `O computador ${providerName} está desligado. Abra o Candeia nele e tente de novo, ou escolha outro modelo.` };
     case "retired":
       return { code: MODEL_RETIRED_CODE, message: `O modelo ${choice.model} (${providerName}) não está mais disponível. Escolha outro em Configurações → Agentes.` };
   }
@@ -195,6 +205,8 @@ export function defaultModelStatus(input: {
   const decision = decideModel(input);
   if (decision.ok) return "ready";
   if (decision.reason === "retired") return "retired";
+  // O computador desligado nao perde a escolha: quem a usar le o motivo.
+  if (decision.reason === "offline") return "ready";
   return decision.reason === "not_configured" ? "unset" : "missing_key";
 }
 

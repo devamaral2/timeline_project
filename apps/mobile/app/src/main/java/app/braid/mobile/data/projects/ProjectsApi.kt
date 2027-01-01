@@ -14,7 +14,7 @@ import retrofit2.http.Query
 /** `/api/projects`, as mesmas rotas que o web usa. */
 interface ProjectsApi {
     @GET("api/projects")
-    suspend fun list(): List<ProjectDto>
+    suspend fun list(): List<ProjectSummaryDto>
 
     /**
      * O catálogo da marca. Com o `ETag` da cópia que o app tem em [ifNoneMatch], a resposta é 304 sem corpo; por isso
@@ -25,7 +25,10 @@ interface ProjectsApi {
         @Header("If-None-Match") ifNoneMatch: String?,
     ): Response<ProjectMarkCatalogDto>
 
-    /** O corpo é `{ name }`; responde 201 com o projeto, 409 para nome repetido e 400 para nome inválido. */
+    /**
+     * O corpo é `{ name }` e, quando a pessoa os deu, `description` e `repository`; responde 201 com o projeto, 409 para nome
+     * repetido e 400 para o corpo que a API recusa.
+     */
     @POST("api/projects")
     suspend fun create(
         @Body body: JsonObject,
@@ -39,7 +42,7 @@ interface ProjectsApi {
         @Query("artifactLimit") artifactLimit: Int,
     ): ProjectDetailDto
 
-    /** O corpo leva `description`, `glyph` e/ou `color` (`null` volta ao automático). */
+    /** O corpo leva `description`, `glyph`, `color` e/ou `repository` (`null` volta ao automático, e em `repository` tira o que havia). */
     @PATCH("api/projects/{projectId}")
     suspend fun update(
         @Path("projectId") projectId: String,
@@ -61,4 +64,29 @@ data class ProjectDto(
     val glyphChosen: Boolean? = null,
     val hue: Int? = null,
     val color: String? = null,
+)
+
+/**
+ * `projectSummarySchema`: um projeto de `GET /api/projects` com o que a tela "Projetos" mostra dele. Os três campos de mais
+ * têm padrão para o servidor de antes da ADR 0103 (o APK é publicado junto com o deploy).
+ */
+@Serializable
+data class ProjectSummaryDto(
+    val id: String,
+    val name: String,
+    val personal: Boolean,
+    val glyph: String? = null,
+    val glyphChosen: Boolean? = null,
+    val hue: Int? = null,
+    val color: String? = null,
+    val description: String = "",
+    val repository: String? = null,
+    val computers: List<ProjectComputerDto> = emptyList(),
+)
+
+/** `projectComputerSchema`: um computador em que o projeto tem uma pasta. */
+@Serializable
+data class ProjectComputerDto(
+    val id: String,
+    val name: String,
 )

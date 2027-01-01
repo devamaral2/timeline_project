@@ -78,8 +78,10 @@ export type MachineRequestAction = (typeof MACHINE_REQUEST_ACTIONS)[number];
 
 /** Quantos modelos uma maquina relata: os sugeridos e os que a pessoa trouxe do Ollama. O teto so limita o corpo. */
 export const MAX_MACHINE_MODELS = 100;
-/** O teto do corpo do relato da maquina, no gateway e na API: cabe `MAX_MACHINE_MODELS` com os maiores nomes. */
-export const MACHINE_REPORT_BODY_LIMIT_BYTES = 64 * 1024;
+/** Quantos projetos com pasta um computador conta. */
+export const MAX_MACHINE_LINKED_PROJECTS = 500;
+/** O teto do corpo do relato da maquina, no gateway e na API: cabe `MAX_MACHINE_MODELS` com os maiores nomes e `MAX_MACHINE_LINKED_PROJECTS`. */
+export const MACHINE_REPORT_BODY_LIMIT_BYTES = 128 * 1024;
 export const MAX_MACHINE_MODEL_ID = 120;
 /** O id do modelo ("bonsai-2-9b", ou `ollamaModelId`) e o da empresa ("prismml", o que o seletor usa para a marca). */
 export const MACHINE_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._~-]{0,119}$/;
@@ -100,10 +102,10 @@ export function requestValid(requestedAt: string | Date, now: Date): boolean {
 
 const GIB = 1024 ** 3;
 /**
- * O que um modelo ocupa na memoria alem do arquivo: a conversa (16 mil tokens a 128 KiB) e a area de trabalho. A mesma conta do
+ * O que um modelo ocupa na memoria alem do arquivo: a conversa (32 mil tokens a 128 KiB) e a area de trabalho. A mesma conta do
  * computador (`ModelFit::needed` no app Candeia).
  */
-export const MODEL_MEMORY_OVERHEAD_BYTES = 16384 * 128 * 1024 + 512 * 1024 * 1024;
+export const MODEL_MEMORY_OVERHEAD_BYTES = 32768 * 128 * 1024 + 512 * 1024 * 1024;
 /** As memorias que os computadores costumam ter, em GB. */
 const RAM_SIZES_GB = [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
 
@@ -211,10 +213,15 @@ export interface MachineReport {
    * app viu o pedido: o estado de cada modelo neste relato e o resultado. Um relato velho carrega um id velho e nao resolve um pedido novo.
    */
   handledRequestId: number;
+  /**
+   * Os projetos da pessoa que tem uma pasta neste computador (ADR 0103): so os ids, nunca o caminho. Ausente, o que o servidor ja
+   * sabia continua valendo.
+   */
+  linkedProjectIds?: string[];
 }
 
-/** Uma maquina na leitura: o relato (sem o `handledRequestId`, que e so do app), mais o id, se esta ligada e quando deu o ultimo sinal. */
-export interface MachineDto extends Omit<MachineReport, "models" | "handledRequestId"> {
+/** Uma maquina na leitura: o relato (sem o `handledRequestId` e o `linkedProjectIds`, que nao sao da tela dos computadores), mais o id, se esta ligada e quando deu o ultimo sinal. */
+export interface MachineDto extends Omit<MachineReport, "models" | "handledRequestId" | "linkedProjectIds"> {
   id: string;
   models: MachineModelDto[];
   online: boolean;

@@ -1,7 +1,5 @@
 package app.braid.mobile.domain.machines
 
-import app.braid.mobile.domain.chat.matchesTerms
-import app.braid.mobile.domain.chat.searchTerms
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -10,10 +8,10 @@ import kotlin.math.floor
 import kotlin.math.min
 
 /*
- * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #533): as de
- * `lib/machines/models.ts` do web, conferidas pelas fixtures `machines-models-rules`, `machines-models-catalog` e
- * `model-picker-local`. O Android lê o que o computador relatou e pede, de longe, baixar, parar ou excluir; o modelo pronto de um
- * computador ligado se escolhe no seletor da conversa (ADR 0093, ADR 0100).
+ * As regras dos modelos que o computador roda na página "Provedores" (spec #524, ticket #533): as de `lib/machines/models.ts` do
+ * web, conferidas pelas fixtures `machines-models-rules` e `machines-models-catalog`. O Android lê o que o computador relatou e
+ * pede, de longe, baixar, parar ou excluir (ADR 0100); o modelo pronto de um computador ligado se escolhe no seletor como o de
+ * qualquer provedor (ADR 0107).
  */
 
 /** O id da linha "Modelos no computador" entre os serviços da página. */
@@ -344,130 +342,3 @@ fun searchCount(
     groups: List<ComputerGroup>,
     query: String,
 ): Int = narrowToQuery(groups, query).sumOf { it.models.size }
-
-/** Uma linha do grupo "No seu computador" do seletor de modelo. */
-data class ComputerPickerRow(
-    val key: String,
-    val machineId: String,
-    /** O id do modelo no catálogo do app (`MachineModel.id`). */
-    val modelId: String,
-    val name: String,
-    val companyId: String,
-    /** Na conversa, um modelo instalado num computador ligado se escolhe; os demais só se veem. */
-    val selectable: Boolean,
-    /** O id nos favoritos; `null` no que não se guarda: o que falta instalar e, fora da conversa, todos. */
-    val favoriteId: String?,
-    /** Por que um modelo instalado não se escolhe: o computador está desligado. */
-    val reason: String?,
-    /** "2,6 GB", o computador quando há mais de um ou ele está desligado, e "para baixar" ou "baixando, 42%". */
-    val detail: String,
-)
-
-data class ComputerPickerGroup(
-    val title: String,
-    /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador; e onde baixar. */
-    val explanation: String,
-    val rows: List<ComputerPickerRow>,
-)
-
-private val PICKER_STATES = listOf(ModelState.Ready, ModelState.Downloading, ModelState.Available)
-
-/**
- * Os modelos que cada computador tem ou pode instalar (o que não cabe nele fica de fora), os instalados primeiro; sem computador com
- * modelos, os do catálogo; `null` sem nada para mostrar. [choosable] é o seletor da conversa: ali o modelo instalado num computador
- * ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
- */
-fun computerPickerGroup(
-    machines: List<Machine>,
-    catalog: List<CatalogModel>,
-    choosable: Boolean = false,
-): ComputerPickerGroup? {
-    val usable =
-        machines
-            .map { machine -> machine to machine.models.filter { it.state != ModelState.Available || it.fit != ModelFit.No } }
-            .filter { (_, models) -> models.isNotEmpty() }
-    if (usable.isEmpty()) {
-        // Um computador que já relatou modelos, e nenhum cabe nele, não volta a oferecer o catálogo.
-        return if (catalog.isEmpty() || machines.any { it.models.isNotEmpty() }) null else catalogPickerGroup(catalog)
-    }
-    val ordered = usable.filter { (machine) -> machine.online } + usable.filter { (machine) -> !machine.online }
-    val rows =
-        PICKER_STATES.flatMap { state ->
-            ordered.flatMap { (machine, models) ->
-                models.filter { it.state == state }.map { pickerRow(machine, it, several = ordered.size > 1, choosable = choosable) }
-            }
-        }
-    val explanation = if (choosable) ComputerModelTexts.PICKER_CHOOSABLE else ComputerModelTexts.PICKER_EXPLANATION
-    val toInstall = usable.any { (_, models) -> models.any { it.state == ModelState.Available } }
-    return ComputerPickerGroup(
-        ComputerModelTexts.PICKER_TITLE,
-        if (toInstall) "$explanation ${ComputerModelTexts.PICKER_INSTALL}" else explanation,
-        rows,
-    )
-}
-
-/** O id de um modelo do computador nos favoritos do aparelho: vale para aquele modelo naquele computador. */
-fun computerFavoriteId(
-    machineId: String,
-    modelId: String,
-): String = "computer|$machineId|$modelId"
-
-/** Os modelos do computador que a pessoa guardou nos favoritos, na ordem em que os guardou. O que saiu do computador some. */
-fun favoriteComputerRows(
-    group: ComputerPickerGroup?,
-    favorites: List<String>,
-): List<ComputerPickerRow> = favorites.mapNotNull { id -> group?.rows?.firstOrNull { it.favoriteId == id } }
-
-/** A busca do seletor nas linhas do computador: cada termo é um trecho de "empresa nome", na ordem da lista. */
-fun searchComputerRows(
-    rows: List<ComputerPickerRow>,
-    query: String,
-): List<ComputerPickerRow> {
-    val terms = searchTerms(query)
-    return rows.filter { matchesTerms("${it.companyId} ${it.name}", terms) }
-}
-
-private fun pickerRow(
-    machine: Machine,
-    model: MachineModel,
-    several: Boolean,
-    choosable: Boolean,
-): ComputerPickerRow {
-    val ready = model.state == ModelState.Ready
-    val progress =
-        when (model.state) {
-            ModelState.Ready -> null
-            ModelState.Downloading -> ComputerModelTexts.pickerDownloading(percentOf(model) ?: 0)
-            ModelState.Available -> ComputerModelTexts.PICKER_TO_INSTALL
-        }
-    return ComputerPickerRow(
-        key = "${machine.id}|${model.id}",
-        machineId = machine.id,
-        modelId = model.id,
-        name = model.name,
-        companyId = model.companyId,
-        selectable = choosable && ready && machine.online,
-        favoriteId = computerFavoriteId(machine.id, model.id).takeIf { choosable && ready },
-        reason = ComputerModelTexts.PICKER_OFFLINE.takeIf { choosable && ready && !machine.online },
-        detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), machine.name.takeIf { several }, !machine.online, progress),
-    )
-}
-
-private fun catalogPickerGroup(catalog: List<CatalogModel>) =
-    ComputerPickerGroup(
-        ComputerModelTexts.PICKER_TITLE,
-        ComputerModelTexts.PICKER_NEEDS_APP,
-        catalog.map { model ->
-            ComputerPickerRow(
-                key = "$CATALOG_MACHINE|${model.id}",
-                machineId = CATALOG_MACHINE,
-                modelId = model.id,
-                name = model.name,
-                companyId = model.companyId,
-                selectable = false,
-                favoriteId = null,
-                reason = null,
-                detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), null, false, ComputerModelTexts.PICKER_TO_INSTALL),
-            )
-        },
-    )

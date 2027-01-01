@@ -1,5 +1,6 @@
-import type { ProjectDto, UpdateProjectInput } from "@repo/contracts";
-import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectMarkCatalogSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
+import type { CreateProjectInput, ProjectComputerDto, ProjectDto, UpdateProjectInput } from "@repo/contracts";
+import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectMarkCatalogSchema, projectSchema, projectSummarySchema, updateProjectInputSchema } from "@repo/contracts/schemas";
+import { githubRepositoryFrom } from "@repo/contracts/external-writes";
 import { z } from "zod";
 import { MARK_CATALOG } from "../mark-catalog-fixture";
 import { projectFixture } from "../project-fixture";
@@ -26,6 +27,8 @@ interface StoredProjectMeta {
   description?: string;
   glyph?: string | null;
   color?: string | null;
+  repository?: string | null;
+  computers?: ProjectComputerDto[];
 }
 
 /** A marca que o projeto teria sem escolha. */
@@ -51,16 +54,24 @@ function withMeta(store: FakeStore, project: ProjectDto): ProjectDto {
   };
 }
 
-/** A descrição guardada de um projeto: para o seed (`{ "project-descriptions": [{ id, description }] }`). */
+/** O que se guarda além da marca: para o seed (`{ "project-descriptions": [{ id, description, repository, computers }] }`). */
 function infoOf(store: FakeStore, project: ProjectDto) {
   const stored = store.table<StoredProjectMeta>(PROJECT_META).get(project.id);
   return {
     ...withMeta(store, project),
     description: stored?.description ?? "",
+    repository: stored?.repository ?? null,
     automatic: automaticMarkOf(project),
     createdAt: EPOCH,
     updatedAt: EPOCH,
   };
+}
+
+const computersOf = (store: FakeStore, project: ProjectDto) => store.table<StoredProjectMeta>(PROJECT_META).get(project.id)?.computers ?? [];
+
+function summaryOf(store: FakeStore, project: ProjectDto) {
+  const { description, repository } = infoOf(store, project);
+  return { ...withMeta(store, project), description, repository, computers: computersOf(store, project) };
 }
 
 function others(store: FakeStore): ProjectDto[] {
@@ -98,6 +109,7 @@ export const projectsArea: FakeArea = {
           status: 200,
           body: {
             ...infoOf(store, project),
+            computers: computersOf(store, project),
             tasks: { items: tasks.slice(0, Number(request.query.get("taskLimit") ?? 10)), total: tasks.length },
             artifacts: { items: artifacts.slice(0, Number(request.query.get("artifactLimit") ?? 10)), total: artifacts.length },
           },
@@ -116,6 +128,8 @@ export const projectsArea: FakeArea = {
         // Como a API: o contrato aceita qualquer id, e quem recusa o que está fora do catálogo é o servidor.
         if (body.glyph && !MARK_CATALOG.glyphs.some((item) => item.id === body.glyph)) return { status: 400 };
         if (body.color && !MARK_CATALOG.colors.some((item) => item.id === body.color)) return { status: 400 };
+        const repository = body.repository ? githubRepositoryFrom(body.repository) : null;
+        if (body.repository && !repository) return { status: 400 };
         const table = store.table<StoredProjectMeta>(PROJECT_META);
         const prev = table.get(project.id) ?? { id: project.id };
         const next: StoredProjectMeta = {
@@ -123,6 +137,7 @@ export const projectsArea: FakeArea = {
           ...(body.description !== undefined ? { description: body.description.trim() } : {}),
           ...(body.glyph !== undefined ? { glyph: body.glyph } : {}),
           ...(body.color !== undefined ? { color: body.color } : {}),
+          ...(body.repository !== undefined ? { repository } : {}),
         };
         table.set(project.id, next);
         return { status: 200, body: infoOf(store, project) };
@@ -131,10 +146,10 @@ export const projectsArea: FakeArea = {
     {
       method: "GET",
       path: "/api/projects",
-      output: z.array(projectSchema),
+      output: z.array(projectSummarySchema),
       handle: (_request, store) => {
         const rest = others(store).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-        return { status: 200, body: [withMeta(store, FAKE_PERSONAL_PROJECT), ...rest] };
+        return { status: 200, body: [FAKE_PERSONAL_PROJECT, ...rest].map((project) => summaryOf(store, project)) };
       },
     },
     {
@@ -143,13 +158,17 @@ export const projectsArea: FakeArea = {
       input: createProjectInputSchema,
       output: projectSchema,
       handle: (request, store) => {
-        const name = (request.body as { name: string }).name.trim();
+        const body = request.body as CreateProjectInput;
+        const name = body.name.trim();
         const length = [...name].length;
         if (length === 0 || length > MAX_NAME_LENGTH) return { status: 400 };
         const taken = [FAKE_PERSONAL_PROJECT, ...others(store)].some((project) => project.name.toLowerCase() === name.toLowerCase());
         if (taken) return { status: 409 };
         const project = projectFixture(store.nextId("project"), name);
         store.table<ProjectDto>(PROJECTS).set(project.id, project);
+        const repository = body.repository ? githubRepositoryFrom(body.repository) : null;
+        if (body.repository && !repository) return { status: 400 };
+        store.table<StoredProjectMeta>(PROJECT_META).set(project.id, { id: project.id, description: body.description?.trim() ?? "", repository });
         return { status: 201, body: project };
       },
     },

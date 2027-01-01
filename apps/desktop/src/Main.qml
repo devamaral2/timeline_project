@@ -10,7 +10,7 @@ ApplicationWindow {
     height: 800
     minimumWidth: 900
     minimumHeight: 560
-    visible: true
+    visible: !backgroundMode.startHidden
     title: "Candeia"
     color: theme.bg
 
@@ -42,12 +42,40 @@ ApplicationWindow {
         value: win.active
     }
 
-    // Quitting (Ctrl+Q or closing the window) asks first while a Claude Code turn runs.
+    // Closing the window leaves the app running while it serves the web and the phone (ADR 0101). Otherwise, and on Ctrl+Q, it
+    // quits, and asks first while a Claude Code turn runs.
     property bool quitApproved: false
     onClosing: close => {
-        if (!win.quitApproved && chat.claudeRunningCount > 0) {
-            close.accepted = false;
+        if (win.quitApproved || backgroundMode.ending)
+            return;
+        close.accepted = false;
+        if (win.signedIn && backgroundMode.enabled) {
+            win.hide();
+            backgroundMode.windowHidden();
+        } else {
             chat.requestQuit();
+        }
+    }
+    function bringToFront() {
+        if (win.visibility === Window.Minimized)
+            win.showNormal();
+        else
+            win.show();
+        win.raise();
+        win.requestActivate();
+    }
+    Connections {
+        target: backgroundMode
+        function onShowRequested() {
+            win.bringToFront();
+        }
+    }
+    // Without a session the computer is out of reach: the login is shown, also when the app started with no window.
+    Connections {
+        target: session
+        function onStateChanged() {
+            if (session.state === "signedOut" && !win.visible)
+                win.bringToFront();
         }
     }
     Connections {

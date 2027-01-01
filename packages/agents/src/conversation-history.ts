@@ -1,5 +1,5 @@
 import type { AgentMessage, Api, Model, StreamFn, Usage } from "./pi";
-import { generateSummary } from "./compaction";
+import { generateSummary, isSmallWindow } from "./compaction";
 import { frameContent, PAST_PERSON_ORIGIN } from "@repo/runtime/content-frame";
 import { estimateTextTokens, estimateTokensOfChars } from "./token-estimate";
 
@@ -22,6 +22,13 @@ export const DEFAULT_HISTORY_SETTINGS: HistorySettings = { historyBudgetTokens: 
 
 export function resolveHistorySettings(settings?: Partial<HistorySettings>): HistorySettings {
   return { ...DEFAULT_HISTORY_SETTINGS, ...settings };
+}
+
+/** O orcamento na janela deste modelo: numa pequena, um oitavo dela, para caberem as instrucoes, as ferramentas e a resposta. */
+export function historyForWindow(settings: HistorySettings, contextWindow: number): HistorySettings {
+  if (!isSmallWindow(contextWindow)) return settings;
+  const most = Math.floor(contextWindow / 8);
+  return { historyBudgetTokens: Math.min(settings.historyBudgetTokens, most), summaryTriggerTokens: Math.min(settings.summaryTriggerTokens, most) };
 }
 
 /** Uma troca da conversa: o pedido da pessoa e a resposta do agente. `id` e o da execucao do turno (ordenavel). */

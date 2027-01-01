@@ -19,7 +19,10 @@ const char *const kOptions = R"json({
       {"id": "openai/gpt-x", "name": "GPT X", "connections": [
         {"provider": "openai", "name": "OpenAI", "model": "gpt-x", "efforts": ["low", "medium", "high"], "fast": false, "ultracode": false}]},
       {"id": "openai/gpt-y", "name": "GPT Y", "connections": [
-        {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": [], "fast": false, "ultracode": false}]}]}],
+        {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": [], "fast": false, "ultracode": false}]}]},
+    {"id": "prism-ml", "name": "PrismML", "models": [
+      {"id": "prism-ml/bonsai-2-9b", "name": "Bonsai 2 9B", "connections": [
+        {"provider": "machine-m1", "name": "notebook", "model": "bonsai-2-9b", "efforts": ["none", "medium"]}]}]}],
   "default": {"provider": "openai", "model": "gpt-x", "effort": "medium"}
 })json";
 
@@ -31,9 +34,6 @@ class ModelSheetUiTests : public QObject {
 
     static bool open(Harness &h) {
         h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(kOptions).object()));
-        MachineList list;
-        list.machines = {{"m1", "notebook", true, {{"bonsai", "Bonsai 2 9B", "prism-ml", 2'600'000'000, "good", "ready", -1}}}};
-        h.api.setMachines(list);
         PersonAgents agents;
         agents.privateProviders = {"openai"};
         agents.agents = {{"a1", "receiver", {}, "Nutrição", "apple", "Fala de comida", {}}};
@@ -55,7 +55,7 @@ private slots:
         QVERIFY(sheet(h));
         QCOMPARE(text(h, "modelSheetSubtitle"), QString("GPT X"));
         QVERIFY(h.shown("modelChosen_openai|openai/gpt-x"));
-        for (const char *tab : {"favorites", "computer", "claude_code", "anthropic", "openai"})
+        for (const char *tab : {"favorites", "claude_code", "anthropic", "openai", "machine-m1"})
             QVERIFY2(h.shown(QString("modelTab_") + tab), tab);
         h.click(h.find("modelRow_openai/gpt-y"));
         QTRY_COMPARE(text(h, "composerModelLabel"), QString("GPT Y"));
@@ -156,10 +156,10 @@ private slots:
         Harness h;
         QVERIFY(open(h));
         QVERIFY(sheet(h));
-        QTRY_VERIFY(h.shown("modelTab_computer"));
-        h.click(h.find("modelTab_computer"));
-        QTRY_VERIFY(h.shown("modelRow_m1bonsai"));
-        h.click(h.find("modelRow_m1bonsai"));
+        QTRY_VERIFY(h.shown("modelTab_machine-m1"));
+        h.click(h.find("modelTab_machine-m1"));
+        QTRY_VERIFY(h.shown("modelRow_prism-ml/bonsai-2-9b"));
+        h.click(h.find("modelRow_prism-ml/bonsai-2-9b"));
         QTRY_COMPARE(text(h, "composerModelLabel"), QString("Bonsai 2 9B"));
 
         h.click(h.find("modelTarget"));
@@ -167,12 +167,6 @@ private slots:
         h.click(h.find("modelTarget_a1"));
         QTRY_VERIFY(!h.shown("modelAgentMenu"));
         QTRY_COMPARE(text(h, "modelSheetTitle"), QString("Model of Nutrição"));
-        // The models of a computer are only read here: they answer the conversation.
-        h.click(h.find("modelTab_computer"));
-        QTRY_VERIFY(h.shown("modelRow_m1bonsai"));
-        h.click(h.find("modelRow_m1bonsai"));
-        QTest::qWait(50);
-        QCOMPARE(h.api.callCount("setAgentModel"), 0);
         h.click(h.find("modelTab_openai"));
         QTRY_VERIFY(h.shown("modelRow_openai/gpt-y"));
         h.api.failNext("setAgentModel", {ApiError::Unavailable, 500, 0, {}});

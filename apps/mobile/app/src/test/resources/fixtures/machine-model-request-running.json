@@ -1,0 +1,25 @@
+{
+  "id": "00000000-0000-4000-8000-000000000101",
+  "kind": "request",
+  "route": "model",
+  "status": "running",
+  "title": "Quanto é 2 + 2?",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-12-25T11:58:00.000Z",
+  "updatedAt": "2026-12-25T11:59:00.000Z",
+  "text": "Quanto é 2 + 2?",
+  "steps": [],
+  "entities": [],
+  "model": {
+    "provider": "machine-00000000-0000-4000-8000-000000000001",
+    "model": "bonsai-2-9b",
+    "effort": "medium"
+  }
+}

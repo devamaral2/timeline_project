@@ -1,11 +1,11 @@
 "use client";
 
-import { Bot, ChevronRight, GitBranch, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
+import { Bot, ChevronRight, FolderGit2, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
 import { COMPUTER_TEXTS } from "@/lib/computer/texts";
-import { REPOSITORIES_TEXTS } from "@/lib/external-repositories/texts";
 import { agentsHref, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { AGENT_TEXTS } from "@/lib/person-agents/texts";
+import { PROJECTS_TEXTS } from "@/lib/projects/texts";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { VAULT_TEXTS } from "@/lib/vault/texts";
@@ -19,7 +19,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência, computador, conexões, agentes, provedores, vault, repositórios e conta, as opções do antigo menu do cabeçalho. */
+/** A tela "Configurações" do painel: aparência, computador, projetos, conexões, agentes, provedores, vault e conta, as opções do antigo menu do cabeçalho. */
 export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
@@ -48,6 +48,13 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         </Link>
       ) : null}
       {user && !user.readOnly ? (
+        <Link href={`/${user.userId}/projetos`} className={styles.settingsLink} onClick={onNavigate}>
+          <FolderGit2 aria-hidden />
+          <span>{PROJECTS_TEXTS.title}<small>{PROJECTS_TEXTS.settingsHint}</small></span>
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : null}
+      {user && !user.readOnly ? (
         <Link href={`/${user.userId}/conexoes`} className={styles.settingsLink} onClick={onNavigate}>
           <Plug aria-hidden />
           <span>Conexões<small>Contas ligadas no Composio para os agentes</small></span>
@@ -72,13 +79,6 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         <Link href={`/${user.userId}/vault`} className={styles.settingsLink} onClick={onNavigate}>
           <Vault aria-hidden />
           <span>{VAULT_TEXTS.title}<small>{VAULT_TEXTS.settingsHint}</small></span>
-          <ChevronRight aria-hidden />
-        </Link>
-      ) : null}
-      {user && !user.readOnly ? (
-        <Link href={`/${user.userId}/repositorios`} className={styles.settingsLink} onClick={onNavigate}>
-          <GitBranch aria-hidden />
-          <span>{REPOSITORIES_TEXTS.title}<small>{REPOSITORIES_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}

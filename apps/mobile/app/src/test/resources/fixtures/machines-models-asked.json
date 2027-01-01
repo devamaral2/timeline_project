@@ -25,7 +25,7 @@
             "downloadedBytes": null,
             "failure": null,
             "description": "Conversa e tarefas gerais.",
-            "ramGb": 8,
+            "ramGb": 12,
             "request": null
           },
           {
@@ -39,7 +39,7 @@
             "downloadedBytes": 2600000000,
             "failure": null,
             "description": null,
-            "ramGb": 12,
+            "ramGb": 16,
             "request": null
           },
           {
@@ -53,7 +53,7 @@
             "downloadedBytes": null,
             "failure": null,
             "description": "Bom em código e em português.",
-            "ramGb": 8,
+            "ramGb": 12,
             "request": null
           },
           {
@@ -81,7 +81,7 @@
             "downloadedBytes": null,
             "failure": "no_space",
             "description": null,
-            "ramGb": 8,
+            "ramGb": 12,
             "request": null
           },
           {
@@ -123,7 +123,7 @@
             "downloadedBytes": null,
             "failure": null,
             "description": null,
-            "ramGb": 8,
+            "ramGb": 12,
             "request": null
           }
         ],
@@ -139,7 +139,7 @@
         "companyId": "prism-ml",
         "description": "Conversa e tarefas gerais.",
         "bytes": 2556640128,
-        "ramGb": 8
+        "ramGb": 12
       },
       {
         "id": "bonsai-2-4b",
@@ -148,7 +148,7 @@
         "companyId": "prism-ml",
         "description": "O mais leve da lista.",
         "bytes": 1212103520,
-        "ramGb": 8
+        "ramGb": 12
       }
     ]
   },
@@ -177,7 +177,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Conversa e tarefas gerais.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -191,7 +191,7 @@
           "downloadedBytes": 2600000000,
           "failure": null,
           "description": null,
-          "ramGb": 12,
+          "ramGb": 16,
           "request": null
         },
         {
@@ -205,7 +205,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Bom em código e em português.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": {
             "id": 10,
             "action": "download",
@@ -237,7 +237,7 @@
           "downloadedBytes": null,
           "failure": "no_space",
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -279,7 +279,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         }
       ],
@@ -312,7 +312,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Conversa e tarefas gerais.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -326,7 +326,7 @@
           "downloadedBytes": 2600000000,
           "failure": null,
           "description": null,
-          "ramGb": 12,
+          "ramGb": 16,
           "request": {
             "id": 11,
             "action": "stop",
@@ -344,7 +344,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Bom em código e em português.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -372,7 +372,7 @@
           "downloadedBytes": null,
           "failure": "no_space",
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -414,7 +414,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         }
       ],

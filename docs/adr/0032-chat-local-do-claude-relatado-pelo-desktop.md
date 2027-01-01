@@ -7,8 +7,13 @@ date: 2026-12-07
 
 > Nota ([ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md)): a conversa de rota `local` é uma conversa `local` do `agents.db` e cada turno, uma execução `local-chat-turn`; a varredura de cinco minutos é do worker (`reported-runs/local-chat`) e saiu da API.
 
+> Emendada pela [ADR 0107](./0107-o-modelo-do-computador-e-um-provedor-do-agente.md): `local-model`, `machineId` e `localMachine` saíram do relato; as conversas antigas só se leem.
+
 > Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o relato do `local-model` exige `machineId` (a máquina que tem o histórico) e a leitura traz `localMachine` e, só
 > com o turno aberto, `draft` (o texto parcial); o web pode pedir o turno e cancelá-lo pelo computador.
+
+> Emendada pela [ADR 0102](./0102-pasta-do-computador-aberta-de-longe-como-projeto.md): a pessoa liga um projeto a uma pasta também pelo web e pelo Android. O caminho
+> relativo à pasta pessoal passa pela API, sem ser gravado.
 
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a
 > API executa o `claude` para o provedor `claude_code` do modo modelo. As conversas de rota `local` não mudam.

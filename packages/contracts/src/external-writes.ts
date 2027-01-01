@@ -48,6 +48,18 @@ export function githubRepository(owner: unknown, repo: unknown): string | undefi
   return `${owner}/${repo}`.toLowerCase();
 }
 
+/**
+ * O repositorio que a pessoa escreveu ou colou: `dono/nome`, o endereco da pagina dele no GitHub ou o de clonar (https ou ssh). O
+ * que vem depois do nome no endereco da pagina (`/tree/main`) se ignora; outro servico, ou o que nao e um repositorio, e nada.
+ */
+export function githubRepositoryFrom(text: string): string | undefined {
+  const value = text.trim();
+  const address = /^(?:https?:\/\/)?(?:www\.)?github\.com\/(.+)$/i.exec(value)?.[1] ?? /^(?:ssh:\/\/)?git@github\.com[:/](.+)$/i.exec(value)?.[1];
+  const [owner, repo, ...rest] = (address?.split(/[?#]/)[0] ?? value).split("/");
+  if (address === undefined && rest.length > 0) return undefined;
+  return githubRepository(owner, address === undefined ? repo : repo?.replace(/\.git$/i, ""));
+}
+
 export interface ExternalOperationInfo {
   /** O padrao: `free` e a linha que escolher um repositorio libera; `ask` so com "sempre permitir" daquela operacao. */
   level: "free" | "ask" | "never";

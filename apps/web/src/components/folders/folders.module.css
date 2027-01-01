@@ -1,0 +1,48 @@
+/* A escolha de uma pasta do computador, na gramática das Conexões (Editorial Caderno). */
+.picker { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.empty { composes: empty from "../connections/connections.module.css"; }
+.notice { composes: notice from "../connections/connections.module.css"; }
+.list { composes: list from "../connections/connections.module.css"; }
+.name { composes: name from "../connections/connections.module.css"; overflow-wrap: anywhere; }
+.action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
+
+.fact { color: var(--muted); font-size: 13px; line-height: 19px; }
+.text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+
+.machine,
+.folder {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.machine svg,
+.folder svg { width: 18px; height: 18px; color: var(--muted); }
+.folder[data-repository] > svg:first-child { color: var(--brand-accent); }
+.machine:hover:not(:disabled) .name,
+.folder:hover:not(:disabled) .name { text-decoration: underline; text-underline-offset: 4px; }
+.machine:focus-visible,
+.folder:focus-visible,
+.crumb:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+.machine:disabled { cursor: default; opacity: .6; }
+.machine[aria-pressed="true"] > svg:last-child { color: var(--brand-accent); }
+
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0 -4px; padding: 0; list-style: none; font-size: 13.5px; }
+.crumbs li { display: flex; min-width: 0; align-items: center; gap: 4px; }
+.crumbs svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
+.crumb { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font: inherit; overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+.crumb:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.crumb[aria-current] { color: var(--ink); font-weight: 600; cursor: default; text-decoration: none; }
+
+.openBlock { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 0 16px; border-bottom: 1px solid var(--hairline); }
+.openBlock p { margin: 0; }

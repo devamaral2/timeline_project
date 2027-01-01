@@ -95,12 +95,17 @@ export interface UpdateProjectInput {
   description?: string;
   glyph?: string | null;
   color?: string | null;
+  /** O repositorio do GitHub (`dono/nome`, ou o endereco dele); `null` tira o que havia. */
+  repository?: string | null;
 }
 
-/** `POST /api/projects`: o projeto novo, pelo nome. Responde com o `ProjectDto` criado. */
+/** `POST /api/projects`: o projeto novo. So o nome e obrigatorio. Responde com o `ProjectDto` criado. */
 export interface CreateProjectInput {
   /** De 1 a 60 caracteres depois de tirar os espacos das pontas; unico por usuario, sem distinguir maiusculas. */
   name: string;
+  description?: string;
+  /** O repositorio do GitHub (`dono/nome`, ou o endereco dele). */
+  repository?: string;
 }
 
 /** O corpo de `PUT /api/agent-runs/:runId/situation`: aceita qualquer um dos tres valores a partir de qualquer um (a rota por tarefa saiu na 0020). */

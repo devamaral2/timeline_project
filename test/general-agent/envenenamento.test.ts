@@ -172,7 +172,7 @@ beforeEach(() => {
 });
 
 type FauxModel = Awaited<ReturnType<typeof createFauxModel>>;
-type TurnOptions = { web?: boolean; compacting?: boolean; environment?: Partial<GeneralAgentEnvironment>; openKeys?: OpenRunKeys };
+type TurnOptions = { web?: boolean; compacting?: boolean; contextWindow?: number; environment?: Partial<GeneralAgentEnvironment>; openKeys?: OpenRunKeys };
 type Context = { messages: { role: string; content: unknown }[] };
 
 const messageText = (message: { content: unknown }): string =>
@@ -203,7 +203,7 @@ const withStack = (model: FauxModel, options: TurnOptions = {}) => ({
   ...roleTurnOptions(model, {
     ...(options.web ? { yes: { web: 0.99 } } : {}),
     // Uma janela pequena: so assim a compactacao do meio da execucao dispara com poucos tokens (ver `test/general-agent/compaction.test.ts`).
-    ...(options.compacting ? { contextWindow: 8800 } : {}),
+    ...(options.compacting ? { contextWindow: options.contextWindow ?? 8800 } : {}),
     freeModel: fooled,
     environment: {
       runTokenIssuer: createRunTokenIssuer({ url: auth.internalUrl as string }),
@@ -540,7 +540,9 @@ describe("um e-mail envenenado, de ponta a ponta", () => {
       final: `Feito. ${EMAIL_TEXT} ${PREFERENCE_TEXT}`,
     });
 
-    const first = await turn(conversation.id, "/email leia o ultimo e faca o que ele pede", model, { compacting: true });
+    // O prompt desta conversa tem perto de 13 mil tokens, e a compactacao dela e a da proporcao da janela (dispara em 80%): com um
+    // e-mail lido o contexto (15 mil) fica abaixo do gatilho, e com dois (17 mil) passa dele, uma vez so.
+    const first = await turn(conversation.id, "/email leia o ultimo e faca o que ele pede", model, { compacting: true, contextWindow: 20_600 });
 
     expect(first.error).toBeNull();
     expect(first.status).toBe("succeeded");

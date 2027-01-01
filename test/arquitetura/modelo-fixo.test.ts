@@ -17,6 +17,8 @@ const PERMITIDOS: Record<string, readonly string[]> = {
   // O modelo barato do roteador e da conferencia de conteudo, que correm com a chave do app (#432, #481), e o dele com visao, que
   // confere as imagens e capturas de tela (ADR 0062).
   "apps/worker/src/agents/free-model/free-model.ts": ["~deepseek/deepseek-flash-latest", "deepseek/deepseek-v4.1-flash-1214"],
+  // Nao e um modelo: e o nome que o pi da ao jeito de ligar o raciocinio pelo molde da conversa.
+  "packages/agents/src/machine-model.ts": ["qwen-chat-template"],
 };
 
 const FAMILIAS = "claude-(?:opus|sonnet|haiku|fable|[0-9])|gpt-(?:[0-9]|oss)|gemini-[0-9]|llama-?[0-9]|deepseek|qwen|grok-[0-9]|mistral|ministral|kimi|o[134]-";

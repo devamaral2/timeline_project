@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
+import { providerName } from "@/lib/agent-chat/model-selection";
 import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { getDefaultModel, getFreeUsage, listProviders, setDefaultModel } from "@/lib/api/providers";
 import { allowedCompanies } from "@/lib/model-picker/rules";
@@ -58,7 +59,7 @@ export function DefaultModelCard({ userId, onAnnounce }: {
       const chosen = await setDefaultModel(model);
       const providers = data?.providers ?? [];
       setData((current) => current && { ...current, chosen });
-      const service = providers.find((entry) => entry.id === model.provider)?.name ?? model.provider;
+      const service = providers.find((entry) => entry.id === model.provider)?.name ?? providerName(options, model.provider);
       onAnnounce(TEXTS.modelSaved(modelName(model, providers, options?.companies ?? []), service));
       void loadModelOptions(true).catch(() => undefined);
     } catch {

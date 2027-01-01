@@ -26,11 +26,18 @@ ModelOptions options() {
     return ModelOptions::fromJson(QJsonDocument::fromJson(kOptions).object());
 }
 
-MachineList machines(bool online = true) {
-    MachineModelInfo ready{"bonsai", "Bonsai 2 9B", "prism-ml", 2'600'000'000, "good", "ready", -1};
-    MachineList list;
-    list.machines = {{"m1", "notebook", online, {ready}}};
-    return list;
+// The same, with a computer of the person: the server names its connection after it, and its model thinks or does not (ADR 0107).
+ModelOptions optionsWithComputer() {
+    ModelOptions with = options();
+    ModelCompany company{"prism-ml", "Prism ML", {}};
+    ModelConnection connection;
+    connection.provider = "machine-m1";
+    connection.name = "notebook";
+    connection.model = "bonsai-2-9b";
+    connection.efforts = {"none", "medium"};
+    company.models << CompanyModel{"prism-ml/bonsai-2-9b", "Bonsai 2 9B", {connection}};
+    with.companies << company;
+    return with;
 }
 
 RequestDto conversation(const QString &id, const QString &route, const ModelChoice &model = {}) {
@@ -264,6 +271,11 @@ private slots:
         r.say("oi");
         QTRY_COMPARE(r.chat.sendError(), QString("refused"));
         QCOMPARE(r.chat.sendErrorText(), QString("Falta a chave da OpenAI."));
+        for (const char *code : {"machine_offline", "machine_failed"}) {
+            r.api.failNext("sendRequest", {ApiError::Conflict, 409, 0, "O computador está desligado.", code});
+            r.chat.send();
+            QTRY_COMPARE(r.chat.sendErrorText(), QString("O computador está desligado."));
+        }
         // Any other text of a server is not shown as it comes.
         r.api.failNext("sendRequest", {ApiError::Invalid, 400, 0, "stack trace", "other"});
         r.chat.send();
@@ -271,95 +283,120 @@ private slots:
         QCOMPARE(r.chat.sendErrorText(), QString());
     }
 
-    // ---- The models of the person's computers (ADR 0093) ----
+    // ---- The models of the person's computers (ADR 0107) ----
 
-    void aModelOfAComputerAnswersByTheRouteOfTheComputers() {
-        Rig r;
-        r.api.setMachines(machines());
+    void aModelOfAComputerIsAConnectionLikeAnyOther() {
+        Rig r(false);
+        r.api.setModelOptions(optionsWithComputer());
         r.signIn();
         r.picker->show();
-        QTRY_VERIFY(r.tabs().contains("computer"));
-        r.picker->showBlock("computer");
-        r.picker->pickComputer("m1", "bonsai");
+        QVERIFY(r.tabs().contains("machine-m1"));
+        r.picker->showBlock("machine-m1");
+        r.picker->pickModel("prism-ml/bonsai-2-9b");
         QCOMPARE(r.chosenModel(), QString("Bonsai 2 9B"));
-        QVERIFY(r.row("modelId", "bonsai").value("chosen").toBool());
-        QCOMPARE(r.chat.route(), QString("local"));
+        for (const QVariant &tab : r.picker->strip())
+            if (tab.toMap().value("id") == "machine-m1")
+                QCOMPARE(tab.toMap().value("mark").toString(), QString()); // a computer has no brand
+        QCOMPARE(r.chat.route(), QString("steps"));
         r.say("oi");
-        QTRY_COMPARE(r.api.callCount("sendMachineTurn"), 1);
-        QCOMPARE(r.api.callCount("sendRequest"), 0);
-        QCOMPARE(r.last("sendMachineTurn").value("modelId").toString(), QString("bonsai"));
-        QVERIFY(r.last("sendMachineTurn").value("sessionId").toString().isEmpty());
-        QTRY_VERIFY(!r.chat.activeConversationId().isEmpty());
-        const QString local = r.chat.activeConversationId();
-        r.say("e depois?");
-        QTRY_COMPARE(r.api.callCount("sendMachineTurn"), 2);
-        QCOMPARE(r.last("sendMachineTurn").value("sessionId").toString(), local);
-        QTRY_COMPARE(r.chat.activeTurns().size(), 2);
-        QVERIFY(!r.chat.elsewhere());
-
-        // A model of the list starts another conversation: that one goes on only in the computer.
-        r.picker->showBlock("openai");
-        r.picker->pickModel("openai/gpt-y");
-        r.say("agora voce");
         QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
-        QVERIFY(r.last("sendRequest").value("sessionId").toString().isEmpty());
+        const QVariantMap model = r.last("sendRequest").value("model").toMap();
+        QCOMPARE(model.value("provider").toString(), QString("machine-m1"));
+        QCOMPARE(model.value("model").toString(), QString("bonsai-2-9b"));
         QCOMPARE(r.last("sendRequest").value("route").toString(), QString("steps"));
-        QTRY_VERIFY(!r.chat.activeConversationId().isEmpty() && r.chat.activeConversationId() != local);
-        QTRY_COMPARE(r.chat.activeTurns().size(), 1);
     }
 
-    void theRefusalOfAComputerIsSaidAndTheMessageComesBack() {
+    // Asked for from the models screen, before the server knows the model is here: it is what goes, never another in its place.
+    void aModelAskedForFromTheModelsScreenIsSentBeforeTheOptionsHaveIt() {
         Rig r;
-        r.api.setMachines(machines());
+        r.signIn();
+        const QString key = r.chat.openNewChat({"01PROJ", "diario", true});
+        r.picker->useModel(key, "machine-m1", "bonsai-2-9b");
+        r.say("oi");
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        const QVariantMap model = r.last("sendRequest").value("model").toMap();
+        QCOMPARE(model.value("provider").toString(), QString("machine-m1"));
+        QCOMPARE(model.value("model").toString(), QString("bonsai-2-9b"));
+    }
+
+    void theOptionsAreReadAgainWhenWhatTheServerOffersChanges() {
+        Rig r;
+        r.picker->reload(); // nothing was read yet: there is nothing to read again
+        QCOMPARE(r.api.callCount("modelOptions"), 0);
+        r.signIn();
+        const int read = r.api.callCount("modelOptions");
+        r.api.setModelOptions(optionsWithComputer());
+        r.picker->reload();
+        r.picker->show();
+        QTRY_VERIFY(r.tabs().contains("machine-m1"));
+        QVERIFY(r.api.callCount("modelOptions") > read);
+
+        // Asked while a reading is on its way, one more follows it.
+        const int before = r.api.callCount("modelOptions");
+        r.picker->read();
+        r.picker->reload();
+        QTRY_COMPARE(r.api.callCount("modelOptions"), before + 2);
+    }
+
+    // Nothing else is connected and the computer is not in the list: the message still asks for its model, never for the default.
+    void withNoListAtAllAModelOfAComputerStillGoesAsAsked() {
+        Rig asked(false);
+        asked.signIn();
+        const QString key = asked.chat.openNewChat({"01PROJ", "diario", true});
+        asked.picker->useModel(key, "machine-m1", "bonsai-2-9b");
+        asked.say("oi");
+        QTRY_COMPARE(asked.api.callCount("sendRequest"), 1);
+        QCOMPARE(asked.last("sendRequest").value("model").toMap().value("provider").toString(), QString("machine-m1"));
+
+        Rig r(false);
+        r.api.setModelOptions(optionsWithComputer());
         r.signIn();
         r.picker->show();
-        QTRY_VERIFY(r.tabs().contains("computer"));
-        r.picker->pickComputer("m1", "bonsai");
-        r.api.setMachines(machines(false));
+        r.picker->showBlock("machine-m1");
+        r.picker->pickModel("prism-ml/bonsai-2-9b");
+        r.picker->close();
+        r.api.failNext("modelOptions", {ApiError::NotFound, 404, 0, {}}, -1); // the server offers nothing now
+        r.picker->reload();
+        QTRY_COMPARE(r.picker->status(), QString("off"));
         r.say("oi");
-        QTRY_COMPARE(r.chat.sendError(), QString("refused"));
-        QVERIFY(!r.chat.sendErrorText().isEmpty());
-        QCOMPARE(r.chat.draft(), QString("oi"));
-        r.api.setMachines({});
-        r.chat.send();
-        QTRY_COMPARE(r.chat.sendError(), QString("machineGone"));
-        QCOMPARE(r.api.callCount("sendRequest"), 0); // never to the server in its place
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.last("sendRequest").value("model").toMap().value("provider").toString(), QString("machine-m1"));
     }
 
-    void aConversationOfAComputerGoesOnThereWhenItIsOn() {
-        RequestDto local = conversation("01LOCAL", "local");
-        local.localProgram = "local-model";
-        local.localModel = "Bonsai 2 9B";
-        local.machineId = "m1";
-        local.machineOnline = true;
-        Rig r;
-        r.api.setRequests({local});
-        r.api.setMachines(machines());
+    void aModelPickedOnAComputerThatWentOffStaysChosen() {
+        Rig r(false);
+        r.api.setModelOptions(optionsWithComputer());
         r.signIn();
-        r.workspace.openConversation("01LOCAL", "x");
-        QTRY_VERIFY(r.picker->computerOf(r.chat.activeKey()).isValid());
-        QVERIFY(!r.chat.elsewhere());
-        r.say("continue");
-        QTRY_COMPARE(r.api.callCount("sendMachineTurn"), 1);
-        QCOMPARE(r.last("sendMachineTurn").value("sessionId").toString(), QString("01LOCAL"));
+        r.picker->show();
+        r.picker->showBlock("machine-m1");
+        r.picker->pickModel("prism-ml/bonsai-2-9b");
+        r.picker->close();
+        r.api.setModelOptions(options()); // the computer is off
+        const int read = r.api.callCount("modelOptions");
+        r.picker->reload();
+        QTRY_VERIFY(r.api.callCount("modelOptions") > read);
+        QTRY_COMPARE(r.picker->current().value("name").toString(), QString("bonsai-2-9b"));
+        QCOMPARE(r.picker->current().value("note").toString(), QString("Computer"));
+        r.say("oi");
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.last("sendRequest").value("model").toMap().value("provider").toString(), QString("machine-m1"));
     }
 
-    void aConversationOfAComputerThatIsOffIsOnlyRead() {
+    // The old plain chat of this computer stays as it was: read, never continued.
+    void aConversationOfTheOldModelOfThisComputerIsOnlyRead() {
         RequestDto local = conversation("01LOCAL", "local");
         local.localProgram = "local-model";
         local.localModel = "Bonsai 2 9B";
-        local.machineId = "m1";
-        local.machineOnline = false;
         Rig r;
         r.api.setRequests({local});
-        r.api.setMachines(machines(false));
         r.signIn();
         r.workspace.openConversation("01LOCAL", "x");
         QTRY_VERIFY(r.chat.elsewhere());
+        QCOMPARE(r.chosenModel(), QString("Bonsai 2 9B"));
+        QCOMPARE(r.chat.activeProgram(), QString("local-model"));
         r.say("continue");
         QTest::qWait(30);
-        // What was written for a model of the computer never goes to a server.
-        QCOMPARE(r.api.callCount("sendRequest") + r.api.callCount("sendMachineTurn"), 0);
+        QCOMPARE(r.api.callCount("sendRequest"), 0);
         QCOMPARE(r.chat.draft(), QString("continue"));
     }
 
@@ -447,29 +484,6 @@ private slots:
         r.picker->setQuery("nothing like it");
         QCOMPARE(r.picker->rows().size(), 1);
         QCOMPARE(r.picker->rows().first().toMap().value("type").toString(), QString("text"));
-    }
-
-    void theSearchFindsTheModelsOfTheComputerInTheirTabs() {
-        Rig r;
-        r.api.setMachines(machines());
-        r.signIn();
-        r.picker->show();
-        QTRY_VERIFY(r.tabs().contains("computer"));
-        r.picker->setQuery("bonsai");
-        QCOMPARE(r.picker->found(), 0); // in the tab of a provider
-        r.picker->showBlock("computer");
-        QCOMPARE(r.picker->found(), 1);
-        QSignalSpy revealed(r.picker, &ModelPicker::revealRequested);
-        r.picker->pickFirst();
-        QCOMPARE(r.chosenModel(), QString("Bonsai 2 9B"));
-        QCOMPARE(r.picker->query(), QString());
-        QCOMPARE(r.picker->block(), QString("computer"));
-        QCOMPARE(revealed.size(), 1);
-        // Kept in the favourites, it is found there too.
-        r.picker->toggleFavorite(r.row("modelId", "bonsai").value("star").toString());
-        r.picker->showBlock("favorites");
-        r.picker->setQuery("prism");
-        QCOMPARE(r.picker->found(), 1);
     }
 
     void aResultPickedInTheTabOfAProviderIsReachedThroughIt() {

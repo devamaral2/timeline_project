@@ -38,6 +38,8 @@ export interface RunAgentOptions
    * (`terminate`) com a pergunta do `ask_user` a faz ser a resposta, nao so o argumento de uma chamada.
    */
   finalAnswer?: () => Promise<string | undefined> | string | undefined;
+  /** A fala quando o modelo fez o trabalho e parou sem escrever nada (os pequenos o fazem); `undefined` deixa a resposta vazia. */
+  emptyAnswer?: () => Promise<string | undefined>;
   /** Os deltas de texto sao juntados e gravados a cada tanto de caracteres, ou antes de qualquer outra linha. */
   deltaFlushChars?: number;
   /**
@@ -56,6 +58,8 @@ export interface RunAgentOptions
    */
   redact?: SecretRedactor;
 }
+
+const hasText = (message: AssistantMessage): boolean => message.content.some((block) => block.type === "text" && block.text.trim() !== "");
 
 /**
  * Roda uma execucao de agente do comeco ou de onde a tentativa anterior parou, gravando o log e a transcricao: o laco
@@ -126,8 +130,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   }
 
   const messages = [...outcome.messages];
-  const answer = await options.finalAnswer?.();
-  if (answer === undefined) requireRoom();
+  const asked = await options.finalAnswer?.();
+  if (asked === undefined) requireRoom();
+  const answer = asked ?? (last && !hasText(last) ? await options.emptyAnswer?.() : undefined);
   if (answer !== undefined && last && !isAlreadyTheLastAnswer(last, answer)) {
     // A fala final: uma mensagem do assistente sem custo proprio, gravada no log e somada a transcricao.
     const message = finalAnswerMessage(answer, last);

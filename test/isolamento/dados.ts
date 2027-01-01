@@ -26,9 +26,9 @@ export interface Ids {
   skill: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
-  /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
-  conversaDoComputador: string;
-  ordem: string;
+  /** O que o agente da dona pede a um modelo do computador dela (ADR 0107): um que espera o app e um que o app ja pegou. */
+  geracao: string;
+  geracaoPega: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
   /** O pedido de aprovacao de uma escrita da dona, de `execucao` e `thread` (ADR 0095). */
@@ -48,7 +48,7 @@ export interface Meus {
   projeto: string;
   agendada: string;
   pedido: string;
-  /** O computador proprio dele, com o modelo pronto: de onde ele manda mensagem pedindo, por um campo, o que e da Ana. */
+  /** O computador proprio dele, com o modelo pronto: de onde ele pede, por um campo, o que e da Ana. */
   maquina: string;
 }
 
@@ -77,8 +77,8 @@ export const INEXISTENTES: Ids = {
   apiPersonalizada: "custom-que-nao-existe",
   skill: AUSENTE("V"),
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-  conversaDoComputador: AUSENTE("W"),
-  ordem: "999999",
+  geracao: "ffffffff-ffff-4fff-8fff-fffffffffffe",
+  geracaoPega: "ffffffff-ffff-4fff-8fff-fffffffffffd",
   pergunta: AUSENTE("T"),
   pedidoDeEscrita: AUSENTE("X"),
   pessoa: AUSENTE("V"),
@@ -154,14 +154,9 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
       MODELO_PRONTO,
     ],
   });
-  // Um turno pedido de longe a um modelo pronto: a conversa que o web abre e a ordem que espera o app (o aceite e a leitura a usam).
-  const { requestId: conversaDoComputador } = await criar<{ requestId: string }>(mundo, "POST", `/api/ai/machines/${maquina}/turns`, s, {
-    id: TURNO_DA_ANA, modelId: MODELO_PRONTO.id, message: MARCA, projectId: projeto,
-  });
-  // O long poll acaba sozinho; o `pedir` do mundo cancela o stream, entao a ordem se le aqui, pelo mesmo gateway.
-  const ordens = await (await fetch(`${mundo.auth.url}/api/ai/machines/${maquina}/orders`, { headers: s, signal: AbortSignal.timeout(20_000) })).text();
-  const ordem = /^id: (\d+)$/m.exec(ordens)?.[1];
-  if (!ordem) throw new Error(`a ordem da Ana nao foi entregue: ${JSON.stringify(ordens)}`);
+  const geracao = await mundo.gerar(ana, maquina);
+  const geracaoPega = await mundo.gerar(ana, maquina);
+  await criar(mundo, "POST", `/api/ai/machines/${maquina}/generations/${geracaoPega}/claim`, s);
   // Um repositorio em que o agente dela trabalha sozinho (ADR 0095). O GitHub do teste nao responde: vale a confirmacao.
   await criar(mundo, "PUT", `/api/ai/repositories/ana/${MARCA}`, s, { confirmed: true });
   // Um "sempre permitir" dela: `issue.create` em `ana/app`, num pedido de outra execucao que nao e o que os casos decidem.
@@ -178,8 +173,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     apiPersonalizada,
     skill: skill.id,
     maquina,
-    conversaDoComputador,
-    ordem,
+    geracao,
+    geracaoPega,
     pedidoDeEscrita: await mundo.reter(ana, execucao, thread),
     pessoa: ana.userId,
   };

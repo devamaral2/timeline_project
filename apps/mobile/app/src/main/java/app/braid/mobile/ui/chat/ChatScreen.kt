@@ -98,7 +98,6 @@ import app.braid.mobile.domain.chat.replierOf
 import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.chat.sentCommand
 import app.braid.mobile.domain.chat.start
-import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.chatTextCutNotice
 import app.braid.mobile.domain.request.isModelCommand
@@ -182,7 +181,6 @@ fun ChatOverlay(
                 chat::choose,
                 chat::toggleFavorite,
                 chat.agentActions,
-                onPickComputer = if (state.agendaAssistantOnly) null else chat::chooseLocal,
                 onLoad = chat::loadModels,
                 onAddProvider =
                     links.openModels?.let { open ->
@@ -423,7 +421,7 @@ fun ChatScreen(
                 composerActions = composerActions,
             )
         }
-        if (picker != null) ModelSheet(picker, pickerOpen, model, local = state.model.local, onClose = { pickerAsked = false })
+        if (picker != null) ModelSheet(picker, pickerOpen, model, onClose = { pickerAsked = false })
     }
 }
 
@@ -922,16 +920,6 @@ private fun ChatField(
         if (state.readOnly) {
             Text(
                 text = LOCAL_READ_ONLY_TEXT,
-                modifier = Modifier.padding(start = 6.dp),
-                color = scheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-            )
-        }
-        // A conversa que segue no computador é só de texto (ADR 0093): o aviso fica em cima do campo, como no web.
-        if (state.localContinues) {
-            Text(
-                text = MachineTurnTexts.LOCAL_CHAT_HINT,
                 modifier = Modifier.padding(start = 6.dp),
                 color = scheme.onSurfaceVariant,
                 fontSize = 13.sp,

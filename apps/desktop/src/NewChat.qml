@@ -472,6 +472,16 @@ FocusScope {
                     wrapMode: Text.Wrap
                 }
 
+                Text {
+                    objectName: "newChatModel"
+                    Layout.fillWidth: true
+                    visible: newChat.modelName !== ""
+                    text: qsTr("The Assistant answers with %1, which runs on this computer.").arg(newChat.modelName)
+                    color: theme.muted
+                    font.pixelSize: theme.textSmall
+                    wrapMode: Text.Wrap
+                }
+
                 // Nobody has a model on this computer yet: the way to get one.
                 RowLayout {
                     objectName: "newChatModels"

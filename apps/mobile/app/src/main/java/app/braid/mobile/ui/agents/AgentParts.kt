@@ -9,9 +9,9 @@ import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.domain.agents.ModelSummary
 import app.braid.mobile.domain.chat.companyMarkId
-import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.ui.picker.BrandMark
 import app.braid.mobile.ui.picker.LINK_ICON
+import app.braid.mobile.ui.picker.ProviderLogo
 
 /** O logo do modelo de um agente; [withoutModel] mostra o elo em quem não tem modelo próprio (a ficha o usa). */
 @Composable
@@ -24,7 +24,7 @@ internal fun ModelLogo(
     val company = model.company
     when {
         company != null -> BrandMark(companyMarkId(company, BRAND_ART.keys), size)
-        provider != null -> BrandMark(providerMarkId(provider.code, BRAND_ART.keys), size)
+        provider != null -> ProviderLogo(provider.code, size)
         withoutModel ->
             SvgIcon(LINK_ICON, modifier = Modifier.size(size), size = size, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

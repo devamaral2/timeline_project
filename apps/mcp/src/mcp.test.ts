@@ -363,6 +363,22 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("a recurrence refused by the API names the argument of the tool, not the field of the API", async () => {
+    fetchApi.mockResolvedValue(
+      new Response(JSON.stringify({ error: "byWeekday is required for weekly recurrences, and only for them" }), { status: 400 }),
+    );
+    const client = await connect();
+
+    const result = await client.callTool({
+      name: "create_recurrence",
+      arguments: { name: "Revisar", frequency: "weekly", timeOfDay: "08:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-09", idempotencyKey: "revisar" },
+    });
+
+    expect(JSON.stringify(result.content)).toContain("weekdays is required for weekly recurrences");
+    expect(JSON.stringify(result.content)).not.toContain("byWeekday");
+    await client.close();
+  });
+
   test("create_recurrence turns weekday names into the Sunday-first bitmask and puts the task fields in the template", async () => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify({ recurrenceId: "r1" }), { status: 201 }));
     const client = await connect();

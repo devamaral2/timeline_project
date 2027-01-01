@@ -33,7 +33,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Conversa e tarefas gerais.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -47,7 +47,7 @@
           "downloadedBytes": 2600000000,
           "failure": null,
           "description": null,
-          "ramGb": 12,
+          "ramGb": 16,
           "request": null
         },
         {
@@ -61,7 +61,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": "Bom em código e em português.",
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -89,7 +89,7 @@
           "downloadedBytes": null,
           "failure": "no_space",
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": null
         },
         {
@@ -139,7 +139,7 @@
           "downloadedBytes": null,
           "failure": null,
           "description": null,
-          "ramGb": 8,
+          "ramGb": 12,
           "request": {
             "id": 9,
             "action": "stop",

@@ -5,6 +5,7 @@
 export * from "./model-catalog";
 export * from "./model-decision";
 export * from "./custom-provider";
+export * from "./machine-provider";
 export * from "./free-usage";
 export * from "./router-model";
 export * from "./usage-reservation";

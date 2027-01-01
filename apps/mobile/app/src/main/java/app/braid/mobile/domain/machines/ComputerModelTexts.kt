@@ -2,8 +2,8 @@ package app.braid.mobile.domain.machines
 
 /**
  * Os textos dos modelos que o computador roda (spec #524, ticket #533), os de `lib/machines/model-texts.ts` do web: a linha
- * "Modelos no computador" da página Provedores e o grupo "No seu computador" do seletor. O `ComputerModelsContractTest`
- * confere um por um contra a fixture `machines-models-texts`.
+ * "Modelos no computador" da página Provedores. O `ComputerModelsContractTest` confere um por um contra a fixture
+ * `machines-models-texts`.
  */
 object ComputerModelTexts {
     /** O nome da linha, que a busca também acha. */
@@ -183,36 +183,4 @@ object ComputerModelTexts {
             "ollama_model_not_supported" -> OLLAMA_MODEL_NOT_SUPPORTED
             else -> OLLAMA_UNAVAILABLE
         }
-
-    /** O grupo do seletor de modelo: os do computador, que a conversa pode usar. */
-    const val PICKER_TITLE = "No seu computador"
-    const val PICKER_STRIP = "Computador"
-
-    /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
-    const val PICKER_EXPLANATION =
-        "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. " +
-            "Neste lugar eles só aparecem, para você saber o que há lá."
-
-    /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
-    const val PICKER_CHOOSABLE =
-        "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas."
-
-    /** Quando há modelo que ainda não está no computador. */
-    const val PICKER_INSTALL = "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador."
-
-    /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
-    const val PICKER_NEEDS_APP =
-        "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, " +
-            "em Modelos no computador."
-    const val PICKER_OFFLINE = "Desligado: abra o app Candeia nele para usar este modelo."
-    const val PICKER_TO_INSTALL = "para baixar"
-
-    fun pickerDownloading(percent: Int): String = "baixando, $percent%"
-
-    fun pickerDetail(
-        size: String,
-        machine: String?,
-        off: Boolean,
-        state: String?,
-    ): String = "$size GB${machine?.let { ", no $it" }.orEmpty()}${if (off) ", desligado" else ""}${state?.let { ", $it" }.orEmpty()}"
 }
