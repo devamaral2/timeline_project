@@ -1,7 +1,11 @@
-import { type MachineModelReport, type MachineReport, MACHINE_REQUEST_VALID_SECONDS, MAX_MACHINES } from "@repo/contracts";
+import {
+  type MachineModelReport, type MachineModelSpec, type MachineReport, type MachineRequestAction, MACHINE_REQUEST_VALID_SECONDS, MAX_MACHINE_MODELS,
+  MAX_MACHINES,
+} from "@repo/contracts";
+import { localModelDescription } from "@repo/contracts/local-models";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MachineError, MachineNotFoundError } from "../../machines/errors/machine.errors";
-import { listMachines, removeMachine, reportMachine, requestMachineModel } from "../../machines/services/machines";
+import { listMachines, removeMachine, reportMachine, requestMachineModel as request } from "../../machines/services/machines";
 import { createSqliteTestContext, type SqliteTestContext } from "../../testing";
 import { SqliteMachineStore } from "../machines/sqlite-machine.store";
 
@@ -29,6 +33,17 @@ const model = (overrides: Partial<MachineModelReport> = {}): MachineModelReport 
   id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prismml", bytes: 2_600_000_000, fit: "good", state: "available",
   downloadedBytes: null, failure: null, ...overrides,
 });
+/** O que a API da ao dominio para baixar: um modelo sugerido ou um do Ollama. */
+const spec = (modelId = "bonsai-2-9b"): MachineModelSpec => ({
+  id: modelId, name: "Bonsai 2 9B", company: "PrismML", companyId: "prismml", bytes: 2_600_000_000, sha256: "a".repeat(64),
+  source: { kind: "ollama", name: "bonsai", tag: "9b" },
+});
+const requestMachineModel = (
+  target: SqliteMachineStore, user: string, machine: string, modelId: string, action: MachineRequestAction, now: Date,
+  model: MachineModelSpec | null = action === "download" ? spec(modelId) : null,
+) => request(target, user, machine, modelId, action, model, now);
+/** O que a leitura acrescenta ao relato: 2,6 GB de arquivo pedem um computador de 8 GB. */
+const read = (entry: MachineModelReport) => ({ ...entry, description: null, ramGb: 8, request: null });
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 24, 12, minutes));
 
 describe("o registro de maquinas", () => {
@@ -131,12 +146,12 @@ describe("os modelos da maquina", () => {
     await reportMachine(store, "ana", id(1), withModels(model(), model({ id: "gemma-4", name: "Gemma 4 E4B", company: "Google", companyId: "google", state: "ready" })), at(0));
     const [only] = await listMachines(store, "ana", at(0));
     expect(only?.models).toEqual([
-      { ...model(), request: null },
-      { ...model({ id: "gemma-4", name: "Gemma 4 E4B", company: "Google", companyId: "google", state: "ready" }), request: null },
+      { ...read(model()), description: localModelDescription("bonsai-2-9b") },
+      read(model({ id: "gemma-4", name: "Gemma 4 E4B", company: "Google", companyId: "google", state: "ready" })),
     ]);
 
     await reportMachine(store, "ana", id(1), withModels(model({ state: "downloading", downloadedBytes: 1_300_000_000 })), at(1));
-    expect((await listMachines(store, "ana", at(1)))[0]?.models).toEqual([{ ...model({ state: "downloading", downloadedBytes: 1_300_000_000 }), request: null }]);
+    expect((await listMachines(store, "ana", at(1)))[0]?.models).toMatchObject([{ state: "downloading", downloadedBytes: 1_300_000_000, request: null }]);
   });
 
   it("cada pessoa ve so os modelos das suas maquinas e o mesmo id de maquina e de modelo em duas pessoas nao se mistura", async () => {
@@ -156,10 +171,10 @@ describe("os modelos da maquina", () => {
 
     expect(asked.models[0]?.request).toEqual({ id: 1, action: "download", requestedAt: at(1).toISOString() });
     const first = await reportMachine(store, "ana", id(1), withModels(model()), at(2));
-    expect(first.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download" }]);
+    expect(first.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download", model: spec("bonsai-2-9b") }]);
     expect(first.machine.models[0]?.request).not.toBeNull();
     // O app nao confirmou (a resposta se perdeu, ou ele caiu): o pedido volta.
-    expect((await reportMachine(store, "ana", id(1), withModels(model()), at(3))).requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download" }]);
+    expect((await reportMachine(store, "ana", id(1), withModels(model()), at(3))).requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download", model: spec("bonsai-2-9b") }]);
 
     const done = await reportMachine(store, "ana", id(1), report({ handledRequestId: 1, models: [model({ state: "downloading", downloadedBytes: 10 })] }), at(4));
     expect(done.requests).toEqual([]);
@@ -183,7 +198,7 @@ describe("os modelos da maquina", () => {
 
     // O app leu o baixar (id 1) e o tratou, mas o parar (id 2) ainda nao: o relato confirma so o 1.
     const midway = await reportMachine(store, "ana", id(1), report({ handledRequestId: 1, models: [model({ state: "downloading", downloadedBytes: 5 })] }), at(3));
-    expect(midway.requests).toEqual([{ id: 2, modelId: "bonsai-2-9b", action: "stop" }]);
+    expect(midway.requests).toEqual([{ id: 2, modelId: "bonsai-2-9b", action: "stop", model: null }]);
 
     const done = await reportMachine(store, "ana", id(1), report({ handledRequestId: 2, models: [model()] }), at(4));
     expect(done.requests).toEqual([]);
@@ -197,7 +212,7 @@ describe("os modelos da maquina", () => {
     // Um relato que saiu antes do pedido (handled 0) ou que so viu o parar (handled 1) chega depois dele: o pedido segue de pe.
     for (const handledRequestId of [0, 1]) {
       const stale = await reportMachine(store, "ana", id(1), report({ handledRequestId, models: [model({ state: "downloading", downloadedBytes: 9 })] }), at(3));
-      expect(stale.requests).toEqual([{ id: 2, modelId: "bonsai-2-9b", action: "download" }]);
+      expect(stale.requests).toEqual([{ id: 2, modelId: "bonsai-2-9b", action: "download", model: spec("bonsai-2-9b") }]);
     }
     expect((await reportMachine(store, "ana", id(1), report({ handledRequestId: 2, models: [model({ state: "downloading", downloadedBytes: 9 })] }), at(4))).requests).toEqual([]);
     // E um relato velho que chega depois nao traz nada de volta.
@@ -218,10 +233,24 @@ describe("os modelos da maquina", () => {
     expect((await ctx.query("SELECT count(*) AS total FROM machine_model_requests")).rows[0]).toEqual({ total: 0 });
   });
 
-  it("recusa o modelo que a maquina nao relatou e baixar o que nao cabe", async () => {
+  it("baixar o que so a maquina conhece vai sem dizer o arquivo: foi ela que relatou o modelo", async () => {
+    await reportMachine(store, "ana", id(1), withModels(model({ id: "so-do-app" })), at(0));
+
+    const asked = await requestMachineModel(store, "ana", id(1), "so-do-app", "download", at(1), null);
+    expect(asked.models).toMatchObject([{ id: "so-do-app", request: { id: 1, action: "download" } }]);
+    const expected = [{ id: 1, modelId: "so-do-app", action: "download", model: null }];
+    expect((await reportMachine(store, "ana", id(1), withModels(model({ id: "so-do-app" })), at(2))).requests).toEqual(expected);
+    // Saiu do relato antes de ser lido: o pedido nao inventa um modelo na lista.
+    expect((await reportMachine(store, "ana", id(1), withModels(), at(3))).machine.models).toEqual([]);
+  });
+
+  it("recusa baixar o que ninguem sabe o que e, parar ou apagar o que a maquina nao tem, e baixar o que nao cabe", async () => {
     await reportMachine(store, "ana", id(1), withModels(model({ id: "grande", fit: "no" })), at(0));
 
-    await expect(requestMachineModel(store, "ana", id(1), "outro", "download", at(1))).rejects.toMatchObject({ code: "model_not_on_machine" });
+    await expect(requestMachineModel(store, "ana", id(1), "outro", "download", at(1), null)).rejects.toMatchObject({ code: "model_not_on_machine" });
+    for (const action of ["stop", "delete"] as const) {
+      await expect(requestMachineModel(store, "ana", id(1), "outro", action, at(1))).rejects.toMatchObject({ code: "model_not_on_machine" });
+    }
     await expect(requestMachineModel(store, "ana", id(1), "grande", "download", at(1))).rejects.toMatchObject({ code: "model_does_not_fit" });
     await expect(requestMachineModel(store, "ana", id(1), "grande", "download", at(1))).rejects.toBeInstanceOf(MachineError);
     expect(await pending("ana", id(1))).toEqual([["grande", null, null]]);
@@ -260,13 +289,51 @@ describe("os modelos da maquina", () => {
     expect(stopped.models[0]?.request).toBeNull();
   });
 
-  it("o modelo que sai do relato leva o pedido dele junto, e um que continua fica", async () => {
-    await reportMachine(store, "ana", id(1), withModels(model(), model({ id: "outro" })), at(0));
-    await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "download", at(1));
-    await requestMachineModel(store, "ana", id(1), "outro", "download", at(1));
+  it("um modelo que a maquina nao conhece aparece na lista assim que se pede, sem dizer se cabe, e o relato leva o que baixar", async () => {
+    const ollama = "ollama~qwen3~8b";
+    await reportMachine(store, "ana", id(1), withModels(model({ state: "ready" })), at(0));
+    const asked = await requestMachineModel(store, "ana", id(1), ollama, "download", at(1));
 
-    const next = await reportMachine(store, "ana", id(1), withModels(model({ id: "outro" })), at(2));
-    expect(next.requests).toEqual([{ id: 2, modelId: "outro", action: "download" }]);
+    expect(asked.models.map((entry) => entry.id)).toEqual(["bonsai-2-9b", ollama]);
+    expect(asked.models[1]).toMatchObject({ fit: null, state: "available", ramGb: 8, description: null, request: { id: 1, action: "download" } });
+    // O relato seguinte ainda nao o traz (o app nao leu o pedido): ele continua de pe.
+    expect((await reportMachine(store, "ana", id(1), withModels(model({ state: "ready" })), at(2))).requests).toEqual([
+      { id: 1, modelId: ollama, action: "download", model: spec(ollama) },
+    ]);
+
+    const taken = await reportMachine(store, "ana", id(1), report({ handledRequestId: 1, models: [model({ id: ollama, state: "downloading", downloadedBytes: 1 })] }), at(3));
+    expect(taken.machine.models).toMatchObject([{ id: ollama, fit: "good", request: null }]);
+  });
+
+  it("desistir de um modelo que a maquina ainda nao leu entrega o parar, porque ela pode ter lido o baixar", async () => {
+    await reportMachine(store, "ana", id(1), withModels(), at(0));
+    await requestMachineModel(store, "ana", id(1), "ollama~qwen3~8b", "download", at(1));
+    const stopped = await requestMachineModel(store, "ana", id(1), "ollama~qwen3~8b", "stop", at(2));
+
+    expect(stopped.models).toEqual([]);
+    expect((await reportMachine(store, "ana", id(1), withModels(), at(3))).requests).toEqual([{ id: 2, modelId: "ollama~qwen3~8b", action: "stop", model: null }]);
+  });
+
+  it("apagar vale no modelo baixado, espera o app como os outros, e baixar de novo desfaz o pedido", async () => {
+    const ready = model({ state: "ready" });
+    await reportMachine(store, "ana", id(1), withModels(ready), at(0));
+    const asked = await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "delete", at(1));
+    expect(asked.models[0]).toMatchObject({ state: "ready", request: { id: 1, action: "delete" } });
+    expect((await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "delete", at(2))).models[0]?.request?.id).toBe(1);
+
+    expect((await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "download", at(3))).models[0]?.request).toMatchObject({ id: 2, action: "download" });
+    await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "delete", at(4));
+    const busy = await reportMachine(store, "ana", id(1), report({ handledRequestId: 3, models: [model({ state: "ready", failure: "in_use" })] }), at(5));
+    expect(busy).toMatchObject({ requests: [], machine: { models: [{ state: "ready", failure: "in_use", request: null }] } });
+  });
+
+  it("um modelo novo alem do que cabe no relato e recusado, sem travar os que ja estao", async () => {
+    const full = Array.from({ length: MAX_MACHINE_MODELS - 1 }, (_, index) => model({ id: `modelo-${index}` }));
+    await reportMachine(store, "ana", id(1), withModels(...full), at(0));
+    await requestMachineModel(store, "ana", id(1), "ollama~a~1b", "download", at(1));
+
+    await expect(requestMachineModel(store, "ana", id(1), "ollama~b~1b", "download", at(1))).rejects.toMatchObject({ code: "model_limit_reached" });
+    await requestMachineModel(store, "ana", id(1), "modelo-3", "download", at(1));
   });
 
   it("os numeros crescem por maquina, nao se misturam entre maquinas nem entre pessoas", async () => {
@@ -297,13 +364,18 @@ describe("os modelos da maquina", () => {
     const asked = await requestMachineModel(store, "ana", id(1), "bonsai-2-9b", "download", at(2));
 
     expect(asked.models[0]?.request?.id).toBe(41);
-    expect((await reportMachine(store, "ana", id(1), report({ handledRequestId: 40, models: [model()] }), at(3))).requests).toEqual([{ id: 41, modelId: "bonsai-2-9b", action: "download" }]);
+    expect((await reportMachine(store, "ana", id(1), report({ handledRequestId: 40, models: [model()] }), at(3))).requests).toEqual([{ id: 41, modelId: "bonsai-2-9b", action: "download", model: spec("bonsai-2-9b") }]);
   });
 
   it("o banco recusa um estado, um pedido ou um numero fora do contrato", async () => {
     await reportMachine(store, "ana", id(1), withModels(model()), at(0));
-    await expect(ctx.query(`INSERT INTO machine_model_requests (user_id, machine_id, model_id, id, action, requested_at) VALUES ('ana', '${id(1)}', 'm', 1, 'delete', '')`)).rejects.toThrow();
-    await expect(ctx.query(`INSERT INTO machine_model_requests (user_id, machine_id, model_id, id, action, requested_at) VALUES ('ana', '${id(1)}', 'm', 0, 'stop', '')`)).rejects.toThrow();
+    const insert = (requestId: number, action: string, what = "NULL") =>
+      ctx.query(`INSERT INTO machine_model_requests (user_id, machine_id, model_id, id, action, model, requested_at) VALUES ('ana', '${id(1)}', 'm', ${requestId}, '${action}', ${what}, '')`);
+    await expect(insert(1, "install")).rejects.toThrow();
+    // So o de baixar diz o que baixar.
+    await expect(insert(1, "stop", "'{}'")).rejects.toThrow();
+    await expect(insert(1, "download", "'nao e json'")).rejects.toThrow();
+    await expect(insert(0, "stop")).rejects.toThrow();
     await expect(ctx.query("UPDATE machines SET models = '{}'")).rejects.toThrow();
   });
 });

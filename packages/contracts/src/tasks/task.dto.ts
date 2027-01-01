@@ -32,10 +32,25 @@ export interface ProjectDto extends ProjectMarkDto {
 export interface ProjectInfoDto extends ProjectDto {
   /** Vazia enquanto a pessoa nao escreve. */
   description: string;
+  /** O repositorio do GitHub do projeto, `dono/nome`; `null` sem um. Nao diz o que o agente pode fazer nele (ADR 0095). */
+  repository: string | null;
   /** A marca que o projeto teria sem escolha nenhuma. */
   automatic: ProjectMarkDto;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Um computador da pessoa em que o projeto tem uma pasta (ADR 0103). O caminho dela o servidor nao sabe (ADR 0102). */
+export interface ProjectComputerDto {
+  id: string;
+  name: string;
+}
+
+/** Um projeto em `GET /api/projects`: o que a tela "Projetos" mostra de cada um. */
+export interface ProjectSummaryDto extends ProjectDto {
+  description: string;
+  repository: string | null;
+  computers: ProjectComputerDto[];
 }
 
 /**
@@ -43,6 +58,7 @@ export interface ProjectInfoDto extends ProjectDto {
  * antigo (10, ou o que `taskLimit` e `artifactLimit` pedirem), e `total`, quantos sao ao todo.
  */
 export interface ProjectDetailDto extends ProjectInfoDto {
+  computers: ProjectComputerDto[];
   tasks: { items: TaskCardDto[]; total: number };
   artifacts: { items: ArtifactDto[]; total: number };
 }

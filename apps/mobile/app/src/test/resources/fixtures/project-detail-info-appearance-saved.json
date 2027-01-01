@@ -7,6 +7,7 @@
   "glyphChosen": true,
   "color": "teal",
   "description": "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  "repository": "ana/braid",
   "automatic": {
     "glyph": "sun",
     "hue": 227

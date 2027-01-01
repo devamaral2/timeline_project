@@ -64,6 +64,9 @@ export const SEM_DONO: Record<string, string> = {
   "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
   "POST /api/ai/machines/:machineId/turns id": "o UUID que quem pede inventa: a chave de idempotencia do envio e o id do turno",
   "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer folders.projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer projectId": "o que o app diz da configuracao dele; a leitura o procura entre os projetos de quem pediu, entao o de outra pessoa nunca aparece",
+  "PUT /api/ai/machines/:machineId linkedProjectIds": "o que o app diz da configuracao dele; a leitura os procura entre os projetos de quem relata, entao o de outra pessoa nunca aparece",
   "POST /api/ai/custom-providers models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/ai/custom-providers/:id models.id": "o nome do modelo no servico de fora, que a propria pessoa escreve",
   "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
@@ -304,10 +307,11 @@ export const API: Matriz = {
   "DELETE /api/ai/skills/:skillId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}` }))),
   // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),
-  // O pedido de longe vem antes do DELETE e do PUT, que tiram ou trocam a maquina e os modelos dela. O do Bruno e 404 de qualquer jeito: o
-  // modelo e da maquina da Ana, e a dele (mesmo id) nao o relatou.
+  // O pedido de longe vem antes do DELETE e do PUT, que tiram ou trocam a maquina e os modelos dela. O do Bruno e 404: a maquina e da Ana.
   "PUT /api/ai/machines/:machineId/models/:modelId/request": linha(
     um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "download" } })),
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "stop" } }), { nome: "parar" }),
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/bonsai-2-4b/request`, corpo: { action: "delete" } }), { nome: "apagar" }),
   ),
   // O turno pedido de longe, a ordem do app e o aceite vem antes do PUT: o do Bruno cria o computador dele com o mesmo id, e depois disso o
   // `404` por computador que nao e dele deixaria de ser o mesmo. O dele, `meus.maquina`, tem o modelo pronto: e de onde ele pede o que e da Ana por um campo.
@@ -321,11 +325,26 @@ export const API: Matriz = {
   "POST /api/ai/machines/:machineId/orders/:orderId/accept": linha(
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/orders/${ids.ordem}/accept` })),
   ),
+  // As pastas do computador (ADR 0102): o app da Ana nao esta ouvindo no teste, entao a dona recebe 409 sem resposta; o computador dela e 404 para o Bruno.
+  "POST /api/ai/machines/:machineId/folders": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders`, corpo: { path: "" } }), { dono: [409] }),
+  ),
+  "POST /api/ai/machines/:machineId/folders/open": linha(
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/open`, corpo: { path: "projetos", projectId: meus.projeto } }), { dono: [409] }),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${meus.maquina}/folders/open`, corpo: { path: "projetos", projectId: ids.projeto } }), { dono: [409] }),
+  ),
+  // O pedido de outra pessoa, com alguem esperando, esta em `machine-folders-routes.integration.test.ts`.
+  "POST /api/ai/machines/:machineId/folders/:requestId/answer": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/folders/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/answer`, corpo: { result: "linked" } }), { semControle: "ninguem espera a resposta neste teste" }),
+  ),
   // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
   "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),
   "PUT /api/ai/machines/:machineId": linha(
     um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}`, corpo: { name: "do-bruno", os: "linux", appVersion: "0.1.0", programs: [], models: [], handledRequestId: 0 } })),
   ),
+  // A busca no Ollama e igual para todos, e so com sessao. O pedido invalido responde antes de qualquer ida a internet.
+  "GET /api/ai/ollama-models": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/ollama-models?q=a"))),
+  "GET /api/ai/ollama-models/tags": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/ollama-models/tags?name=.invalido"))),
   "GET /api/computer/screen": linha(um("401 200 403 403 403 401 401 401", em("/api/computer/screen"))),
   // A documentacao da API: pelo gateway quem responde sao as do auth, nas linhas dele.
   "GET /docs": linha(um("200 200 200 200 200 200 200 200", em("/docs"))),

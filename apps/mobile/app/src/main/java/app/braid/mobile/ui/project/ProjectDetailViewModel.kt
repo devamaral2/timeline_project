@@ -4,6 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
+import app.braid.mobile.domain.externalrepositories.ExternalRepositoriesRepository
+import app.braid.mobile.domain.machinefolders.MachineFoldersRepository
+import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.project.ProjectDetail
 import app.braid.mobile.domain.project.ProjectItems
 import app.braid.mobile.domain.project.ProjectNotFoundException
@@ -15,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -101,6 +106,9 @@ class ProjectDetailViewModel
     constructor(
         savedState: SavedStateHandle,
         private val projects: ProjectRepository,
+        repositories: ExternalRepositoriesRepository,
+        folders: MachineFoldersRepository,
+        machines: MachinesRepository,
         private val clock: AppClock,
     ) : ViewModel() {
         private val projectId: String = checkNotNull(savedState["projectId"]) { "A rota do projeto leva o projectId." }
@@ -114,7 +122,39 @@ class ProjectDetailViewModel
         private val network = Mutex()
         private var resumedOnce = false
 
+        /**
+         * O código do projeto: o repositório, a chave do agente e a pasta. O que ele grava entra na tela sem fechar o que a pessoa
+         * estiver editando em outra parte dela, e sem segurar o [network] enquanto o computador responde.
+         */
+        val code =
+            ProjectCodeController(
+                projectId = projectId,
+                projects = projects,
+                repositories = repositories,
+                folders = folders,
+                machines = machines,
+                clock = clock,
+                scope = viewModelScope,
+                shown = { (mutableState.value as? ProjectDetailUiState.Ready)?.project?.info },
+                onSaved = { info -> updateReady { it.copy(project = it.project.copy(info = info), now = clock.now()) } },
+                onLinked = { computer ->
+                    network.withLock {
+                        updateReady {
+                            val computers = it.project.computers.filter { known -> known.id != computer.id } + computer
+                            it.copy(project = it.project.copy(computers = computers))
+                        }
+                    }
+                },
+            )
+
         init {
+            // A chave do agente fala do repositório do projeto, venha ele de onde vier (a leitura, o puxar, a gravação).
+            viewModelScope.launch {
+                mutableState
+                    .map { (it as? ProjectDetailUiState.Ready)?.project?.info?.repository }
+                    .distinctUntilChanged()
+                    .collect { code.repositoryChanged(it) }
+            }
             viewModelScope.launch {
                 network.withLock {
                     try {
@@ -328,7 +368,7 @@ class ProjectDetailViewModel
     }
 
 /** Corta no limite como o `maxlength` do navegador, sem partir um par substituto (um emoji) ao meio. */
-private fun capDescription(text: String): String {
+internal fun capDescription(text: String): String {
     if (text.length <= PROJECT_DESCRIPTION_MAX_LENGTH) return text
     val cut = text.take(PROJECT_DESCRIPTION_MAX_LENGTH)
     return if (cut.last().isHighSurrogate()) cut.dropLast(1) else cut

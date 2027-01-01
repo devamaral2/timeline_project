@@ -5,9 +5,11 @@ import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
   MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
   MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
-  MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
+  MAX_MACHINE_LINKED_PROJECTS, MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
+import { MACHINE_FOLDER_NAME_PATTERN, MACHINE_FOLDER_REFUSALS, MAX_MACHINE_FOLDER_NAME, MAX_MACHINE_FOLDER_PATH, MAX_MACHINE_FOLDERS, machineFolderPathValid } from "./machine-folders";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
+import { MAX_OLLAMA_RESULTS, MAX_OLLAMA_TAGS, OLLAMA_NAME_PATTERN, OLLAMA_TAG_PATTERN } from "./ollama-models";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
 import { MAX_INSTALLED_SKILLS, MAX_SKILL_SOURCE, SKILL_STATES } from "./agent-skills";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
@@ -355,8 +357,8 @@ export const projectMarkCatalogSchema = z.object({
   colors: z.array(z.object({ id: z.string(), label: z.string(), hue: z.number().int().min(0).max(359).nullable() }).strict()),
 }).strict();
 
-/** `POST /api/projects`: o nome do projeto novo. A API tira os espacos das pontas e confere o tamanho. */
-export const createProjectInputSchema = z.object({ name: z.string() }).strict();
+/** `POST /api/projects`: o projeto novo. A API tira os espacos das pontas e confere os tamanhos e o repositorio. */
+export const createProjectInputSchema = z.object({ name: z.string(), description: z.string().optional(), repository: z.string().optional() }).strict();
 
 const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
@@ -419,6 +421,7 @@ export const taskCardSchema = z.object(taskCardShape).strict();
 const projectInfoShape = {
   ...projectSchema.shape,
   description: z.string(),
+  repository: z.string().nullable(),
   automatic: z.object(projectMarkShape).strict(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -426,20 +429,32 @@ const projectInfoShape = {
 
 export const projectInfoSchema = z.object(projectInfoShape).strict();
 
+const projectComputersSchema = z.array(z.object({ id: z.string(), name: z.string() }).strict());
+
+/** `GET /api/projects`: cada projeto da lista. */
+export const projectSummarySchema = z.object({
+  ...projectSchema.shape,
+  description: z.string(),
+  repository: z.string().nullable(),
+  computers: projectComputersSchema,
+}).strict();
+
 /** `GET /api/projects/:projectId`: o projeto, o comeco de cada lista e quantos sao ao todo. */
 export const projectDetailSchema = z.object({
   ...projectInfoShape,
+  computers: projectComputersSchema,
   tasks: z.object({ items: z.array(taskCardSchema), total: z.number().int() }).strict(),
   artifacts: z.object({ items: z.array(artifactSchema), total: z.number().int() }).strict(),
 }).strict();
 
-/** `PATCH /api/projects/:projectId`: descricao, glifo e/ou cor; `null` em `glyph`/`color` volta ao automatico. */
+/** `PATCH /api/projects/:projectId`: `null` em `glyph`/`color` volta ao automatico, e em `repository` tira o repositorio. */
 export const updateProjectInputSchema = z.object({
   description: z.string().optional(),
   glyph: projectCatalogIdSchema.nullable().optional(),
   color: projectCatalogIdSchema.nullable().optional(),
+  repository: z.string().nullable().optional(),
 }).strict().refine(
-  (input) => input.description !== undefined || input.glyph !== undefined || input.color !== undefined,
+  (input) => Object.values(input).some((value) => value !== undefined),
   { message: "Informe ao menos um campo para atualizar o projeto" },
 );
 
@@ -1368,15 +1383,19 @@ const machineModelShape = {
 };
 const modelRules = (model: { bytes: number; state: string; downloadedBytes: number | null; failure: string | null }) =>
   (model.state === "downloading" ? model.downloadedBytes !== null && model.downloadedBytes <= model.bytes : model.downloadedBytes === null)
-  && (model.failure === null || model.state === "available");
-const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on a model that is not downloaded" };
+  && (model.failure === null || model.state === (model.failure === "in_use" ? "ready" : "available"));
+const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on the state it is about" };
 const uniqueIds = (models: readonly { id: string }[]) => new Set(models.map(({ id }) => id)).size === models.length;
 
 const machineModelReportSchema = z.object(machineModelShape).strict().refine(modelRules, MODEL_RULES_MESSAGE);
 const machineRequestIdSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const ramGb = z.number().int().min(1);
 const machineModelDtoSchema = z
   .object({
     ...machineModelShape,
+    fit: machineModelShape.fit.nullable(),
+    description: z.string().min(1).nullable(),
+    ramGb,
     request: z.object({ id: machineRequestIdSchema, action: z.enum(MACHINE_REQUEST_ACTIONS), requestedAt: z.string() }).strict().nullable(),
   })
   .strict()
@@ -1397,6 +1416,7 @@ export const machineReportSchema = z
     ...machineShape,
     models: z.array(machineModelReportSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
     handledRequestId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    linkedProjectIds: z.array(z.string().min(1).max(128)).max(MAX_MACHINE_LINKED_PROJECTS).optional(),
   })
   .strict();
 
@@ -1410,9 +1430,32 @@ export const machineDtoSchema = z
   })
   .strict();
 
-/** O catalogo que o app sabe baixar (`local-models.json`), como a API o entrega: so o que a tela mostra. */
+/** O que o computador baixa: so partes conferidas de um endereco, nunca o endereco (`machineModelUrl` o monta). */
+export const machineModelSpecSchema = z
+  .object({
+    id: machineModelShape.id,
+    name: machineName,
+    company: machineName,
+    companyId: machineModelShape.companyId,
+    bytes: machineModelShape.bytes,
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    source: z.discriminatedUnion("kind", [
+      z
+        .object({
+          kind: z.literal("huggingface"),
+          repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/),
+          revision: z.string().regex(/^[0-9a-f]{40}$/),
+          file: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/),
+        })
+        .strict(),
+      z.object({ kind: z.literal("ollama"), name: z.string().regex(OLLAMA_NAME_PATTERN), tag: z.string().regex(OLLAMA_TAG_PATTERN) }).strict(),
+    ]),
+  })
+  .strict();
+
+/** Os modelos sugeridos (`local-models.json`), como a API os entrega: so o que a tela mostra. */
 const machineCatalogModelSchema = z
-  .object({ id: z.string().regex(MACHINE_MODEL_ID_PATTERN), name: machineName, company: machineName, companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN), bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES) })
+  .object({ id: machineModelShape.id, name: machineName, company: machineName, companyId: machineModelShape.companyId, description: z.string().min(1), bytes: machineModelShape.bytes, ramGb })
   .strict();
 export const machinesSchema = z
   .object({ machines: z.array(machineDtoSchema), catalog: z.array(machineCatalogModelSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is listed once" }) })
@@ -1421,14 +1464,40 @@ export const machineReportResultSchema = z
   .object({
     machine: machineDtoSchema,
     requests: z
-      .array(z.object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict())
-      .max(MAX_MACHINE_MODELS),
+      .array(
+        z
+          .object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS), model: machineModelSpecSchema.nullable() })
+          .strict()
+          .refine((request) => request.action === "download" || request.model === null, { message: "only a download says what to download" }),
+      ),
   })
   .strict();
 
-/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e o do proprio computador, nunca um arquivo ou endereco. */
+/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e um sugerido ou o do proprio computador, nunca um arquivo ou endereco. */
 export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
 export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
+
+/** A busca no Ollama (`/api/ai/ollama-models`, ADR 0100). */
+export const ollamaSearchSchema = z
+  .object({
+    models: z
+      .array(
+        z
+          .object({
+            name: z.string().regex(OLLAMA_NAME_PATTERN), description: z.string().min(1).nullable(), sizes: z.array(z.string().min(1)),
+            capabilities: z.array(z.string().min(1)), downloads: z.number().int().min(0).nullable(),
+          })
+          .strict(),
+      )
+      .max(MAX_OLLAMA_RESULTS),
+  })
+  .strict();
+export const ollamaTagsSchema = z
+  .object({
+    name: z.string().regex(OLLAMA_NAME_PATTERN),
+    tags: z.array(z.object({ tag: z.string().regex(OLLAMA_TAG_PATTERN), id: machineModelShape.id, bytes: machineModelShape.bytes, ramGb }).strict()).max(MAX_OLLAMA_TAGS),
+  })
+  .strict();
 
 /** `POST /api/ai/machines/:machineId/turns` (ADR 0093): a mensagem, de um modelo pronto, a um computador ligado. */
 export const machineTurnInputSchema = z
@@ -1442,6 +1511,36 @@ export const machineTurnInputSchema = z
   })
   .strict();
 export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
+
+/** As pastas do computador (ADR 0102): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
+const machineFolderPathSchema = z.string().max(MAX_MACHINE_FOLDER_PATH).refine(machineFolderPathValid, { message: "a path inside the home folder" });
+const machineFolderNameSchema = z.string().max(MAX_MACHINE_FOLDER_NAME).regex(MACHINE_FOLDER_NAME_PATTERN);
+export const machineFoldersInputSchema = z.object({ path: machineFolderPathSchema }).strict();
+export const openMachineFolderInputSchema = z.object({ path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean().optional() }).strict();
+export const machineFoldersSchema = z
+  .object({
+    path: machineFolderPathSchema,
+    repository: z.boolean(),
+    project: projectSchema.nullable(),
+    folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), project: projectSchema.nullable() }).strict()).max(MAX_MACHINE_FOLDERS),
+    truncated: z.boolean(),
+  })
+  .strict();
+export const openedMachineFolderSchema = z.object({ project: projectSchema }).strict();
+const linkedProjectIdSchema = z.string().min(1).max(128).nullable();
+export const machineFolderAnswerSchema = z.discriminatedUnion("result", [
+  z
+    .object({
+      result: z.literal("folders"),
+      repository: z.boolean(),
+      projectId: linkedProjectIdSchema,
+      folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), projectId: linkedProjectIdSchema }).strict()).max(MAX_MACHINE_FOLDERS),
+      truncated: z.boolean(),
+    })
+    .strict(),
+  z.object({ result: z.literal("linked") }).strict(),
+  z.object({ result: z.literal("refused"), reason: z.enum(MACHINE_FOLDER_REFUSALS) }).strict(),
+]);
 
 /** Uma ordem ao app do computador, como cada frame do long poll a leva. */
 export const machineOrderSchema = z.discriminatedUnion("kind", [
@@ -1458,6 +1557,10 @@ export const machineOrderSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
+  z.object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("folders"), path: machineFolderPathSchema }).strict(),
+  z
+    .object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("link_folder"), path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean() })
+    .strict(),
 ]);
 export const machineOrderAcceptanceSchema = z.union([
   z.object({ accepted: z.literal(true) }).strict(),

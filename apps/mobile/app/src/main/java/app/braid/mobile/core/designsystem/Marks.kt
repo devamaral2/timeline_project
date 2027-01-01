@@ -5,7 +5,7 @@ import androidx.annotation.DrawableRes
 import app.braid.mobile.R
 
 /** O resumo dos desenhos do web de que este arquivo e os PNG `marca_*` saíram. */
-const val MARKS_SOURCE = "ab46214cfea664e14db6153fe23816d3b943deb801f88d5f37dc876c6688f759"
+const val MARKS_SOURCE = "395ae090a718672532bd0a2a9b8626d329a308b0a0d91b34ce35edf380a8ad33"
 
 /** Um logo: o de cada tema e, o de uma cor só ([tinted]), pintado com a cor do texto. */
 class BrandArt(
@@ -41,6 +41,7 @@ val BRAND_ART: Map<String, BrandArt> =
         "longcat" to BrandArt(R.drawable.marca_longcat, R.drawable.marca_longcat_escuro),
         "mais" to BrandArt(R.drawable.marca_mais, R.drawable.marca_mais, tinted = true),
         "meta" to BrandArt(R.drawable.marca_meta, R.drawable.marca_meta),
+        "microsoft" to BrandArt(R.drawable.marca_microsoft, R.drawable.marca_microsoft),
         "minimax" to BrandArt(R.drawable.marca_minimax, R.drawable.marca_minimax),
         "mistral" to BrandArt(R.drawable.marca_mistral, R.drawable.marca_mistral),
         "moonshot" to BrandArt(R.drawable.marca_moonshot, R.drawable.marca_moonshot, tinted = true),

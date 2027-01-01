@@ -27,8 +27,9 @@ object ComputerModelTexts {
     ): String = if (count == 1) "Baixando $percent%" else "Baixando $count modelos"
 
     /** A nota de cima da linha aberta. */
-    const val HINT_INSTALL = "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar."
-    const val HINT_NO_MODELS = "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso."
+    const val HINT_INSTALL =
+        "Instale o app Candeia no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar."
+    const val HINT_NO_MODELS = "O computador ainda não informou os modelos. Abra o app Candeia nele e atualize-o, se for preciso."
     const val HINT_MANY = "Rodam nos seus computadores e não cobram por pedido."
 
     fun hintOne(machine: String): String = "Rodam no $machine e não cobram por pedido."
@@ -48,12 +49,11 @@ object ComputerModelTexts {
 
     fun machineModels(machine: String): String = "Modelos no $machine"
 
-    fun gb(size: String): String = "$size GB"
-
-    fun statusAvailable(
+    /** O que o modelo pede do computador: o arquivo no disco e a memória. */
+    fun needs(
         size: String,
-        fit: String,
-    ): String = "$size GB, $fit"
+        ram: Int,
+    ): String = "$size GB no disco, $ram GB de RAM recomendados"
 
     fun statusDownloading(
         done: String,
@@ -61,11 +61,12 @@ object ComputerModelTexts {
         percent: Int,
     ): String = "Baixando $done de $size GB, $percent%"
 
-    fun statusReady(size: String): String = "$size GB, pronto"
+    const val STATUS_READY = "Pronto para usar na conversa"
 
     const val DOWNLOAD = "Baixar"
     const val STOP = "Parar"
     const val CANCEL_REQUEST = "Cancelar"
+    const val DELETE_MODEL = "Excluir"
 
     fun downloadLabel(
         name: String,
@@ -83,6 +84,28 @@ object ComputerModelTexts {
         machine: String?,
     ): String = "Cancelar o pedido de baixar o $name${machine?.let { " no $it" }.orEmpty()}"
 
+    fun deleteLabel(
+        name: String,
+        machine: String?,
+    ): String = "Excluir o $name${machine?.let { " do $it" }.orEmpty()}"
+
+    /** Tirar da lista um modelo do Ollama que não está no disco. */
+    fun dropLabel(
+        name: String,
+        machine: String?,
+    ): String = "Tirar o $name da lista${machine?.let { " do $it" }.orEmpty()}"
+
+    fun deleteQuestion(name: String): String = "Excluir o $name?"
+
+    fun deleteWarning(
+        size: String,
+        machine: String,
+    ): String = "Libera $size GB no disco do $machine. Para usar o modelo de novo, será preciso baixá-lo outra vez."
+
+    const val DELETE_CONFIRM = "Excluir o modelo"
+    const val DELETING = "Excluindo..."
+    const val DELETE_FAILED = "Não foi possível enviar o pedido. O modelo continua no computador: tente de novo."
+
     /** O que o computador lê em até `MACHINE_HEARTBEAT_SECONDS` (1 minuto); o pedido vale `MACHINE_REQUEST_VALID_SECONDS` (24 horas). */
     const val REQUEST_DOWNLOAD_ON = "Pedido enviado. O computador o lê em até 1 minuto."
     const val REQUEST_DOWNLOAD_OFF =
@@ -90,6 +113,13 @@ object ComputerModelTexts {
     const val REQUEST_STOP_ON = "Pedido para parar enviado. O computador o lê em até 1 minuto."
     const val REQUEST_STOP_OFF =
         "Pedido para parar enviado. O computador está desligado: ele o lê quando ligar, e o pedido vale por 24 horas."
+    const val REQUEST_DELETE_ON = "Pedido para excluir enviado. O computador o lê em até 1 minuto."
+    const val REQUEST_DELETE_OFF =
+        "Pedido para excluir enviado. O computador está desligado: ele o lê quando ligar, e o pedido vale por 24 horas."
+
+    /** O modelo não cabe na memória livre do computador agora: o `does_not_fit` do relato e a recusa de baixar. */
+    private const val DOES_NOT_FIT_NOW =
+        "Este modelo não cabe na memória livre do computador agora. Feche outros programas e tente de novo."
 
     /** Por que o último pedido não andou e o que fazer, por `ModelFailure`. */
     fun failure(failure: ModelFailure): String =
@@ -98,8 +128,9 @@ object ComputerModelTexts {
             ModelFailure.NeedsProgram ->
                 "Falta o programa que roda o modelo, e instalá-lo pede o seu ok no computador. " +
                     "Abra o app lá, baixe o modelo e aprove a instalação."
-            ModelFailure.DoesNotFit -> "Este modelo não cabe neste computador."
+            ModelFailure.DoesNotFit -> DOES_NOT_FIT_NOW
             ModelFailure.Failed -> "O download falhou. Confira a internet do computador e peça de novo."
+            ModelFailure.InUse -> "O modelo está respondendo agora e não foi excluído. Espere a resposta terminar e peça de novo."
         }
 
     /** Os avisos do leitor de tela e as falhas do pedido pela API. */
@@ -107,13 +138,51 @@ object ComputerModelTexts {
 
     fun stopRequested(name: String): String = "Pedido enviado: parar o $name."
 
+    fun deleteRequested(name: String): String = "Pedido enviado: excluir o $name."
+
     const val REQUEST_FAILED = "Não foi possível enviar o pedido. Confira a internet e tente de novo."
+    const val REQUEST_LIMIT = "Este computador já tem modelos demais na lista. Exclua um que você não usa e peça de novo."
 
     /** "Baixar" sem nenhum computador que o receba. */
     const val REQUEST_NEEDS_APP =
         "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar."
     const val REQUEST_GONE = "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada."
-    const val REQUEST_DOES_NOT_FIT = "Este modelo não cabe neste computador."
+    const val REQUEST_DOES_NOT_FIT = DOES_NOT_FIT_NOW
+
+    /** A busca de outros modelos na biblioteca do Ollama. */
+    const val OLLAMA_SEARCH = "Procurar outros modelos no Ollama"
+    const val OLLAMA_PLACEHOLDER = "Nome ou assunto, em inglês"
+    const val OLLAMA_CLEAR = "Limpar a busca no Ollama"
+    const val OLLAMA_RESULTS = "Modelos do Ollama"
+    const val OLLAMA_SEARCHING = "Procurando..."
+    const val OLLAMA_NONE = "O Ollama não tem modelo com essas palavras."
+    const val OLLAMA_UNAVAILABLE = "A busca no Ollama não respondeu. Tente de novo em instantes."
+    const val OLLAMA_MODEL_NOT_FOUND = "O Ollama não tem mais esse modelo."
+    const val OLLAMA_MODEL_NOT_SUPPORTED = "Esse modelo do Ollama não roda no computador por aqui. Escolha outra versão."
+    const val OLLAMA_LOADING_VERSIONS = "Lendo as versões..."
+    const val OLLAMA_NO_VERSIONS = "Este modelo não tem versão que rode no computador."
+
+    /** Com mais de um computador, em qual baixar. */
+    const val OLLAMA_TARGET = "Baixar no"
+
+    fun ollamaSizes(sizes: String): String = "Versões $sizes"
+
+    fun ollamaDownloads(count: String): String = "$count downloads"
+
+    fun ollamaVersionsOf(name: String): String = "Versões do $name"
+
+    fun ollamaMore(count: Int): String = "Mostrar as outras $count versões"
+
+    /** A busca ou a leitura das versões que falhou: só `ollama_model_not_found` tem texto próprio, o resto é o Ollama que não respondeu. */
+    fun ollamaReadError(code: String?): String = if (code == "ollama_model_not_found") OLLAMA_MODEL_NOT_FOUND else OLLAMA_UNAVAILABLE
+
+    /** O que dizer de uma recusa do Ollama ao pedir um download, pelo `code` da API; qualquer outro código é o Ollama que não respondeu. */
+    fun ollamaError(code: String?): String =
+        when (code) {
+            "ollama_model_not_found" -> OLLAMA_MODEL_NOT_FOUND
+            "ollama_model_not_supported" -> OLLAMA_MODEL_NOT_SUPPORTED
+            else -> OLLAMA_UNAVAILABLE
+        }
 
     /** O grupo do seletor de modelo: os do computador, que a conversa pode usar. */
     const val PICKER_TITLE = "No seu computador"

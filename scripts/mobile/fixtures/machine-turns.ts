@@ -20,7 +20,7 @@ const TURN_ID = ID(101);
 const NOW = "2026-12-25T12:00:00.000Z";
 
 const model = (id: string, name: string, state: "ready" | "available" = "ready") => ({
-  id, name, company: "PrismML", companyId: "prism-ml", bytes: 2_556_640_128, fit: "good", state, downloadedBytes: null, failure: null, request: null,
+  id, name, company: "PrismML", companyId: "prism-ml", bytes: 2_556_640_128, ramGb: 8, description: null, fit: "good", state, downloadedBytes: null, failure: null, request: null,
 });
 const machine = (id: string, name: string, online: boolean, models: ReturnType<typeof model>[]) =>
   machineDtoSchema.parse({ id, name, os: "linux", appVersion: "0.5.0", programs: [], models, online, lastSeenAt: NOW });

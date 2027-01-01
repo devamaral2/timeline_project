@@ -33,7 +33,7 @@ list_worktrees() {
     if [ "$path" = "$MAIN_ROOT" ]; then
       base="main"
     else
-      base="$(slugify "$(basename "$path")")"
+      base="$(slug_of_worktree "$path")"
     fi
     slug="$base"
     n=1

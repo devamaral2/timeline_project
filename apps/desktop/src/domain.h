@@ -11,6 +11,7 @@
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <optional>
 
 
 // What the desktop keeps of a sign-in: both tokens, who it is, and which server
@@ -494,18 +495,38 @@ struct MachineModelReport {
     QString fit;                 // "good", "slow" or "no"
     QString state;               // "available", "downloading" or "ready"
     qint64 downloadedBytes = -1; // only while downloading; -1 (null in the body) otherwise
-    QString failure;             // why the last request did not go on, only when "available": "no_space", "needs_program",
-                                 // "does_not_fit" or "failed"; empty (null) when there is nothing to say
+    QString failure;             // why the last request did not go on: when "available" "no_space", "needs_program", "does_not_fit" or
+                                 // "failed"; when "ready" "in_use" (a delete refused); empty (null) when there is nothing to say
 
     QJsonObject toJson() const;
     bool operator==(const MachineModelReport &other) const { return toJson() == other.toJson(); }
+};
+
+// What a download of a model outside the app's catalog says about it (the API's `machineModelSpecSchema`): only checked parts of an
+// address, never the address. The app builds the link itself from them, and `LocalModels::fromSpec` checks every part again before it
+// can become a path or a link. A value of another type than the schema's reads as empty (or -1 for the size), so it is refused there.
+struct MachineModelSpec {
+    QString id;
+    QString name;
+    QString company;
+    QString companyId;
+    qint64 bytes = -1;
+    QString sha256;
+    QString kind; // "huggingface" or "ollama"; whatever else the body said is kept to be refused
+    QString repository, revision, file; // huggingface
+    QString ollamaName, ollamaTag;      // ollama
+
+    QJsonObject toJson() const;
+    static MachineModelSpec fromJson(const QJsonObject &object);
 };
 
 // What the person asked from afar, in the answer to a report. `id` grows per computer; it comes again until it is confirmed.
 struct MachineModelRequest {
     qint64 id = 0;
     QString modelId;
-    QString action; // "download" or "stop"
+    QString action; // "download", "stop" or "delete"
+    // Only a download says it, and only a model that is not in the catalog needs it. Empty when the body had none or a broken one.
+    std::optional<MachineModelSpec> model = {};
 };
 
 // What the person asked of this computer from the web (ADR 0093), as `GET /api/ai/machines/{id}/orders` brings it: to run a turn of a
@@ -513,14 +534,19 @@ struct MachineModelRequest {
 // the app confirms it with `acceptMachineOrder`.
 struct MachineOrder {
     qint64 id = 0;
-    QString kind; // "turn" or "stop"
+    QString kind; // "turn", "stop", "folders" or "link_folder"
     QString turnId;
     QString sessionId;
     QString modelId;   // turn orders
     QString message;   // turn orders
-    QString projectId; // turn orders
+    QString projectId; // turn orders and `link_folder`
     bool resume = false; // turn orders: the conversation already has turns here, in this computer's history
+    // The folder requests (ADR 0102), which are answered (`answerMachineFolder`) instead of accepted: their id is a text, `id` stays 0.
+    QString requestId;
+    QString path;         // relative to the person's home folder; "" is the home itself
+    bool replace = false; // `link_folder`: the person already said the project's other folder may be changed
 
+    bool isFolderRequest() const { return !requestId.isEmpty(); }
     static MachineOrder fromJson(const QJsonObject &object);
 };
 
@@ -532,6 +558,28 @@ struct MachineOrderAcceptance {
     static MachineOrderAcceptance fromJson(const QJsonObject &object);
 };
 
+// What this computer answers to a folder request (the API's strict `MachineFolderAnswer`, ADR 0102). Only names of folders inside the
+// home folder, never where the home is.
+struct MachineFolderAnswer {
+    struct Folder {
+        QString name;
+        bool repository = false;
+        QString projectId; // of the project linked to it on this computer; "" (null in the body) without one
+
+        QJsonObject toJson() const;
+    };
+    QString result; // "folders", "linked" or "refused"
+    QString reason; // refused: "folder_not_found", "project_has_folder" or "folder_failed"
+    bool repository = false;
+    QString projectId;
+    QList<Folder> folders;
+    bool truncated = false;
+
+    static MachineFolderAnswer linked() { return {QStringLiteral("linked"), {}, false, {}, {}, false}; }
+    static MachineFolderAnswer refused(const QString &reason) { return {QStringLiteral("refused"), reason, false, {}, {}, false}; }
+    QJsonObject toJson() const;
+};
+
 // What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).
 struct MachineReport {
     QString name;
@@ -540,6 +588,8 @@ struct MachineReport {
     QList<MachineProgramReport> programs;
     QList<MachineModelReport> models;
     qint64 handledRequestId = 0; // the highest request this computer has dealt with, for this person
+    // The projects with a folder on this computer (ADR 0103): the ids, never a path. Not set, it is not told.
+    std::optional<QStringList> linkedProjectIds;
 
     QJsonObject toJson() const;
 };

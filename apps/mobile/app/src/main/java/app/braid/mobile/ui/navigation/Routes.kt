@@ -35,8 +35,8 @@ data class EditDocumentRoute(
 )
 
 /**
- * Os detalhes de um projeto, abertos só pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o ViewModel
- * lê o [projectId] do argumento. O voltar da pilha leva ao detalhe de origem.
+ * Os detalhes de um projeto, abertos pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato, ou por uma linha da tela
+ * "Projetos"; o ViewModel lê o [projectId] do argumento. O voltar da pilha leva à tela de origem.
  */
 @Serializable
 data class ProjectDetailRoute(
@@ -133,11 +133,19 @@ data class VaultRoute(
     val fromChat: Boolean = false,
 )
 
-/** A tela "Repositórios" do agente, aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat ou, pelo `/repositories` ([fromChat]), o chat. */
+/**
+ * A tela "Projetos" (os projetos, o código de cada um e o que o agente faz no GitHub sem perguntar), aberta pela linha dela nas
+ * Configurações; voltar reabre as Configurações no chat ou, pelo `/repositories` ([fromChat]),
+ * o chat.
+ */
 @Serializable
-data class RepositoriesRoute(
+data class ProjectsRoute(
     val fromChat: Boolean = false,
 )
+
+/** O formulário do projeto novo, aberto por "Novo projeto" na tela "Projetos"; criado, os detalhes do projeto o substituem. */
+@Serializable
+data object NewProjectRoute
 
 /** A página "Provedores", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable

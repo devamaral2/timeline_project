@@ -41,10 +41,8 @@ const UNCHECKED = chosen("zed/lib", null);
 const cases = <Args extends unknown[]>(run: (...args: Args) => unknown, inputs: Args[]) =>
   inputs.map((args) => ({ args, result: run(...args) ?? null }));
 
-/** Os textos sem argumento. `visitor` fica de fora: o app nao tem o visitante so leitura do web (ADR 0027). */
-const plainTexts = Object.fromEntries(
-  Object.entries(REPOSITORIES_TEXTS).filter(([name, value]) => typeof value === "string" && name !== "visitor"),
-);
+/** Os textos sem argumento. */
+const plainTexts = Object.fromEntries(Object.entries(REPOSITORIES_TEXTS).filter(([, value]) => typeof value === "string"));
 
 const NAMES: [string, string][] = [
   ["ana", "app"],
@@ -94,15 +92,10 @@ export function externalRepositoriesFixtures() {
     "external-repositories-texts": {
       plain: plainTexts,
       confirmTitle: cases(REPOSITORIES_TEXTS.confirmTitle, [["ana/site"]]),
-      removeLabel: cases(REPOSITORIES_TEXTS.removeLabel, [["ana/app"]]),
-      removeFailed: cases(REPOSITORIES_TEXTS.removeFailed, [["ana/app"]]),
-      added: cases(REPOSITORIES_TEXTS.added, [["ana/app"]]),
-      removed: cases(REPOSITORIES_TEXTS.removed, [["ana/app"]]),
       since: cases(REPOSITORIES_TEXTS.since, [["26/12/2026"]]),
-      removePermissionLabel: cases(REPOSITORIES_TEXTS.removePermissionLabel, [["Criar uma issue", "ana/app"]]),
-      removePermissionFailed: cases(REPOSITORIES_TEXTS.removePermissionFailed, [["Criar uma issue", "ana/app"]]),
-      permissionRemoved: cases(REPOSITORIES_TEXTS.permissionRemoved, [["Criar uma issue", "ana/app"]]),
-      permissionRemovedStillChosen: cases(REPOSITORIES_TEXTS.permissionRemovedStillChosen, [["Criar uma issue", "ana/app"]]),
+      removeLabel: cases(REPOSITORIES_TEXTS.removeLabel, [["Criar uma issue", "ana/app"]]),
+      removeFailed: cases(REPOSITORIES_TEXTS.removeFailed, [["Criar uma issue", "ana/app"]]),
+      removed: cases(REPOSITORIES_TEXTS.removed, [["Criar uma issue", "ana/app"]]),
     },
     "external-repositories-names": { githubRepository: cases(githubRepository, NAMES) },
   };

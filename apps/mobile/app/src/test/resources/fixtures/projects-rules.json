@@ -1,0 +1,242 @@
+{
+  "projectCodeText": [
+    {
+      "args": [
+        {
+          "repository": null,
+          "computers": []
+        }
+      ],
+      "result": "Sem código ligado"
+    },
+    {
+      "args": [
+        {
+          "repository": null,
+          "computers": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "mesa-linux"
+            }
+          ]
+        }
+      ],
+      "result": "Pasta no mesa-linux"
+    },
+    {
+      "args": [
+        {
+          "repository": "ana/agent-skills",
+          "computers": []
+        }
+      ],
+      "result": "ana/agent-skills"
+    },
+    {
+      "args": [
+        {
+          "repository": "ana/braid",
+          "computers": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "mesa-linux"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "name": "notebook"
+            }
+          ]
+        }
+      ],
+      "result": "ana/braid · Pasta no mesa-linux · Pasta no notebook"
+    }
+  ],
+  "projectSummaryLine": [
+    {
+      "args": [
+        {
+          "description": ""
+        }
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        {
+          "description": "\n  Receitas da casa.\nE as da vó."
+        }
+      ],
+      "result": "Receitas da casa."
+    },
+    {
+      "args": [
+        {
+          "description": ""
+        }
+      ],
+      "result": ""
+    },
+    {
+      "args": [
+        {
+          "description": "A linha do tempo do Braid."
+        }
+      ],
+      "result": "A linha do tempo do Braid."
+    }
+  ],
+  "githubPage": [
+    {
+      "args": [
+        "ana/braid"
+      ],
+      "result": "https://github.com/ana/braid"
+    }
+  ],
+  "githubRepositoryFrom": [
+    {
+      "args": [
+        "Ana/Braid"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        " ana/braid "
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "https://github.com/ana/braid"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "github.com/ana/braid/"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "https://www.github.com/Ana/Braid.git"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "https://github.com/ana/braid/tree/main/docs"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "https://github.com/ana/braid?tab=readme"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "https://github.com/ana/braid#leia"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "HTTPS://GitHub.com/ana/braid"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "git@github.com:ana/braid.git"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "ssh://git@github.com/ana/braid.git"
+      ],
+      "result": "ana/braid"
+    },
+    {
+      "args": [
+        "ana/braid.git"
+      ],
+      "result": "ana/braid.git"
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "braid"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana/"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana/braid/tree"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "https://gitlab.com/ana/braid"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "https://github.com/ana"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "https://github.com.evil.com/ana/braid"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "https://evil.com/github.com/ana/braid"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "ana/.."
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "a b/c"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "/home/ana/braid"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        "joão/app"
+      ],
+      "result": null
+    }
+  ]
+}

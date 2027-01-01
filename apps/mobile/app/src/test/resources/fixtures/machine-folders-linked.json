@@ -1,0 +1,14 @@
+{
+  "path": "projetos/site",
+  "repository": true,
+  "project": {
+    "id": "project-site",
+    "name": "Site",
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
+  },
+  "folders": [],
+  "truncated": false
+}

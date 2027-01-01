@@ -1,0 +1,99 @@
+{
+  "plain": {
+    "eyebrow": "Organização",
+    "title": "Projetos",
+    "settingsHint": "Descrição, repositório do GitHub ou pasta do computador",
+    "intro": "Um projeto reúne tarefas, artefatos e conversas. O código dele pode estar no GitHub ou numa pasta de um computador seu.",
+    "loading": "Carregando projetos…",
+    "loadFailed": "Não foi possível carregar os projetos. Confira a internet e tente de novo.",
+    "retry": "Tentar de novo",
+    "sessionExpired": "Sua sessão venceu. Entre de novo para ver os projetos.",
+    "signInAgain": "Entrar de novo",
+    "list": "Seus projetos",
+    "noCode": "Sem código ligado",
+    "create": "Novo projeto",
+    "name": "Nome",
+    "nameInvalid": "O nome do projeto tem de 1 a 60 caracteres.",
+    "nameTaken": "Você já tem um projeto com esse nome.",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Do que se trata este projeto?",
+    "code": "Onde está o código",
+    "codeGithub": "GitHub",
+    "codeFolder": "Pasta do computador",
+    "codeNone": "Sem código",
+    "codeNoneHint": "Dá para ligar um repositório ou uma pasta depois, nos detalhes do projeto.",
+    "repository": "Repositório do GitHub",
+    "repositoryPlaceholder": "dono/nome ou o endereço",
+    "repositoryInvalid": "Escreva como dono/nome ou cole o endereço do repositório no GitHub.",
+    "repositoryHint": "Ligar o repositório não deixa o agente escrever nele sem perguntar. Isso se libera nos detalhes do projeto.",
+    "folderMissing": "Escolha uma pasta do computador.",
+    "submit": "Criar projeto",
+    "submitting": "Criando…",
+    "createFailed": "Não foi possível criar o projeto. Tente de novo.",
+    "linkAgain": "Tentar ligar de novo",
+    "linking": "Ligando…",
+    "seeProject": "Ver o projeto",
+    "codeTitle": "Código",
+    "repositoryNone": "Nenhum repositório do GitHub.",
+    "repositoryAdd": "Ligar um repositório",
+    "repositoryChange": "Trocar repositório",
+    "repositoryRemove": "Tirar repositório",
+    "repositoryFailed": "Não foi possível mudar o repositório. Tente de novo.",
+    "folderNone": "Nenhuma pasta de computador.",
+    "folderChoose": "Escolher uma pasta",
+    "folderChange": "Trocar a pasta",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "cancel": "Cancelar"
+  },
+  "folderOn": [
+    {
+      "args": [
+        "mesa-linux"
+      ],
+      "result": "Pasta no mesa-linux"
+    }
+  ],
+  "folderNotLinked": [
+    {
+      "args": [
+        "braid"
+      ],
+      "result": "O projeto braid foi criado, mas a pasta não foi ligada."
+    }
+  ],
+  "folderLinked": [
+    {
+      "args": [
+        "mesa-linux"
+      ],
+      "result": "A pasta foi ligada no mesa-linux."
+    }
+  ],
+  "repositoryOpen": [
+    {
+      "args": [
+        "ana/braid"
+      ],
+      "result": "Abrir ana/braid no GitHub"
+    }
+  ],
+  "codePlaces": [
+    {
+      "place": "github",
+      "label": "GitHub"
+    },
+    {
+      "place": "folder",
+      "label": "Pasta do computador"
+    },
+    {
+      "place": "none",
+      "label": "Sem código"
+    }
+  ],
+  "projectBack": {
+    "href": "/user-1/projetos",
+    "label": "Voltar para Projetos"
+  }
+}

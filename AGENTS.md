@@ -44,6 +44,8 @@ Toda criação de worktree DEVE seguir esse comando e não pode pular nenhum pas
 A criação só termina com o app aberto e logado: quem rodou o comando, em qualquer momento
 da conversa e qualquer que seja o provider, faz em seguida, sem esperar pedido, os passos de
 "Abrir o app logado".
+Para trocar o nome de uma worktree sem mover a pasta, mude `WORKTREE_SLUG` e `AUTH_WEB_APP_URL` no `.env.local` dela, rode
+`pnpm worktree:hosts` e `pnpm caddy:sync` e reinicie os servidores.
 Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máquina:
 `sudo bash scripts/worktree/hosts-install.sh` e `pnpm caddy:trust` (confia na CA local do
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).

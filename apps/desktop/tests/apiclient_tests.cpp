@@ -485,6 +485,52 @@ private slots:
         QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
     }
 
+    // ADR 0102: a folder request comes in the same stream with a text id, and what answers it is the contract's own example.
+    void aFolderRequestIsReadAndAnsweredWithTheContractsOwnBodies() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            return request.path.endsWith("/answer")
+                       ? HttpStub::Response{204, {}, {}}
+                       : HttpStub::Response{200,
+                                            "id: r-1\ndata: {\"id\":\"r-1\",\"kind\":\"folders\",\"path\":\"\"}\n\n"
+                                            "id: r-2\ndata: {\"id\":\"r-2\",\"kind\":\"link_folder\",\"path\":\"a/b\",\"projectId\":\"p1\",\"replace\":true}\n\n",
+                                            {{"content-type", "text/event-stream"}}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        std::optional<ApiReply<QList<MachineOrder>>> orders;
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { orders = r; });
+        QTRY_VERIFY(orders.has_value());
+        QCOMPARE(orders->value.size(), 2);
+        QVERIFY(orders->value.at(0).isFolderRequest());
+        QCOMPARE(orders->value.at(0).requestId, QString("r-1"));
+        QCOMPARE(orders->value.at(1).kind, QString("link_folder"));
+        QCOMPARE(orders->value.at(1).path, QString("a/b"));
+        QCOMPARE(orders->value.at(1).projectId, QString("p1"));
+        QVERIFY(orders->value.at(1).replace);
+
+        QFile file(QStringLiteral(CANDEIA_CONTRACT_FIXTURES) + "/machine-folder-answers.json");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject examples = QJsonDocument::fromJson(file.readAll()).object();
+        MachineFolderAnswer folders;
+        folders.result = "folders";
+        folders.folders << MachineFolderAnswer::Folder{"braid", true, "01PROJCASA"}
+                        << MachineFolderAnswer::Folder{QStringLiteral("fotos de família"), false, {}};
+        folders.truncated = true;
+        QCOMPARE(folders.toJson(), examples.value("folders").toObject());
+        QCOMPARE(MachineFolderAnswer::linked().toJson(), examples.value("linked").toObject());
+        QCOMPARE(MachineFolderAnswer::refused("project_has_folder").toJson(), examples.value("refused").toObject());
+
+        std::optional<ApiReply<Unit>> sent;
+        client.answerMachineFolder(machine, "r-1", folders, [&](const ApiReply<Unit> &r) { sent = r; });
+        QTRY_VERIFY(sent.has_value());
+        QVERIFY(sent->ok());
+        const HttpStub::Request answer = server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/folders/r-1/answer").value(0);
+        QCOMPARE(answer.method, QByteArray("POST"));
+        QCOMPARE(QJsonDocument::fromJson(answer.body).object(), examples.value("folders").toObject());
+    }
+
     // Ticket 532: the bodies `packages/contracts` checks against the API's own schemas are the ones this app writes and reads.
     void theMachineReportIsTheContractsOwnExample() {
         auto fixture = [](const QString &name) {
@@ -507,12 +553,70 @@ private slots:
 
         const MachineReportResult answer = MachineReportResult::fromJson(fixture("machine-report-result.json"));
         QVERIFY(!answer.machineId.isEmpty());
-        QCOMPARE(answer.requests.size(), 2);
+        QCOMPARE(answer.requests.size(), 4);
+        // A download of a model from Hugging Face says where it is; the app builds the link from these parts.
         QCOMPARE(answer.requests[0].id, qint64(7));
         QCOMPARE(answer.requests[0].modelId, QString("qwen-3-4b"));
         QCOMPARE(answer.requests[0].action, QString("download"));
+        QVERIFY(answer.requests[0].model.has_value());
+        const MachineModelSpec &hugging = *answer.requests[0].model;
+        QCOMPARE(hugging.id, QString("qwen-3-4b"));
+        QCOMPARE(hugging.name, QString("Qwen 3 4B"));
+        QCOMPARE(hugging.company, QString("Alibaba"));
+        QCOMPARE(hugging.companyId, QString("alibaba"));
+        QCOMPARE(hugging.bytes, qint64(2500000000));
+        QCOMPARE(hugging.sha256, QString("7f8a").repeated(16));
+        QCOMPARE(hugging.kind, QString("huggingface"));
+        QCOMPARE(hugging.repository, QString("Qwen/Qwen3-4B-GGUF"));
+        QCOMPARE(hugging.revision, QString("0123456789abcdef0123456789abcdef01234567"));
+        QCOMPARE(hugging.file, QString("Qwen3-4B-Q4_K_M.gguf"));
+        // A stop carries no model.
         QCOMPARE(answer.requests[1].id, qint64(8));
         QCOMPARE(answer.requests[1].action, QString("stop"));
+        QVERIFY(!answer.requests[1].model.has_value());
+        // A model of the Ollama library: its name and version, no address.
+        QCOMPARE(answer.requests[2].id, qint64(9));
+        QCOMPARE(answer.requests[2].modelId, QString("ollama~qwen3~8b"));
+        QVERIFY(answer.requests[2].model.has_value());
+        const MachineModelSpec &ollama = *answer.requests[2].model;
+        QCOMPARE(ollama.name, QString("qwen3 8b"));
+        QCOMPARE(ollama.companyId, QString("ollama"));
+        QCOMPARE(ollama.bytes, qint64(5225376192));
+        QCOMPARE(ollama.kind, QString("ollama"));
+        QCOMPARE(ollama.ollamaName, QString("qwen3"));
+        QCOMPARE(ollama.ollamaTag, QString("8b"));
+        QVERIFY(ollama.repository.isEmpty());
+        // What the app reads is what it keeps: the same parts, written the same way.
+        QCOMPARE(MachineModelSpec::fromJson(ollama.toJson()).toJson(), ollama.toJson());
+        QCOMPARE(MachineModelSpec::fromJson(hugging.toJson()).toJson(), hugging.toJson());
+        // A delete.
+        QCOMPARE(answer.requests[3].id, qint64(10));
+        QCOMPARE(answer.requests[3].modelId, QString("gemma-4-e2b"));
+        QCOMPARE(answer.requests[3].action, QString("delete"));
+        QVERIFY(!answer.requests[3].model.has_value());
+    }
+
+    // A part of a spec that is not the type of the schema is an empty one, never its text: nothing downstream guesses.
+    void aSpecWithPartsOfTheWrongTypeReadsAsEmpty() {
+        const QJsonObject body{{"machine", QJsonObject{{"id", "x"}, {"online", true}}},
+                               {"requests", QJsonArray{QJsonObject{{"id", 1},
+                                                                   {"modelId", "m"},
+                                                                   {"action", "download"},
+                                                                   {"model", QJsonObject{{"id", 5},
+                                                                                         {"bytes", 12.5},
+                                                                                         {"sha256", QJsonValue::Null},
+                                                                                         {"source", "huggingface"}}}},
+                                                       QJsonObject{{"id", 2}, {"modelId", "m"}, {"action", "download"}, {"model", "x"}}}}};
+        const MachineReportResult answer = MachineReportResult::fromJson(body);
+        QCOMPARE(answer.requests.size(), 2);
+        QVERIFY(answer.requests[0].model.has_value());
+        QCOMPARE(answer.requests[0].model->id, QString());
+        QCOMPARE(answer.requests[0].model->bytes, qint64(-1));
+        QCOMPARE(answer.requests[0].model->sha256, QString());
+        QCOMPARE(answer.requests[0].model->kind, QString());
+        QVERIFY(!answer.requests[1].model.has_value());
+        // The request itself is still read: it is confirmed, so it does not come back for ever.
+        QCOMPARE(answer.requests[1].id, qint64(2));
     }
 
     void theBaseUrlIsNormalised() {

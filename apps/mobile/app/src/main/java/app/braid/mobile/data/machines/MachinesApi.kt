@@ -12,6 +12,9 @@ import app.braid.mobile.domain.machines.ModelFit
 import app.braid.mobile.domain.machines.ModelRequest
 import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.machines.ModelState
+import app.braid.mobile.domain.machines.OllamaModel
+import app.braid.mobile.domain.machines.OllamaTag
+import app.braid.mobile.domain.machines.OllamaTags
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -19,11 +22,12 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 import java.time.OffsetDateTime
 
 /**
- * `/api/ai/machines`, as mesmas rotas que o web usa. O `PUT` do relato é do app do computador: o Android lê, remove e pede
- * de longe que um modelo baixe ou pare. A remoção responde 204; um computador que já saiu é 404.
+ * `/api/ai/machines` e `/api/ai/ollama-models`, as mesmas rotas que o web usa. O `PUT` do relato é do computador: o Android lê,
+ * remove e pede de longe que um modelo baixe, pare ou seja excluído. A remoção responde 204; um computador que já saiu é 404.
  */
 interface MachinesApi {
     @GET("api/ai/machines")
@@ -34,13 +38,29 @@ interface MachinesApi {
         @Path("id") id: String,
     )
 
-    /** `machineModelRequestSchema` no corpo e `machineRequestResultSchema` na resposta. 404 `model_not_on_machine`, 409 `model_does_not_fit`. */
+    /**
+     * `machineModelRequestSchema` no corpo e `machineRequestResultSchema` na resposta. 404 `model_not_on_machine` ou
+     * `ollama_model_not_found`, 409 `model_does_not_fit` ou `model_limit_reached`, 422 `ollama_model_not_supported`, 502
+     * `ollama_unavailable`.
+     */
     @PUT("api/ai/machines/{machineId}/models/{modelId}/request")
     suspend fun requestModel(
         @Path("machineId") machineId: String,
         @Path("modelId") modelId: String,
         @Body body: ModelRequestBodyDto,
     ): MachineResultDto
+
+    /** `ollamaSearchSchema`: as famílias do Ollama que casam com as palavras. 400 busca curta ou longa demais, 502 `ollama_unavailable`. */
+    @GET("api/ai/ollama-models")
+    suspend fun searchOllama(
+        @Query("q") query: String,
+    ): OllamaSearchDto
+
+    /** `ollamaTagsSchema`: as versões de uma família. 404 `ollama_model_not_found`, 502 `ollama_unavailable`. */
+    @GET("api/ai/ollama-models/tags")
+    suspend fun ollamaTags(
+        @Query("name") name: String,
+    ): OllamaTagsDto
 
     /** `machineTurnInputSchema` no corpo e `machineTurnAcceptedSchema` na resposta (ADR 0093). 404 sem o computador; 409 com `code`. */
     @POST("api/ai/machines/{machineId}/turns")
@@ -98,10 +118,45 @@ data class CatalogModelDto(
     val name: String,
     val company: String,
     val companyId: String,
+    val description: String,
     val bytes: Long,
+    val ramGb: Int,
 ) {
-    fun toDomain(): CatalogModel = CatalogModel(id, name, company, companyId, bytes)
+    fun toDomain(): CatalogModel = CatalogModel(id, name, company, companyId, description, bytes, ramGb)
 }
+
+/** `ollamaSearchSchema`. */
+@Serializable
+data class OllamaSearchDto(
+    val models: List<OllamaModelDto>,
+) {
+    fun toDomain(): List<OllamaModel> = models.map { OllamaModel(it.name, it.description, it.sizes, it.downloads) }
+}
+
+@Serializable
+data class OllamaModelDto(
+    val name: String,
+    val description: String? = null,
+    val sizes: List<String> = emptyList(),
+    val downloads: Long? = null,
+)
+
+/** `ollamaTagsSchema`. */
+@Serializable
+data class OllamaTagsDto(
+    val name: String,
+    val tags: List<OllamaTagDto>,
+) {
+    fun toDomain(): OllamaTags = OllamaTags(name, tags.map { OllamaTag(it.tag, it.id, it.bytes, it.ramGb) })
+}
+
+@Serializable
+data class OllamaTagDto(
+    val tag: String,
+    val id: String,
+    val bytes: Long,
+    val ramGb: Int,
+)
 
 fun MachinesDto.toDomain(): MachineList = MachineList(machines.map { it.toDomain() }, catalog.map { it.toDomain() })
 
@@ -126,7 +181,10 @@ data class MachineModelDto(
     val company: String,
     val companyId: String,
     val bytes: Long,
-    val fit: String,
+    val ramGb: Int,
+    val description: String? = null,
+    /** Nulo enquanto nenhum computador mediu o modelo. */
+    val fit: String? = null,
     val state: String,
     val downloadedBytes: Long? = null,
     val failure: String? = null,
@@ -169,7 +227,8 @@ fun MachineDto.toDomain(): Machine =
     )
 
 private fun MachineModelDto.toDomain(): MachineModel? {
-    val fit = ModelFit.entries.firstOrNull { it.code == fit } ?: return null
+    // Um `fit` que este app não conhece (uma versão nova do contrato) deixa o modelo de fora; nulo é o modelo ainda não medido.
+    val fit = if (fit == null) null else ModelFit.entries.firstOrNull { it.code == fit } ?: return null
     val state = ModelState.entries.firstOrNull { it.code == state } ?: return null
     return MachineModel(
         id = id,
@@ -177,6 +236,8 @@ private fun MachineModelDto.toDomain(): MachineModel? {
         company = company,
         companyId = companyId,
         bytes = bytes,
+        ramGb = ramGb,
+        description = description,
         fit = fit,
         state = state,
         downloadedBytes = downloadedBytes,

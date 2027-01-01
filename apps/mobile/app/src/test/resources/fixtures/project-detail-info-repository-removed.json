@@ -1,0 +1,16 @@
+{
+  "id": "project-timeline",
+  "name": "timeline_project",
+  "personal": false,
+  "glyph": "sun",
+  "hue": 227,
+  "glyphChosen": false,
+  "description": "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  "repository": null,
+  "automatic": {
+    "glyph": "sun",
+    "hue": 227
+  },
+  "createdAt": "2026-09-01T12:00:00.000Z",
+  "updatedAt": "2026-09-14T15:00:00.000Z"
+}

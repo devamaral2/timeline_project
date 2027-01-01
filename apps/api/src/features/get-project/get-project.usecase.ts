@@ -19,7 +19,7 @@ export interface GetProjectInput {
 /** Os detalhes de um projeto do usuario: a descricao e o comeco das listas de tarefas e de artefatos dele. */
 export class GetProjectUseCase {
   constructor(
-    private readonly projects: Pick<ProjectQuery, "find">,
+    private readonly projects: Pick<ProjectQuery, "find" | "computersOf">,
     private readonly taskCards: Pick<TaskCardQuery, "ofProject">,
     private readonly listArtifacts: Pick<ListArtifactsUseCase, "execute">,
     private readonly recurrences: RecurrenceMaterializer = NO_RECURRENCES,
@@ -29,13 +29,15 @@ export class GetProjectUseCase {
     const project = await this.projects.find(actor.userId, input.projectId);
     if (!project) throw new ProjectNotFoundError();
     await this.recurrences.materialize(actor.userId);
-    const [tasks, artifacts] = await Promise.all([
+    const [computers, tasks, artifacts] = await Promise.all([
+      this.projects.computersOf(actor.userId, project.id),
       this.taskCards.ofProject(actor.userId, project.id, input.taskLimit),
       // Os artefatos saem da mesma lista da aba Artefatos: a mesma ordem e o mesmo que ela esconde.
       this.listArtifacts.execute({ projectId: project.id }, actor),
     ]);
     return {
       ...toProjectInfoDto(project),
+      computers,
       tasks: { items: tasks.items.map(toTaskCardDto), total: tasks.total },
       artifacts: { items: artifacts.slice(0, input.artifactLimit), total: artifacts.length },
     };

@@ -55,6 +55,8 @@ public:
     void setRetryInterval(int milliseconds) { m_retryBase = milliseconds; }
     void setProgressInterval(int milliseconds) { m_progress.setInterval(milliseconds); }
     static constexpr int kGapMs = 250;
+    // The gap when the poll brought nothing but folder requests: it brings the one that is still being answered at once.
+    static constexpr int kFolderGapMs = 500;
     static constexpr int kRetryMs = 5 * 1000;
     static constexpr int kRetryMaxMs = 60 * 1000;
     static constexpr int kProgressMs = 1000;
@@ -62,6 +64,9 @@ public:
 signals:
     // A turn of the web ended here (tests wait for it).
     void turnEnded(const QString &turnId, const QString &status);
+    // A folder request came in the poll (ADR 0102, `RemoteFolders` answers it). It has no "yes" to ask, and comes in every poll until it
+    // is answered, so the same one is emitted again.
+    void folderRequested(const MachineOrder &order);
 
 private:
     struct Run {

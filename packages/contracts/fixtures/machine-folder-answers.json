@@ -1,0 +1,14 @@
+{
+  "folders": {
+    "result": "folders",
+    "repository": false,
+    "projectId": null,
+    "folders": [
+      { "name": "braid", "repository": true, "projectId": "01PROJCASA" },
+      { "name": "fotos de família", "repository": false, "projectId": null }
+    ],
+    "truncated": true
+  },
+  "linked": { "result": "linked" },
+  "refused": { "result": "refused", "reason": "project_has_folder" }
+}

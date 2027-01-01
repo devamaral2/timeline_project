@@ -62,6 +62,8 @@ export const DEPLOY_REPORT_PROXY_PATH = "/api/deploy-report/*";
 export const DEPLOY_LOG_PROXY_PATH = "/api/deploy-report/runs/:runId/steps/:stepId/log";
 /** O relato do chat local do desktop (ADR 0032): sessão do usuário, com o teto de corpo próprio; vence o proxy geral. */
 export const LOCAL_CHAT_REPORT_PROXY_PATH = "/api/requests/local/:sessionId";
+/** O relato do computador da pessoa (ADR 0090): a lista de modelos dele passa do teto das rotas comuns. */
+export const MACHINE_PROXY_PATH = "/api/ai/machines/:machineId";
 /** A porta da Leitura diária, com o teto maior que o das rotas comuns. */
 export const DAILY_READING_PROXY_PATH = "/api/tasks/daily-reading";
 /** A porta da entrega do serviço local de transcrição. */
@@ -373,6 +375,12 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       path: DEVICE_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxRequestBodyBytes,
       ...device,
+    },
+    {
+      method: "ALL",
+      path: MACHINE_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxMachineReportBodyBytes,
+      ...bearer,
     },
     ...toolWriteRoutes(bearer),
     {

@@ -1,0 +1,13 @@
+{
+  "path": "projetos/braid",
+  "repository": true,
+  "project": null,
+  "folders": [
+    {
+      "name": "apps",
+      "repository": false,
+      "project": null
+    }
+  ],
+  "truncated": false
+}

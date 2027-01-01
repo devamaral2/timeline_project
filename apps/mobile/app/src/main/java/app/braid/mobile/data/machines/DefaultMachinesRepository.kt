@@ -13,15 +13,23 @@ import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.machines.MachinesSessionExpiredException
 import app.braid.mobile.domain.machines.ModelDoesNotFitException
+import app.braid.mobile.domain.machines.ModelLimitReachedException
 import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
+import app.braid.mobile.domain.machines.OllamaModel
+import app.braid.mobile.domain.machines.OllamaRefusedException
+import app.braid.mobile.domain.machines.OllamaTags
 import app.braid.mobile.domain.request.RequestStarted
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
 import javax.inject.Inject
 
-/** O `code` que a API manda com a recusa de baixar o que não cabe (`MACHINE_ERROR_CODES`). */
+/** Os `code` que a API manda com a recusa de baixar o que não cabe e a de a lista já estar cheia (`MACHINE_ERROR_CODES`). */
 private const val MODEL_DOES_NOT_FIT = "model_does_not_fit"
+private const val MODEL_LIMIT_REACHED = "model_limit_reached"
+
+/** Os `code` das recusas do Ollama (`OLLAMA_ERROR_CODES`), na busca e no pedido de baixar. */
+private val OLLAMA_CODES = setOf("ollama_unavailable", "ollama_model_not_found", "ollama_model_not_supported")
 
 @Serializable
 private data class RefusalDto(
@@ -63,13 +71,42 @@ class DefaultMachinesRepository
             action: ModelRequestAction,
         ): Machine =
             try {
-                translated { api.requestModel(machineId, modelId, ModelRequestBodyDto(action.code)).machine.toDomain() }
-            } catch (failure: MachineNotFoundException) {
-                // O 404 é do computador que saiu da lista ou do modelo que ele já não relata: nos dois a lista de agora é a que vale.
-                throw ModelNotOnMachineException(failure)
+                api.requestModel(machineId, modelId, ModelRequestBodyDto(action.code)).machine.toDomain()
             } catch (failure: HttpException) {
-                if (failure.code() == HTTP_CONFLICT && refusalCode(failure) == MODEL_DOES_NOT_FIT) throw ModelDoesNotFitException(failure)
-                throw failure
+                throw requestRefusal(failure)
+            }
+
+        override suspend fun searchOllama(query: String): List<OllamaModel> = ollamaRead { api.searchOllama(query).toDomain() }
+
+        override suspend fun ollamaTags(name: String): OllamaTags = ollamaRead { api.ollamaTags(name).toDomain() }
+
+        /**
+         * O corpo da recusa só se lê uma vez. O 404 é do computador que saiu da lista ou do modelo que ele já não relata (nos dois a
+         * lista de agora é a que vale) e, com `ollama_model_not_found`, do modelo que o Ollama não tem mais.
+         */
+        private fun requestRefusal(failure: HttpException): Exception {
+            val code = refusalCode(failure)
+            return when {
+                failure.code() == HTTP_UNAUTHORIZED -> MachinesSessionExpiredException(failure)
+                code in OLLAMA_CODES -> OllamaRefusedException(checkNotNull(code), failure)
+                code == MODEL_LIMIT_REACHED -> ModelLimitReachedException(failure)
+                failure.code() == HTTP_CONFLICT && code == MODEL_DOES_NOT_FIT -> ModelDoesNotFitException(failure)
+                failure.code() == HTTP_NOT_FOUND -> ModelNotOnMachineException(failure)
+                else -> failure
+            }
+        }
+
+        /** Uma falha do Ollama sobe com o `code` dela; qualquer outra (rede, 400) segue como veio. */
+        private suspend fun <T> ollamaRead(block: suspend () -> T): T =
+            try {
+                block()
+            } catch (failure: HttpException) {
+                val code = refusalCode(failure)
+                throw when {
+                    failure.code() == HTTP_UNAUTHORIZED -> MachinesSessionExpiredException(failure)
+                    code in OLLAMA_CODES -> OllamaRefusedException(checkNotNull(code), failure)
+                    else -> failure
+                }
             }
 
         /** Um 401 que a renovação não resolveu é a sessão que acabou; um 404 é o computador que já tinha saído. */

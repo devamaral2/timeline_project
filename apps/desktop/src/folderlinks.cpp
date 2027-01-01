@@ -65,6 +65,17 @@ QString FolderLinks::folderOf(const QString &projectId) const {
     return m_settings->value(keyOf(projectId)).toString();
 }
 
+QHash<QString, QString> FolderLinks::linkedFolders() const {
+    QHash<QString, QString> links;
+    if (!m_settings)
+        return links;
+    m_settings->beginGroup(QStringLiteral("folderLinks/") + m_session->accountKey());
+    for (const QString &projectId : m_settings->childKeys())
+        links.insert(projectId, m_settings->value(projectId).toString());
+    m_settings->endGroup();
+    return links;
+}
+
 bool FolderLinks::folderExists(const QString &projectId) const {
     const QString path = folderOf(projectId);
     return !path.isEmpty() && isFolder(path);

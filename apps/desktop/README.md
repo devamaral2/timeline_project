@@ -51,6 +51,15 @@ candeia --demo          # made-up data on a fake server, signed in; never talks 
 CANDEIA_URL=http://127.0.0.1:3012 candeia
 ```
 
+One app runs per person: opening it again brings its window back. It starts with the computer (`candeia --background`, no window)
+and stays open when the window is closed, so the web and the phone reach the folders and models of this computer (ADR 0101).
+The installed app turns this on at the first sign-in; the power button at the foot of the left bar turns it off, and so does the
+system's list of startup applications (`~/.config/autostart/candeia.desktop`). `Ctrl+Q` quits. With `CANDEIA_URL` or `--demo` there is
+none of this: the window is an app of its own and closing it quits.
+
+The web opens the app with a `candeia://open` link (the `.desktop` entry registers it). After `cmake --install` into `~/.local`, run
+`update-desktop-database ~/.local/share/applications` once; the package does it by itself.
+
 The worktree and commits panels look for the project's repository first in the folder the project is linked to on
 this machine (the folder link, below) and only then, by name (a folder named like the project), under
 `CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
@@ -78,7 +87,8 @@ A model that runs on this computer is the fourth (ADR 0091): `llama-server` (lla
 build 11556 or newer. It is a pure chat (no tool, folder, file or image) and needs no folder or login. The new chat dialog of a
 project with no folder offers "Assistant" (the server, as always) and "Model on this computer"; with a folder the latter joins the
 programs of the "Program" row. Choosing it shows the "Model" row, with the models already downloaded (name and who made it) in the
-order of the catalog (`src/localmodels.cpp`: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b); the last model of a project is
+order of the catalog (`packages/contracts/src/local-models.json`: the two Bonsai, then Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b and the
+models of the Ollama library it took in: Gemma, Qwen, DeepSeek-R1, Llama, Mistral, Phi, Granite and GLM); the last model of a project is
 remembered and the model chip of the composer changes it for the next message. A model counts as downloaded when its file is in
 `$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified` mark beside it (the download, ticket #531, checks
 the sha256 and writes the mark; the app never hashes gigabytes when it opens). Nothing is offered while no model is downloaded.
@@ -93,7 +103,15 @@ piece, and is refused while a chat is answering with it. With no `llama-server` 
 the screen asks the person's ok and then downloads the official llama.cpp release the app pins (b13368, CPU, or Vulkan on a computer with an
 AMD or NVIDIA card; x86_64 only), checks its sha256, opens it with the app's own safe extractor and keeps it under
 `$XDG_DATA_HOME/candeia/llama/`; the program of `PATH` is used first when it serves, and `$CANDEIA_LLAMA_SERVER` alone when set. A request from
-the web (ticket #532) never installs the program: it only gets "needs the program" back.
+the web (ticket #532) never installs the program: it only gets "needs the program" back. The web can also ask this computer to delete a
+model, and to download one that is not in the catalog (ADR 0100, one the person found in the Ollama library): the request carries the
+checked parts of where the file is (the Ollama name and version, or the Hugging Face repository, commit and file, with the size and the
+sha256), never a link; the app checks each part again (`LocalModels::fromSpec`: nothing that is not the API's own pattern becomes a path or
+a link) and builds the link itself, `https://registry.ollama.ai/v2/library/<name>/blobs/sha256:<sha256>` (`.../v2/<owner>/<name>/...` for a
+name with an owner). Such a model is remembered in `$XDG_DATA_HOME/candeia/models/<id>/model.json` (`0600`, in a `0700` folder) beside its
+`model.gguf`, listed, run and deleted like the others, and gone from the list when its files are; a `model.json` that is damaged, says
+another id than its folder or has a part the pattern refuses is skipped. A model of the catalog is always the catalog's, whatever a request
+carries. The list holds at most 100 models (the report's limit).
 A message the person writes in the web to a model of this computer (ADR 0093) is run here too, with no window involved: the app asks the API
 for orders by a long poll (`GET /api/ai/machines/{id}/orders`, about 25 s each), says yes to one (`POST .../orders/{orderId}/accept`) and
 only then runs it, with the same `LocalModelSession` and the same history as a chat of the window, reporting the text so far about every
@@ -127,6 +145,8 @@ The texts on screen come from agents, so the app treats them as not trusted.
   carries the password and the tokens in clear; any other http address is refused on the login view, also when it
   comes from `CANDEIA_URL` or from the last one used, and nothing is sent to it. A redirect to another origin is
   not followed.
+- **Opening the app from outside.** Any site can make a `candeia://` link and any program of yours can write to the app's socket
+  (`$XDG_RUNTIME_DIR/candeia.sock`), so nothing in either is read: both only show the window.
 - **Links.** A link in an answer, an artifact, a plan or a trace opens only when it is `http`, `https` or
   `mailto`. There is one filter (`src/links.cpp`) and no screen opens a link by itself.
 - **No network from a text.** The QML engine has no network (`src/appengine.h`): an image of a remote address in a
@@ -138,8 +158,10 @@ The texts on screen come from agents, so the app treats them as not trusted.
   chat text not yet accepted by the server, with known secret shapes masked) and the cached catalog
   (`~/.cache/candeia/candeia/mark-catalog.ini`) are `0600` in `0700` folders, also when they already existed. The
   session is in the system keyring.
-- **Downloads.** Models and the llama.cpp package come only over `https` from the pinned repository and revision (a redirect to anything
-  but `https` stops the download); no cookie, credential or identifying header is sent beyond the name `Candeia`; the piece is
+- **Downloads.** Models and the llama.cpp package come only over `https` from the pinned repository and revision, or, for a model outside
+  the catalog, from the registry of the Ollama library (the link is built from checked parts, never received; the registry sends the blob to
+  another `https` host, which is followed: the size and the sha256 are what vouch for the file); a redirect to anything
+  but `https` stops the download; no cookie, credential or identifying header is sent beyond the name `Candeia`; the piece is
   `<file>.part` in the app's own folder, opened without following links, and never grows past the catalog's size. The package is opened
   by the app's own extractor (one top folder, only folders, files and links that stay inside it, no `..` or absolute path, size limits)
   after its sha256 matched, and put in place with one rename. Nothing is installed without the person's ok, and nothing is installed
@@ -204,7 +226,7 @@ the keyboard.
 | `Esc` | Close the topmost: the menu of a thread, shortcuts, expanded panel, panel, search; with none open, interrupt the running Claude Code turn |
 | `?` | Show the shortcuts (single key) |
 | `F1`, `Ctrl+?` | Show the shortcuts, also while typing |
-| `Ctrl+Q` | Quit (asks first while a Claude Code turn is running) |
+| `Ctrl+Q` | Quit (asks first while a Claude Code turn is running); closing the window only hides it |
 
 ## Layout of the code
 
@@ -270,7 +292,8 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   real program (`tests/fixtures/codex/real`), used through the real window by `codex_ui_tests`.
 - `localmodels`, `llamahost`, `localmodelclient`, `localchatstore`: a model that runs on this computer (ADR 0091).
   `localmodels` is the one catalog (name, who made it, repository and pinned revision on Hugging Face, file, size, sha256,
-  minimum build, context) and what "downloaded" means. `LlamaHost` is the one `llama-server` process: build check, start on
+  minimum build, context) and what "downloaded" means, and the models outside it that the web asked for (`remember`, `fromSpec`,
+  `model.json`, ADR 0100). `LlamaHost` is the one `llama-server` process: build check, start on
   `127.0.0.1` with a key per start, one model at a time (leases), idle stop, death with the app and the reason it could not
   open (`memory`, `process`...). `LocalModelClient` and `LocalModelSession` put it behind `AgentSession`: the stream into the
   `ClaudeConversation` reducer, stop, trimming by the server's own tokenizer, effort only when the template accepts it. The
@@ -283,9 +306,11 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   "fits this computer" rule and the measurements behind it; `FileDownload` is one file from `https` (resume by `Range`, progress, stop,
   free space before and during, sha256 off the main thread, rename and mark); `TarExtract` reads a `.tar.gz` (its own inflate and ustar/pax
   reader, no system `tar`); `LlamaInstall` keeps the pinned official llama.cpp package; `ModelLibrary` is the one object the screen and
-  ticket #532 use (`models()`, `download(id)`, `stop(id)`, `remove(id)`, `changed()`, the program's state). Tests use
+  ticket #532 use (`models()`, `download(id)`, `download(id, spec)` for a model outside the catalog, `stop(id)`, `remove(id)`, `changed()`,
+  the program's state). Tests use
   `tests/fileserverfake.h` (a file server on 127.0.0.1: ranges, drops, stalls, redirects, wrong answers), tiny files in place of the
-  models (`LocalModels::CatalogOverride`, only a test makes one) and `tests/tarbuilder.h`; no test of the suite reaches the internet.
+  models (`LocalModels::CatalogOverride` and, for those outside the catalog, `LocalModels::RemoteOverride`, only a test makes one) and
+  `tests/tarbuilder.h`; no test of the suite reaches the internet.
   `downloadreal_tests` is the one that would: skipped unless `CANDEIA_REAL_DOWNLOADS=1`, then it downloads the official llama.cpp package
   and a 1 MB public model into a temporary folder, resumes it, runs the real program on it and deletes everything.
 - `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
@@ -357,7 +382,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   the thread with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
   link (ADR 0032), which folder of THIS computer a Project is linked to. It is kept only in the local settings, for each
-  server and user (`Session::accountKey`) and project id, never on the API; one folder per project; link, change and unlink
+  server and user (`Session::accountKey`) and project id, never stored on the API; one folder per project; link, change and unlink
   in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
   reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
   this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
@@ -379,12 +404,19 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
   The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
 - `machinereporter`, `machineprograms`, `machinemodels`: what the API is told of this computer (its programs and its models, ADR 0090) and the
-  downloads the person asks for, or stops, from the web. `machinemodels` is the only one that turns such a request into an action of
-  `modellibrary`, and it never sets a program up.
+  downloads the person asks for, stops or deletes from the web (a model outside the catalog comes with its spec; a delete a chat is
+  answering with is refused and the model says `in_use` until it is asked for again or goes). `machinemodels` is the only one that turns such
+  a request into an action of `modellibrary`, and it never sets a program up. The report holds at most 100 models.
 - `remoteturnrunner` (ADR 0093): runs, with no screen, the turns the person asks for in the web: the poll of the orders, the API's "yes" before
   anything runs, one `LocalModelSession` per conversation (resumed from `LocalChatStore`), the progress through `LocalChatReporter`
   (program `local-model`, which now carries this computer's id, `machineId`) and the stop orders. `remoteturn_tests` runs it over the
   fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
+- `background` (context `backgroundMode`), `singleinstance` (ADR 0101): starting with the computer and staying open with the window
+  closed, and one app per person. `tests/oneapp_tests.cpp` runs the real program twice.
+- `remotefolders` (ADR 0102): the folder choice of a project on the web and the phone. The same poll brings folder requests (`folderRequested`), which
+  are answered instead of accepted: the folders inside one of the home folder (names, whether each is a git repository, the project linked to
+  it), or the folder link of a project. Every path is relative to the home and checked here again on its real path: nothing outside the home,
+  nothing hidden, no file. The disk is read off the window's thread and only the folder link is ever written.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue

@@ -1,6 +1,7 @@
 #include "domain.h"
 
 #include <QJsonArray>
+#include <cmath>
 
 QJsonObject SessionRecord::toJson() const {
     return {{"accessToken", accessToken}, {"refreshToken", refreshToken}, {"userId", userId},
@@ -528,9 +529,52 @@ QJsonObject MachineReport::toJson() const {
     QJsonArray modelList;
     for (const MachineModelReport &model : models)
         modelList << model.toJson();
-    return QJsonObject{{"name", name},          {"os", os},
-                       {"appVersion", appVersion}, {"programs", list},
-                       {"models", modelList},   {"handledRequestId", handledRequestId}};
+    QJsonObject body{{"name", name},          {"os", os},
+                     {"appVersion", appVersion}, {"programs", list},
+                     {"models", modelList},   {"handledRequestId", handledRequestId}};
+    if (linkedProjectIds)
+        body.insert("linkedProjectIds", QJsonArray::fromStringList(*linkedProjectIds));
+    return body;
+}
+
+QJsonObject MachineModelSpec::toJson() const {
+    QJsonObject source{{"kind", kind}};
+    if (kind == QLatin1String("ollama")) {
+        source.insert("name", ollamaName);
+        source.insert("tag", ollamaTag);
+    } else {
+        source.insert("repository", repository);
+        source.insert("revision", revision);
+        source.insert("file", file);
+    }
+    return QJsonObject{{"id", id},   {"name", name},     {"company", company}, {"companyId", companyId},
+                       {"bytes", bytes}, {"sha256", sha256}, {"source", source}};
+}
+
+MachineModelSpec MachineModelSpec::fromJson(const QJsonObject &object) {
+    // A part that is not a string is an empty one, never its text form.
+    auto text = [](const QJsonObject &from, const char *key) {
+        const QJsonValue value = from.value(QLatin1String(key));
+        return value.isString() ? value.toString() : QString();
+    };
+    MachineModelSpec spec;
+    spec.id = text(object, "id");
+    spec.name = text(object, "name");
+    spec.company = text(object, "company");
+    spec.companyId = text(object, "companyId");
+    spec.sha256 = text(object, "sha256");
+    // Only a whole number is a size.
+    const QJsonValue bytes = object.value("bytes");
+    if (bytes.isDouble() && bytes.toDouble() == std::floor(bytes.toDouble()) && std::abs(bytes.toDouble()) < 9e15)
+        spec.bytes = qint64(bytes.toDouble());
+    const QJsonObject source = object.value("source").toObject();
+    spec.kind = text(source, "kind");
+    spec.repository = text(source, "repository");
+    spec.revision = text(source, "revision");
+    spec.file = text(source, "file");
+    spec.ollamaName = text(source, "name");
+    spec.ollamaTag = text(source, "tag");
+    return spec;
 }
 
 MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
@@ -538,15 +582,23 @@ MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
     MachineReportResult result{str(machine, "id"), machine.value("online").toBool(), {}};
     for (const QJsonValue &value : object.value("requests").toArray()) {
         const QJsonObject request = value.toObject();
-        result.requests << MachineModelRequest{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+        MachineModelRequest asked{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+        if (request.value("model").isObject())
+            asked.model = MachineModelSpec::fromJson(request.value("model").toObject());
+        result.requests << asked;
     }
     return result;
 }
 
 MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
     MachineOrder order;
-    order.id = object.value("id").toInteger();
+    if (object.value("id").isString())
+        order.requestId = str(object, "id");
+    else
+        order.id = object.value("id").toInteger();
     order.kind = str(object, "kind");
+    order.path = str(object, "path");
+    order.replace = object.value("replace").toBool();
     order.turnId = str(object, "turnId");
     order.sessionId = str(object, "sessionId");
     order.modelId = str(object, "modelId");
@@ -554,6 +606,25 @@ MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
     order.projectId = str(object, "projectId");
     order.resume = object.value("resume").toBool();
     return order;
+}
+
+static QJsonValue idOrNull(const QString &id) {
+    return id.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(id);
+}
+
+QJsonObject MachineFolderAnswer::Folder::toJson() const {
+    return {{"name", name}, {"repository", repository}, {"projectId", idOrNull(projectId)}};
+}
+
+QJsonObject MachineFolderAnswer::toJson() const {
+    if (result == QLatin1String("refused"))
+        return {{"result", result}, {"reason", reason}};
+    if (result != QLatin1String("folders"))
+        return {{"result", result}};
+    QJsonArray list;
+    for (const Folder &folder : folders)
+        list << folder.toJson();
+    return {{"result", result}, {"repository", repository}, {"projectId", idOrNull(projectId)}, {"folders", list}, {"truncated", truncated}};
 }
 
 MachineOrderAcceptance MachineOrderAcceptance::fromJson(const QJsonObject &object) {

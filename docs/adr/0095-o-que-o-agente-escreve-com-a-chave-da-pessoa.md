@@ -5,6 +5,9 @@ date: 2026-12-26
 
 # O que o agente escreve com a chave da pessoa passa por uma regra, e o que pergunta é decidido fora do modelo
 
+> Emendada pela [ADR 0103](./0103-projetos-e-a-unica-entrada-do-codigo.md): o repositório em que o agente trabalha sozinho se escolhe nos detalhes do
+> projeto, e as permissões se veem e se removem em Configurações > Projetos.
+
 Spec #569. Completa a [ADR 0066](./0066-vault-com-par-de-chaves.md): o agente nunca lê a chave, mas age com ela.
 
 ## Contexto
