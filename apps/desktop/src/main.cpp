@@ -3,6 +3,8 @@
 #include <QGuiApplication>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
+#include <QSessionManager>
 #include <QSysInfo>
 #include <memory>
 #include <QIcon>
@@ -24,6 +26,7 @@
 #include "appengine.h"
 #include "appearance.h"
 #include "artifactlist.h"
+#include "background.h"
 #include "chat.h"
 #include "claudecode.h"
 #include "claudeopener.h"
@@ -47,6 +50,7 @@
 #include "machineprograms.h"
 #include "machinemodels.h"
 #include "machinereporter.h"
+#include "remotefolders.h"
 #include "remoteturnrunner.h"
 #include "markcatalog.h"
 #include "codexclient.h"
@@ -57,6 +61,7 @@
 #include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
+#include "singleinstance.h"
 #include "tasklist.h"
 #include "terminal.h"
 #include "theme.h"
@@ -94,8 +99,22 @@ int main(int argc, char *argv[]) {
     parser.addOption({"claude-scene", "With --demo: show a local chat being written to (continue, streaming, error, missing, mention, images, commands, models, permission, question, plan, bypass), or one being started (open-options, open-confirm, worktree, worktree-failed).", "scene"});
     parser.addOption({"new-chat", "With --demo: open the new chat flow (the Project to start in) at once."});
     parser.addOption({"fold-right-bar","With --demo: start with the right bar folded to icons."});
+    parser.addOption({"background", "Start without a window, for the web and the phone (what the desktop runs at login)."});
+    // The desktop passes the candeia:// link that opened the app here. Any site can make one, so nothing in it is read: it only
+    // brings the window to the front, as opening the app from the menu does (ADR 0101).
+    parser.addPositionalArgument("link", "A candeia:// link: only opens the window.", "[link]");
     parser.process(app);
     const bool demo = parser.isSet("demo");
+
+    // One app per person. The demo, a picture of the window and a run against another server are apps of their own.
+    const QString envUrl = qEnvironmentVariable("CANDEIA_URL");
+    const bool standalone = demo || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
+    const bool hidden = parser.isSet("background") && !standalone;
+    SingleInstance instance(standalone ? QString() : SingleInstance::socketPath(envUrl));
+    if (instance.claim(!hidden) == SingleInstance::Second)
+        return 0;
+    // Closing the window is decided in Main.qml: it hides it, or quits.
+    app.setQuitOnLastWindowClosed(false);
 
     // Matches the window to candeia.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -145,7 +164,7 @@ int main(int argc, char *argv[]) {
         qWarning("Could not make the settings private: %s", qUtf8Printable(settings.fileName()));
     std::unique_ptr<ApiClient> api;
     std::unique_ptr<SessionStore> store;
-    QString url = qEnvironmentVariable("CANDEIA_URL");
+    QString url = envUrl;
     if (demo) {
         auto fake = std::make_unique<FakeApiClient>(Demo::kUrl);
         auto memory = std::make_unique<MemorySessionStore>();
@@ -234,10 +253,11 @@ int main(int argc, char *argv[]) {
         chat.setAgentClient(&localModels);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
+    const auto notify = [](const QString &title, const QString &body) {
+        QProcess::startDetached("notify-send", {"--app-name=Candeia", "--icon=candeia", "--", title, body});
+    };
     if (!demo)
-        chat.setNotifier([](const QString &title, const QString &body) {
-            QProcess::startDetached("notify-send", {"--app-name=Candeia", "--icon=candeia", "--", title, body});
-        });
+        chat.setNotifier(notify);
     // Ticket 277: what is asked before a local chat starts. `--demo` reads a made-up
     // `.claude.json`, never the user's.
     ClaudeOpener claudeOpen(demo ? demoClaude.dataDir + "/.claude.json" : ClaudeOpener::claudeJsonPath(), &chat,
@@ -269,6 +289,7 @@ int main(int argc, char *argv[]) {
     std::unique_ptr<MachineModels> machineModels;
     std::unique_ptr<MachineReporter> machines;
     std::unique_ptr<RemoteTurnRunner> remoteTurns; // declared after what it uses: it ends first
+    std::unique_ptr<RemoteFolders> remoteFolders;
     if (!demo) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
         if (systemUser.isEmpty())
@@ -280,11 +301,15 @@ int main(int argc, char *argv[]) {
             programs);
         machineModels = std::make_unique<MachineModels>(&modelLibrary);
         machines->setModels(machineModels.get());
+        machines->setLinks(&folderLinks);
         // ADR 0093: the turns of the models of this computer are told with this computer's id, and the orders the person gives from the
         // web come from here.
         localChats.setMachineId(machines->machineId());
         remoteTurns = std::make_unique<RemoteTurnRunner>(api.get(), &session, &llamaHost, &localChats, machines->machineId());
         remoteTurns->setHolds([&chat](const QString &sessionId) { return chat.holdsLocalSession(sessionId); });
+        // ADR 0102: the same poll brings what the person asks of the folders of this computer from the web or the phone.
+        remoteFolders = std::make_unique<RemoteFolders>(api.get(), &session, &folderLinks, machines->machineId());
+        QObject::connect(remoteTurns.get(), &RemoteTurnRunner::folderRequested, remoteFolders.get(), &RemoteFolders::handle);
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
@@ -301,12 +326,29 @@ int main(int argc, char *argv[]) {
     QSettings markCache(markCacheFile, QSettings::IniFormat);
     MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
+    // ADR 0101: started by the desktop at login and alive with the window closed, so the web reaches this computer.
+    Background::Options backgroundOptions;
+    backgroundOptions.available = !standalone && envUrl.isEmpty();
+    backgroundOptions.startHidden = hidden;
+    backgroundOptions.executable = QCoreApplication::applicationFilePath();
+    backgroundOptions.installed = QFileInfo(QStandardPaths::findExecutable("candeia")).canonicalFilePath()
+                                  == QFileInfo(backgroundOptions.executable).canonicalFilePath();
+    backgroundOptions.autostartFile = Background::defaultAutostartFile();
+    Background background(backgroundOptions, &settings);
+    background.setNotifier(notify);
+    QObject::connect(&session, &Session::stateChanged, &background, [&] {
+        if (session.state() == "signedIn")
+            background.signedIn();
+    });
+    QObject::connect(&app, &QGuiApplication::commitDataRequest, &background, &Background::setEnding, Qt::DirectConnection);
+
     Links links; // the only way a link of a text reaches the system
     AppEngine engine;
     engine.rootContext()->setContextProperty("links", &links);
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
+    engine.rootContext()->setContextProperty("backgroundMode", &background);
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("worktree", &worktree);
@@ -328,7 +370,22 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
-    LayoutGuard layoutGuard(qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()));
+    auto *mainWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    LayoutGuard layoutGuard(mainWindow);
+    QObject::connect(&instance, &SingleInstance::showRequested, &background, [&, mainWindow] {
+        // An update replaced the program while this one was running with no window: the new one takes its place.
+        const bool replaced = QFile::symLinkTarget("/proc/self/exe").endsWith(" (deleted)");
+        if (replaced && mainWindow && !mainWindow->isVisible() && chat.claudeRunningCount() == 0
+            && QFileInfo(backgroundOptions.executable).isExecutable()) {
+            instance.release();
+            if (QProcess::startDetached(backgroundOptions.executable, {})) {
+                chat.requestQuit();
+                return;
+            }
+            instance.claim(false);
+        }
+        emit background.showRequested();
+    });
     session.restore();
     // `--demo` opens two made-up conversations: one running, then a finished one
     // with its trace open, so a look shows tabs, turns and trace.

@@ -17,6 +17,8 @@ data class ProjectInfo(
     val automatic: AutomaticProjectMark?,
     /** Vazia enquanto a pessoa não escreve. */
     val description: String,
+    /** O repositório do GitHub, `dono/nome`; nulo sem um. Não diz o que o agente pode fazer nele (ADR 0095). */
+    val repository: String?,
     val createdAt: Instant,
     val updatedAt: Instant,
 )
@@ -27,9 +29,16 @@ data class ProjectItems<T>(
     val total: Int,
 )
 
+/** Um computador da pessoa em que o projeto tem uma pasta (ADR 0103). O caminho dela o servidor não sabe. */
+data class ProjectComputer(
+    val id: String,
+    val name: String,
+)
+
 /** Os detalhes de um projeto (`projectDetailSchema`). */
 data class ProjectDetail(
     val info: ProjectInfo,
+    val computers: List<ProjectComputer>,
     val tasks: ProjectItems<TaskCard>,
     val artifacts: ProjectItems<Artifact>,
 )

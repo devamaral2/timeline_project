@@ -51,6 +51,15 @@ candeia --demo          # made-up data on a fake server, signed in; never talks 
 CANDEIA_URL=http://127.0.0.1:3012 candeia
 ```
 
+One app runs per person: opening it again brings its window back. It starts with the computer (`candeia --background`, no window)
+and stays open when the window is closed, so the web and the phone reach the folders and models of this computer (ADR 0101).
+The installed app turns this on at the first sign-in; the power button at the foot of the left bar turns it off, and so does the
+system's list of startup applications (`~/.config/autostart/candeia.desktop`). `Ctrl+Q` quits. With `CANDEIA_URL` or `--demo` there is
+none of this: the window is an app of its own and closing it quits.
+
+The web opens the app with a `candeia://open` link (the `.desktop` entry registers it). After `cmake --install` into `~/.local`, run
+`update-desktop-database ~/.local/share/applications` once; the package does it by itself.
+
 The worktree and commits panels look for the project's repository first in the folder the project is linked to on
 this machine (the folder link, below) and only then, by name (a folder named like the project), under
 `CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
@@ -136,6 +145,8 @@ The texts on screen come from agents, so the app treats them as not trusted.
   carries the password and the tokens in clear; any other http address is refused on the login view, also when it
   comes from `CANDEIA_URL` or from the last one used, and nothing is sent to it. A redirect to another origin is
   not followed.
+- **Opening the app from outside.** Any site can make a `candeia://` link and any program of yours can write to the app's socket
+  (`$XDG_RUNTIME_DIR/candeia.sock`), so nothing in either is read: both only show the window.
 - **Links.** A link in an answer, an artifact, a plan or a trace opens only when it is `http`, `https` or
   `mailto`. There is one filter (`src/links.cpp`) and no screen opens a link by itself.
 - **No network from a text.** The QML engine has no network (`src/appengine.h`): an image of a remote address in a
@@ -215,7 +226,7 @@ the keyboard.
 | `Esc` | Close the topmost: the menu of a thread, shortcuts, expanded panel, panel, search; with none open, interrupt the running Claude Code turn |
 | `?` | Show the shortcuts (single key) |
 | `F1`, `Ctrl+?` | Show the shortcuts, also while typing |
-| `Ctrl+Q` | Quit (asks first while a Claude Code turn is running) |
+| `Ctrl+Q` | Quit (asks first while a Claude Code turn is running); closing the window only hides it |
 
 ## Layout of the code
 
@@ -371,7 +382,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   the thread with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
   link (ADR 0032), which folder of THIS computer a Project is linked to. It is kept only in the local settings, for each
-  server and user (`Session::accountKey`) and project id, never on the API; one folder per project; link, change and unlink
+  server and user (`Session::accountKey`) and project id, never stored on the API; one folder per project; link, change and unlink
   in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
   reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
   this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
@@ -400,6 +411,12 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   anything runs, one `LocalModelSession` per conversation (resumed from `LocalChatStore`), the progress through `LocalChatReporter`
   (program `local-model`, which now carries this computer's id, `machineId`) and the stop orders. `remoteturn_tests` runs it over the
   fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
+- `background` (context `backgroundMode`), `singleinstance` (ADR 0101): starting with the computer and staying open with the window
+  closed, and one app per person. `tests/oneapp_tests.cpp` runs the real program twice.
+- `remotefolders` (ADR 0102): the folder choice of a project on the web and the phone. The same poll brings folder requests (`folderRequested`), which
+  are answered instead of accepted: the folders inside one of the home folder (names, whether each is a git repository, the project linked to
+  it), or the folder link of a project. Every path is relative to the home and checked here again on its real path: nothing outside the home,
+  nothing hidden, no file. The disk is read off the window's thread and only the folder link is ever written.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue

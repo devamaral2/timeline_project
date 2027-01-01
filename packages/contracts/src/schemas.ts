@@ -5,8 +5,9 @@ import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
   MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
   MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
-  MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
+  MAX_MACHINE_LINKED_PROJECTS, MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
+import { MACHINE_FOLDER_NAME_PATTERN, MACHINE_FOLDER_REFUSALS, MAX_MACHINE_FOLDER_NAME, MAX_MACHINE_FOLDER_PATH, MAX_MACHINE_FOLDERS, machineFolderPathValid } from "./machine-folders";
 import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
 import { MAX_OLLAMA_RESULTS, MAX_OLLAMA_TAGS, OLLAMA_NAME_PATTERN, OLLAMA_TAG_PATTERN } from "./ollama-models";
 import { AGENT_FEATURE_IDS, MAX_PROGRAM_NAME, MAX_PROGRAMS, PROGRAM_NAME } from "./agent-features";
@@ -356,8 +357,8 @@ export const projectMarkCatalogSchema = z.object({
   colors: z.array(z.object({ id: z.string(), label: z.string(), hue: z.number().int().min(0).max(359).nullable() }).strict()),
 }).strict();
 
-/** `POST /api/projects`: o nome do projeto novo. A API tira os espacos das pontas e confere o tamanho. */
-export const createProjectInputSchema = z.object({ name: z.string() }).strict();
+/** `POST /api/projects`: o projeto novo. A API tira os espacos das pontas e confere os tamanhos e o repositorio. */
+export const createProjectInputSchema = z.object({ name: z.string(), description: z.string().optional(), repository: z.string().optional() }).strict();
 
 const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
@@ -420,6 +421,7 @@ export const taskCardSchema = z.object(taskCardShape).strict();
 const projectInfoShape = {
   ...projectSchema.shape,
   description: z.string(),
+  repository: z.string().nullable(),
   automatic: z.object(projectMarkShape).strict(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -427,20 +429,32 @@ const projectInfoShape = {
 
 export const projectInfoSchema = z.object(projectInfoShape).strict();
 
+const projectComputersSchema = z.array(z.object({ id: z.string(), name: z.string() }).strict());
+
+/** `GET /api/projects`: cada projeto da lista. */
+export const projectSummarySchema = z.object({
+  ...projectSchema.shape,
+  description: z.string(),
+  repository: z.string().nullable(),
+  computers: projectComputersSchema,
+}).strict();
+
 /** `GET /api/projects/:projectId`: o projeto, o comeco de cada lista e quantos sao ao todo. */
 export const projectDetailSchema = z.object({
   ...projectInfoShape,
+  computers: projectComputersSchema,
   tasks: z.object({ items: z.array(taskCardSchema), total: z.number().int() }).strict(),
   artifacts: z.object({ items: z.array(artifactSchema), total: z.number().int() }).strict(),
 }).strict();
 
-/** `PATCH /api/projects/:projectId`: descricao, glifo e/ou cor; `null` em `glyph`/`color` volta ao automatico. */
+/** `PATCH /api/projects/:projectId`: `null` em `glyph`/`color` volta ao automatico, e em `repository` tira o repositorio. */
 export const updateProjectInputSchema = z.object({
   description: z.string().optional(),
   glyph: projectCatalogIdSchema.nullable().optional(),
   color: projectCatalogIdSchema.nullable().optional(),
+  repository: z.string().nullable().optional(),
 }).strict().refine(
-  (input) => input.description !== undefined || input.glyph !== undefined || input.color !== undefined,
+  (input) => Object.values(input).some((value) => value !== undefined),
   { message: "Informe ao menos um campo para atualizar o projeto" },
 );
 
@@ -1402,6 +1416,7 @@ export const machineReportSchema = z
     ...machineShape,
     models: z.array(machineModelReportSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
     handledRequestId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    linkedProjectIds: z.array(z.string().min(1).max(128)).max(MAX_MACHINE_LINKED_PROJECTS).optional(),
   })
   .strict();
 
@@ -1497,6 +1512,36 @@ export const machineTurnInputSchema = z
   .strict();
 export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
 
+/** As pastas do computador (ADR 0102): o caminho e relativo a pasta pessoal, e o corpo fechado nao tem onde levar outro. */
+const machineFolderPathSchema = z.string().max(MAX_MACHINE_FOLDER_PATH).refine(machineFolderPathValid, { message: "a path inside the home folder" });
+const machineFolderNameSchema = z.string().max(MAX_MACHINE_FOLDER_NAME).regex(MACHINE_FOLDER_NAME_PATTERN);
+export const machineFoldersInputSchema = z.object({ path: machineFolderPathSchema }).strict();
+export const openMachineFolderInputSchema = z.object({ path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean().optional() }).strict();
+export const machineFoldersSchema = z
+  .object({
+    path: machineFolderPathSchema,
+    repository: z.boolean(),
+    project: projectSchema.nullable(),
+    folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), project: projectSchema.nullable() }).strict()).max(MAX_MACHINE_FOLDERS),
+    truncated: z.boolean(),
+  })
+  .strict();
+export const openedMachineFolderSchema = z.object({ project: projectSchema }).strict();
+const linkedProjectIdSchema = z.string().min(1).max(128).nullable();
+export const machineFolderAnswerSchema = z.discriminatedUnion("result", [
+  z
+    .object({
+      result: z.literal("folders"),
+      repository: z.boolean(),
+      projectId: linkedProjectIdSchema,
+      folders: z.array(z.object({ name: machineFolderNameSchema, repository: z.boolean(), projectId: linkedProjectIdSchema }).strict()).max(MAX_MACHINE_FOLDERS),
+      truncated: z.boolean(),
+    })
+    .strict(),
+  z.object({ result: z.literal("linked") }).strict(),
+  z.object({ result: z.literal("refused"), reason: z.enum(MACHINE_FOLDER_REFUSALS) }).strict(),
+]);
+
 /** Uma ordem ao app do computador, como cada frame do long poll a leva. */
 export const machineOrderSchema = z.discriminatedUnion("kind", [
   z
@@ -1512,6 +1557,10 @@ export const machineOrderSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
+  z.object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("folders"), path: machineFolderPathSchema }).strict(),
+  z
+    .object({ id: z.string().regex(MACHINE_ID_PATTERN), kind: z.literal("link_folder"), path: machineFolderPathSchema.min(1), projectId: z.string().min(1).max(128), replace: z.boolean() })
+    .strict(),
 ]);
 export const machineOrderAcceptanceSchema = z.union([
   z.object({ accepted: z.literal(true) }).strict(),

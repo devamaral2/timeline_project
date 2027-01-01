@@ -57,13 +57,23 @@ export class SqliteMachineStore implements MachineStore {
     }));
   }
 
-  async save(userId: string, machine: StoredMachine, handledRequestId: number, validFrom: Date, max: number, now: Date): Promise<StoredRequest[] | null> {
+  async linkProject(userId: string, machineId: string, projectId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE machines SET linked_projects = json_insert(linked_projects, '$[#]', ${projectId})
+      WHERE user_id = ${userId} AND id = ${machineId}
+        AND NOT EXISTS (SELECT 1 FROM json_each(linked_projects) WHERE value = ${projectId})`);
+  }
+
+  async save(
+    userId: string, machine: StoredMachine, handledRequestId: number, validFrom: Date, max: number, now: Date, linkedProjectIds?: readonly string[],
+  ): Promise<StoredRequest[] | null> {
     return this.db.transaction(async (tx) => {
       const programs = sql.json(known(machine.programs));
       const json = sql.json(knownModels(machine.models));
+      const linked = linkedProjectIds && sql.json([...new Set(linkedProjectIds)]);
       const updated = await tx.execute(sql`
         UPDATE machines SET name = ${machine.name}, os = ${machine.os}, app_version = ${machine.appVersion},
-          programs = ${programs}, models = ${json}, request_seq = max(request_seq, ${handledRequestId}), last_seen_at = ${machine.lastSeenAt}
+          programs = ${programs}, models = ${json}, linked_projects = ${linked ?? sql`linked_projects`}, request_seq = max(request_seq, ${handledRequestId}), last_seen_at = ${machine.lastSeenAt}
         WHERE user_id = ${userId} AND id = ${machine.id}`);
       if (updated.rowCount === 0) {
         const [{ total } = { total: 0 }] = await tx.all(sql`SELECT count(*) AS total FROM machines WHERE user_id = ${userId}`, rowDecoder({ total: c.integer }));
@@ -71,8 +81,8 @@ export class SqliteMachineStore implements MachineStore {
         // Uma maquina nova (ou a que a pessoa removeu e o app trouxe de volta) segue o que o app ja tratou: o proximo pedido nao
         // pode nascer com um numero que ele ja confirmou.
         await tx.execute(sql`
-          INSERT INTO machines (user_id, id, name, os, app_version, programs, models, request_seq, last_seen_at, created_at)
-          VALUES (${userId}, ${machine.id}, ${machine.name}, ${machine.os}, ${machine.appVersion}, ${programs}, ${json}, ${handledRequestId}, ${machine.lastSeenAt}, ${now})`);
+          INSERT INTO machines (user_id, id, name, os, app_version, programs, models, linked_projects, request_seq, last_seen_at, created_at)
+          VALUES (${userId}, ${machine.id}, ${machine.name}, ${machine.os}, ${machine.appVersion}, ${programs}, ${json}, ${linked ?? "[]"}, ${handledRequestId}, ${machine.lastSeenAt}, ${now})`);
       }
       await tx.execute(sql`
         DELETE FROM machine_model_requests

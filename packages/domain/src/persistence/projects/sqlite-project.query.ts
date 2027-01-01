@@ -1,4 +1,4 @@
-import type { ProjectDetails, ProjectRef } from "../..";
+import type { ProjectComputer, ProjectDetails, ProjectRef, ProjectSummary } from "../..";
 import type { ProjectQuery } from "../../ports";
 import { projects, type ProjectRow } from "../database/tables";
 import { c, rowDecoder, sql } from "@repo/sqlite";
@@ -32,8 +32,8 @@ export async function findProject(db: Pick<Db, "all">, userId: string, projectId
     projects,
   );
   if (!row) return undefined;
-  const { description, createdAt, updatedAt } = row;
-  return { ...toProjectRef(row), description, automatic: await automaticMarkOf(db, row), createdAt, updatedAt };
+  const { description, repository, createdAt, updatedAt } = row;
+  return { ...toProjectRef(row), description, repository, automatic: await automaticMarkOf(db, row), createdAt, updatedAt };
 }
 
 const projectOfTaskRow = rowDecoder({
@@ -51,13 +51,40 @@ export class SqliteProjectQuery implements ProjectQuery {
   constructor(private readonly db: Db) {}
 
   async list(userId: string): Promise<ProjectRef[]> {
+    return (await this.rows(userId)).map(toProjectRef);
+  }
+
+  async summaries(userId: string): Promise<ProjectSummary[]> {
+    const rows = await this.rows(userId);
+    const computers = await this.linkedComputers(userId);
+    return rows.map((row) => ({
+      ...toProjectRef(row),
+      description: row.description,
+      repository: row.repository,
+      computers: computers.filter((entry) => entry.projectId === row.id).map(({ id, name }) => ({ id, name })),
+    }));
+  }
+
+  async computersOf(userId: string, projectId: string): Promise<ProjectComputer[]> {
+    return (await this.linkedComputers(userId)).filter((entry) => entry.projectId === projectId).map(({ id, name }) => ({ id, name }));
+  }
+
+  private async rows(userId: string): Promise<ProjectRow[]> {
     await this.db.transaction((tx) => ensurePersonalProject(tx, userId));
-    const rows = await this.db.all(
+    return this.db.all(
       sql`SELECT ${projects.select()} FROM projects WHERE user_id = ${userId}
           ORDER BY personal DESC, lower(name), id`,
       projects,
     );
-    return rows.map(toProjectRef);
+  }
+
+  /** O id vem do app do computador: o de um projeto que a pessoa nao tem nao casa com nenhum dela. */
+  private linkedComputers(userId: string) {
+    return this.db.all(
+      sql`SELECT linked.value AS "projectId", m.id, m.name FROM machines m, json_each(m.linked_projects) AS linked
+          WHERE m.user_id = ${userId} ORDER BY lower(m.name), m.id`,
+      rowDecoder({ projectId: c.text, id: c.text, name: c.text }),
+    );
   }
 
   /**

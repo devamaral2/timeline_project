@@ -8,7 +8,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { installPersonSkill, listAvailableSkills, personSkillsRoutes, removePersonSkill } from "./person-skills";
-import { listMachines, machinesRoutes, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
+import { listMachineFolders, listMachines, machinesRoutes, openMachineFolder, removeMachine, requestMachineModel, sendMachineTurn } from "./machines";
 import { listOllamaTags, ollamaModelsRoutes, searchOllamaModels } from "./ollama-models";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
@@ -97,6 +97,8 @@ const otherClientRoutes: string[] = [
   // O app do computador espera as ordens do web e dá o "sim" a cada uma (ADR 0093); o web só as manda, por `turns`.
   "GET /api/ai/machines/{machineId}/orders",
   "POST /api/ai/machines/{machineId}/orders/{orderId}/accept",
+  // E responde às leituras de pasta que a pessoa pediu de longe (ADR 0102).
+  "POST /api/ai/machines/{machineId}/folders/{requestId}/answer",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -198,7 +200,7 @@ const cases: Case[] = [
   }),
   ...casesOf("projetos", projectsRoutes, {
     listProjects: () => listProjects(),
-    createProject: () => createProject("braid"),
+    createProject: () => createProject({ name: "braid" }),
     getProject: () => getProject("ID", { taskLimit: 10, artifactLimit: 10 }),
     updateProjectDescription: () => updateProjectDescription("ID", "a"),
     getProjectMarkCatalog: () => getProjectMarkCatalog(),
@@ -317,6 +319,8 @@ const cases: Case[] = [
     requestMachineModel: () => requestMachineModel("ID", "ID", "download"),
     removeMachine: () => removeMachine("ID"),
     sendMachineTurn: () => sendMachineTurn("ID", anyBody()),
+    listMachineFolders: () => listMachineFolders("ID", "projetos"),
+    openMachineFolder: () => openMachineFolder("ID", anyBody()),
   }),
 ];
 

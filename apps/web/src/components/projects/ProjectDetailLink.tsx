@@ -8,7 +8,7 @@ import { ProjectLine } from "./project-line";
 import styles from "./project-line.module.css";
 
 /**
- * A linha do projeto nos detalhes de uma tarefa ou de um artefato: a porta para os detalhes do projeto, e a única.
+ * A linha do projeto nos detalhes de uma tarefa ou de um artefato: uma das portas para os detalhes do projeto (a outra é "Projetos", em Configurações).
  * `from` é o caminho da tela de onde se sai. Para o visitante do link da agenda, que não lê projetos, fica só a linha.
  */
 export function ProjectDetailLink({ userId, project, from }: { userId: string; project: ProjectDto; from: string }) {

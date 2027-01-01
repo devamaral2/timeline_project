@@ -627,5 +627,9 @@
   "today": "hoje",
   "tomorrow": "amanhã",
   "yesterday": "ontem",
-  "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat.": "Você já usou os seus %1 pedidos grátis e nenhum provedor está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
+  "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat.": "Você já usou os seus %1 pedidos grátis e nenhum provedor está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat.",
+  "Candeia is still open": "O Candeia continua aberto",
+  "It keeps the folders and models of this computer within reach of the web and the phone. Open it again from the menu; Ctrl+Q quits.": "Ele mantém as pastas e os modelos deste computador ao alcance do web e do celular. Abra-o de novo pelo menu; Ctrl+Q sai.",
+  "Candeia starts with the computer and stays open when you close the window. Click to turn off": "O Candeia inicia com o computador e continua aberto quando você fecha a janela. Clique para desligar",
+  "Start Candeia with the computer and keep it open when you close the window": "Iniciar o Candeia com o computador e mantê-lo aberto quando você fecha a janela"
 }

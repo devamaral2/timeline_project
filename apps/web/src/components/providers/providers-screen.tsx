@@ -536,6 +536,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
           removing={machineRemoval?.machine.id ?? null}
           onRemove={(machine) => setMachineRemoval({ machine, busy: false, failed: false })}
           onRetry={computers.retry}
+          onCheck={loadMachines}
         />
       </>
     );

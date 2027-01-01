@@ -510,7 +510,8 @@ static QList<MachineOrder> ordersOfStream(const QByteArray &stream) {
         if (!line.startsWith("data:"))
             continue;
         const QJsonObject object = QJsonDocument::fromJson(line.mid(5).trimmed()).object();
-        if (object.value("id").isDouble() && !object.value("kind").toString().isEmpty())
+        // The id of a turn or stop is a number; the one of a folder request (ADR 0102) is a text.
+        if ((object.value("id").isDouble() || !object.value("id").toString().isEmpty()) && !object.value("kind").toString().isEmpty())
             orders << MachineOrder::fromJson(object);
     }
     return orders;
@@ -529,6 +530,14 @@ void HttpApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId,
          QJsonValue(), [done](const Result &result) {
              done({result.error, result.error.ok() ? MachineOrderAcceptance::fromJson(result.json.object()) : MachineOrderAcceptance()});
          });
+}
+
+void HttpApiClient::answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                                        ApiCallback<Unit> done) {
+    call("POST",
+         "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)) + "/folders/"
+             + QString::fromUtf8(QUrl::toPercentEncoding(requestId)) + "/answer",
+         answer.toJson(), [done](const Result &result) { done({result.error, {}}); });
 }
 
 // ---- Project mark (ticket 298) ----

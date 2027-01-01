@@ -92,4 +92,21 @@ internal object SettingsIcons {
             SvgPart("M15 8V2"),
             SvgPart("M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"),
         )
+
+    /** O `Folder` do lucide: uma pasta na escolha da pasta do computador. */
+    val folder =
+        listOf(
+            SvgPart(
+                "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+            ),
+        )
+
+    /** O `FolderGit2` do lucide: a linha "Projetos" das Configurações e a pasta que tem um repositório git. */
+    val folderGit2 =
+        listOf(
+            SvgPart("M18 19a5 5 0 0 1-5-5v8"),
+            SvgPart("M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"),
+            SvgPart(svgCircle(13f, 12f, 2f)),
+            SvgPart(svgCircle(20f, 19f, 2f)),
+        )
 }

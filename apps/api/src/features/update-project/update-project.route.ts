@@ -10,7 +10,7 @@ export const updateProjectOperation = {
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
 
-/** `PATCH /api/projects/:projectId`: troca a descricao, o glifo e/ou a cor do projeto. */
+/** `PATCH /api/projects/:projectId`: troca a descricao, o glifo, a cor e/ou o repositorio do projeto. */
 export function updateProjectRoute(updateProject: UpdateProjectUseCase): ApiRoute {
   return {
     ...updateProjectOperation,
@@ -23,6 +23,7 @@ export function updateProjectRoute(updateProject: UpdateProjectUseCase): ApiRout
           description: input.description,
           glyph: input.glyph,
           color: input.color,
+          repository: input.repository,
         },
         actor,
       );

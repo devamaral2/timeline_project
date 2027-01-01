@@ -52,16 +52,18 @@ export function useComputers({ enabled, onExpired, announce }: UseComputersOptio
   const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
 
-  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
+  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página. Diz se há um computador ligado.
   const load = useCallback(async () => {
     try {
       const { machines, catalog } = await listMachines();
       setState({ status: "ready", machines, catalog });
       setNow(new Date());
+      return machines.some((machine) => machine.online);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return onExpired();
+      if (error instanceof ApiError && error.status === 401) onExpired();
       // Uma falha na releitura por trás mantém a lista que já está na tela.
-      setState((current) => (current.status === "ready" ? current : { status: "error" }));
+      else setState((current) => (current.status === "ready" ? current : { status: "error" }));
+      return false;
     }
   }, [onExpired]);
 

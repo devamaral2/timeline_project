@@ -2,6 +2,7 @@
 
 import type { MachineDto } from "@repo/contracts";
 import { Monitor } from "lucide-react";
+import { OpenCandeia } from "@/components/machines/OpenCandeia";
 import { machineRow } from "@/lib/machines/machines";
 import { MACHINE_TEXTS as TEXTS } from "@/lib/machines/texts";
 import type { MachinesState } from "@/lib/machines/use-computers";
@@ -11,13 +12,15 @@ import styles from "./providers-screen.module.css";
  * "Computadores" (ticket #526): os computadores da pessoa, com se estão ligados e o que cada um tem de cada programa, e o botão
  * de remover (a confirmação é da página). Falhar aqui não derruba a página: só esta seção mostra o erro.
  */
-export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
+export function MachinesSection({ state, now, removing, onRemove, onRetry, onCheck }: {
   state: MachinesState;
   now: Date;
   /** O computador cuja remoção está pendente: o botão dele fica marcado. */
   removing: string | null;
   onRemove: (machine: MachineDto) => void;
   onRetry: () => void;
+  /** Relê os computadores e diz se já há um ligado (depois de "Abrir o Candeia"). */
+  onCheck: () => Promise<boolean>;
 }) {
   return (
     <section className={styles.section} aria-label={TEXTS.title}>
@@ -64,6 +67,9 @@ export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
             );
           })}
         </ul>
+      ) : null}
+      {state.status === "ready" && !state.machines.some((machine) => machine.online) ? (
+        <div className={styles.machinesNote}><OpenCandeia check={onCheck} className={styles.outline} noteClassName={styles.openNote} /></div>
       ) : null}
     </section>
   );

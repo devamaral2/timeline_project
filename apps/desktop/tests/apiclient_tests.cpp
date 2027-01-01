@@ -485,6 +485,52 @@ private slots:
         QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
     }
 
+    // ADR 0102: a folder request comes in the same stream with a text id, and what answers it is the contract's own example.
+    void aFolderRequestIsReadAndAnsweredWithTheContractsOwnBodies() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            return request.path.endsWith("/answer")
+                       ? HttpStub::Response{204, {}, {}}
+                       : HttpStub::Response{200,
+                                            "id: r-1\ndata: {\"id\":\"r-1\",\"kind\":\"folders\",\"path\":\"\"}\n\n"
+                                            "id: r-2\ndata: {\"id\":\"r-2\",\"kind\":\"link_folder\",\"path\":\"a/b\",\"projectId\":\"p1\",\"replace\":true}\n\n",
+                                            {{"content-type", "text/event-stream"}}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        std::optional<ApiReply<QList<MachineOrder>>> orders;
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { orders = r; });
+        QTRY_VERIFY(orders.has_value());
+        QCOMPARE(orders->value.size(), 2);
+        QVERIFY(orders->value.at(0).isFolderRequest());
+        QCOMPARE(orders->value.at(0).requestId, QString("r-1"));
+        QCOMPARE(orders->value.at(1).kind, QString("link_folder"));
+        QCOMPARE(orders->value.at(1).path, QString("a/b"));
+        QCOMPARE(orders->value.at(1).projectId, QString("p1"));
+        QVERIFY(orders->value.at(1).replace);
+
+        QFile file(QStringLiteral(CANDEIA_CONTRACT_FIXTURES) + "/machine-folder-answers.json");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject examples = QJsonDocument::fromJson(file.readAll()).object();
+        MachineFolderAnswer folders;
+        folders.result = "folders";
+        folders.folders << MachineFolderAnswer::Folder{"braid", true, "01PROJCASA"}
+                        << MachineFolderAnswer::Folder{QStringLiteral("fotos de família"), false, {}};
+        folders.truncated = true;
+        QCOMPARE(folders.toJson(), examples.value("folders").toObject());
+        QCOMPARE(MachineFolderAnswer::linked().toJson(), examples.value("linked").toObject());
+        QCOMPARE(MachineFolderAnswer::refused("project_has_folder").toJson(), examples.value("refused").toObject());
+
+        std::optional<ApiReply<Unit>> sent;
+        client.answerMachineFolder(machine, "r-1", folders, [&](const ApiReply<Unit> &r) { sent = r; });
+        QTRY_VERIFY(sent.has_value());
+        QVERIFY(sent->ok());
+        const HttpStub::Request answer = server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/folders/r-1/answer").value(0);
+        QCOMPARE(answer.method, QByteArray("POST"));
+        QCOMPARE(QJsonDocument::fromJson(answer.body).object(), examples.value("folders").toObject());
+    }
+
     // Ticket 532: the bodies `packages/contracts` checks against the API's own schemas are the ones this app writes and reads.
     void theMachineReportIsTheContractsOwnExample() {
         auto fixture = [](const QString &name) {

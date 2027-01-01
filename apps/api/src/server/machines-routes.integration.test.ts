@@ -211,7 +211,7 @@ describe("quem ve e quem remove", () => {
     const [row] = (await ctx.query<{ programs: string; name: string }>("SELECT name, programs FROM machines WHERE user_id = 'ana'")).rows;
     expect(JSON.parse(row?.programs ?? "[]")).toEqual(report().programs);
     expect(Object.keys((await ctx.query("SELECT * FROM machines")).rows[0] ?? {}).sort()).toEqual(
-      ["app_version", "created_at", "id", "last_seen_at", "models", "name", "os", "programs", "request_seq", "user_id"],
+      ["app_version", "created_at", "id", "last_seen_at", "linked_projects", "models", "name", "os", "programs", "request_seq", "user_id"],
     );
     await ctx.database.execute(sql`SELECT 1`);
   });

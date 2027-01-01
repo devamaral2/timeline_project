@@ -623,7 +623,7 @@ void FakeApiClient::setOrderState(qint64 id, const QString &state) {
 }
 
 QList<MachineOrder> FakeApiClient::pendingOrders() const {
-    QList<MachineOrder> pending;
+    QList<MachineOrder> pending = m_folderRequests;
     for (const MachineOrder &order : m_orders)
         if (m_orderStates.value(order.id) == QLatin1String("pending"))
             pending << order;
@@ -661,6 +661,28 @@ void FakeApiClient::acceptMachineOrder(const QString &machineId, qint64 orderId,
             return MachineOrderAcceptance{true, {}};
         return MachineOrderAcceptance{false, state};
     });
+}
+
+void FakeApiClient::forgetFolderRequest(const QString &requestId) {
+    m_folderRequests.removeIf([&requestId](const MachineOrder &order) { return order.requestId == requestId; });
+}
+
+std::optional<QJsonObject> FakeApiClient::folderAnswer(const QString &requestId) const {
+    return m_folderAnswers.contains(requestId) ? std::optional(m_folderAnswers.value(requestId)) : std::nullopt;
+}
+
+void FakeApiClient::answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                                        ApiCallback<Unit> done) {
+    respond<Unit>("answerMachineFolder", {{"machineId", machineId}, {"requestId", requestId}, {"body", answer.toJson().toVariantMap()}},
+                  std::move(done), [this, requestId, answer]() -> ApiReply<Unit> {
+                      const bool waiting = std::any_of(m_folderRequests.cbegin(), m_folderRequests.cend(),
+                                                       [&](const MachineOrder &order) { return order.requestId == requestId; });
+                      if (!waiting)
+                          return {ApiError{ApiError::NotFound, 404, 0, "nobody waits"}, {}};
+                      forgetFolderRequest(requestId);
+                      m_folderAnswers.insert(requestId, answer.toJson());
+                      return {};
+                  });
 }
 
 QStringList FakeApiClient::localTurnStatuses(const QString &sessionId) const {

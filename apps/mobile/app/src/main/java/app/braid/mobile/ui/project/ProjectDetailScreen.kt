@@ -80,6 +80,7 @@ import app.braid.mobile.ui.documents.DocumentIcons
 import app.braid.mobile.ui.documents.IconLinkRow
 import app.braid.mobile.ui.documents.SavePill
 import app.braid.mobile.ui.documents.TextBox
+import app.braid.mobile.ui.folders.actions
 import app.braid.mobile.ui.taskdetail.ClampedText
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
@@ -93,17 +94,22 @@ import app.braid.mobile.ui.tasks.taskKindTone
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
  * artefato de onde se veio e a marca à esquerda do nome (tocar nela ou escolher no menu abre a edição de aparência); a
- * aparência (apenas enquanto edita), a descrição, as tarefas, os artefatos e o Registro.
+ * aparência (apenas enquanto edita), a descrição, o código (o repositório do GitHub e as pastas dos computadores), as tarefas, os
+ * artefatos e o Registro.
  */
 @Composable
 fun ProjectDetailPage(
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenProviders: () -> Unit,
     backDescription: String = "Voltar",
     viewModel: ProjectDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val code = viewModel.code
+    val codeState by code.state.collectAsStateWithLifecycle()
+    val pickerState by code.picker.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose {}
@@ -117,6 +123,26 @@ fun ProjectDetailPage(
         onRefresh = viewModel::pull,
         onShowMore = viewModel::showMore,
         onShowLess = viewModel::showLess,
+        code = CodeView(codeState, pickerState),
+        codeActions =
+            CodeActions(
+                onEditRepository = code::startRepositoryEdit,
+                onTypeRepository = code::typeRepository,
+                onSubmitRepository = code::submitRepository,
+                onCancelRepository = code::cancelRepositoryEdit,
+                onRemoveRepository = code::removeRepository,
+                onToggleAutonomy = code::toggleAutonomy,
+                onRetryAutonomy = code::retryAutonomy,
+                onConfirmWarning = code::confirmWarning,
+                onCancelWarning = code::cancelWarning,
+                onOpenProviders = onOpenProviders,
+                onPickFolder = code::startPicking,
+                onClosePicking = code::closePicking,
+                onUseFolder = code::useFolder,
+                onConfirmReplace = code::confirmReplace,
+                onCancelReplace = code::cancelReplace,
+                picker = code.picker.actions(),
+            ),
         appearance =
             AppearanceActions(
                 onStart = viewModel::startAppearanceEdit,
@@ -162,6 +188,8 @@ fun ProjectDetailContent(
     onRefresh: () -> Unit,
     onShowMore: (ProjectListName) -> Unit,
     onShowLess: (ProjectListName) -> Unit,
+    code: CodeView,
+    codeActions: CodeActions,
     appearance: AppearanceActions,
     edit: DescriptionActions,
 ) {
@@ -221,7 +249,18 @@ fun ProjectDetailContent(
                     ProjectDetailUiState.Loading -> Message("Carregando projeto…")
                     ProjectDetailUiState.Missing -> Message("Projeto não encontrado.", alert = true)
                     is ProjectDetailUiState.Failed -> Message("Não foi possível carregar o projeto. Tente novamente.", alert = true)
-                    is ProjectDetailUiState.Ready -> Body(state, onOpenTask, onOpenArtifact, onShowMore, onShowLess, appearance, edit)
+                    is ProjectDetailUiState.Ready ->
+                        Body(
+                            state,
+                            onOpenTask,
+                            onOpenArtifact,
+                            onShowMore,
+                            onShowLess,
+                            code,
+                            codeActions,
+                            appearance,
+                            edit,
+                        )
                 }
             }
         }
@@ -235,6 +274,8 @@ private fun Body(
     onOpenArtifact: (String) -> Unit,
     onShowMore: (ProjectListName) -> Unit,
     onShowLess: (ProjectListName) -> Unit,
+    code: CodeView,
+    codeActions: CodeActions,
     appearance: AppearanceActions,
     edit: DescriptionActions,
 ) {
@@ -262,6 +303,14 @@ private fun Body(
                 }
         }
     }
+    ProjectCodeSection(
+        projectId = info.project.id,
+        projectName = info.project.name,
+        repository = info.repository,
+        computers = state.project.computers,
+        view = code,
+        actions = codeActions,
+    )
     ProjectListSection(
         name = ProjectListName.Tasks,
         title = "Tarefas",

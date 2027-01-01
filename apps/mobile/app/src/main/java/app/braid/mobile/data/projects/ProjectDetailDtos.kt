@@ -5,6 +5,7 @@ import app.braid.mobile.data.artifacts.toDomain
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.project.AutomaticProjectMark
+import app.braid.mobile.domain.project.ProjectComputer
 import app.braid.mobile.domain.project.ProjectDetail
 import app.braid.mobile.domain.project.ProjectInfo
 import app.braid.mobile.domain.project.ProjectItems
@@ -30,6 +31,7 @@ data class ProjectInfoDto(
     val color: String? = null,
     val automatic: AutomaticProjectMarkDto? = null,
     val description: String,
+    val repository: String? = null,
     val createdAt: String,
     val updatedAt: String,
 )
@@ -46,6 +48,8 @@ data class ProjectDetailDto(
     val color: String? = null,
     val automatic: AutomaticProjectMarkDto? = null,
     val description: String,
+    val repository: String? = null,
+    val computers: List<ProjectComputerDto> = emptyList(),
     val createdAt: String,
     val updatedAt: String,
     val tasks: ProjectTasksDto,
@@ -69,6 +73,7 @@ fun ProjectInfoDto.toDomain() =
         project = ProjectDto(id, name, personal, glyph, glyphChosen, hue, color).toDomain(),
         automatic = automatic?.let { AutomaticProjectMark(it.glyph, it.hue) },
         description = description,
+        repository = repository,
         createdAt = OffsetDateTime.parse(createdAt).toInstant(),
         updatedAt = OffsetDateTime.parse(updatedAt).toInstant(),
     )
@@ -76,8 +81,9 @@ fun ProjectInfoDto.toDomain() =
 fun ProjectDetailDto.toDomain() =
     ProjectDetail(
         info =
-            ProjectInfoDto(id, name, personal, glyph, glyphChosen, hue, color, automatic, description, createdAt, updatedAt)
+            ProjectInfoDto(id, name, personal, glyph, glyphChosen, hue, color, automatic, description, repository, createdAt, updatedAt)
                 .toDomain(),
+        computers = computers.map { ProjectComputer(it.id, it.name) },
         tasks = ProjectItems(tasks.items.map { it.toDomain() }, tasks.total),
         artifacts = ProjectItems(artifacts.items.map { it.toDomain() }, artifacts.total),
     )

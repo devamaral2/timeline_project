@@ -6,6 +6,7 @@
 #include <QUuid>
 #include <memory>
 
+#include "folderlinks.h"
 #include "machinemodels.h"
 #include "session.h"
 
@@ -174,6 +175,21 @@ void MachineReporter::setModels(MachineModels *models) {
     connect(m_models, &MachineModels::moved, this, &MachineReporter::sendSoon);
 }
 
+void MachineReporter::setLinks(const FolderLinks *links) {
+    m_links = links;
+    // `changed` also follows the tab in front: only another list of projects is worth a report.
+    connect(m_links, &FolderLinks::changed, this, [this] {
+        if (m_session->state() == "signedIn" && linkedProjects() != m_report.linkedProjectIds)
+            sendSoon();
+    });
+}
+
+QStringList MachineReporter::linkedProjects() const {
+    QStringList ids = m_links->linkedFolders().keys();
+    ids.sort();
+    return ids.mid(0, kMaxLinkedProjects);
+}
+
 void MachineReporter::sendSoon() {
     if (!m_soon.isActive())
         m_soon.start();
@@ -209,6 +225,8 @@ void MachineReporter::send() {
         m_report.models = m_models->report();
         m_report.handledRequestId = m_settings->value(handledKey(), 0).toLongLong();
     }
+    if (m_links)
+        m_report.linkedProjectIds = linkedProjects();
     const QString user = m_session->userId();
     m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this), user](const ApiReply<MachineReportResult> &reply) {
         if (!self)

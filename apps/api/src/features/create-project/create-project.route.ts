@@ -12,7 +12,7 @@ export const createProjectOperation = {
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 
-/** `POST /api/projects`: cria um projeto do usuario pelo nome. */
+/** `POST /api/projects`: cria um projeto do usuario. */
 export function createProjectRoute(createProject: CreateProjectUseCase): ApiRoute {
   return {
     ...createProjectOperation,

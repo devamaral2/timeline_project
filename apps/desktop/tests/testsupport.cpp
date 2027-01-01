@@ -109,7 +109,7 @@ static QDir preparedDir(const QTemporaryDir &dir) {
     return QDir(dir.path());
 }
 
-Harness::Harness()
+Harness::Harness(bool startHidden)
     : theme((preparedDir(dir), dir.path())),
       translator(languageFile(dir)),
       api("https://fake.invalid"),
@@ -134,7 +134,9 @@ Harness::Harness()
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner),
       localChats(&api, &session, &workspace, &settings),
-      marks(&api, &session, &settings) {
+      marks(&api, &session, &settings),
+      autostartFile(dir.filePath("autostart/candeia.desktop")),
+      background({true, startHidden, false, autostartFile, "/usr/bin/candeia"}, &settings) {
     chat.picker()->setSettings(&settings);
     chat.setLocalReporter(&localChats); // ticket 288
     localChats.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // ADR 0093: the models of this computer are told with its id
@@ -179,6 +181,7 @@ Harness::Harness()
     setContext("links", &links);
     setContext("translator", &translator);
     setContext("theme", &theme);
+    setContext("backgroundMode", &background);
     setContext("session", &session);
     setContext("workspace", &workspace);
     setContext("chat", &chat);
@@ -220,6 +223,8 @@ bool Harness::load() {
     if (!m_window)
         return false;
     new LayoutGuard(m_window, m_window);
+    if (background.startHidden())
+        return !m_window->isVisible();
     m_window->resize(1280, 800);
     if (!QTest::qWaitForWindowExposed(m_window))
         return false;

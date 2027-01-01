@@ -12,7 +12,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineFolderAnswerSchema, machineFoldersInputSchema, machineFoldersSchema, openMachineFolderInputSchema, openedMachineFolderSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
@@ -28,7 +28,7 @@ import {
   artifactSchema,
   createArtifactRequestSchema,
   createArtifactResponseSchema,
-  createProjectInputSchema, projectInfoSchema, projectDetailSchema, updateProjectInputSchema,
+  createProjectInputSchema, projectInfoSchema, projectDetailSchema, projectSummarySchema, updateProjectInputSchema,
   createTaskInputSchema,
   createScheduledTaskInputSchema,
   updateScheduledTaskInputSchema,
@@ -140,6 +140,11 @@ export const documentedSchemas = {
   MachineTurnAccepted: machineTurnAcceptedSchema,
   MachineOrder: machineOrderSchema,
   MachineOrderAcceptance: machineOrderAcceptanceSchema,
+  MachineFoldersInput: machineFoldersInputSchema,
+  MachineFolders: machineFoldersSchema,
+  OpenMachineFolderInput: openMachineFolderInputSchema,
+  OpenedMachineFolder: openedMachineFolderSchema,
+  MachineFolderAnswer: machineFolderAnswerSchema,
   PersonAgents: personAgentsSchema,
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
@@ -197,6 +202,7 @@ export const documentedSchemas = {
   SetArtifactBookmarkInput: setArtifactBookmarkInputSchema,
   Project: projectSchema,
   ProjectInfo: projectInfoSchema,
+  ProjectSummary: projectSummarySchema,
   ProjectDetail: projectDetailSchema,
   UpdateProjectInput: updateProjectInputSchema,
   CreateProjectInput: createProjectInputSchema,
@@ -769,7 +775,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "O app espera as ordens da pessoa (long poll)",
     description:
       "Só do app do computador, com a sessão da pessoa (ADR 0093). Responde `text/event-stream` e acaba sozinho: na primeira leva de ordens (um frame `data:` por ordem, com `id` o número dela) ou em cerca de 25 s sem nenhuma, quando o app chama de novo. Um app por computador escuta de cada vez: o poll novo encerra o anterior. Comentários `: keep-alive` mantêm a conexão viva. A ordem entregue volta no poll seguinte até o app aceitá-la; ordem de turno vence em 120 s. O poll não conta nos 10 streams por pessoa e não renova o sinal de vida do computador (quem faz isso é o relato `PUT /api/ai/machines/{machineId}`).",
-    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn` ou `stop`).", schema: "MachineOrder", contentType: "text/event-stream" },
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn`, `stop`, `folders` ou `link_folder`; as duas de pasta não se aceitam: respondem-se em `/folders/{requestId}/answer`).", schema: "MachineOrder", contentType: "text/event-stream" },
     errors: { 400: "O id do computador não é um UUID.", 404: "O computador não existe para esta pessoa." },
   },
 
@@ -779,6 +785,41 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "O app só roda a ordem depois de `accepted: true`. A passagem de `pending` para aceita é atômica e só vale dentro da validade (120 s): ordem vencida ou cancelada responde `accepted: false` com o motivo (`expired`, `cancelled` ou `unknown`) e nunca roda; a API fecha o turno que ela abriu como falho, com o texto do motivo. Aceitar de novo a mesma ordem, do mesmo computador, repete o \"sim\". Só sessão.",
     success: { status: 200, description: "Se o app pode rodar a ordem.", schema: "MachineOrderAcceptance" },
     errors: { 400: "O id do computador não é um UUID ou o número da ordem não é válido." },
+  },
+
+  "POST /api/ai/machines/{machineId}/folders": {
+    tag: "Computadores da pessoa",
+    summary: "Lê as pastas dentro de uma pasta do computador",
+    description: "A API pede ao app do computador, pelo long poll das ordens, e espera até 15 s pela resposta (ADR 0102); nada é gravado. `path` é relativo à pasta pessoal de quem usa o computador (vazio é ela mesma) e nunca leva `/` no começo, `..` nem pasta oculta. Vêm até 300 pastas, por nome, cada uma com se tem um repositório git e o projeto ligado a ela naquele computador; `truncated` diz que há mais. Só sessão.",
+    body: "MachineFoldersInput",
+    success: { status: 200, description: "A pasta e as que há dentro dela.", schema: "MachineFolders" },
+    errors: {
+      400: `${invalid} Ou o id do computador não é um UUID.`,
+      404: "O computador não existe para esta pessoa.",
+      409: "`code: machine_offline`, `machine_no_answer` (o app não respondeu a tempo), `folder_not_found` (não existe ou não se abre), `folder_failed` ou `folders_busy` (pedidos demais esperando).",
+    },
+  },
+
+  "POST /api/ai/machines/{machineId}/folders/open": {
+    tag: "Computadores da pessoa",
+    summary: "Liga um projeto a uma pasta do computador",
+    description: "O app liga o projeto da pessoa à pasta naquele computador (ADR 0102). O caminho não é gravado no servidor, só que aquele computador tem uma pasta do projeto. Se o projeto já tem outra pasta naquele computador, a resposta é `project_has_folder` até a pessoa confirmar com `replace: true`. Repetir é seguro. Só sessão.",
+    body: "OpenMachineFolderInput",
+    success: { status: 200, description: "O projeto ligado à pasta.", schema: "OpenedMachineFolder" },
+    errors: {
+      400: `${invalid} Ou o id do computador não é um UUID.`,
+      404: "O computador ou o projeto não existe para esta pessoa.",
+      409: "`code: project_has_folder`, `folder_not_found`, `machine_offline`, `machine_no_answer`, `folder_failed` ou `folders_busy`.",
+    },
+  },
+
+  "POST /api/ai/machines/{machineId}/folders/{requestId}/answer": {
+    tag: "Computadores da pessoa",
+    summary: "O app responde um pedido de pasta",
+    description: "Só do app do computador, com a sessão da pessoa (ADR 0102): `requestId` é o `id` da ordem `folders` ou `link_folder` que o long poll trouxe. O corpo é fechado e só leva nomes de pasta, nunca um caminho. Só sessão.",
+    body: "MachineFolderAnswer",
+    success: { status: 204, description: "Entregue a quem esperava." },
+    errors: { 400: invalid, 404: "Ninguém espera mais por essa resposta." },
   },
 
   "DELETE /api/ai/machines/{machineId}": {
@@ -973,13 +1014,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/projects": {
     tag: "Projetos",
     summary: "Lista os projetos",
-    description: "Os projetos do usuário: `diario` primeiro e os outros por nome. O `diario` nasce na primeira leitura de quem ainda não tem nenhum.",
-    success: { status: 200, description: "Os projetos do usuário.", schema: "Project", list: true },
+    description: "Os projetos do usuário: `diario` primeiro e os outros por nome. O `diario` nasce na primeira leitura de quem ainda não tem nenhum. Cada um vem com a descrição, o repositório do GitHub (`null` sem um) e os computadores em que tem uma pasta (só na sessão; com outra credencial, `[]`); o caminho da pasta o servidor não sabe.",
+    success: { status: 200, description: "Os projetos do usuário.", schema: "ProjectSummary", list: true },
   },
   "POST /api/projects": {
     tag: "Projetos",
     summary: "Cria um projeto",
-    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos). Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo projeto em vez do 409 (a retomada de uma execução do agente repete a chamada).",
+    description: "O nome vale sem os espaços das pontas: de 1 a 60 caracteres, único por usuário sem distinguir maiúsculas de minúsculas (`diario` já existe para todos). `description` e `repository` são opcionais; o repositório vale como `dono/nome` ou como o endereço dele no GitHub, e não libera nada ao agente (isso é `PUT /api/ai/repositories/{owner}/{repo}`). Com `Idempotency-Key`, repetir a chamada que já deu certo devolve o mesmo projeto em vez do 409 (a retomada de uma execução do agente repete a chamada).",
     body: "CreateProjectInput",
     success: { status: 201, description: "O projeto foi criado.", schema: "Project" },
     errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome (ou a chave de idempotência está em uso por uma chamada em andamento).", 422: idempotencyReuse },
@@ -1007,10 +1048,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "PATCH /api/projects/{projectId}": {
     tag: "Projetos",
-    summary: "Troca a descrição de um projeto",
-    description: "A descrição vale sem os espaços das pontas, com até 2000 caracteres; vazia apaga a que havia. O nome não muda.",
+    summary: "Muda um projeto",
+    description: "A descrição vale sem os espaços das pontas, com até 2000 caracteres; vazia apaga a que havia. `repository` vale como `dono/nome` ou como o endereço dele no GitHub, e `null` o tira; não libera nem revoga nada do agente. O nome não muda.",
     body: "UpdateProjectInput",
-    success: { status: 200, description: "O projeto com a descrição nova.", schema: "ProjectInfo" },
+    success: { status: 200, description: "O projeto como ficou.", schema: "ProjectInfo" },
     errors: { 400: invalid, 404: "Projeto não encontrado." },
   },
 

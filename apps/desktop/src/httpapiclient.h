@@ -55,6 +55,8 @@ public:
                        ApiCallback<MachineReportResult> done) override;
     void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
     void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
+    void answerMachineFolder(const QString &machineId, const QString &requestId, const MachineFolderAnswer &answer,
+                             ApiCallback<Unit> done) override;
     void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;
 
 protected:

@@ -622,5 +622,9 @@
   "today": "today",
   "tomorrow": "tomorrow",
   "yesterday": "yesterday",
-  "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat.": "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat."
+  "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat.": "You have used your %1 free requests and no provider is connected. Save a provider's key in Settings to use the model in the chat.",
+  "Candeia is still open": "Candeia is still open",
+  "It keeps the folders and models of this computer within reach of the web and the phone. Open it again from the menu; Ctrl+Q quits.": "It keeps the folders and models of this computer within reach of the web and the phone. Open it again from the menu; Ctrl+Q quits.",
+  "Candeia starts with the computer and stays open when you close the window. Click to turn off": "Candeia starts with the computer and stays open when you close the window. Click to turn off",
+  "Start Candeia with the computer and keep it open when you close the window": "Start Candeia with the computer and keep it open when you close the window"
 }

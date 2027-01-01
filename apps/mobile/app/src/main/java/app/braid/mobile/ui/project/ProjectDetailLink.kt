@@ -12,7 +12,7 @@ import app.braid.mobile.domain.project.Project
 
 /**
  * A linha do projeto nos detalhes de uma tarefa ou de um artefato (o `ProjectDetailLink` do web): a porta para os
- * detalhes do projeto, e a única. Sem seta; a área de toque mínima é a do Compose, sem aumentar o fato.
+ * detalhes do projeto a partir deles. Sem seta; a área de toque mínima é a do Compose, sem aumentar o fato.
  */
 @Composable
 internal fun ProjectDetailLink(

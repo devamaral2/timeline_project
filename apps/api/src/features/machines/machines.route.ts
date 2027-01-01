@@ -1,8 +1,9 @@
-import type { MachineOrderAcceptance, MachineReportResult, MachineRequestResult, MachinesDto, MachineTurnAccepted } from "@repo/contracts";
+import type { MachineFoldersDto, MachineOrderAcceptance, MachineReportResult, MachineRequestResult, MachinesDto, MachineTurnAccepted, OpenedMachineFolderDto } from "@repo/contracts";
 import { MACHINE_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts";
 import { LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 import { LOCAL_CHAT_LIMITS } from "@repo/contracts/schemas";
 import type { ApiRoute, ApiRouteOperation, ApiStreamRoute } from "../../http/api-route";
+import type { MachineFoldersUseCase } from "./machine-folders.usecase";
 import type { MachineTurnsUseCase } from "./machine-turns.usecase";
 import type { MachinesUseCase } from "./machines.usecase";
 
@@ -84,4 +85,25 @@ export function acceptMachineOrderRoute(turns: MachineTurnsUseCase): ApiRoute<Ma
     ...acceptMachineOrderOperation,
     handler: ({ actor, params }) => turns.accept(actor.userId, params.machineId ?? "", params.orderId ?? ""),
   };
+}
+
+/** `POST /api/ai/machines/:machineId/folders`: as pastas dentro de uma do computador ligado (ADR 0102). E POST porque o caminho vai no corpo, fora dos logs de acesso. */
+export const listMachineFoldersOperation = { method: "POST", path: "/api/ai/machines/:machineId/folders", status: 200, ...session } as const satisfies ApiRouteOperation;
+
+export function listMachineFoldersRoute(folders: MachineFoldersUseCase): ApiRoute<MachineFoldersDto> {
+  return { ...listMachineFoldersOperation, handler: ({ actor, params, body }) => folders.list(actor.userId, params.machineId ?? "", body) };
+}
+
+/** `POST /api/ai/machines/:machineId/folders/open`: a pasta vira um projeto ligado a ela naquele computador. */
+export const openMachineFolderOperation = { method: "POST", path: "/api/ai/machines/:machineId/folders/open", status: 200, ...session } as const satisfies ApiRouteOperation;
+
+export function openMachineFolderRoute(folders: MachineFoldersUseCase): ApiRoute<OpenedMachineFolderDto> {
+  return { ...openMachineFolderOperation, handler: ({ actor, params, body }) => folders.open(actor.userId, params.machineId ?? "", body) };
+}
+
+/** `POST /api/ai/machines/:machineId/folders/:requestId/answer`: a resposta do app do computador a um pedido que ainda espera. */
+export const answerMachineFolderOperation = { method: "POST", path: "/api/ai/machines/:machineId/folders/:requestId/answer", status: 204, ...session } as const satisfies ApiRouteOperation;
+
+export function answerMachineFolderRoute(folders: MachineFoldersUseCase): ApiRoute<void> {
+  return { ...answerMachineFolderOperation, handler: ({ actor, params, body }) => folders.answer(actor.userId, params.machineId ?? "", params.requestId ?? "", body) };
 }

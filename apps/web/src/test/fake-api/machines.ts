@@ -1,10 +1,14 @@
 import {
-  type MachineCatalogModelDto, type MachineDto, type MachineModelDto, type MachineRequestAction, type MachineRequestResult, type MachinesDto, type MachineTurnAccepted,
-  type MachineTurnInput, ollamaModelRef, type RequestDto,
+  type MachineCatalogModelDto, type MachineDto, type MachineFoldersDto, type MachineFoldersInput, type MachineModelDto, type MachineRequestAction,
+  type MachineRequestResult, type MachinesDto, type MachineTurnAccepted, type MachineTurnInput, ollamaModelRef, type OpenedMachineFolderDto,
+  type OpenMachineFolderInput, type RequestDto,
 } from "@repo/contracts";
-import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema } from "@repo/contracts/schemas";
+import {
+  machineFoldersInputSchema, machineFoldersSchema, machineModelRequestSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema,
+  machineTurnInputSchema, openedMachineFolderSchema, openMachineFolderInputSchema,
+} from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
-import { FAKE_PERSONAL_PROJECT } from "./projects";
+import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 
 /** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do computador. */
 
@@ -50,7 +54,12 @@ export const MACHINE_CATALOG_FIXTURE: MachineCatalogModelDto[] = [
   { id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", description: "O mais leve da lista.", bytes: 1_212_103_520, ramGb: 8 },
 ];
 
-export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
+/** O disco de um computador falso: cada pasta pelo caminho relativo à pasta pessoal, e se ela é um repositório git. */
+export type FakeDisk = Record<string, { repository?: boolean; projectId?: string }>;
+
+export function machinesArea(seed: readonly MachineDto[] = [], disk: FakeDisk = {}): FakeArea {
+  const folders = structuredClone(disk);
+  const known = (path: string) => path === "" || Object.hasOwn(folders, path);
   /** O relogio do pedido: os testes o fixam. */
   const requestedAt = "2026-12-24T12:00:00.000Z";
   const read = (store: FakeStore): MachineDto[] => {
@@ -121,6 +130,47 @@ export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
           } as unknown as RequestDto);
           conversations.set(id, { ...base, status: "running", turnId: input.id, turns: [...(base.turns ?? []), turn] } as RequestDto);
           return { status: 200, body: { requestId: id, turnId: input.id, created: !existing } satisfies MachineTurnAccepted };
+        },
+      },
+      {
+        // As pastas do computador (ADR 0102): a API falsa faz também o papel do app que as lê.
+        method: "POST", path: "/api/ai/machines/:machineId/folders", input: machineFoldersInputSchema, output: machineFoldersSchema,
+        handle: (request, store) => {
+          const { path } = request.body as MachineFoldersInput;
+          const machine = read(store).find((entry) => entry.id === request.params.machineId);
+          if (!machine) return { status: 404 };
+          if (!machine.online) return { status: 409, code: "machine_offline" };
+          if (!known(path)) return { status: 409, code: "folder_not_found" };
+          const projectOf = (target: string) => fakeProjectById(store, folders[target]?.projectId ?? "") ?? null;
+          const prefix = path ? `${path}/` : "";
+          const inside = Object.keys(folders).filter((entry) => entry.startsWith(prefix) && !entry.slice(prefix.length).includes("/"));
+          return {
+            status: 200,
+            body: {
+              path, repository: folders[path]?.repository ?? false, project: projectOf(path), truncated: false,
+              folders: inside.map((entry) => ({
+                name: entry.slice(prefix.length), repository: folders[entry]?.repository ?? false, project: projectOf(entry),
+              })),
+            } satisfies MachineFoldersDto,
+          };
+        },
+      },
+      {
+        method: "POST", path: "/api/ai/machines/:machineId/folders/open", input: openMachineFolderInputSchema, output: openedMachineFolderSchema,
+        handle: (request, store) => {
+          const { path, projectId, replace } = request.body as OpenMachineFolderInput;
+          const machine = read(store).find((entry) => entry.id === request.params.machineId);
+          if (!machine) return { status: 404 };
+          if (!machine.online) return { status: 409, code: "machine_offline" };
+          const folder = folders[path];
+          if (!folder) return { status: 409, code: "folder_not_found" };
+          const project = fakeProjectById(store, projectId);
+          if (!project) return { status: 404 };
+          const other = Object.entries(folders).find(([entry, value]) => entry !== path && value.projectId === project.id);
+          if (other && !replace) return { status: 409, code: "project_has_folder" };
+          if (other) other[1].projectId = undefined;
+          folder.projectId = project.id;
+          return { status: 200, body: { project } satisfies OpenedMachineFolderDto };
         },
       },
       {
