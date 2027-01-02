@@ -80,7 +80,7 @@
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "^1.66.1",
     "@repo/normalization": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.1",
     "cross-env": "^10.1.0",
