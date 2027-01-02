@@ -25,8 +25,12 @@ O fluxo local usa estas portas por padrão:
 | Serviço | Porta padrão | Uso pelo app |
 |---|---:|---|
 | Web | `3000` | Opcional; usado para comparar a experiência mobile |
-| API | `3001` | Eventos, tags e chat |
-| Auth | `3002` | Login, sessão, refresh e logout |
+| API | `3001` | Nenhum direto: o Auth repassa `/api/*` a ela |
+| Auth | `3002` | Login, sessão, refresh, logout e todo `/api/*` |
+
+O app só fala com o Auth. A API aceita apenas pedidos com o crachá que o Auth
+assina ([ADR 0070](../adr/0070-saem-os-segredos-combinados.md)): chamada direto
+na porta dela, responde 401 a tudo, mesmo com a sessão válida.
 
 As portas da API e do Auth podem ser diferentes em uma worktree isolada. Nesse
 caso, o arquivo `.env.local` é a fonte de verdade.
@@ -495,15 +499,15 @@ continuam sendo executados a partir da raiz pelo pnpm.
 
 ## 6. Configurar o ambiente local do backend
 
-O app Kotlin debug aponta, por padrão, para:
+O app Kotlin debug aponta, por padrão, para o Auth, no login e em `/api/*`:
 
 ```text
-API:  http://localhost:3001
-Auth: http://localhost:3002
+http://localhost:3002
 ```
 
-O script `pnpm dev:mobile` usa `adb reverse` para fazer o `localhost` do
-emulador/aparelho apontar para a máquina de desenvolvimento. Portanto, o
+O script `pnpm dev:mobile` usa `adb reverse` para fazer essa porta do
+emulador/aparelho chegar ao Auth da máquina de desenvolvimento, seja qual for a
+porta dele no `.env.local`. Portanto, o
 backend precisa estar rodando no computador, e não dentro do emulador.
 
 ### 6.1 Definir as credenciais do 1Password
@@ -589,7 +593,19 @@ Auth não usam banco externo.
 Se alguma das portas estiver ocupada, escolha outras portas livres e use os
 mesmos números em todo o procedimento. Por exemplo, se API usar `3101` e Auth
 `3102`, altere `API_PORT` e `AUTH_PORT` no `.env.local`; o script mobile lerá
-esses valores automaticamente.
+`AUTH_PORT` automaticamente.
+
+Ao trocar a porta do Auth na worktree principal, diga também aos outros serviços
+onde ele está, no mesmo `.env.local`:
+
+```dotenv
+AUTH_SERVICE_URL=http://127.0.0.1:3102
+BACKEND_URL=http://127.0.0.1:3102
+```
+
+Sem `AUTH_SERVICE_URL`, a API procura na porta `3002` as chaves que conferem o
+crachá, não as encontra e responde 401 a tudo. `BACKEND_URL` é o endereço que o
+web usa. Numa worktree secundária, os dois saem das portas dela sozinhos.
 
 ### 6.4 Configurar uma worktree secundária
 
@@ -611,7 +627,7 @@ O comando não provisiona a worktree principal por segurança. Não use
 `FORCE_MAIN=1` sem ter certeza de que deseja substituir o `.env.local` e o
 ambiente local da principal.
 
-Ao terminar, anote as portas exibidas no resumo do comando. Elas serão usadas
+Ao terminar, anote as portas exibidas no resumo do comando. A do Auth será usada
 automaticamente por `pnpm dev:mobile`, desde que o `.env.local` permaneça na
 raiz dessa mesma worktree.
 
@@ -673,24 +689,22 @@ visual e para acessar a tela web de login.
 
 ### 8.1 Verificar API e Auth
 
-Em um terceiro terminal, confirme que a documentação está respondendo:
+Em um terceiro terminal, confira o código HTTP de cada um:
 
 ```bash
-curl -f http://127.0.0.1:3001/docs
-curl -f http://127.0.0.1:3002/docs
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/docs
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3002/health/ready
 ```
 
-No PowerShell, use:
+No PowerShell, use `curl.exe` no lugar de `curl` e `NUL` no lugar de `/dev/null`.
 
-```powershell
-Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3001/docs
-Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3002/docs
-```
+O esperado é `401` na API, que está no ar e recusa quem chega sem o crachá do
+Auth, e `200` no Auth. `000` é falta de conexão.
 
 Se você usa portas diferentes, substitua `3001` e `3002` pelos valores de
 `API_PORT` e `AUTH_PORT` em `.env.local`.
 
-Se os comandos retornarem erro de conexão:
+Se algum não tiver conexão:
 
 1. confirme que os terminais A e B continuam em execução;
 2. confira as portas em `.env.local`;
@@ -707,29 +721,29 @@ Se os comandos retornarem erro de conexão:
 
 ### 9.1 Usando as portas padrão
 
-Se API e Auth usam `3001` e `3002`, nenhuma alteração é necessária. O build
-debug usa estes fallbacks:
+Nenhuma alteração é necessária. O build debug usa este endereço, tanto para o
+login quanto para `/api/*`:
 
 ```text
-braid.apiUrl=http://localhost:3001
 braid.authUrl=http://localhost:3002
 ```
 
 ### 9.2 Usando portas diferentes
 
-Crie ou edite `apps/mobile/local.properties` e adicione:
+Também não é preciso mudar o app: `pnpm dev:mobile` encaminha a porta `3002` do
+aparelho para a porta do Auth no `.env.local`.
+
+Só o endereço do MCP que a tela "Chaves de acesso" copia sai com a porta `3002`.
+Para copiá-lo com a porta real, crie ou edite `apps/mobile/local.properties`,
+adicione a linha abaixo e instale o app de novo; o script encaminha essa porta
+também:
 
 ```properties
-braid.apiUrl=http://localhost:PORTA_DA_API
 braid.authUrl=http://localhost:PORTA_DO_AUTH
 ```
 
-Exemplo, se `.env.local` usa API `3101` e Auth `3102`:
-
-```properties
-braid.apiUrl=http://localhost:3101
-braid.authUrl=http://localhost:3102
-```
+`braid.apiUrl` não existe mais. O build ignora essa linha, se ela ainda estiver
+no arquivo, porque o app nunca fala direto com a porta da API.
 
 Esse arquivo também pode conter `sdk.dir`. Não substitua uma linha `sdk.dir`
 existente; apenas acrescente as propriedades `braid.*`.
@@ -791,8 +805,9 @@ pnpm dev:mobile
 
 O script faz, nesta ordem:
 
-1. lê `API_PORT` e `AUTH_PORT` de `.env.local` ou `.env`;
-2. executa `adb reverse` para API e Auth;
+1. lê `AUTH_PORT` de `.env.local` ou `.env`;
+2. executa `adb reverse` da porta `3002` do aparelho para a do Auth e, se ela
+   for outra, também da porta real;
 3. executa `installDebug` pelo Gradle;
 4. abre `app.braid.mobile/.MainActivity`.
 
@@ -805,21 +820,20 @@ Confirme os encaminhamentos:
 adb reverse --list
 ```
 
-Você deve ver as portas da API e do Auth encaminhadas para o host.
+Você deve ver `tcp:3002` encaminhada para a porta do Auth no host. A porta da API
+não aparece, porque o app não a usa.
 
 ### 11.2 Caminho manual
 
 Se precisar executar cada etapa separadamente:
 
 ```bash
-API_PORT=3001
 AUTH_PORT=3002
-adb reverse "tcp:${API_PORT}" "tcp:${API_PORT}"
-adb reverse "tcp:${AUTH_PORT}" "tcp:${AUTH_PORT}"
+adb reverse tcp:3002 "tcp:${AUTH_PORT}"
 pnpm --filter @repo/mobile run android
 ```
 
-Troque os números pelas portas reais. O comando `android` instala o debug e
+Troque o valor de `AUTH_PORT` pela porta real do Auth. O comando `android` instala o debug e
 abre a Activity principal, mas não configura `adb reverse` sozinho.
 
 ### 11.3 Caminho pelo Android Studio
@@ -833,12 +847,11 @@ abre a Activity principal, mas não configura `adb reverse` sozinho.
 Antes de usar o botão **Run**, execute manualmente:
 
 ```bash
-adb reverse tcp:3001 tcp:3001
 adb reverse tcp:3002 tcp:3002
 ```
 
-Se usar portas diferentes, substitua os números. O botão do Android Studio
-instala e abre o app, mas não lê automaticamente `API_PORT` e `AUTH_PORT` do
+Se o Auth usar outra porta, troque só o segundo número. O botão do Android
+Studio instala e abre o app, mas não lê automaticamente `AUTH_PORT` do
 `.env.local`.
 
 ## 12. Fazer login no primeiro uso
@@ -864,8 +877,8 @@ Senha: o valor de ADMIN_PASSWORD do Environment local
 
 Não passe a senha na linha de comando e não a coloque em `.env.local`.
 
-Preencha o e-mail e a senha na tela do app. Após o login, o app deve chamar a
-API com um bearer token e abrir a agenda.
+Preencha o e-mail e a senha na tela do app. Após o login, o app deve chamar
+`/api/*` no Auth com um bearer token e abrir a agenda.
 
 ## 13. Validação completa
 
@@ -879,11 +892,11 @@ verdadeiros:
 - [ ] `adb devices` mostra pelo menos um dispositivo com estado `device`.
 - [ ] As migrations da API foram aplicadas.
 - [ ] As migrations do Auth foram aplicadas.
-- [ ] API responde em `/docs`.
-- [ ] Auth responde em `/docs`.
+- [ ] API responde `401` em `/docs`.
+- [ ] Auth responde `200` em `/health/ready`.
 - [ ] `pnpm --filter @repo/mobile run test` passa.
 - [ ] `pnpm --filter @repo/mobile run build` passa.
-- [ ] `adb reverse --list` mostra API e Auth.
+- [ ] `adb reverse --list` mostra `tcp:3002` encaminhada para a porta do Auth.
 - [ ] O APK debug foi instalado.
 - [ ] A tela de login aparece.
 - [ ] O login é aceito.
@@ -1004,23 +1017,32 @@ Não substitua uma chave ausente por valor aleatório.
 
 ### O app abre, mas mostra erro de rede
 
-1. Confirme API e Auth com `curl` no host.
+1. Confirme API e Auth com `curl` no host, como no passo 8.1.
 2. Confirme o dispositivo com `adb devices`.
 3. Execute `adb reverse --list`.
-4. Refaça os encaminhamentos:
+4. Refaça o encaminhamento, com a porta real do Auth no segundo número:
 
    ```bash
-   adb reverse tcp:3001 tcp:3001
    adb reverse tcp:3002 tcp:3002
    ```
 
-5. Se as portas não forem padrão, atualize `apps/mobile/local.properties`.
+5. Se `apps/mobile/local.properties` tiver `braid.authUrl`, confira se a porta é
+   a do Auth.
 6. Reinstale o debug com `pnpm dev:mobile`.
 7. Leia o Logcat para identificar se o erro é de API, Auth ou autenticação.
 
+### O login funciona, mas a API responde 401 a tudo
+
+O pedido chegou à API sem um crachá do Auth que ela consiga conferir.
+
+1. Reinstale o debug com `pnpm dev:mobile`: um APK antigo ainda chama a porta da
+   API direto.
+2. Se a porta do Auth não for `3002` na worktree principal, confira
+   `AUTH_SERVICE_URL` no `.env.local` (passo 6.3) e reinicie a API.
+
 ### O login retorna erro
 
-1. Confirme que o Auth está respondendo em `/docs`.
+1. Confirme que o Auth responde `200` em `/health/ready`.
 2. Confirme que as migrations do Auth foram aplicadas.
 3. Confirme e-mail e senha.
 4. Se o banco for novo, crie a conta de desenvolvimento com `create-admin` e
