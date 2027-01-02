@@ -18,6 +18,7 @@ export const companiesOf = ({ providers, efforts }: Raw) =>
       name: model.name,
       connections: [{
         provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false,
+        ...(provider.id === "openrouter" ? { noDataCollection: true } : {}),
         ...(model.id === provider.defaultModel ? { providerDefault: true } : {}),
       }],
     })),

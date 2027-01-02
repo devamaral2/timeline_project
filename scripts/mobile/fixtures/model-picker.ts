@@ -149,7 +149,8 @@ const ASKED: (ModelSelection | null)[] = [
   select("openrouter", "google/gemini-4-neon", "none"),
   select("openrouter", "sumiu/modelo", "max", { fast: true }),
   select("openrouter", "openai/gpt-6.2-sol", "low", { noDataCollection: true }),
-  // A exigência pedida numa conexão que não a tem.
+  // A exigência num modelo que saiu da lista, e numa conexão que não a tem.
+  select("openrouter", "sumiu/outro", "low", { noDataCollection: true }),
   select("anthropic", "claude-sonnet-5-6", "low", { noDataCollection: true }),
   select(COMPUTER, "bonsai-2-9b", "medium"),
   // Um computador que desligou.

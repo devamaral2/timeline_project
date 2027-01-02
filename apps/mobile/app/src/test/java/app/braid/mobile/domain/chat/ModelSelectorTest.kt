@@ -150,6 +150,20 @@ class ModelSelectorTest {
         }
 
     @Test
+    fun `a provider command brings back the refusal to collect data, as the picker does`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            val refusing = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Low, noDataCollection = true)
+            selector.choose(Picked(refusing, PickerMemory()))
+
+            selector.chooseProvider(ModelProvider.Anthropic)
+            assertEquals(false, state().picker?.selection?.noDataCollection)
+            selector.chooseProvider(ModelProvider.OpenRouter)
+            assertEquals(refusing, state().picker?.selection)
+        }
+
+    @Test
     fun `what the person asked for in the picker stays until the choice goes back to the default`() =
         runBlocking {
             backend.route("GET", optionsPath, fixture("chat-model-options"))

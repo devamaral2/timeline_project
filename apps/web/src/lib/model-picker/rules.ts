@@ -120,7 +120,9 @@ export interface Picked {
 /** Guarda as chaves da escolha atual, para elas voltarem quando a pessoa voltar a este modelo ou conexão. */
 function remember(asked: ModelSelection | null, companies: readonly ModelCompanyDto[], memory: PickerMemory): PickerMemory {
   const connection = asked && findChoice(companies, asked)?.connection;
-  if (!asked || !connection) return memory;
+  if (!asked) return memory;
+  // Um modelo que saiu da lista leva a exigência para o que entra no lugar dele: ela nunca some sem a pessoa a desligar.
+  if (!connection) return asked.noDataCollection ? { ...memory, noDataCollection: { ...memory.noDataCollection, [asked.provider]: true } } : memory;
   return {
     ...memory,
     ...(connection.fast ? { fast: { ...memory.fast, [connectionKey(asked)]: Boolean(asked.fast) } } : {}),

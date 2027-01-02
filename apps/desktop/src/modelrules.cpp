@@ -41,8 +41,12 @@ QString factoryTitle(const QString &origin) {
 // Keeps the switches of the current choice, to come back when the person returns to this model or connection.
 Memory remember(const ModelChoice &asked, const Companies &companies, Memory memory) {
     const Found found = findChoice(companies, asked);
-    if (!found)
+    if (!found) {
+        // A model that left the list takes the refusal to the one in its place: it never goes away unless the person turns it off.
+        if (asked.noDataCollection)
+            memory.noDataCollection.insert(asked.provider, true);
         return memory;
+    }
     if (found.connection->fast)
         memory.fast.insert(connectionKey(asked), asked.fast);
     if (found.connection->ultracode)

@@ -248,10 +248,13 @@ void ModelPicker::useModel(const QString &tab, const QString &provider, const QS
 bool ModelPicker::chooseProvider(const QString &tab, const QString &provider) {
     State &now = state(tab);
     const QString model = providerModel(m_options.companies, provider, now.models.value(provider));
-    if (model.isEmpty())
+    const Found found = findChoice(m_options.companies, {provider, model});
+    if (!found)
         return false;
-    now.asked.provider = provider;
-    now.asked.model = model;
+    // With the switches of the connection, as in the sheet.
+    const Picked picked = chooseConnection(now.asked, *found.connection, m_options.companies, now.memory);
+    now.asked = picked.asked;
+    now.memory = picked.memory;
     now.origin = State::Pick;
     now.models.insert(provider, model);
     now.onComputer = false;

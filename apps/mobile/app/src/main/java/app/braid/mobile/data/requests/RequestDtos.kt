@@ -360,7 +360,7 @@ data class ModelConnectionDto(
     val efforts: List<String> = emptyList(),
     val fast: Boolean = false,
     val ultracode: Boolean = false,
-    /** Só no fio quando é o caso. */
+    /** Estes dois, só no fio quando é o caso. */
     val noDataCollection: Boolean = false,
     val providerDefault: Boolean = false,
 )

@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { getFreeUsage } from "@/lib/api/providers";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from "@/lib/model-picker/favorites";
-import { EMPTY_MEMORY, type Picked, type PickerMemory, sentSelection } from "@/lib/model-picker/rules";
+import { chooseConnection, EMPTY_MEMORY, type Picked, type PickerMemory, sentSelection } from "@/lib/model-picker/rules";
 import {
   type StoredModelSelection, defaultSelectionState, connectionsOf, resolveSelection, withProvider,
 } from "./model-selection";
@@ -169,12 +169,14 @@ function isCurrent({ provider, model, effort, fast, ultracode, noDataCollection 
     && !current.noDataCollection === !noDataCollection;
 }
 
-/** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */
+/** Troca de provedor: retoma o modelo que ele tinha na ultima vez e as chaves da conexao, como no seletor. Devolve a escolha nova, ou nada se ele nao existe aqui. */
 export function chooseModelProvider(provider: ModelProvider): ModelSelection | undefined {
-  const { options, state } = snapshot;
-  if (!options || connectionsOf(options, provider).length === 0) return undefined;
-  const next = withProvider(options, state ?? resolveSelection(options, null), provider);
-  commit(next);
+  const { options, state, memory } = snapshot;
+  if (!options || !state) return undefined;
+  const { model } = withProvider(options, state, provider).current;
+  const connection = connectionsOf(options, provider).find((item) => item.model === model);
+  if (!connection) return undefined;
+  chooseInConversation(chooseConnection(state.current, connection, options.companies, memory));
   return currentModelSelection();
 }
 

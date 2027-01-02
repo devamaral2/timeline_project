@@ -236,6 +236,7 @@ export const personAgents = defineTable("person_agents", {
   modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
+  modelNoDataCollection: c.boolean,
   features: c.json<string[]>().nullable(),
   programs: c.json<string[]>().nullable(),
   skills: c.json<string[]>(),
@@ -312,6 +313,7 @@ export const modelPreferences = defineTable("model_preferences", {
   defaultEffort: c.oneOf(MODEL_EFFORTS),
   defaultFast: c.boolean,
   defaultUltracode: c.boolean,
+  defaultNoDataCollection: c.boolean,
   updatedAt: c.timestamp,
 });
 

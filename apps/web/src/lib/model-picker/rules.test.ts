@@ -118,6 +118,12 @@ test("\"Não coletar meus dados\" segue o OpenRouter em todo modelo dele, e não
   expect(chooseEntry(off.asked, model("GPT-6 Sol"), COMPANIES, off.memory)?.asked).toEqual(at("openrouter", "openai/gpt-6"));
 });
 
+test("o modelo que saiu da lista leva \"Não coletar meus dados\" para o que entra no lugar dele", () => {
+  const retired = { ...at("openrouter", "sumiu/modelo"), noDataCollection: true };
+  const view = storedView(retired, COMPANIES, EMPTY_MEMORY);
+  expect(chooseEntry(view.asked, model("GPT-6 Sol"), COMPANIES, view.memory)?.asked).toEqual({ ...at("openrouter", "openai/gpt-6"), noDataCollection: true });
+});
+
 test("o que o servidor guardou mantém o nível pedido enquanto resulta nele", () => {
   const asked = chooseLevel(at("openrouter", "openai/gpt-6"), "max", EMPTY_MEMORY).memory;
   expect(storedView(at("openrouter", "openai/gpt-6", "high"), COMPANIES, asked).asked?.effort).toBe("max");

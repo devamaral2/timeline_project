@@ -2588,7 +2588,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -2608,6 +2609,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -2702,7 +2704,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -2722,6 +2725,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -2825,7 +2829,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -2845,6 +2850,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -2950,7 +2956,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -2970,6 +2977,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3074,7 +3082,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3094,6 +3103,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3197,7 +3207,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3217,6 +3228,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3318,7 +3330,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3338,6 +3351,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3443,7 +3457,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3463,6 +3478,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3568,7 +3584,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3588,6 +3605,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3692,7 +3710,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3712,6 +3731,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3818,7 +3838,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3838,6 +3859,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -3943,7 +3965,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -3963,6 +3986,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4069,7 +4093,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4089,6 +4114,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4193,7 +4219,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4213,6 +4240,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4321,7 +4349,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4341,6 +4370,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4430,7 +4460,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4450,6 +4481,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4551,7 +4583,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4571,6 +4604,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4656,7 +4690,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4676,6 +4711,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4761,7 +4797,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4781,6 +4818,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -4866,7 +4904,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -4886,6 +4925,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -5001,7 +5041,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -5021,6 +5062,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -5177,7 +5219,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -5197,6 +5240,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -5313,7 +5357,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -5333,6 +5378,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]
@@ -5499,7 +5545,8 @@
                         "max"
                       ],
                       "fast": false,
-                      "ultracode": false
+                      "ultracode": false,
+                      "noDataCollection": true
                     }
                   ]
                 },
@@ -5519,6 +5566,7 @@
                       ],
                       "fast": false,
                       "ultracode": false,
+                      "noDataCollection": true,
                       "providerDefault": true
                     }
                   ]

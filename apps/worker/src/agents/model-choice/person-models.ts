@@ -92,7 +92,7 @@ const retired = (model: string, provider: string): RunFailedError =>
 
 /** Com a exigencia ligada e nenhum provedor que a atenda: repetir nao muda, e o modelo nunca e chamado sem ela. */
 const noPrivateProvider = (model: string): RunFailedError =>
-  new RunFailedError(`${MODEL_RETIRED_CODE}: O OpenRouter não tem agora, para o modelo ${model}, um provedor que não colete dados. Escolha outro modelo ou desligue “Não coletar meus dados”.`, false);
+  new RunFailedError(`${MODEL_RETIRED_CODE}: O OpenRouter não tem agora, para o modelo ${model}, um provedor que não colete dados. Escolha outro modelo, desligue “Não coletar meus dados” ou confira a privacidade da sua conta no OpenRouter.`, false);
 
 export interface PersonModelsOptions {
   /** So dos testes: o modelo roteirizado, que recebe a chave como o pi a receberia. */

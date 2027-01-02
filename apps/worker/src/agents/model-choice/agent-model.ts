@@ -16,8 +16,8 @@ export function namingAgent(error: unknown, name: string): unknown {
 }
 
 /**
- * As chaves da execucao para o modelo proprio de um agente: o que derruba a execucao no meio da chamada (nenhum provedor sem
- * coleta de dados, o computador que parou) diz o nome dele.
+ * As chaves da execucao para o modelo proprio de um agente: o erro de modelo que derruba a execucao no meio da chamada (nenhum
+ * provedor sem coleta de dados) diz o nome dele.
  */
 export const keysNaming = (keys: RunKeys, name: string): RunKeys => ({
   ...keys,

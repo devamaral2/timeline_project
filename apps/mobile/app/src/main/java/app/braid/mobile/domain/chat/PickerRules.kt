@@ -173,7 +173,12 @@ private fun remember(
     memory: PickerMemory,
 ): PickerMemory {
     if (asked == null) return memory
-    val connection = companies.connectionOf(asked) ?: return memory
+    val connection = companies.connectionOf(asked)
+    if (connection == null) {
+        // Um modelo que saiu da lista leva a exigência para o que entra no lugar dele: ela nunca some sem a pessoa a desligar.
+        if (!asked.noDataCollection) return memory
+        return memory.copy(noDataCollection = memory.noDataCollection + (asked.provider to true))
+    }
     return memory.copy(
         fast = if (connection.fast) memory.fast + (asked.key to asked.fast) else memory.fast,
         ultracode = if (connection.ultracode) memory.ultracode + (asked.provider to asked.ultracode) else memory.ultracode,
@@ -352,7 +357,7 @@ data class PickerSwitch(
     val on: Boolean,
 )
 
-/** Ultracode e Modo rápido, só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
+/** Ultracode, Modo rápido e "Não coletar meus dados", só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
 fun pickerSwitches(
     kind: PickerTargetKind,
     asked: ModelSelection?,

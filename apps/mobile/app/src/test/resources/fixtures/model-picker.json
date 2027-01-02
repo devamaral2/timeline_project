@@ -1444,6 +1444,15 @@
     },
     {
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": null
+    },
+    {
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -2819,6 +2828,124 @@
       "result": {
         "provider": "openrouter",
         "model": "openai/gpt-6.2-sol",
+        "effort": "low",
+        "noDataCollection": true
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": true,
+          "google/gemini-4-neon": false
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "result": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
         "effort": "low",
         "noDataCollection": true
       }
@@ -20678,6 +20805,1463 @@
     },
     {
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "anthropic/claude-opus-5.6",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "anthropic/claude-opus-5.6",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "anthropic/claude-sonnet-5.6",
+      "result": {
+        "asked": {
+          "provider": "claude_code",
+          "model": "sonnet",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "anthropic/claude-haiku-5.5",
+      "result": {
+        "asked": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "~anthropic/claude-latest",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "~anthropic/claude-latest",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "openai/gpt-6.2-sol",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "openai/gpt-6.2-sol",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "openai/gpt-6.2-mini",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-6.2-mini",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "openai/o-lite",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "o-lite",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "openai/gpt-image",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-image",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "openai/gpt-latest",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "google/gemini-4-neon",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "google/gemini-4-neon",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "baidu/ernie-5.5",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "baidu/ernie-5.5",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "deepseek/deepseek-flash",
+      "result": {
+        "asked": {
+          "provider": "free",
+          "model": "~deepseek/deepseek-flash-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "model": "prism-ml/bonsai-2-9b",
+      "result": {
+        "asked": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "anthropic/claude-opus-5.6",
+      "result": {
+        "asked": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "anthropic/claude-sonnet-5.6",
+      "result": {
+        "asked": {
+          "provider": "claude_code",
+          "model": "sonnet",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "anthropic/claude-haiku-5.5",
+      "result": {
+        "asked": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "~anthropic/claude-latest",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "~anthropic/claude-latest",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "openai/gpt-6.2-sol",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "openai/gpt-6.2-mini",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-6.2-mini",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "openai/o-lite",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "o-lite",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "openai/gpt-image",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-image",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "openai/gpt-latest",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "google/gemini-4-neon",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "google/gemini-4-neon",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "baidu/ernie-5.5",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "baidu/ernie-5.5",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "deepseek/deepseek-flash",
+      "result": {
+        "asked": {
+          "provider": "free",
+          "model": "~deepseek/deepseek-flash-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "model": "prism-ml/bonsai-2-9b",
+      "result": {
+        "asked": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "anthropic/claude-opus-5.6",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "anthropic/claude-opus-5.6",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "anthropic/claude-sonnet-5.6",
+      "result": {
+        "asked": {
+          "provider": "claude_code",
+          "model": "sonnet",
+          "effort": "low",
+          "ultracode": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "anthropic/claude-haiku-5.5",
+      "result": {
+        "asked": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "~anthropic/claude-latest",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "~anthropic/claude-latest",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "openai/gpt-6.2-sol",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "openai/gpt-6.2-sol",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "openai/gpt-6.2-mini",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-6.2-mini",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "openai/o-lite",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "o-lite",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "openai/gpt-image",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-image",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "openai/gpt-latest",
+      "result": {
+        "asked": {
+          "provider": "openai",
+          "model": "gpt-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "google/gemini-4-neon",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "google/gemini-4-neon",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "baidu/ernie-5.5",
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "baidu/ernie-5.5",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "deepseek/deepseek-flash",
+      "result": {
+        "asked": {
+          "provider": "free",
+          "model": "~deepseek/deepseek-flash-latest",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "model": "prism-ml/bonsai-2-9b",
+      "result": {
+        "asked": {
+          "provider": "machine-00000000-0000-4000-8000-000000000001",
+          "model": "bonsai-2-9b",
+          "effort": "low"
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -31157,6 +32741,182 @@
     },
     {
       "stored": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "sumiu/outro",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {}
+        }
+      }
+    },
+    {
+      "stored": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "max",
+        "provider": "claude_code"
+      },
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "sumiu/outro",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {},
+          "effort": "max",
+          "provider": "claude_code"
+        }
+      }
+    },
+    {
+      "stored": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {
+          "claude_code": true
+        },
+        "fast": {
+          "claude_code|opus": true,
+          "anthropic|claude-opus-5-6": true
+        },
+        "noDataCollection": {
+          "openrouter": true
+        },
+        "effort": "minimal",
+        "provider": "openrouter"
+      },
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "sumiu/outro",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {},
+          "ultracode": {
+            "claude_code": true
+          },
+          "fast": {
+            "claude_code|opus": true,
+            "anthropic|claude-opus-5-6": true
+          },
+          "noDataCollection": {
+            "openrouter": true
+          },
+          "effort": "minimal",
+          "provider": "openrouter"
+        }
+      }
+    },
+    {
+      "stored": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": true,
+          "google/gemini-4-neon": false
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "sumiu/outro",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {
+            "anthropic/claude-haiku-5.5": true,
+            "google/gemini-4-neon": false
+          },
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {}
+        }
+      }
+    },
+    {
+      "stored": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "result": {
+        "asked": {
+          "provider": "openrouter",
+          "model": "sumiu/outro",
+          "effort": "low",
+          "noDataCollection": true
+        },
+        "memory": {
+          "thinkOff": {
+            "anthropic/claude-haiku-5.5": false,
+            "google/gemini-4-neon": true
+          },
+          "ultracode": {},
+          "fast": {},
+          "noDataCollection": {},
+          "effort": "high"
+        }
+      }
+    },
+    {
+      "stored": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -31770,6 +33530,15 @@
       "sent": {
         "provider": "openrouter",
         "model": "openai/gpt-6.2-sol",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": "esforço baixo"
+    },
+    {
+      "sent": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
         "effort": "low",
         "noDataCollection": true
       },
@@ -32579,6 +34348,50 @@
     {
       "kind": "conversation",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "conversation",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "conversation",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -33493,6 +35306,50 @@
     {
       "kind": "default",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "default",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "default",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -34357,6 +36214,50 @@
     {
       "kind": "router",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Por privacidade, aqui só valem os modelos pelo OpenRouter."
+      }
+    },
+    {
+      "kind": "router",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Por privacidade, aqui só valem os modelos pelo OpenRouter."
+      }
+    },
+    {
+      "kind": "router",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -35187,6 +37088,50 @@
       "asked": {
         "provider": "openrouter",
         "model": "openai/gpt-6.2-sol",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Por privacidade, aqui só valem os modelos pelo OpenRouter."
+      }
+    },
+    {
+      "kind": "checker",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Por privacidade, aqui só valem os modelos pelo OpenRouter."
+      }
+    },
+    {
+      "kind": "checker",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
         "effort": "low",
         "noDataCollection": true
       },
@@ -36111,6 +38056,50 @@
     {
       "kind": "helper",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "helper",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "helper",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -37020,6 +39009,50 @@
           "medium"
         ],
         "chosen": "low"
+      }
+    },
+    {
+      "kind": "agent",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {},
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {}
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
+      }
+    },
+    {
+      "kind": "agent",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "memory": {
+        "thinkOff": {
+          "anthropic/claude-haiku-5.5": false,
+          "google/gemini-4-neon": true
+        },
+        "ultracode": {},
+        "fast": {},
+        "noDataCollection": {},
+        "effort": "high"
+      },
+      "conversation": null,
+      "result": {
+        "kind": "text",
+        "text": "Este modelo não está disponível agora. Escolha outro."
       }
     },
     {
@@ -37334,6 +39367,16 @@
     {
       "kind": "conversation",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
+    },
+    {
+      "kind": "conversation",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -37529,6 +39572,16 @@
     {
       "kind": "default",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
+    },
+    {
+      "kind": "default",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -37676,6 +39729,16 @@
     {
       "kind": "router",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
+    },
+    {
+      "kind": "router",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -37815,6 +39878,16 @@
       "asked": {
         "provider": "openrouter",
         "model": "openai/gpt-6.2-sol",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
+    },
+    {
+      "kind": "checker",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
         "effort": "low",
         "noDataCollection": true
       },
@@ -38018,6 +40091,16 @@
     {
       "kind": "helper",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
+    },
+    {
+      "kind": "helper",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -38209,6 +40292,16 @@
           "on": true
         }
       ]
+    },
+    {
+      "kind": "agent",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": []
     },
     {
       "kind": "agent",
@@ -38481,6 +40574,20 @@
     {
       "kind": "conversation",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
+      }
+    },
+    {
+      "kind": "conversation",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -38755,6 +40862,20 @@
     {
       "kind": "default",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
+      }
+    },
+    {
+      "kind": "default",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -39029,6 +41150,20 @@
     {
       "kind": "router",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
+      }
+    },
+    {
+      "kind": "router",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -39303,6 +41438,20 @@
     {
       "kind": "checker",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
+      }
+    },
+    {
+      "kind": "checker",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -39583,6 +41732,20 @@
     {
       "kind": "helper",
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
+      }
+    },
+    {
+      "kind": "helper",
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -39858,6 +42021,20 @@
         "company": "openai",
         "name": "GPT-6.2 Sol",
         "note": "OpenRouter"
+      }
+    },
+    {
+      "kind": "agent",
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "conversation": null,
+      "result": {
+        "name": "sumiu/outro",
+        "note": "openrouter"
       }
     },
     {
@@ -40567,6 +42744,17 @@
     {
       "favorites": [],
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [],
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -40800,6 +42988,20 @@
         "google/gemini-4-neon"
       ],
       "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
         "provider": "anthropic",
         "model": "claude-sonnet-5-6",
         "effort": "low",
@@ -41061,6 +43263,22 @@
       "marked": [
         "openrouter"
       ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/outro",
+        "effort": "low",
+        "noDataCollection": true
+      },
+      "result": "favorites",
+      "marked": []
     },
     {
       "favorites": [

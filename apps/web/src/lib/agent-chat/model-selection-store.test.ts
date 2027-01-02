@@ -69,6 +69,15 @@ test("abrir uma conversa fixa o modelo dela no seletor, mesmo fora das opções:
   expect(currentModelSelection()).toEqual(retired);
 });
 
+test("o comando de provedor retoma \"Não coletar meus dados\" de quem o ligou, como o seletor", async () => {
+  await loadModelOptions();
+  const refusing = { provider: "openrouter", model: "google/gemini-4-neon", effort: "low", noDataCollection: true } as const;
+  chooseInConversation({ asked: refusing, memory: EMPTY_MEMORY });
+
+  expect(chooseModelProvider("anthropic")).not.toHaveProperty("noDataCollection");
+  expect(chooseModelProvider("openrouter")).toEqual(refusing);
+});
+
 test("sem escolha da pessoa, reler as opções acompanha o padrão novo do servidor", async () => {
   await loadModelOptions();
   const changed = { provider: "openai", model: "gpt-6.2-mini", effort: "high" } as const;
