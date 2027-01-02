@@ -38,7 +38,7 @@ test("o artigo de outro dia cai na leitura daquele dia, que nasce às 18h dele",
   expect(today.readingTaskId).not.toBe(placed.readingTaskId);
 });
 
-test("a página lida é nota e o documento de um vídeo é uma transcrição, atualizado no lugar", async () => {
+test("a página lida é uma página e o documento de um vídeo é uma transcrição, atualizado no lugar", async () => {
   const { gate, artifactRepository } = setup();
   const video = { ...article, sourceUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", body: "Fonte: [YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ)\n\nNa fila\n" };
 
@@ -46,7 +46,7 @@ test("a página lida é nota e o documento de um vídeo é uma transcrição, at
   const queued = await gate.place({ actor, article: { ...video, type: "youtube_transcript" } });
   const delivered = await gate.place({ actor, article: { ...video, type: "youtube_transcript", name: "Entrevista" }, artifactId: queued.artifactId });
 
-  expect((await artifactRepository.findById(page.artifactId))?.type).toBe("text");
+  expect((await artifactRepository.findById(page.artifactId))?.type).toBe("web_page");
   expect(delivered).toMatchObject({ artifactId: queued.artifactId, artifactCreated: false });
   expect(await artifactRepository.findById(queued.artifactId)).toMatchObject({ type: "youtube_transcript", name: "Entrevista" });
 });
@@ -81,4 +81,35 @@ test("com a execucao que grava, o que nasce leva created_by_run_id e o que ja ex
   });
   expect((await artifactRepository.findById(other.artifactId))?.createdByRunId).toBe("run-3");
   expect((await taskRepository.findById(other.readingTaskId))?.createdByRunId).toBe("run-1");
+});
+
+test("guardar de novo soma as tags, troca os metadados que vieram e mantém os que não vieram", async () => {
+  const { gate, artifactRepository } = setup();
+  const metadata = { author: "Ana Lima", summary: "O corte." };
+  const { artifactId } = await gate.place({ actor, article: { ...article, tags: ["economia"], metadata } });
+  expect(await artifactRepository.findById(artifactId)).toMatchObject({ tags: ["economia"], data: { metadata } });
+
+  await gate.place({ actor, article: { ...article, tags: ["juros", "economia"] } });
+  expect(await artifactRepository.findById(artifactId)).toMatchObject({ tags: ["economia", "juros"], data: { metadata } });
+
+  await gate.place({ actor, article: { ...article, metadata: {} } });
+  const cleared = await artifactRepository.findById(artifactId);
+  expect(cleared?.tags).toEqual(["economia", "juros"]);
+  expect(cleared?.data).toEqual({ body: article.body });
+});
+
+test("o nome provisório não troca o que a pessoa deu", async () => {
+  const { gate, artifactRepository } = setup();
+  const { artifactId } = await gate.place({ actor, article: { ...article, name: "Meu nome" } });
+  await gate.place({ actor, article: { ...article, name: "Vídeo do YouTube (x)", provisionalName: true }, artifactId });
+  expect((await artifactRepository.findById(artifactId))?.name).toBe("Meu nome");
+});
+
+test("descrever muda o nome, as tags e os metadados sem tocar no texto, e só do dono", async () => {
+  const { gate, artifactRepository } = setup();
+  const { artifactId } = await gate.place({ actor, article: { ...article, tags: ["a"] } });
+  await gate.describe({ userId: "outra-pessoa" }, artifactId, { name: "Invasão" });
+  await gate.describe(actor, artifactId, { name: "Novo", tags: ["b"], metadata: { author: "Ana" } });
+  const described = await artifactRepository.findById(artifactId);
+  expect(described).toMatchObject({ name: "Novo", tags: ["a", "b"], data: { body: article.body, metadata: { author: "Ana" } } });
 });

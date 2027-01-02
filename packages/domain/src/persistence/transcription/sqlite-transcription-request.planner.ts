@@ -68,7 +68,8 @@ export class SqliteTranscriptionRequestPlanner implements TranscriptionRequestPl
     let readingTask: Task;
     if (saved) {
       // O mesmo video ja esta na Leitura diaria: o documento dele e atualizado, como uma pagina guardada de novo.
-      artifact = saved.revise({ type: article.type, name: article.name, data: { body: article.body }, ...(projectId ? { projectId } : {}) });
+      // O nome do artigo ainda e o provisorio: o que o documento tem fica.
+      artifact = saved.revise({ type: article.type, data: { body: article.body }, ...(projectId ? { projectId } : {}) });
       artifacts.push({ op: "update", entity: artifact, expectedRevision: saved.revision });
     } else {
       artifact = Artifact.create({

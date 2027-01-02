@@ -1,4 +1,4 @@
-import type { ArtifactType, DailyReadingInput } from "@repo/contracts";
+import type { ArtifactType, DailyReadingInput, SavedContentMetadata } from "@repo/contracts";
 
 /** O nome da tarefa em que as páginas lidas no dia se juntam. */
 export const DAILY_READING_TASK_NAME = "Leitura diária";
@@ -7,14 +7,22 @@ const NAME_MAX = 200;
 
 /** O que guarda o artefato de uma página lida. */
 export interface ReadingArticle {
-  /** O tipo do artefato. Ausente, é a nota (`text`) de uma página lida; o documento de um vídeo é uma transcrição. */
-  type?: Extract<ArtifactType, "youtube_transcript" | "whatsapp_summary">;
+  type: Extract<ArtifactType, "web_page" | "youtube_transcript" | "whatsapp_summary">;
   name: string;
+  /** O nome é só o que se sabe por enquanto: num artefato que já existe, vale o nome que ele tem. */
+  provisionalName?: boolean;
   /** A linha da fonte, uma linha em branco e o markdown da página. */
   body: string;
   /** O endereço como ele entra na linha da fonte: é por ele que a mesma página é reconhecida. */
   sourceUrl: string;
+  /** Somam-se às que o artefato já tem. */
+  tags?: string[];
+  /** Ausentes, os que o artefato já tem ficam. */
+  metadata?: SavedContentMetadata;
 }
+
+/** O que monta o artigo: a página da extensão, ou o vídeo, que leva o canal (`byline`) na linha da fonte. */
+export type ReadingArticleInput = DailyReadingInput & { byline?: string };
 
 /** "Leitura Diaria" e "leitura  diária" são a mesma tarefa: sem acento, sem caixa e sem espaço sobrando. */
 export function isDailyReadingName(name: string): boolean {
@@ -42,6 +50,11 @@ export function readingSourceUrl(url: string): string | null {
   return parsed.href.replace(/\(/g, "%28").replace(/\)/g, "%29");
 }
 
+/** O título em uma linha só, no tamanho de um nome de artefato. */
+export function readingName(title: string): string {
+  return title.replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+}
+
 /** Texto que entra entre colchetes de um link: uma linha só, sem fechar o colchete antes da hora. */
 function linkLabel(text: string): string {
   return text.replace(/\s+/g, " ").trim().replace(/[\\[\]]/g, "\\$&");
@@ -52,15 +65,21 @@ function linkLabel(text: string): string {
  * ("Fonte: [site](endereço) · autor"), para que o texto guardado diga de onde
  * veio mesmo fora da tarefa.
  */
-export function composeReadingArticle(input: DailyReadingInput): ReadingArticle | null {
+export function composeReadingArticle(input: ReadingArticleInput): ReadingArticle | null {
   const sourceUrl = readingSourceUrl(input.url);
   if (!sourceUrl) return null;
   const host = new URL(sourceUrl).hostname.replace(/^www\./, "");
   const site = linkLabel(input.siteName ?? "") || host;
   const byline = input.byline?.replace(/\s+/g, " ").trim();
   const source = `Fonte: [${site}](${sourceUrl})${byline ? ` · ${byline}` : ""}`;
-  const name = input.title.replace(/\s+/g, " ").trim().slice(0, NAME_MAX) || host;
-  return { name, body: `${source}\n\n${input.markdown.trim()}\n`, sourceUrl };
+  return {
+    type: "web_page",
+    name: readingName(input.title) || host,
+    body: `${source}\n\n${input.markdown.trim()}\n`,
+    sourceUrl,
+    ...(input.tags ? { tags: input.tags } : {}),
+    ...(input.metadata ? { metadata: input.metadata } : {}),
+  };
 }
 
 const SOURCE_LINE = /^Fonte: \[(?:\\.|[^\]\\])*\]\(([^()\s]+)\)/;

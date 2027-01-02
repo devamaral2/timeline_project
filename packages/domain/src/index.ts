@@ -30,6 +30,7 @@ export * from "./artifacts/types/food-data";
 export * from "./artifacts/pending-food";
 export * from "./artifacts/types/sleep-data";
 export * from "./artifacts/types/sleep-nights";
+export * from "./artifacts/types/saved-content-data";
 export * from "./artifacts/types/text-data";
 export * from "./artifacts/types/training-data";
 export * from "./artifacts/types/workout-data";

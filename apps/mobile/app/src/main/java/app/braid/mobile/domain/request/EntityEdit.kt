@@ -52,6 +52,7 @@ fun editEntityTypeOfArtifact(
         ArtifactType.EmailSummary,
         ArtifactType.WhatsAppSummary,
         ArtifactType.YoutubeTranscript,
+        ArtifactType.WebPage,
         -> EditEntityType.Text
     }
 }

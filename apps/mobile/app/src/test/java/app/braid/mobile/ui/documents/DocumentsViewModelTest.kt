@@ -126,6 +126,7 @@ class DocumentsViewModelTest {
                     ArtifactType.EmailSummary,
                     ArtifactType.WhatsAppSummary,
                     ArtifactType.YoutubeTranscript,
+                    ArtifactType.WebPage,
                     ArtifactType.Food,
                     ArtifactType.Sleep,
                     ArtifactType.Training,
@@ -138,7 +139,7 @@ class DocumentsViewModelTest {
                 viewModel.state.value.shown!!
                     .map { it.type },
             )
-            assertEquals("13 artefatos", viewModel.state.value.caption)
+            assertEquals("14 artefatos", viewModel.state.value.caption)
 
             chooseMode(viewModel, ViewMode.Agent)
             assertEquals(
@@ -310,7 +311,7 @@ class DocumentsViewModelTest {
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
-            assertEquals(13, state.owned!!.size)
+            assertEquals(14, state.owned!!.size)
             assertEquals(state.shown, state.placed)
         }
 

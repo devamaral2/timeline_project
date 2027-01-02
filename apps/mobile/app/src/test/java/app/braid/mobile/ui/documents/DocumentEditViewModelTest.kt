@@ -395,6 +395,7 @@ class DocumentEditViewModelTest {
                 Triple("doc-news", "documents-detail-news", "news"),
                 Triple("doc-email", "documents-detail-email-summary", "email_summary"),
                 Triple("doc-youtube", "documents-detail-youtube-transcript", "youtube_transcript"),
+                Triple("doc-page", "documents-detail-web-page", "web_page"),
             ).forEach { (id, detail, code) ->
                 backend.route("GET", "/api/artifacts/$id", fixture(detail))
                 backend.route("PATCH", "/api/artifacts/$id", MockResponse().setResponseCode(204))

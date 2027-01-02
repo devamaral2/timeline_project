@@ -4,6 +4,7 @@ import type {
   ArtifactView,
   CustomArtifactDefinition,
   FreeTrainingData,
+  SavedContentMetadata,
   SleepData,
   SleepPreviousNight,
   TrainingData,
@@ -212,6 +213,19 @@ function sessionBlocks(type: WorkoutSessionArtifactType, data: WalkingRunningDat
   return blocks;
 }
 
+/** Os metadados de uma pagina ou de um video guardado, que as telas poem acima do texto. Sem nenhum, nao ha o que mostrar. */
+function savedContentView(metadata: SavedContentMetadata | undefined): ArtifactView | undefined {
+  const items = [
+    ...(metadata?.author ? [{ label: "Autor", value: metadata.author }] : []),
+    ...(metadata?.publishedOn ? [{ label: "Publicado em", value: metadata.publishedOn.split("-").reverse().join("/") }] : []),
+  ];
+  const blocks: ViewBlock[] = [
+    ...(items.length > 0 ? [{ type: "facts" as const, dense: true, items }] : []),
+    ...(metadata?.summary ? [{ type: "section" as const, style: "sub" as const, title: "Resumo", children: [{ type: "text" as const, style: "body" as const, text: metadata.summary }] }] : []),
+  ];
+  return blocks.length > 0 ? { version: 1, spacing: "regular", blocks } : undefined;
+}
+
 /**
  * A tela do artefato (ADR 0074), a partir do que a leitura devolve. `undefined` nos tipos que nao sao um registro: os de
  * texto (markdown e fichas), os arquivos do agente e o exercicio do catalogo. `custom` pede a definicao do tipo.
@@ -228,6 +242,9 @@ export function artifactViewOf(artifact: ArtifactDto, definition?: CustomArtifac
     case "treadmill":
     case "free_training":
       return { version: 1, spacing: "loose", hue: WORKOUT_HUES[artifact.type], blocks: sessionBlocks(artifact.type, artifact.data) };
+    case "web_page":
+    case "youtube_transcript":
+      return savedContentView(artifact.data.metadata);
     case "custom":
       return definition ? customArtifactView(definition, artifact.data.values) : undefined;
     default:

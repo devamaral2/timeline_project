@@ -7,6 +7,7 @@ import type { CustomArtifactData, CustomArtifactTypeRef } from "./custom-artifac
 import type { AgentFileData } from "./types/agent-file-data";
 import type { FoodData } from "./types/food-data";
 import type { SleepData, SleepPreviousNight } from "./types/sleep-data";
+import type { SavedContentData } from "./types/saved-content-data";
 import type { TextData } from "./types/text-data";
 import type { TrainingData } from "./types/training-data";
 import type { WorkoutData } from "./types/workout-data";
@@ -18,6 +19,7 @@ export type ArtifactType =
   | "email_summary"
   | "whatsapp_summary"
   | "youtube_transcript"
+  | "web_page"
   | "food"
   | "sleep"
   | "training"
@@ -95,7 +97,8 @@ export type ArtifactDto =
   | ArtifactDtoOf<"news", TextData>
   | ArtifactDtoOf<"email_summary", TextData>
   | ArtifactDtoOf<"whatsapp_summary", TextData>
-  | ArtifactDtoOf<"youtube_transcript", TextData>
+  | ArtifactDtoOf<"youtube_transcript", SavedContentData>
+  | ArtifactDtoOf<"web_page", SavedContentData>
   | ArtifactDtoOf<"food", FoodData>
   | (ArtifactDtoOf<"sleep", SleepData> & {
       /**

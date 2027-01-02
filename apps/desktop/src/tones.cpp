@@ -9,7 +9,7 @@ namespace {
 const QHash<QString, double> &typeHues() {
     static const QHash<QString, double> hues{
         {"text", 187.8},     {"news", 212},   {"email_summary", 38}, {"whatsapp_summary", 152},
-        {"youtube_transcript", 14}, {"food", 72}, {"sleep", 287.8},  {"training", 134.8},
+        {"youtube_transcript", 14}, {"web_page", 170}, {"food", 72}, {"sleep", 287.8},  {"training", 134.8},
         {"workout", 232.5},  {"skill", 212},  {"agent", 187.8},     {"router", 252},
     };
     return hues;

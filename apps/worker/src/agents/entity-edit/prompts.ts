@@ -128,6 +128,7 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele:
 - \`id\`: SEMPRE o \`id\` do \`Alvo\`.
 - \`content\`: o texto COMPLETO novo. Para "acrescentar", repita o texto atual e some o que foi pedido.
 - Em \`news\`, \`email_summary\`, \`whatsapp_summary\` e \`youtube_transcript\` o texto vira fichas na tela: mantenha a estrutura como está. Cada título \`##\` e \`###\`, as linhas \`Fonte:\`, \`Fontes:\`, \`De:\` e \`Prazo:\`, os parágrafos só de links e as marcas \`{#t-123}\` e os links \`#t-123\` ficam iguais; mude só o que o pedido diz.
+- Em \`web_page\` (uma página guardada), a primeira linha, \`Fonte:\`, fica igual.
 - \`name\` e \`tags\`: novos valores; \`null\` significa "não muda".
 
 # Regras

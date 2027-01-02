@@ -15,7 +15,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `apps/auth` | Identidade: convite, login, sessão e permissões, e proxy de autenticação na frente da API (porta 3002). | Fastify, SQLite |
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
 | `apps/desktop` | App desktop para Linux Mint 22 e Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
-| `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
+| `apps/extension` | Extensão do Chrome “Leitura diária”: uma aba para guardar a página aberta ou pedir a transcrição de um vídeo do YouTube, com tags, resumo, autor e, se a pessoa quiser, uma tarefa. | Chrome MV3 |
 | `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp, whisper.cpp, pyannote |
 | `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |
 | `packages/timeline` | Datas, janelas, agrupamento e regras de agendamento (`@repo/timeline`). | TypeScript |
@@ -53,7 +53,7 @@ Uma tarefa carrega executor, tipo, status e tempo. O executor (`actor`) é uma p
 
 ### Artefato
 
-O artefato guarda conteúdo e não tem status, horário nem executor. Tipos de texto livre: `text`, `news`, `email_summary`, `whatsapp_summary`, `youtube_transcript`. Há também `router`, `food`, `sleep`, `training` e `workout`, e os treinos do relógio `walking_running`, `treadmill` e `free_training`.
+O artefato guarda conteúdo e não tem status, horário nem executor. Tipos de texto livre: `text`, `news`, `email_summary`, `whatsapp_summary`, `youtube_transcript`, `web_page`. Há também `router`, `food`, `sleep`, `training` e `workout`, e os treinos do relógio `walking_running`, `treadmill` e `free_training`.
 
 Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `uses` ou `deletes`, sempre no sentido de quem produz para o que foi produzido (ADR 0012). O campo `artifactTypes` da tarefa lista os tipos dos artefatos ligados a ela, de qualquer relação; `artifacts[].relation` diz qual é a relação.
 

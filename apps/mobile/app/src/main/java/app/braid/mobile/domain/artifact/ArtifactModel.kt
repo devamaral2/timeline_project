@@ -8,6 +8,7 @@ fun artifactTypeLabel(type: ArtifactType): String =
         ArtifactType.EmailSummary -> "Resumo de e-mail"
         ArtifactType.WhatsAppSummary -> "Resumo de WhatsApp"
         ArtifactType.YoutubeTranscript -> "Transcrição"
+        ArtifactType.WebPage -> "Página"
         ArtifactType.Food -> "Refeição"
         ArtifactType.Sleep -> "Sono"
         ArtifactType.Training -> "Treino"
@@ -30,8 +31,8 @@ fun artifactTypeName(artifact: Artifact): String = artifact.customType?.name ?: 
 
 /**
  * O matiz (oklch, em graus) da cápsula de cada tipo, o `TYPE_HUES` do web: a luminosidade e o croma vêm do tema
- * (`kindLightness`, `kindChroma`), só o matiz muda. Os tipos que a exploração antecipa (imagem, vídeo, áudio, PDF, página
- * salva e código) já estão aqui; o que não estiver sai na cápsula neutra.
+ * (`kindLightness`, `kindChroma`), só o matiz muda. Os tipos que a exploração antecipa (imagem, vídeo, áudio, PDF e
+ * código) já estão aqui; o que não estiver sai na cápsula neutra.
  */
 private val TYPE_HUES: Map<String, Double> =
     mapOf(
@@ -40,7 +41,7 @@ private val TYPE_HUES: Map<String, Double> =
         "video" to 22.0,
         "audio" to 342.0,
         "pdf" to 10.0,
-        "web_clip" to 170.0,
+        "web_page" to 170.0,
         "code" to 230.0,
         "news" to 212.0,
         "email_summary" to 38.0,

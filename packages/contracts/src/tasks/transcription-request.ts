@@ -1,3 +1,5 @@
+import type { SavedContentMetadata } from "../artifacts/types/saved-content-data";
+
 /**
  * `POST /api/tasks/transcription-requests`: o link de um vídeo do YouTube que a
  * pessoa quer ler como texto. O pedido nasce na hora, na fila do serviço local
@@ -6,6 +8,12 @@
 export interface TranscriptionRequestInput {
   /** O endereço do vídeo: `watch?v=`, `youtu.be/`, `shorts/`, `embed/` ou `live/`. */
   url: string;
+  /** O nome que a pessoa deu ao documento. Ausente, ele é o do vídeo, quando a transcrição chega. */
+  title?: string;
+  /** As tags do documento; somam-se às que ele já tem. */
+  tags?: string[];
+  /** Os metadados do documento; ausentes, os que ele tem ficam. */
+  metadata?: SavedContentMetadata;
 }
 
 export interface TranscriptionRequestResult {

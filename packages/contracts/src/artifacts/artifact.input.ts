@@ -1,5 +1,6 @@
 import type { FoodData } from "./types/food-data";
 import type { SleepData } from "./types/sleep-data";
+import type { SavedContentData } from "./types/saved-content-data";
 import type { TextData } from "./types/text-data";
 import type { TrainingData, TrainingInputData } from "./types/training-data";
 
@@ -19,7 +20,9 @@ interface ArtifactInputBase {
 }
 
 /** Os tipos de texto livre que precisam ser ditos na criacao: sem `type`, o artefato nasce nota (`text`). */
-type NamedFreeTextType = "news" | "email_summary" | "whatsapp_summary" | "youtube_transcript";
+type NamedFreeTextType = "news" | "email_summary" | "whatsapp_summary";
+/** Os de texto livre que também levam metadados: a transcrição e a página. */
+type SavedContentType = "youtube_transcript" | "web_page";
 
 /**
  * Um artefato novo. `type` ausente e texto livre. O alimento entra como texto
@@ -29,6 +32,7 @@ type NamedFreeTextType = "news" | "email_summary" | "whatsapp_summary" | "youtub
 export type CreateArtifactInput =
   | (ArtifactInputBase & { type?: "text"; data: TextData })
   | (ArtifactInputBase & { type: NamedFreeTextType; data: TextData })
+  | (ArtifactInputBase & { type: SavedContentType; data: SavedContentData })
   | (ArtifactInputBase & { type: "food"; data: FoodCreateInput })
   | (ArtifactInputBase & { type: "sleep"; data?: Partial<SleepData> })
   | (ArtifactInputBase & { type: "training"; data?: TrainingInputData });
@@ -37,6 +41,7 @@ export type CreateArtifactInput =
 export type ArtifactDataInput =
   | { type: "text"; data: TextData }
   | { type: NamedFreeTextType; data: TextData }
+  | { type: SavedContentType; data: SavedContentData }
   | { type: "food"; data: FoodData }
   | { type: "sleep"; data: SleepData }
   | { type: "training"; data: TrainingData };

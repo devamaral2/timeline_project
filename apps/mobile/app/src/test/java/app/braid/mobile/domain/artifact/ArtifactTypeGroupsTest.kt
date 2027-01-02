@@ -8,7 +8,14 @@ import org.junit.Test
 /** Os dois grupos de tipo: texto livre (lido e editado como o texto) e tipos com corpo em markdown (texto livre e roteador). */
 class ArtifactTypeGroupsTest {
     private val freeText =
-        setOf(ArtifactType.Text, ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.WhatsAppSummary, ArtifactType.YoutubeTranscript)
+        setOf(
+            ArtifactType.Text,
+            ArtifactType.News,
+            ArtifactType.EmailSummary,
+            ArtifactType.WhatsAppSummary,
+            ArtifactType.YoutubeTranscript,
+            ArtifactType.WebPage,
+        )
 
     @Test
     fun `texto livre e o texto as noticias o resumo de email o do whatsapp e a transcricao`() {

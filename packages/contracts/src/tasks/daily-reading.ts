@@ -1,6 +1,8 @@
+import type { SavedContentMetadata } from "../artifacts/types/saved-content-data";
+
 /**
  * `POST /api/tasks/daily-reading`: uma página que a pessoa leu, já em markdown.
- * Vira um artefato de texto na tarefa "Leitura diária" do dia, que nasce junto
+ * Vira um artefato de página (`web_page`) na tarefa "Leitura diária" do dia, que nasce junto
  * quando ainda não existe.
  */
 export interface DailyReadingInput {
@@ -11,8 +13,10 @@ export interface DailyReadingInput {
   markdown: string;
   /** O nome do site, quando a página diz. */
   siteName?: string;
-  /** Quem assina o texto. */
-  byline?: string;
+  /** As tags do artefato. Numa página já guardada, somam-se às que ela tem. */
+  tags?: string[];
+  /** Os metadados do artefato. Numa página já guardada, substituem os que ela tem; ausentes, eles ficam. */
+  metadata?: SavedContentMetadata;
 }
 
 export interface DailyReadingResult {

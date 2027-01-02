@@ -21,6 +21,10 @@
       "actor": "human"
     },
     {
+      "type": "web_page",
+      "actor": "human"
+    },
+    {
       "type": "food",
       "actor": "human"
     },

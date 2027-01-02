@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Guardar na Leitura diária</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body data-view="loading">
+    <section class="view message" data-for="loading" aria-live="polite"><p class="quiet">Lendo a página…</p></section>
+
+    <section class="view message" data-for="notice" id="notice" role="status" aria-live="polite"></section>
+
+    <form class="view" data-for="form" id="form" novalidate>
+      <div class="scroll">
+        <p class="source"><span id="kind" class="kind"></span><span id="host" class="host"></span></p>
+        <label class="sr-only" for="title">Título</label>
+        <textarea id="title" class="title" rows="1" maxlength="300" spellcheck="false"></textarea>
+        <p id="note" class="note" hidden></p>
+
+        <div class="rows">
+          <div class="row">
+            <label for="author">Autor</label>
+            <input id="author" type="text" maxlength="200" placeholder="Sem autor" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="row">
+            <label for="published">Publicado em</label>
+            <input id="published" type="date" />
+          </div>
+          <div class="row tags-row">
+            <label for="tag-input">Tags</label>
+            <div>
+              <div class="tags" id="tags">
+                <input id="tag-input" type="text" maxlength="60" placeholder="Adicionar tag" autocomplete="off" spellcheck="false" />
+              </div>
+              <fieldset id="suggestions" class="suggestions" aria-label="Tags que você já usa" hidden></fieldset>
+            </div>
+          </div>
+          <div class="row summary-row">
+            <label for="summary">Resumo</label>
+            <textarea id="summary" rows="2" maxlength="5000" placeholder="Sem resumo"></textarea>
+          </div>
+        </div>
+
+        <fieldset class="task" id="task">
+          <label class="switch">
+            <input id="task-on" type="checkbox" aria-controls="task-fields" />
+            <span><strong>Criar uma tarefa</strong><small>Nasce já com este conteúdo anexado.</small></span>
+          </label>
+          <div id="task-fields" class="task-fields" hidden>
+            <div><label for="task-name">Nome da tarefa</label><input id="task-name" type="text" maxlength="300" autocomplete="off" /></div>
+            <div><label for="task-start">Quando</label><input id="task-start" type="datetime-local" /></div>
+            <div><label for="task-project">Projeto</label><select id="task-project"><option value="">Projeto padrão</option></select></div>
+          </div>
+        </fieldset>
+      </div>
+
+      <footer>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <button id="save" type="submit">Guardar</button>
+      </footer>
+    </form>
+    <script src="popup.js"></script>
+  </body>
+</html>

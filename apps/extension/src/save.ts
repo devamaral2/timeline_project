@@ -1,25 +1,38 @@
-import type { DailyReadingResult, TranscriptionRequestResult } from "@repo/contracts";
-import { requestTranscription, saveReading } from "./api";
-import type { CapturedPage } from "./capture/page";
-import type { YouTubeLink } from "./capture/youtube";
+import { createTask, requestTranscription, saveReading } from "./api";
+import { type Draft, readingInputOf, taskInputOf, transcriptionInputOf } from "./draft";
 
 type Fetch = typeof fetch;
 
-/** O que o clique guardou: o pedido de transcrição de um vídeo ou o texto de uma página. */
-export type Saved =
-  | { kind: "transcription"; result: TranscriptionRequestResult }
-  | { kind: "page"; page: CapturedPage; result: DailyReadingResult };
-
-/** O tipo do conteúdo que o clique guarda: `transcription` numa aba de vídeo, `page` em qualquer outra. */
-export type ContentKind = Saved["kind"];
+/** O que foi guardado. `taskError`: o artefato está salvo, mas a tarefa pedida junto não nasceu. */
+export interface Saved {
+  artifactId: string;
+  /** A Leitura diária do dia; ausente quando esta tentativa só criou a tarefa. */
+  reading?: { taskId: string; taskCreated: boolean; artifactCreated: boolean };
+  /** A tarefa própria, quando foi pedida e nasceu. */
+  taskId?: string;
+  taskError?: unknown;
+}
 
 /**
- * Faz o que o clique pede. Numa aba de vídeo do YouTube (`video`, lido do endereço da aba por quem chama, uma vez só)
- * pede a transcrição, sem ler a página nem perguntar nada; em qualquer outra, lê a página (`capture`) e a guarda na
- * Leitura diária.
+ * Guarda o que está na aba: o vídeo vira o pedido de transcrição e a página, um artefato, os dois na Leitura diária. Depois,
+ * se a pessoa pediu, nasce a tarefa com o artefato. Falhar na tarefa não perde o que já foi guardado.
  */
-export async function saveFromTab(baseUrl: string, video: YouTubeLink | null, capture: () => Promise<CapturedPage>, fetchImpl: Fetch = fetch): Promise<Saved> {
-  if (video) return { kind: "transcription", result: await requestTranscription(baseUrl, video.canonical, fetchImpl) };
-  const page = await capture();
-  return { kind: "page", page, result: await saveReading(baseUrl, page, fetchImpl) };
+export async function saveDraft(baseUrl: string, draft: Draft, fetchImpl: Fetch = fetch): Promise<Saved> {
+  const saved: Saved = draft.savedArtifactId ? { artifactId: draft.savedArtifactId } : await saveContent(baseUrl, draft, fetchImpl);
+  if (!draft.task) return saved;
+  try {
+    const { taskId } = await createTask(baseUrl, taskInputOf(draft, draft.task, saved.artifactId), draft.id, fetchImpl);
+    return { ...saved, taskId };
+  } catch (taskError) {
+    return { ...saved, taskError };
+  }
+}
+
+async function saveContent(baseUrl: string, draft: Draft, fetchImpl: Fetch): Promise<Saved> {
+  if (draft.content.kind === "video") {
+    const { taskId, artifactId, created } = await requestTranscription(baseUrl, transcriptionInputOf(draft), fetchImpl);
+    return { artifactId, reading: { taskId, taskCreated: false, artifactCreated: created } };
+  }
+  const { artifactId, ...reading } = await saveReading(baseUrl, readingInputOf(draft), fetchImpl);
+  return { artifactId, reading };
 }

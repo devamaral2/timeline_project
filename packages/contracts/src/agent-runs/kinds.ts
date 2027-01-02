@@ -5,7 +5,6 @@ import {
   localChatTurnReportSchema,
   modelSelectionSchema,
   requestEditEntityTypeSchema,
-  transcriptionRequestInputSchema,
 } from "../schemas";
 
 /**
@@ -87,6 +86,9 @@ const transcriptionFormatPayload = z.object({
   artifactId: z.string().min(1),
 }).strict();
 
+/** O video do YouTube a transcrever. O titulo, as tags e os metadados do pedido vao direto ao artefato, nao ao payload. */
+const transcriptionPayload = z.object({ url: z.string().max(2048).regex(/^https?:\/\/\S+$/i) }).strict();
+
 /** Um conteudo guardado (relato, nao execucao): de onde veio e o que e. */
 const saveContentPayload = z.object({
   source: z.enum(["daily-reading", "whatsapp-summary"]),
@@ -122,7 +124,7 @@ export const agentRunPayloadSchemas = {
   deploy: deployRunSnapshotSchema,
   "save-content": saveContentPayload,
   /** O video do YouTube a transcrever (o pedido que o servico local reserva). */
-  transcription: transcriptionRequestInputSchema,
+  transcription: transcriptionPayload,
   "local-chat-turn": localChatTurnPayload,
   "toolkit-guide": toolkitGuidePayload,
 } as const;

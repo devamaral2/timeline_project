@@ -8,7 +8,7 @@ test("todo tipo de artefato conhecido tem um matiz válido", () => {
     "video",
     "audio",
     "pdf",
-    "web_clip",
+    "web_page",
     "code",
     "news",
     "email_summary",

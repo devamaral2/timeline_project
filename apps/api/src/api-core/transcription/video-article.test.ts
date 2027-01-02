@@ -10,6 +10,7 @@ test("o documento do vídeo tem o título provisório, a fonte YouTube e o texto
     name: "Vídeo do YouTube (dQw4w9WgXcQ)",
     body: `Fonte: [YouTube](${video.url})\n\nTranscrição na fila\n`,
     sourceUrl: video.url,
+    provisionalName: true,
   });
 });
 

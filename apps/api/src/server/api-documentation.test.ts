@@ -176,7 +176,7 @@ describe("descrição das operações", () => {
   });
 
   test("os tipos de texto livre aparecem no filtro da lista de artefatos e nos formatos de artefato", () => {
-    const freeText = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"];
+    const freeText = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"];
 
     expect(documentedOperations["GET /api/artifacts"].query?.type?.enum).toEqual(expect.arrayContaining(freeText));
     for (const schema of ["Artifact", "CreateArtifactRequest", "UpdateArtifactRequest"] as const) {

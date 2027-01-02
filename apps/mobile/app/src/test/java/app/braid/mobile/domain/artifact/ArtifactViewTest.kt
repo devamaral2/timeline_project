@@ -68,6 +68,18 @@ class ArtifactViewTest {
     }
 
     @Test
+    fun `a saved page keeps its text and brings the author, the day and the summary above it`() {
+        val page = BraidJson.decodeFromJsonElement(ArtifactDto.serializer(), Fixtures.json("documents-detail-web-page")).toDomain()
+        val screen = artifactScreenOf(page)!!
+
+        assertEquals(ArtifactType.WebPage, page.type)
+        assertTrue(markdownBodyOf(page).startsWith("Fonte: [Jardim]"))
+        val facts = screen.every<ViewBlock.Facts>().single()
+        assertEquals(listOf("Ana Prado", "30/12/2026"), facts.items.map { it.value })
+        assertEquals(listOf("Resumo"), screen.every<ViewBlock.Section>().map { it.title })
+    }
+
+    @Test
     fun `a meal brings its figures, macros, foods and recipe`() {
         val meal = view("doc-food")
         val figures = meal.every<ViewBlock.Figures>().single()

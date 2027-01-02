@@ -431,7 +431,7 @@ test.each([
   expect(screen.getByRole("link", { name: "A notícia completa" })).toHaveAttribute("href", "https://example.com/noticia");
 });
 
-test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("um artefato %s próprio tem Editar, Excluir e a barra de edição por IA, como a nota", async (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"] as const)("um artefato %s próprio tem Editar, Excluir e a barra de edição por IA, como a nota", async (type) => {
   install({ artifacts: [artifactFixture({ id: "art-livre", name: "Resumo do dia", type, data: { body: "Resumo" } })] });
   renderArtifact("art-livre");
 
@@ -618,4 +618,15 @@ test("a cópia de um artefato que deixou de existir não fica na tela", async ()
   install({ artifacts: [] });
   renderArtifact("art-1");
   expect(await screen.findByText("Artefato não encontrado.")).toBeInTheDocument();
+});
+
+test("uma página guardada mostra o autor, a data e o resumo antes do texto", async () => {
+  install({ artifacts: [artifactFixture({
+    id: "pagina", type: "web_page", name: "Juros caem", data: { body: "O comitê cortou a taxa.", metadata: { author: "Ana Lima", publishedOn: "2026-12-30", summary: "O corte." } },
+  })] });
+  renderArtifact("pagina");
+  const about = await screen.findByRole("region", { name: "Sobre o conteúdo" });
+  for (const text of ["Ana Lima", "30/12/2026", "Resumo", "O corte."]) expect(within(about).getByText(text)).toBeInTheDocument();
+  const body = screen.getByText("O comitê cortou a taxa.");
+  expect(about.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

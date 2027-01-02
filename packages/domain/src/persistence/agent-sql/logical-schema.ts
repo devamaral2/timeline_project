@@ -42,7 +42,7 @@ export interface LogicalTable {
 
 const ARTIFACT_DATA_DESCRIPTION = [
   "texto JSON (use json_extract ou ->>); formato depende de type:",
-  "text (nota), news (noticias), email_summary (resumo de e-mail), whatsapp_summary (resumo de conversas do WhatsApp) e youtube_transcript (transcricao de video do YouTube) → {body: markdown};",
+  "text (nota), news (noticias), email_summary (resumo de e-mail), e whatsapp_summary (resumo de conversas do WhatsApp) → {body: markdown}; youtube_transcript (transcricao de video do YouTube) e web_page (pagina da web guardada) → {body: markdown, metadata?: {author, publishedOn: AAAA-MM-DD, summary}};",
   "sleep → {trackedSleepTime: minutos, score: 0-100, date?: dia da noite, AAAA-MM-DD (o dia em que a pessoa acordou; a noite de 02/12 termina em 02/12), bedtime?: horario em que deitou (ex.: 01:44), wakeTime?: horario em que acordou (ex.: 05:01),",
   "deepMinutes?: minutos de sono profundo, lightMinutes?: minutos de sono leve, remMinutes?: minutos de sono REM, awakeMinutes?: minutos acordado na noite,",
   "restingHeartRateBpm?: frequencia cardiaca de repouso em bpm, awakenings?: numero de despertares}; os campos com ? podem faltar em noites antigas;",
@@ -212,7 +212,7 @@ const TABLES: readonly LogicalTable[] = [
     columns: [
       { name: "id", type: "text" },
       { name: "name", type: "text" },
-      { name: "type", type: "text", description: "text | news | email_summary | whatsapp_summary | youtube_transcript | food | sleep | training | workout | walking_running | treadmill | free_training | custom" },
+      { name: "type", type: "text", description: "text | news | email_summary | whatsapp_summary | youtube_transcript | web_page | food | sleep | training | workout | walking_running | treadmill | free_training | custom" },
       { name: "data", type: "json", description: ARTIFACT_DATA_DESCRIPTION },
       { name: "project", type: "text", description: "nome do projeto do artefato; nulo no global" },
       { name: "global", type: "boolean", description: "sem dono: alimento ou exercicio que todos leem" },

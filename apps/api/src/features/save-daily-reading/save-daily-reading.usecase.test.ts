@@ -18,7 +18,8 @@ const page = {
   title: "Juros caem pela terceira vez",
   markdown: "O comitê cortou a taxa.\n\n![Gráfico](https://cdn.example/g.png)",
   siteName: "Jornal Exemplo",
-  byline: "Ana Lima",
+  tags: ["economia"],
+  metadata: { author: "Ana Lima", publishedOn: "2026-08-16", summary: "O terceiro corte." },
 };
 
 function setup(options: TasksKitOptions = {}, materialized: Date[] = []) {
@@ -60,9 +61,9 @@ test("sem a leitura do dia, a tarefa nasce a fazer às 18h com a página como ar
   });
   expect(created?.finishedAt).toBeUndefined();
   const artifact = await artifactRepository.findById(result.artifactId);
-  expect(artifact).toMatchObject({ userId: actor.userId, type: "text", name: "Juros caem pela terceira vez" });
+  expect(artifact).toMatchObject({ userId: actor.userId, type: "web_page", name: "Juros caem pela terceira vez", tags: page.tags, data: { metadata: page.metadata } });
   expect(bodyOf(artifact)).toBe(
-    "Fonte: [Jornal Exemplo](https://jornal.example/economia/juros?ref=home) · Ana Lima\n\nO comitê cortou a taxa.\n\n![Gráfico](https://cdn.example/g.png)\n",
+    "Fonte: [Jornal Exemplo](https://jornal.example/economia/juros?ref=home)\n\nO comitê cortou a taxa.\n\n![Gráfico](https://cdn.example/g.png)\n",
   );
 });
 
@@ -272,11 +273,12 @@ test("a linha da fonte aguenta parênteses e colchetes e cai no domínio quando 
   });
 
   expect(article).toEqual({
+    type: "web_page",
     name: "Candeia (sambista)",
     sourceUrl: "https://pt.wikipedia.org/wiki/Candeia_%28sambista%29",
     body: "Fonte: [pt.wikipedia.org](https://pt.wikipedia.org/wiki/Candeia_%28sambista%29)\n\nTexto.\n",
   });
-  const bracketed = composeReadingArticle({ ...page, siteName: "Blog [beta]\\", byline: undefined });
+  const bracketed = composeReadingArticle({ ...page, siteName: "Blog [beta]\\" });
   expect(bracketed?.body.startsWith("Fonte: [Blog \\[beta\\]\\\\](https://jornal.example/economia/juros?ref=home)\n\n")).toBe(true);
   expect(readingSourceOf(bracketed?.body ?? "")).toBe("https://jornal.example/economia/juros?ref=home");
   expect(readingSourceOf("Fonte: sem link\n\ntexto")).toBeNull();

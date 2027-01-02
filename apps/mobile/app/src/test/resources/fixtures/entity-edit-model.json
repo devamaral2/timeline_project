@@ -81,6 +81,16 @@
       "entityType": null
     },
     {
+      "type": "web_page",
+      "global": false,
+      "entityType": "artifact"
+    },
+    {
+      "type": "web_page",
+      "global": true,
+      "entityType": null
+    },
+    {
       "type": "food",
       "global": false,
       "entityType": "food_artifact"

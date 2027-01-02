@@ -49,13 +49,12 @@ function linkLabel(text: string): string {
   return text.replace(/\s+/g, " ").trim().replace(/[\\[\]]/g, "\\$&");
 }
 
-function composeReadingArticle(input: DailyReadingInput): Omit<ReadingArticle, "type"> | null {
+function composeReadingArticle(input: Pick<DailyReadingInput, "url" | "title" | "markdown" | "siteName">): Omit<ReadingArticle, "type"> | null {
   const sourceUrl = readingSourceUrl(input.url);
   if (!sourceUrl) return null;
   const host = new URL(sourceUrl).hostname.replace(/^www\./, "");
   const site = linkLabel(input.siteName ?? "") || host;
-  const byline = input.byline?.replace(/\s+/g, " ").trim();
-  const source = `Fonte: [${site}](${sourceUrl})${byline ? ` · ${byline}` : ""}`;
+  const source = `Fonte: [${site}](${sourceUrl})`;
   const name = input.title.replace(/\s+/g, " ").trim().slice(0, NAME_MAX) || host;
   return { name, body: `${source}\n\n${input.markdown.trim()}\n`, sourceUrl };
 }

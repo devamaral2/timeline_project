@@ -30,6 +30,8 @@ Rectangle {
             return qsTr("WhatsApp summary");
         case "youtube_transcript":
             return qsTr("Transcript");
+        case "web_page":
+            return qsTr("Page");
         case "food":
             return qsTr("Meal");
         case "sleep":
@@ -53,7 +55,7 @@ Rectangle {
 
     function typeCode(kind) {
         const codes = {
-            "text": "Nt", "news": "Nw", "email_summary": "Em", "whatsapp_summary": "Wa", "youtube_transcript": "Yt",
+            "text": "Nt", "news": "Nw", "email_summary": "Em", "whatsapp_summary": "Wa", "youtube_transcript": "Yt", "web_page": "Wp",
             "food": "Fd", "sleep": "Sl", "training": "Tr", "workout": "Wo", "skill": "Sk", "agent": "Ag", "router": "Rt", "custom": "Rc"
         };
         return codes[kind] || "Ar";
