@@ -1,4 +1,7 @@
-import type { DailyReadingInput, DailyReadingResult, TranscriptionRequestInput, TranscriptionRequestResult } from "@repo/contracts";
+import type {
+  ArtifactDto, CreateTaskInput, DailyReadingInput, DailyReadingResult, ProjectDto, SavedContentMetadata, TagSuggestionDto, TranscriptionRequestInput,
+  TranscriptionRequestResult,
+} from "@repo/contracts";
 
 /**
  * A extensão fala com o Candeia pela mesma porta do app web: `/api/*` na origem
@@ -55,30 +58,33 @@ async function withSession(fetchImpl: Fetch, baseUrl: string, call: () => Promis
   return second;
 }
 
-/** Um `POST` de JSON para a API, com a sessão renovada num 401; devolve a resposta lida ou `ApiError`. */
-async function postJson<Result>(fetchImpl: Fetch, baseUrl: string, path: string, body: unknown): Promise<Result> {
+/** Manda JSON para a API, com a sessão renovada num 401; devolve a resposta ou lança `ApiError`. */
+async function sendJson(
+  fetchImpl: Fetch,
+  method: "POST" | "PATCH",
+  baseUrl: string,
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Promise<Response> {
   const response = await withSession(fetchImpl, baseUrl, () =>
     request(fetchImpl, `${baseUrl}${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
+      method,
+      headers: { "content-type": "application/json", accept: "application/json", ...headers },
       body: JSON.stringify(body),
     }),
   );
   if (!response.ok) throw new ApiError(response.status);
-  return (await response.json()) as Result;
+  return response;
+}
+
+async function postJson<Result>(fetchImpl: Fetch, baseUrl: string, path: string, body: unknown, headers?: Record<string, string>): Promise<Result> {
+  return (await sendJson(fetchImpl, "POST", baseUrl, path, body, headers)).json() as Promise<Result>;
 }
 
 /** `POST /api/tasks/daily-reading`: guarda a página na Leitura diária do dia. */
 export function saveReading(baseUrl: string, page: DailyReadingInput, fetchImpl: Fetch = fetch): Promise<DailyReadingResult> {
-  // So os campos do contrato: a API recusa campo que nao conhece.
-  const body: DailyReadingInput = {
-    url: page.url,
-    title: page.title,
-    markdown: page.markdown,
-    ...(page.siteName ? { siteName: page.siteName } : {}),
-    ...(page.byline ? { byline: page.byline } : {}),
-  };
-  return postJson(fetchImpl, baseUrl, "/api/tasks/daily-reading", body);
+  return postJson(fetchImpl, baseUrl, "/api/tasks/daily-reading", page);
 }
 
 /**
@@ -86,9 +92,63 @@ export function saveReading(baseUrl: string, page: DailyReadingInput, fetchImpl:
  * YouTube. O pedido nasce na hora, na fila do serviço local, e o artefato do
  * vídeo entra na Leitura diária do dia.
  */
-export function requestTranscription(baseUrl: string, videoUrl: string, fetchImpl: Fetch = fetch): Promise<TranscriptionRequestResult> {
-  const body: TranscriptionRequestInput = { url: videoUrl };
-  return postJson(fetchImpl, baseUrl, "/api/tasks/transcription-requests", body);
+export function requestTranscription(
+  baseUrl: string,
+  video: TranscriptionRequestInput,
+  fetchImpl: Fetch = fetch,
+): Promise<TranscriptionRequestResult> {
+  return postJson(fetchImpl, baseUrl, "/api/tasks/transcription-requests", video);
+}
+
+/** `POST /api/tasks`: a tarefa própria do artefato. A mesma `key` nunca cria duas. */
+export function createTask(baseUrl: string, task: CreateTaskInput, key: string, fetchImpl: Fetch = fetch): Promise<{ taskId: string }> {
+  return postJson(fetchImpl, baseUrl, "/api/tasks", task, { "idempotency-key": key });
+}
+
+async function getJson<Result>(fetchImpl: Fetch, baseUrl: string, path: string): Promise<Result> {
+  const response = await withSession(fetchImpl, baseUrl, () => request(fetchImpl, `${baseUrl}${path}`));
+  if (!response.ok) throw new ApiError(response.status);
+  return (await response.json()) as Result;
+}
+
+/** O que a aba muda num artefato já guardado. */
+export interface SavedChanges {
+  /** Ausente, o artefato fica com o nome que tem. */
+  name?: string;
+  tags: string[];
+  metadata: SavedContentMetadata;
+}
+
+/**
+ * `PATCH /api/artifacts/:id`: troca o nome, as tags e os metadados de um artefato guardado, sem mexer no texto: o do vídeo é a
+ * transcrição, que só o pedido refaz. `false` quando o artefato não existe mais.
+ */
+export async function editSaved(baseUrl: string, artifactId: string, changes: SavedChanges, fetchImpl: Fetch = fetch): Promise<boolean> {
+  const path = `/api/artifacts/${encodeURIComponent(artifactId)}`;
+  let artifact: ArtifactDto;
+  try {
+    artifact = await getJson<ArtifactDto>(fetchImpl, baseUrl, path);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return false;
+    throw error;
+  }
+  const { metadata, ...rest } = changes;
+  // A pessoa pode ter mudado o tipo no app; só estes dois têm metadados.
+  const withMetadata = artifact.type === "web_page" || artifact.type === "youtube_transcript"
+    ? { type: artifact.type, data: { body: artifact.data.body, metadata } }
+    : {};
+  await sendJson(fetchImpl, "PATCH", baseUrl, path, { ...rest, ...withMetadata, expectedRevision: artifact.revision });
+  return true;
+}
+
+/** `GET /api/tags`: as tags da pessoa que começam com o texto. */
+export function suggestTags(baseUrl: string, query: string, fetchImpl: Fetch = fetch): Promise<TagSuggestionDto[]> {
+  return getJson(fetchImpl, baseUrl, `/api/tags?${new URLSearchParams({ query, limit: "12" })}`);
+}
+
+/** `GET /api/projects`: o padrão (`diario`) primeiro e os outros por nome. */
+export function listProjects(baseUrl: string, fetchImpl: Fetch = fetch): Promise<ProjectDto[]> {
+  return getJson(fetchImpl, baseUrl, "/api/projects");
 }
 
 /** Quem está com a sessão aberta, ou `null` sem sessão. */

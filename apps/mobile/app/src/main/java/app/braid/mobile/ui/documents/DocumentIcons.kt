@@ -99,6 +99,14 @@ object DocumentIcons {
             SvgPart("M7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5"),
         )
 
+    /** Página guardada: o globo. */
+    val globe: List<SvgPart> =
+        listOf(
+            SvgPart(svgCircle(12f, 12f, 9f)),
+            SvgPart("M3 12h18"),
+            SvgPart("M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"),
+        )
+
     /** Os tipos que o domínio ainda vai gravar, pelo código da API: o `OWN_ICONS` do web já os desenha. */
     private val planned: Map<String, List<SvgPart>> =
         mapOf(
@@ -122,13 +130,6 @@ object DocumentIcons {
                 ),
             // PDF: a folha com o canto dobrado e duas linhas.
             "pdf" to listOf(SvgPart("M6 3h8l5 5v13H6z"), SvgPart("M14 3v5h5"), SvgPart("M9 14.5h6"), SvgPart("M9 17.5h4")),
-            // Página salva: o globo.
-            "web_clip" to
-                listOf(
-                    SvgPart(svgCircle(12f, 12f, 9f)),
-                    SvgPart("M3 12h18"),
-                    SvgPart("M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"),
-                ),
             // Código: os dois sinais.
             "code" to listOf(SvgPart("m8.5 7-5 5 5 5"), SvgPart("m15.5 7 5 5-5 5")),
         )
@@ -263,6 +264,7 @@ object DocumentIcons {
             "email_summary" -> letter
             "whatsapp_summary" -> chat
             "youtube_transcript" -> transcript
+            "web_page" -> globe
             "custom" -> customGlyph(null)
             else -> letterA
         }

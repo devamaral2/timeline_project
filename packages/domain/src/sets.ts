@@ -24,7 +24,7 @@ export const SITUATIONS = ["to_review", "reviewed", "bookmarked"] as const;
 export const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
 
 export const ARTIFACT_TYPES = [
-  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page", "food", "sleep", "training", "workout",
   "walking_running", "treadmill", "free_training", "custom", "skill", "agent", "router",
 ] as const;
 /** Os unicos tipos que podem nao ter dono. */

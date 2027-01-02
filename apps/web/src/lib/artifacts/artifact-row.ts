@@ -59,6 +59,7 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
     case "email_summary":
     case "whatsapp_summary":
     case "youtube_transcript":
+    case "web_page":
     case "router":
       return { ...plain, support: fill(firstTextLine(artifact.data.body)) };
     case "food": {

@@ -22,6 +22,7 @@ const article = `
       <title>Juros caem pela terceira vez | Jornal Exemplo</title>
       <meta property="og:site_name" content="Jornal Exemplo" />
       <meta name="author" content="Ana Lima" />
+      <meta property="article:published_time" content="2026-12-30T21:10:00-03:00" />
     </head>
     <body>
       <nav><a href="/">Início</a> <a href="/assine">Assine</a></nav>
@@ -49,7 +50,7 @@ test("uma reportagem vira o texto principal em markdown, sem menu nem rodapé, c
 
   const page = capturePage(doc, PAGE_URL);
 
-  expect(page).toMatchObject({ kind: "article", url: PAGE_URL, siteName: "Jornal Exemplo", byline: "Ana Lima" });
+  expect(page).toMatchObject({ kind: "article", url: PAGE_URL, siteName: "Jornal Exemplo", metadata: { author: "Ana Lima", publishedOn: "2026-12-30" } });
   expect(page.title).toContain("Juros caem pela terceira vez");
   expect(page.markdown).toContain("O comitê cortou a taxa básica");
   expect(page.markdown).toContain("## O que muda");
@@ -73,7 +74,7 @@ test("uma página sem texto principal é guardada só como link, com a descriç�
     documentOf('<head><title>Painel</title><meta name="description" content="Seu painel de controle." /></head><body><button>Sair</button></body>'),
     "https://app.example/painel",
   );
-  expect(withDescription).toEqual({ kind: "link", url: "https://app.example/painel", title: "Painel", markdown: "Seu painel de controle." });
+  expect(withDescription).toEqual({ kind: "link", url: "https://app.example/painel", title: "Painel", markdown: "Seu painel de controle.", metadata: { summary: "Seu painel de controle." } });
 
   const bare = capturePage(documentOf("<body></body>"), "https://www.app.example/x");
   expect(bare).toMatchObject({ kind: "link", title: "app.example" });

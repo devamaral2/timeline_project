@@ -1,4 +1,5 @@
 import { dayKeyOf, zonedDayEnd, zonedDayStart, zonedTimeAt } from "@repo/timeline";
+import type { SavedContentMetadata } from "@repo/contracts";
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { NO_RECURRENCES, type RecurrenceMaterializer } from "../recurrences/materialize-recurrences.usecase";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "./create-task.usecase";
@@ -7,11 +8,20 @@ import type { ArtifactRepository, EntityBatchWriter, StagedChange, TaskCardQuery
 import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { DAILY_READING_TASK_NAME, isDailyReadingName, readingSourceOf, type ReadingArticle } from "./daily-reading-article";
 
+/** O que a leitura guarda por esta porta. A nota (`text`) que a pessoa pôs à mão com a linha da fonte também é reconhecida. */
+const READING_TYPES = new Set(["text", "web_page", "youtube_transcript", "whatsapp_summary"]);
 const AGENDA_PAGE = 100;
 /** A hora do dia em que a leitura nova fica marcada. */
 const DAILY_READING_TIME = "18:00";
 /** Um dia com mais páginas de agenda do que isto não existe; o teto só impede um laço sem fim. */
 const AGENDA_PAGES_MAX = 10;
+
+/** O que a pessoa escreve sobre um artigo, fora o texto dele. */
+export interface ArticleDescription {
+  name?: string;
+  tags?: string[];
+  metadata?: SavedContentMetadata;
+}
 
 /** Onde o artigo caiu: a leitura do dia e o artefato dele, e o que nasceu agora. */
 export class PlacedArticle {
@@ -108,12 +118,33 @@ export class DailyReadingGate {
     return result;
   }
 
+  /**
+   * Só o que a pessoa escreveu sobre um artefato que já está na leitura (o nome, as tags, os metadados), sem mexer no texto
+   * nem na leitura: o pedido de transcrição repetido. Chame dentro de `exclusive`. O artefato que sumiu é ignorado.
+   */
+  async describe(actor: AuthenticatedUser, artifactId: string, { name, tags, metadata }: ArticleDescription): Promise<void> {
+    const [saved] = await this.artifactRepository.findByIds([artifactId]);
+    if (!saved || saved.userId !== actor.userId) return;
+    const revised = saved.revise({
+      name,
+      tags: tags && [...saved.tags, ...tags],
+      ...(metadata ? { data: { ...(saved.data as { body: string }), metadata } } : {}),
+    });
+    await this.batchWriter.commit({
+      userId: actor.userId,
+      origin: writerOrigin(actor),
+      tasks: [],
+      artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
+    });
+  }
+
   private async placeNow({ actor, article, day, artifactId, writer, createdByRunId }: PlaceArticleInput): Promise<PlacedArticle> {
     const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
     const born = (artifact: Artifact) => (createdByRunId ? signed(artifact).createdBy(createdByRunId) : signed(artifact));
     const now = this.clock();
     const readingDay = day ?? dayKeyOf(now, TASK_TIME_ZONE);
-    const artifactInput = { type: article.type ?? ("text" as const), name: article.name, data: { body: article.body } };
+    const data = { body: article.body, ...(article.metadata ? { metadata: article.metadata } : {}) };
+    const artifactInput = { type: article.type, name: article.name, data, tags: article.tags };
 
     const reading = await this.readingOf(actor.userId, readingDay);
     if (!reading) {
@@ -139,7 +170,14 @@ export class DailyReadingGate {
 
     const saved = await this.articleOf(reading, article.type, article.sourceUrl, actor.userId, artifactId);
     if (saved) {
-      const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
+      const revised = signed(
+        saved.revise({
+          type: article.type,
+          name: article.provisionalName ? undefined : article.name,
+          data,
+          tags: article.tags && [...saved.tags, ...article.tags],
+        }),
+      );
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
       await this.batchWriter.commit({
         userId: actor.userId,
@@ -184,14 +222,14 @@ export class DailyReadingGate {
   }
 
   /**
-   * A nota ou a transcrição da leitura que o chamador indicou ou, sem ele, a que guarda esta mesma fonte. Um resumo do
+   * A página ou a transcrição da leitura que o chamador indicou ou, sem ele, a que guarda esta mesma fonte. Um resumo do
    * WhatsApp não tem fonte: é o resumo do dia, então o que já estiver na leitura é atualizado no lugar de outro nascer.
    */
   private async articleOf(reading: Task, articleType: ReadingArticle["type"], sourceUrl: string, userId: string, preferredId?: string): Promise<Artifact | undefined> {
     const ids = reading.artifactLinks.map((link) => link.artifactId);
     if (ids.length === 0) return undefined;
     const texts = (await this.artifactRepository.findByIds(ids)).filter(
-      (artifact) => artifact.userId === userId && (artifact.type === "text" || artifact.type === "youtube_transcript" || artifact.type === "whatsapp_summary"),
+      (artifact) => artifact.userId === userId && READING_TYPES.has(artifact.type),
     );
     const summary = articleType === "whatsapp_summary" ? texts.find((artifact) => artifact.type === "whatsapp_summary") : undefined;
     return (

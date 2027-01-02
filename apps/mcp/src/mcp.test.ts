@@ -817,11 +817,13 @@ describe("MCP over HTTP", () => {
     expect(result.isError).toBe(true);
     const message = JSON.stringify(result.content);
     for (const type of ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"]) expect(message).toContain(type);
+    // A página só nasce na extensão do navegador.
+    expect(message).not.toContain("web_page");
     expect(fetchApi).not.toHaveBeenCalled();
     await client.close();
   });
 
-  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"])("update_artifact sends a new body with the type the %s artifact already has", async (type) => {
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"])("update_artifact sends a new body with the type the %s artifact already has", async (type) => {
     fetchApi.mockImplementation(async (_url, init) =>
       init?.method === "PATCH" ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ id: "a1", type, revision: 2 }), { status: 200 }),
     );
@@ -1017,7 +1019,7 @@ describe("MCP over HTTP", () => {
 
     await client.callTool({ name: "list_artifacts", arguments: { type: "text", q: "tinta", taskId: "e1" } });
     await client.callTool({ name: "list_recurrences", arguments: {} });
-    for (const type of ["news", "email_summary", "whatsapp_summary", "youtube_transcript", "custom"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
+    for (const type of ["news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page", "custom"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
 
     const [artifacts, series] = fetchApi.mock.calls.map(([url]) => new URL(url as string));
     expect(artifacts?.pathname).toBe("/api/artifacts");
@@ -1025,7 +1027,7 @@ describe("MCP over HTTP", () => {
     expect(series?.pathname).toBe("/api/recurrences");
     expect(series?.search).toBe("");
     const filtered = fetchApi.mock.calls.slice(2).map(([url]) => new URL(url as string).searchParams.get("type"));
-    expect(filtered).toEqual(["news", "email_summary", "whatsapp_summary", "youtube_transcript", "custom"]);
+    expect(filtered).toEqual(["news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page", "custom"]);
     await client.close();
   });
 

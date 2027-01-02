@@ -282,3 +282,17 @@ test("se a gravação do documento falha, fica a execução em placing, sem docu
   expect(await store.runs.get(retried.requestId)).toMatchObject({ phase: "awaiting_transcription" });
   expect(await runsOf(store)).toHaveLength(1);
 });
+
+test("o título, as tags e os metadados entram no documento, também quando o vídeo já estava na fila", async () => {
+  const { useCase, artifactRepository } = setup();
+  const first = await useCase.execute({ url: VIDEO, title: " Entrevista ", tags: ["clippings"], metadata: { author: "AntiCast" } }, actor);
+  expect(await artifactRepository.findById(first.artifactId)).toMatchObject({
+    name: "Entrevista", tags: ["clippings"], data: { body: QUEUE_BODY, metadata: { author: "AntiCast" } },
+  });
+
+  const again = await useCase.execute({ url: VIDEO, tags: ["rádio"] }, actor);
+  expect(again).toMatchObject({ created: false, artifactId: first.artifactId });
+  expect(await artifactRepository.findById(first.artifactId)).toMatchObject({
+    name: "Entrevista", tags: ["clippings", "rádio"], data: { body: QUEUE_BODY, metadata: { author: "AntiCast" } },
+  });
+});

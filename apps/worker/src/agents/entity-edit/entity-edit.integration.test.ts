@@ -541,7 +541,7 @@ describe("o retrato do alvo que o modelo recebe", () => {
     for (const piece of ["arroz e feijao", "totalCaloriesKcal", "321"]) expect(foodPrompt).toContain(piece);
   });
 
-  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"])("o alvo artifact aceita um artefato %s", async (type) => {
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"])("o alvo artifact aceita um artefato %s", async (type) => {
     const resumo = await seedArtifact(type, { body: "texto atual" }, "Resumo");
     faux.faux.setResponses([reply({ edits: [{ id: resumo.id, name: null, content: "texto novo", tags: null }] })]);
 

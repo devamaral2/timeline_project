@@ -480,3 +480,19 @@ describe("Salvos (bookmarked)", () => {
     expect(() => global.bookmarked(new Date())).toThrow(ArtifactValidationError);
   });
 });
+
+describe("os metadados da pagina e da transcricao", () => {
+  const metadata = { author: "Ana Lima", publishedOn: "2026-12-30", summary: "O corte." };
+  const page = Artifact.create({ userId: "u1", type: "web_page", name: "Juros", data: { body: "Texto.", metadata } });
+
+  test("quem reescreve so o texto nao os perde, e um objeto vazio os apaga", () => {
+    expect(page.revise({ data: { body: "Outro." } }).data).toEqual({ body: "Outro.", metadata });
+    expect(page.revise({ data: { body: "Outro.", metadata: {} } }).data).toEqual({ body: "Outro." });
+  });
+
+  test("um campo desconhecido, um dia que nao e dia e uma nota com metadados sao recusados ou ignorados", () => {
+    expect(() => page.revise({ data: { body: "x", metadata: { site: "y" } } })).toThrow(ArtifactValidationError);
+    expect(() => page.revise({ data: { body: "x", metadata: { publishedOn: "30/12/2026" } } })).toThrow(ArtifactValidationError);
+    expect(Artifact.create({ userId: "u1", type: "text", data: { body: "x", metadata } }).data).toEqual({ body: "x" });
+  });
+});

@@ -4,6 +4,7 @@ import { ArtifactValidationError } from "../errors/artifact.errors";
 import { parseAgentFileData } from "./agent-file-data";
 import { parseCustomData } from "./custom-data";
 import { parseFoodData } from "./food-data";
+import { parseSavedContentData } from "./saved-content-data";
 import { parseSleepData } from "./sleep-data";
 import { parseTextData } from "./text-data";
 import { parseTrainingData } from "./training-data";
@@ -60,11 +61,12 @@ export class ArtifactTypeRegistry {
 
 export const defaultArtifactTypeRegistry = new ArtifactTypeRegistry([
   { type: "text", currentSchemaVersion: 1, parse: parseTextData },
-  // Notícias, resumo de e-mail, resumo do WhatsApp e transcrição guardam o mesmo dado da nota.
+  // Notícias, resumo de e-mail e resumo do WhatsApp guardam o mesmo dado da nota; a transcrição e a página, também os metadados.
   { type: "news", currentSchemaVersion: 1, parse: parseTextData },
   { type: "email_summary", currentSchemaVersion: 1, parse: parseTextData },
   { type: "whatsapp_summary", currentSchemaVersion: 1, parse: parseTextData },
-  { type: "youtube_transcript", currentSchemaVersion: 1, parse: parseTextData },
+  { type: "youtube_transcript", currentSchemaVersion: 1, parse: parseSavedContentData },
+  { type: "web_page", currentSchemaVersion: 1, parse: parseSavedContentData },
   { type: "food", currentSchemaVersion: 1, parse: parseFoodData },
   { type: "sleep", currentSchemaVersion: 1, parse: parseSleepData },
   { type: "training", currentSchemaVersion: 1, parse: parseTrainingData },

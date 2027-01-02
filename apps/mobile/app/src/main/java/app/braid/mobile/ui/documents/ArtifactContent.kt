@@ -26,7 +26,7 @@ import app.braid.mobile.ui.artifactview.ArtifactViewContent
 
 /**
  * O conteúdo de um artefato aberto, como o `ArtifactContent` do web: texto e roteador em markdown (sem o título repetido
- * na primeira linha); o que é um registro (alimento, treino, sono, treino do relógio e tipo da pessoa) na tela que o
+ * na primeira linha), com os metadados da página ou do vídeo guardado (`view`) acima dele; o que é um registro (alimento, treino, sono, treino do relógio e tipo da pessoa) na tela que o
  * servidor mandou em `view`; skill e agente no arquivo do agente (`AgentFileSection`); o exercício do catálogo em
  * categoria e situação. É o mesmo componente do detalhe do artefato e do da tarefa.
  *
@@ -43,11 +43,15 @@ fun ArtifactContent(
     when (val data = artifact.data) {
         is TextData -> {
             val body = markdownBodyOf(artifact)
-            val summary = remember(artifact.type, body) { summaryCardsFor(artifact.type, body) }
-            if (summary != null) {
-                SummaryCardsView(summary, modifier, fill = !embedded)
-            } else if (body.isNotEmpty()) {
-                MarkdownView(body, modifier)
+            if (body.isEmpty()) return
+            val metadata = artifactScreenOf(artifact)
+            if (metadata == null) {
+                TextContent(artifact, body, modifier, fill = !embedded)
+            } else {
+                Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    ArtifactViewContent(metadata)
+                    TextContent(artifact, body, Modifier, fill = !embedded)
+                }
             }
         }
         is AgentFileData -> AgentFileSection(data, modifier)
@@ -58,6 +62,18 @@ fun ArtifactContent(
             }
         else -> artifactScreenOf(artifact)?.let { ArtifactViewContent(it, modifier) }
     }
+}
+
+/** O texto do artefato: em fichas, quando o tipo as tem e o texto tem títulos, ou corrido. */
+@Composable
+private fun TextContent(
+    artifact: Artifact,
+    body: String,
+    modifier: Modifier,
+    fill: Boolean,
+) {
+    val summary = remember(artifact.type, body) { summaryCardsFor(artifact.type, body) }
+    if (summary != null) SummaryCardsView(summary, modifier, fill = fill) else MarkdownView(body, modifier)
 }
 
 /** Uma linha de fato: o rótulo à esquerda, o valor à direita. */

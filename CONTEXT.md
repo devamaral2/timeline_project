@@ -184,9 +184,13 @@ _Avoid_: bot, responsável, dono
 Objeto que guarda conteúdo e não é um fluxo: não tem status, horário nem executor. É editável. Quem registra que ele foi criado, alterado ou usado é uma tarefa. Quando uma IA escreve o conteúdo no nascimento, ele guarda o provedor e o modelo dela; editar não os muda. Substitui a nota. Na tela ele tem o mesmo nome: **artefato** (a lista “Artefatos”, “Novo artefato”), como no código, nos contratos, na API e no banco (`artifact`). Entre 2026-11 e a volta a este nome a tela dizia “documento”.
 _Avoid_: nota (como entidade; fica só como rótulo de tela do artefato de texto), anexo, documento
 
-**Notícias**, **Resumo de e-mail**, **Transcrição**:
-Quatro tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Resumo de WhatsApp (`whatsapp_summary`) é o resumo das conversas do WhatsApp, cada uma com o link para abrir o chat; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube. Quem escreve Notícias, Resumo de e-mail e Resumo de WhatsApp é o agente; a Transcrição é o documento do pedido de transcrição, que já nasce com esse tipo, ainda na fila. A pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
-_Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com tag)
+**Notícias**, **Resumo de e-mail**, **Transcrição**, **Página**:
+Cinco tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Resumo de WhatsApp (`whatsapp_summary`) é o resumo das conversas do WhatsApp, cada uma com o link para abrir o chat; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube; Página (`web_page`) é o texto de uma página guardada pela extensão do navegador. Quem escreve Notícias, Resumo de e-mail e Resumo de WhatsApp é o agente; a Transcrição é o documento do pedido de transcrição, que já nasce com esse tipo, ainda na fila. A Transcrição e a Página guardam também os **Metadados do conteúdo**. A pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
+_Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com tag); web clip, recorte
+
+**Metadados do conteúdo**:
+O autor, o dia da publicação e o resumo de uma Página ou Transcrição (`data.metadata`), ao lado do texto. A extensão os lê da página e a pessoa os corrige antes de guardar; aparecem acima do texto. Quem reescreve só o texto não os perde (ADR 0111).
+_Avoid_: propriedades, frontmatter
 
 **Fichas**:
 O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
@@ -249,7 +253,7 @@ App (`apps/transcriber`) que roda no computador de casa como serviço do usuári
 _Avoid_: transcritor, daemon
 
 **Leitura diária**:
-Tarefa de pessoa, uma por dia, em que as páginas, os vídeos e o resumo do WhatsApp guardados no dia se juntam, cada um como um documento de texto. Nasce a fazer, às 18h do dia, quando ainda não existe, e toda gravação nela a devolve para a fazer, mesmo que já estivesse concluída. O conteúdo só entra por uma porta (`DailyReadingGate`), que reconhece a mesma página pelo endereço canônico da linha da fonte e mantém um resumo do WhatsApp por dia. O dia é o do pedido, no fuso das tarefas.
+Tarefa de pessoa, uma por dia, em que as páginas, os vídeos e o resumo do WhatsApp guardados no dia se juntam, cada um como um artefato do seu tipo. Nasce a fazer, às 18h do dia, quando ainda não existe, e toda gravação nela a devolve para a fazer, mesmo que já estivesse concluída. O conteúdo só entra por uma porta (`DailyReadingGate`), que reconhece a mesma página pelo endereço canônico da linha da fonte e mantém um resumo do WhatsApp por dia. O dia é o do pedido, no fuso das tarefas.
 _Avoid_: leitura do dia, inbox, clipping
 
 **Tarefa agendada**:

@@ -220,6 +220,23 @@ describe("formatar a transcrição entregue", () => {
     expect(model.selections).toEqual([PERSON_DEFAULT]);
   });
 
+  it("o nome, as tags e os metadados que a pessoa deu ao vídeo ficam depois da entrega", async () => {
+    const model = await faux();
+    model.faux.setResponses(FORMAT_THEN_COMMENTS(model));
+    const request = await delivered();
+    const queued = await artifacts.findById(request.artifactId);
+    if (!queued) throw new Error("sem documento");
+    const metadata = { author: "AntiCast", summary: "O quinto episódio." };
+    const entity = queued.revise({ name: "O Caso Meteoro", tags: ["clippings"], data: { ...(queued.data as { body: string }), metadata } });
+    await new SqliteEntityBatchWriter(app.db).commit({ userId: USER, origin: "person", tasks: [], artifacts: [{ op: "update", entity, expectedRevision: queued.revision }] });
+
+    const { runId } = await format({ model }, request);
+
+    expect(await artifacts.findById(request.artifactId)).toMatchObject({ name: "O Caso Meteoro", tags: ["clippings"], data: { body: FULL_BODY, metadata } });
+    const touched = (await updatesOf(runId)).filter((update) => update.type === "entity.touched");
+    expect(touched[0]?.payload).toMatchObject({ kind: "artifact", name: "O Caso Meteoro" });
+  });
+
   it("registra o que tocou: o documento e a leitura, com o nome, e um progresso", async () => {
     const model = await faux();
     model.faux.setResponses(FORMAT_THEN_COMMENTS(model));

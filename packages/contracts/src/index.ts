@@ -31,6 +31,7 @@ export type * from "./artifacts/types/agent-file-data";
 export type * from "./artifacts/types/food-data";
 export type * from "./artifacts/types/sleep-data";
 export type * from "./artifacts/types/workout-session-data";
+export type * from "./artifacts/types/saved-content-data";
 export type * from "./artifacts/types/text-data";
 export type * from "./artifacts/types/training-data";
 export type * from "./artifacts/types/workout-data";

@@ -234,6 +234,16 @@ Item {
                 Divider {
                     Layout.fillWidth: true
                 }
+                // Sleep, workouts, meals and the person's own types: the screen
+                // the server built, in blocks. A saved page or video has its author, date and
+                // summary here, above the text.
+                ViewBlocks {
+                    objectName: "artifactBlocks"
+                    Layout.fillWidth: true
+                    visible: blocks.length > 0
+                    blocks: root.shown.viewBlocks !== undefined ? root.shown.viewBlocks : []
+                    hue: root.shown.viewHue !== undefined ? root.shown.viewHue : -1
+                }
                 // A read-only Text, never a TextEdit: a text field in focus
                 // would count as typing and turn the single-key shortcuts off.
                 Text {
@@ -247,15 +257,6 @@ Item {
                     textFormat: Text.MarkdownText
                     linkColor: theme.brandText
                     onLinkActivated: link => links.open(link)
-                }
-                // Sleep, workouts, meals and the person's own types: the screen
-                // the server built, in blocks.
-                ViewBlocks {
-                    objectName: "artifactBlocks"
-                    Layout.fillWidth: true
-                    visible: blocks.length > 0
-                    blocks: root.shown.viewBlocks !== undefined ? root.shown.viewBlocks : []
-                    hue: root.shown.viewHue !== undefined ? root.shown.viewHue : -1
                 }
                 Label {
                     objectName: "artifactNoText"

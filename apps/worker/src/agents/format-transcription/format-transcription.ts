@@ -187,7 +187,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       const article = articleOf(markdown);
       const placed = await place(article, writer);
       placedDocument = true;
-      if (placed.changed) await recordTouched(update, placed, article.name);
+      if (placed.changed) await recordTouched(update, placed);
       return { outcome: "completed", artifactId: placed.artifactId, readingTaskId: placed.readingTaskId, commentsSummaryFailed } satisfies FormatTranscriptionResult;
     } catch (error) {
       // O job que esgota as tentativas nao fica com o documento provisorio para sempre: na ultima, o aviso de falha.
@@ -209,10 +209,9 @@ const isLastAttempt = (job: JobContext["job"]) => job.attempts >= job.maxAttempt
 async function recordTouched(
   update: (type: string, data: unknown) => Promise<unknown>,
   placed: PlacedDocument,
-  documentName: string,
 ): Promise<void> {
   await update("entity.touched", {
-    kind: "artifact", id: placed.artifactId, name: documentName, artifactType: "youtube_transcript",
+    kind: "artifact", id: placed.artifactId, name: placed.name, artifactType: "youtube_transcript",
     operation: placed.artifactCreated ? "create" : "update", linkedTo: [{ kind: "task", id: placed.readingTaskId }],
   });
   await update("entity.touched", {

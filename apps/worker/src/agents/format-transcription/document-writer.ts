@@ -30,6 +30,8 @@ export interface PlacedDocument {
   readingCreated: boolean;
   artifactId: string;
   artifactCreated: boolean;
+  /** O nome com que o documento ficou: o do video, ou o que a pessoa deu. */
+  name: string;
   /** Falso: o documento ja estava assim (a escrita repetida) e nada foi gravado. */
   changed: boolean;
 }
@@ -52,7 +54,7 @@ const AGENDA_PAGE = 100;
 const AGENDA_PAGES_MAX = 10;
 /** A hora do dia em que a leitura nova fica marcada. */
 const DAILY_READING_TIME = "18:00";
-const TEXT_TYPES = new Set(["text", "youtube_transcript", "whatsapp_summary"]);
+const TEXT_TYPES = new Set(["text", "web_page", "youtube_transcript", "whatsapp_summary"]);
 
 /**
  * A implementacao sobre os repositorios do dominio. Leitura e documento vao num lote so (`SqliteEntityBatchWriter`): ou os
@@ -122,6 +124,7 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
           readingCreated: !replayed,
           artifactId: replayed?.artifacts[0]?.id ?? artifact.id,
           artifactCreated: !replayed,
+          name: article.name,
           changed: !replayed,
         };
       }
@@ -129,16 +132,18 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
       const saved = await articleOf(reading, input);
       if (saved) {
         const body = (saved.data as { body?: string }).body;
-        if (body === article.body && saved.name === article.name) {
-          return { readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false, changed: false };
+        // O nome que a pessoa deu, na extensao ou no app, fica: a entrega so troca o provisorio.
+        const name = saved.name === article.provisionalName ? article.name : saved.name;
+        if (body === article.body && saved.name === name) {
+          return { readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false, name, changed: false };
         }
-        const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
+        const revised = signed(saved.revise({ type: article.type, name, data: { body: article.body } }));
         await batch.commit({
           userId, origin: "tool",
           tasks: [{ op: "update", entity: reading.revise({ status: "todo", finishedAt: null }, now), expectedRevision: reading.revision }],
           artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
         });
-        return { readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false, changed: true };
+        return { readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false, name, changed: true };
       }
 
       const artifact = fresh();
@@ -150,7 +155,7 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
       });
       const replayed = result.replayed?.artifacts[0];
       return {
-        readingTaskId: reading.id, readingCreated: false, artifactId: replayed?.id ?? artifact.id, artifactCreated: !replayed, changed: !replayed,
+        readingTaskId: reading.id, readingCreated: false, artifactId: replayed?.id ?? artifact.id, artifactCreated: !replayed, name: article.name, changed: !replayed,
       };
     },
   };

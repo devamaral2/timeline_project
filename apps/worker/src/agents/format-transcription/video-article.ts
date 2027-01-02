@@ -19,6 +19,8 @@ export interface VideoArticle {
   body: string;
   /** O endereco como ele entra na linha da fonte: e por ele que o mesmo documento e reconhecido. */
   sourceUrl: string;
+  /** O nome que o documento tem ate aqui se a pessoa nao lhe deu outro. */
+  provisionalName: string;
 }
 
 /** "Leitura Diaria" e "leitura  diária" são a mesma tarefa: sem acento, sem caixa e sem espaço sobrando. */
@@ -71,5 +73,7 @@ export function composeVideoArticle(
   const byline = extra.byline?.replace(/\s+/g, " ").trim();
   const source = `Fonte: [YouTube](${sourceUrl})${byline ? ` · ${byline}` : ""}`;
   const name = (title ? videoDocumentTitle(title) : provisionalVideoTitle(video.videoId)).replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
-  return { type: "youtube_transcript", name, body: `${source}\n\n${markdown.trim()}\n`, sourceUrl };
+  return {
+    type: "youtube_transcript", name, body: `${source}\n\n${markdown.trim()}\n`, sourceUrl, provisionalName: provisionalVideoTitle(video.videoId),
+  };
 }

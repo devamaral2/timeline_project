@@ -12,6 +12,7 @@ export const ARTIFACT_TYPE_ORDER: readonly ArtifactType[] = [
   "email_summary",
   "whatsapp_summary",
   "youtube_transcript",
+  "web_page",
   "food",
   "sleep",
   "training",
@@ -31,6 +32,7 @@ const TYPE_LABELS: Record<ArtifactType, string> = {
   email_summary: "Resumo de e-mail",
   whatsapp_summary: "Resumo de WhatsApp",
   youtube_transcript: "Transcrição",
+  web_page: "Página",
   food: "Refeição",
   sleep: "Sono",
   training: "Treino",
@@ -57,7 +59,7 @@ export function artifactTypeLabel(type: ArtifactType): string {
 /**
  * O matiz de cada tipo de artefato, na mesma regra das tags e dos tipos de
  * tarefa de agente: luminosidade e croma vêm do tema, só o matiz muda. Os tipos
- * que a exploração antecipa (imagem, vídeo, áudio, PDF, página salva e código)
+ * que a exploração antecipa (imagem, vídeo, áudio, PDF e código)
  * já estão aqui para quando o domínio passar a gravá-los; o que não estiver cai
  * na cápsula neutra.
  */
@@ -67,7 +69,7 @@ const TYPE_HUES: Record<string, number> = {
   video: 22,
   audio: 342,
   pdf: 10,
-  web_clip: 170,
+  web_page: 170,
   code: 230,
   news: 212,
   email_summary: 38,

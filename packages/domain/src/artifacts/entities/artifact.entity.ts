@@ -8,6 +8,7 @@ import { assertProvenanceText, originAfter, sameContent } from "../../provenance
 import type { CustomType } from "./custom-type.entity";
 import { customValuesErrors } from "../types/custom-rules";
 import { TagList } from "../../tasks/value-objects/tag-list";
+import { isSavedContentType } from "../types/saved-content-data";
 import {
   DEFAULT_ARTIFACT_TYPE,
   defaultArtifactTypeRegistry,
@@ -320,6 +321,12 @@ export class Artifact {
       }
       data = { ...incoming, generation: previous.generation, nutritionSource: previous.nutritionSource };
     }
+    // Quem reescreve so o texto (o editor, a IA, a entrega da transcricao) nao conhece os metadados: ausentes, eles ficam.
+    if (changes.data !== undefined && isSavedContentType(changes.type ?? this.type)) {
+      const { metadata } = this.data as { metadata?: unknown };
+      const incoming = (changes.data ?? {}) as Record<string, unknown>;
+      if (metadata !== undefined && incoming.metadata === undefined) data = { ...incoming, metadata };
+    }
     return this.rebuild({ ...changes, data, typeChanged });
   }
 
@@ -426,6 +433,8 @@ export function deriveArtifactName(type: string, data: unknown): string {
       return firstLine(typeof record.body === "string" ? record.body : "") || "Resumo de WhatsApp";
     case "youtube_transcript":
       return firstLine(typeof record.body === "string" ? record.body : "") || "Transcrição";
+    case "web_page":
+      return firstLine(typeof record.body === "string" ? record.body : "") || "Página";
     case "food":
       return firstLine(typeof record.description === "string" ? record.description : "") || "Alimento";
     case "sleep":

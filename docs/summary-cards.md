@@ -9,7 +9,8 @@ plano para se destacar do cartão da tarefa.
 
 Cada um é um tipo de artefato próprio, com gaveta, rótulo e ícone seus na lista. O documento que o
 pedido de transcrição grava na Leitura diária nasce `youtube_transcript`, já com "Transcrição na fila"; a
-página lida continua nota (`text`). A migration `0002_transcricao_do_youtube` mudou o tipo dos
+página lida é `web_page`, que não sai em fichas: o texto dela é o da página, não um resumo. O autor, a data
+e o resumo das duas vêm acima do texto (ADR 0111). A migration `0002_transcricao_do_youtube` mudou o tipo dos
 documentos de pedidos anteriores, que nasciam como nota.
 
 Por segurança, a nota que abre com a linha `Fonte:` de um vídeo do YouTube e tem trechos marcados

@@ -47,6 +47,7 @@ export class ArtifactBuilder {
       case "email_summary":
       case "whatsapp_summary":
       case "youtube_transcript":
+      case "web_page":
         return Artifact.create({ ...common, type: input.type, data: input.data });
 
       case "food": {

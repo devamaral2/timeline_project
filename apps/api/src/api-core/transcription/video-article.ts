@@ -24,7 +24,7 @@ export function composeVideoArticle(
     siteName: "YouTube",
     ...(extra.byline ? { byline: extra.byline } : {}),
   });
-  return article && { ...article, type: "youtube_transcript" };
+  return article && { ...article, type: "youtube_transcript", ...(title ? {} : { provisionalName: true }) };
 }
 
 /** O documento do vídeo de um pedido já gravado: o endereço dele é sempre o canônico, então `null` é um erro. */

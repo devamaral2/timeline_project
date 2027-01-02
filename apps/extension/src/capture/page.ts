@@ -1,6 +1,7 @@
 import { Readability } from "@mozilla/readability";
 import type { DailyReadingInput } from "@repo/contracts";
 import { toMarkdown } from "./markdown";
+import { metadataOf, oneLine } from "./metadata";
 
 /**
  * O que a extensão leu de uma página:
@@ -15,15 +16,9 @@ export interface CapturedPage extends DailyReadingInput {
 export const MARKDOWN_MAX = 300_000;
 const TITLE_MAX = 300;
 const SITE_MAX = 120;
-const BYLINE_MAX = 200;
 /** Abaixo disto o que o leitor achou não é um texto: é menu, rodapé ou aviso de cookies. */
 const ARTICLE_MIN_CHARS = 200;
 const CUT_NOTE = "\n\n*Texto cortado: a página passa do tamanho que cabe em um artefato.*";
-
-function oneLine(text: string | null | undefined, max: number): string | undefined {
-  const value = text?.replace(/\s+/g, " ").trim().slice(0, max).trim();
-  return value || undefined;
-}
 
 function meta(doc: Document, ...selectors: string[]): string | undefined {
   for (const selector of selectors) {
@@ -53,13 +48,23 @@ export function capturePage(doc: Document, pageUrl: string): CapturedPage {
   const siteName = oneLine(meta(doc, 'meta[property="og:site_name"]', 'meta[name="application-name"]'), SITE_MAX);
   const fallbackTitle = oneLine(meta(doc, 'meta[property="og:title"]') ?? doc.title, TITLE_MAX) ?? hostOf(pageUrl);
 
+  const description = meta(doc, 'meta[property="og:description"]', 'meta[name="description"]');
+  const published =
+    meta(doc, 'meta[property="article:published_time"]', 'meta[itemprop="datePublished"]', 'meta[name="date"]') ??
+    doc.querySelector('time[itemprop="datePublished"], article time[datetime]')?.getAttribute("datetime") ??
+    undefined;
+
   const article = new Readability(doc.cloneNode(true) as Document).parse();
   if (article?.content && (article.textContent ?? "").trim().length >= ARTICLE_MIN_CHARS) {
     const content = new DOMParser().parseFromString(article.content, "text/html").body;
     // `baseURI` e o endereco da pagina ou o da tag <base>, quando ela tem uma.
     const markdown = toMarkdown(content, doc.baseURI || pageUrl);
     if (markdown) {
-      const byline = oneLine(article.byline, BYLINE_MAX);
+      const metadata = metadataOf({
+        author: article.byline ?? undefined,
+        publishedOn: article.publishedTime ?? published,
+        summary: description ?? article.excerpt ?? undefined,
+      });
       const site = oneLine(article.siteName, SITE_MAX) ?? siteName;
       return {
         kind: "article",
@@ -67,17 +72,18 @@ export function capturePage(doc: Document, pageUrl: string): CapturedPage {
         title: oneLine(article.title, TITLE_MAX) ?? fallbackTitle,
         markdown: fitMarkdown(markdown),
         ...(site ? { siteName: site } : {}),
-        ...(byline ? { byline } : {}),
+        ...(metadata ? { metadata } : {}),
       };
     }
   }
 
-  const description = meta(doc, 'meta[property="og:description"]', 'meta[name="description"]');
+  const metadata = metadataOf({ author: meta(doc, 'meta[name="author"]'), publishedOn: published, summary: description });
   return {
     kind: "link",
     url: pageUrl,
     title: fallbackTitle,
     markdown: description ?? "Página guardada só com o endereço: não havia um texto principal para ler.",
     ...(siteName ? { siteName } : {}),
+    ...(metadata ? { metadata } : {}),
   };
 }

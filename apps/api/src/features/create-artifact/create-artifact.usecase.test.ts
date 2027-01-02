@@ -113,7 +113,7 @@ test.each([
   });
 });
 
-test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("an empty %s is refused like an empty text", async (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"] as const)("an empty %s is refused like an empty text", async (type) => {
   const { useCase, database } = setup();
 
   await expect(useCase.execute({ type, data: { body: "  " } }, actor)).rejects.toThrow("Text artifact requires a body");

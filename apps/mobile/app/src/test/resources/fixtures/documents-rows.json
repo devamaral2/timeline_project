@@ -86,6 +86,26 @@
       }
     },
     {
+      "id": "doc-page",
+      "name": "Como podar roseiras",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "web_page",
+      "data": {
+        "body": "Fonte: [Jardim](https://jardim.example.com/rosas)\n\nCorte acima da terceira gema.",
+        "metadata": {
+          "author": "Ana Prado",
+          "publishedOn": "2026-12-30",
+          "summary": "Quando e onde cortar cada galho."
+        }
+      }
+    },
+    {
       "id": "doc-food",
       "name": "Almoço de ontem",
       "schemaVersion": 1,
@@ -1012,6 +1032,30 @@
       }
     },
     {
+      "id": "doc-page",
+      "facts": {
+        "updated": "Hoje, 09:12",
+        "support": [
+          {
+            "text": "Fonte: [Jardim](https://jardim.example.com/rosas)",
+            "style": "fill"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "updated": "Hoje, 09:12",
+        "figure": null,
+        "description": "Fonte: [Jardim](https://jardim.example.com/rosas)",
+        "alert": false,
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
       "id": "doc-food",
       "facts": {
         "updated": "Hoje, 09:12",
@@ -1718,6 +1762,11 @@
       "name": "Transcrição"
     },
     {
+      "type": "web_page",
+      "hue": 170,
+      "name": "Página"
+    },
+    {
       "type": "food",
       "hue": 72,
       "name": "Refeição"
@@ -1790,11 +1839,6 @@
     {
       "type": "pdf",
       "hue": 10,
-      "name": "Artefato"
-    },
-    {
-      "type": "web_clip",
-      "hue": 170,
       "name": "Artefato"
     },
     {

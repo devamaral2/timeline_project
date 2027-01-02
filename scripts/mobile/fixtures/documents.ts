@@ -77,6 +77,13 @@ const freeTextDocuments = [
   artifact({ id: "doc-email", name: "Resumo da caixa de entrada", type: "email_summary", data: { body: "Três mensagens pedem resposta.\n\n- A fatura vence amanhã" } }),
   artifact({ id: "doc-whatsapp", name: "Conversas de hoje", type: "whatsapp_summary", data: { body: "## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar o almoço de domingo.\n\n[Abrir no WhatsApp](https://wa.me/5511999990001)" } }),
   artifact({ id: "doc-youtube", name: "Aula de jardinagem", type: "youtube_transcript", data: { body: "# Aula de jardinagem\n\n00:00 Como podar roseiras" } }),
+  artifact({
+    id: "doc-page", name: "Como podar roseiras", type: "web_page",
+    data: {
+      body: "Fonte: [Jardim](https://jardim.example.com/rosas)\n\nCorte acima da terceira gema.",
+      metadata: { author: "Ana Prado", publishedOn: "2026-12-30", summary: "Quando e onde cortar cada galho." },
+    },
+  }),
 ];
 
 const documents = [
@@ -203,7 +210,7 @@ function rowCases(now: Date): unknown {
       return { id: item.id, facts, layout: artifactRowLayout(facts) };
     }),
     // A cor da cápsula: os tipos do contrato, os que a exploração antecipa e dois que ninguém conhece.
-    capsules: [...ARTIFACT_TYPE_ORDER, "image", "video", "audio", "pdf", "web_clip", "code", FUTURE_TYPE, "quasar"].map((type) => ({
+    capsules: [...ARTIFACT_TYPE_ORDER, "image", "video", "audio", "pdf", "code", FUTURE_TYPE, "quasar"].map((type) => ({
       type,
       hue: artifactTypeHue({ type }),
       name: artifactTypeName({ type }),
@@ -285,6 +292,7 @@ export function documentsFixtures(): Record<string, unknown> {
     "documents-detail-news-global": { ...documentOf("news"), id: "doc-news-global", global: true },
     "documents-detail-email-summary": documentOf("email_summary"),
     "documents-detail-youtube-transcript": documentOf("youtube_transcript"),
+    "documents-detail-web-page": documentOf("web_page"),
     "documents-detail-food": documentOf("food"),
     "documents-detail-food-pending": food("doc-food-pending", "Prato novo", {}, pendingData),
     "documents-detail-food-done": food("doc-food-pending", "Prato novo"),

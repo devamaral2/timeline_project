@@ -12,7 +12,8 @@ import styles from "./notes.module.css";
 const workoutCategoryLabels = { cardio: "Cardio", strength: "Força", free: "Livre" } as const;
 
 /**
- * O conteúdo do artefato aberto. Texto e roteador: o markdown, sem o título repetido na primeira linha. Registro
+ * O conteúdo do artefato aberto. Texto e roteador: o markdown, sem o título repetido na primeira linha; na página e na
+ * transcrição guardadas pela extensão, com os metadados (`artifact.view`) acima dele. Registro
  * (alimento, treino, sono, treino do relógio e os tipos da pessoa): a tela que o servidor montou (`artifact.view`, ADR
  * 0074). Skill e agente: o arquivo para o qual apontam. Exercício do catálogo: a categoria e a situação.
  *
@@ -25,8 +26,16 @@ export function ArtifactContent({ artifact, embedded = false }: { artifact: Arti
     const body = noteMarkdownOf(artifact);
     if (body === "") return null;
     const summary = summaryCardsFor(artifact.type, body);
-    if (summary) return <SummaryCards document={summary} fill={!embedded} />;
-    return <article className={styles.noteText} aria-label="Conteúdo da nota"><MarkdownView source={body} /></article>;
+    const text = summary
+      ? <SummaryCards document={summary} fill={!embedded} />
+      : <article className={styles.noteText} aria-label="Conteúdo da nota"><MarkdownView source={body} /></article>;
+    if (!artifact.view) return text;
+    return (
+      <>
+        <section className={styles.savedMetadata} aria-label="Sobre o conteúdo"><ArtifactViewScreen view={artifact.view} /></section>
+        {text}
+      </>
+    );
   }
   if (artifact.view) return <article aria-label="Conteúdo da nota"><ArtifactViewScreen view={artifact.view} /></article>;
   switch (artifact.type) {

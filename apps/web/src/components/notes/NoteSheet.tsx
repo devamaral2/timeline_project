@@ -9,13 +9,14 @@ import styles from "./note-sheet.module.css";
 
 /**
  * Os tipos de artefato sem tarefa de mesmo nome: os de texto livre que não são a nota, o exercício, os arquivos do Hermes
- * e os que o domínio ainda vai gravar (imagem, vídeo, áudio, PDF, página salva e código).
+ * e os que o domínio ainda vai gravar (imagem, vídeo, áudio, PDF e código).
  */
 const OWN_ICONS: Record<string, LucideIcon> = {
   news: NewspaperIcon,
   email_summary: LetterIcon,
   whatsapp_summary: ChatIcon,
   youtube_transcript: TranscriptIcon,
+  web_page: WebClipIcon,
   workout: MovementIcon,
   walking_running: RouteIcon,
   treadmill: TreadmillIcon,
@@ -27,7 +28,6 @@ const OWN_ICONS: Record<string, LucideIcon> = {
   video: CameraIcon,
   audio: SoundWaveIcon,
   pdf: PdfIcon,
-  web_clip: WebClipIcon,
   code: CodeIcon,
 };
 

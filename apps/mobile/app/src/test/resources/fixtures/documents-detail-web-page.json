@@ -1,0 +1,52 @@
+{
+  "id": "doc-page",
+  "name": "Como podar roseiras",
+  "schemaVersion": 1,
+  "global": false,
+  "derived": false,
+  "tags": [],
+  "revision": 1,
+  "createdAt": "2026-09-10T12:00:00.000Z",
+  "updatedAt": "2026-09-14T12:12:00.000Z",
+  "type": "web_page",
+  "data": {
+    "body": "Fonte: [Jardim](https://jardim.example.com/rosas)\n\nCorte acima da terceira gema.",
+    "metadata": {
+      "author": "Ana Prado",
+      "publishedOn": "2026-12-30",
+      "summary": "Quando e onde cortar cada galho."
+    }
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "facts",
+        "dense": true,
+        "items": [
+          {
+            "label": "Autor",
+            "value": "Ana Prado"
+          },
+          {
+            "label": "Publicado em",
+            "value": "30/12/2026"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "sub",
+        "title": "Resumo",
+        "children": [
+          {
+            "type": "text",
+            "style": "body",
+            "text": "Quando e onde cortar cada galho."
+          }
+        ]
+      }
+    ]
+  }
+}

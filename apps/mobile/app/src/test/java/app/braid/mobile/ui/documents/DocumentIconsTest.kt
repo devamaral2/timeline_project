@@ -47,7 +47,7 @@ class DocumentIconsTest {
 
     @Test
     fun `the types the domain will record already have their own drawing in the capsule`() {
-        val planned = listOf("image", "video", "audio", "pdf", "web_clip", "code")
+        val planned = listOf("image", "video", "audio", "pdf", "web_page", "code")
 
         assertEquals(planned.size, planned.map { DocumentIcons.capsuleGlyph(it) }.distinct().size)
         planned.forEach { assertNotEquals(it, DocumentIcons.letterA, DocumentIcons.capsuleGlyph(it)) }

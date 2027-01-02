@@ -214,6 +214,7 @@ private fun decodeData(
         ArtifactType.EmailSummary,
         ArtifactType.WhatsAppSummary,
         ArtifactType.YoutubeTranscript,
+        ArtifactType.WebPage,
         ArtifactType.Router,
         -> TextData(BraidJson.decodeFromJsonElement(TextDataDto.serializer(), data).body)
         ArtifactType.Skill, ArtifactType.Agent ->

@@ -12,9 +12,9 @@ const WALL_CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 /**
  * Os tipos de texto livre (`FREE_TEXT_ARTIFACT_TYPES` do contrato): o mesmo dado da nota, um texto em markdown.
- * Sao os que o agente cria e reescreve por aqui.
+ * Sao os que o agente reescreve por aqui; a pagina (`web_page`) so nasce na extensao do navegador.
  */
-const FREE_TEXT_ARTIFACT_TYPES = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const;
+const FREE_TEXT_ARTIFACT_TYPES = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page"] as const;
 
 /**
  * Como escrever o texto para a tela montar as fichas (`docs/summary-cards.md`). A regra que lê é a do web
@@ -402,6 +402,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         name: z.string().min(1).optional(),
         type: z
           .enum(FREE_TEXT_ARTIFACT_TYPES)
+          .exclude(["web_page"])
           .optional()
           .describe(
             "What the text is. 'text': a plain note (the default when omitted). 'news': a round-up of news. 'email_summary': the summary of an e-mail inbox. 'youtube_transcript': a YouTube video to transcribe (body: just the video link). The WhatsApp summary has its own tool: save_whatsapp_summary.",

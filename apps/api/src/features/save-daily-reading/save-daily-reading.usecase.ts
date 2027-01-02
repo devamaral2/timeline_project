@@ -29,7 +29,7 @@ export class SaveDailyReadingUseCase {
   async execute(input: DailyReadingInput, actor: AuthenticatedUser): Promise<DailyReadingResult> {
     if (this.transcribe && youtubeVideoLinkOf(input.url)) {
       // Guardar o texto da página de um vídeo daria uma nota sem player nem transcrição: o documento é o do pedido.
-      const requested = await this.transcribe.execute({ url: input.url }, actor);
+      const requested = await this.transcribe.execute({ url: input.url, tags: input.tags, metadata: input.metadata }, actor);
       return { taskId: requested.taskId, artifactId: requested.artifactId, taskCreated: false, artifactCreated: requested.created };
     }
     const article = composeReadingArticle(input);

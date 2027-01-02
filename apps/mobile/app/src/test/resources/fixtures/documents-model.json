@@ -6,6 +6,7 @@
     "email_summary",
     "whatsapp_summary",
     "youtube_transcript",
+    "web_page",
     "food",
     "sleep",
     "training",
@@ -43,6 +44,11 @@
       "type": "youtube_transcript",
       "label": "Transcrição",
       "visual": "youtube_transcript"
+    },
+    {
+      "type": "web_page",
+      "label": "Página",
+      "visual": "web_page"
     },
     {
       "type": "food",

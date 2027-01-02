@@ -45,11 +45,13 @@ const taskStatusSchema = humanTaskStatusSchema;
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 export const artifactTypeSchema = z.enum([
-  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "web_page", "food", "sleep", "training", "workout",
   "walking_running", "treadmill", "free_training", "custom", "skill", "agent", "router",
 ]);
 /** Os tipos de texto livre que precisam ser ditos na criacao (sem `type`, o artefato nasce `text`). */
-const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
+const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary"]);
+/** Os de texto livre que tambem levam metadados (`SavedContentData`). */
+const savedContentTypeSchema = z.enum(["youtube_transcript", "web_page"]);
 const notificationOffsetsSchema = z.array(z.number());
 
 const textDataSchema = z.object({ body: z.string() }).strict();
@@ -64,6 +66,17 @@ export const sleepDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }, "Expected a real date as YYYY-MM-DD");
+
+/** O teto do resumo de uma pagina ou de um video guardado (`SavedContentMetadata.summary`). */
+export const SAVED_CONTENT_SUMMARY_MAX = 5000;
+
+/** Os metadados de uma pagina ou de um video guardado. A unica definicao: o dominio do artefato tambem a usa. */
+export const savedContentMetadataSchema = z.object({
+  author: z.string().trim().min(1).max(200).optional(),
+  publishedOn: sleepDateSchema.optional(),
+  summary: z.string().trim().min(1).max(SAVED_CONTENT_SUMMARY_MAX).optional(),
+}).strict();
+const savedContentDataSchema = textDataSchema.extend({ metadata: savedContentMetadataSchema.optional() }).strict();
 /**
  * Um horario de parede `HH:MM`, de 00:00 a 23:59. A unica definicao: serve a leitura e a escrita do artefato, a noite
  * que o Hermes salva e os agentes de chat. (Antes a leitura aceitava qualquer texto nao vazio; nenhuma tela escreve
@@ -283,6 +296,7 @@ export const setArtifactBookmarkInputSchema = z.object({ bookmarked: z.boolean()
 export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("text"), data: textDataSchema }).strict(),
   z.object({ ...artifactBase, type: namedFreeTextTypeSchema, data: textDataSchema }).strict(),
+  z.object({ ...artifactBase, type: savedContentTypeSchema, data: savedContentDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("food"), data: foodDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("sleep"), data: sleepDataSchema, previousNight: sleepPreviousNightSchema.nullable().optional() }).strict(),
   z.object({ ...artifactBase, type: z.literal("training"), data: trainingDataSchema }).strict(),
@@ -303,6 +317,7 @@ const createArtifactVariants = <TExtra extends z.ZodRawShape>(shape: TExtra) => 
   return [
   z.object({ ...artifactInputBase, ...extra, type: z.literal("text").optional(), data: textDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: namedFreeTextTypeSchema, data: textDataSchema }).strict(),
+  z.object({ ...artifactInputBase, ...extra, type: savedContentTypeSchema, data: savedContentDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: z.literal("food"), data: z.object({ inputText: z.string() }).strict() }).strict(),
   z.object({
     ...artifactInputBase, ...extra, type: z.literal("sleep"),
@@ -318,6 +333,7 @@ const createTaskArtifactSchema = z.union([...createArtifactVariants({}), foodCop
 const artifactDataVariants = <TExtra extends z.ZodRawShape>(extra: TExtra) => [
   z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal("text"), data: textDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: namedFreeTextTypeSchema, data: textDataSchema }).strict(),
+  z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: savedContentTypeSchema, data: savedContentDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal("food"), data: foodDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal("sleep"), data: sleepDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal("training"), data: trainingDataSchema }).strict(),
@@ -516,13 +532,17 @@ export const updateTaskInputSchema = z.object({
 /** O teto do markdown de uma pagina lida. O corpo HTTP da rota tem folga sobre ele (escapes do JSON, UTF-8). */
 export const DAILY_READING_MARKDOWN_MAX = 300_000;
 
+/** As tags que a extensao manda junto do conteudo; o dominio tira os espacos e as repetidas. */
+const savedContentTagsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
+
 /** `POST /api/tasks/daily-reading`: uma pagina lida, ja em markdown. */
 export const dailyReadingInputSchema = z.object({
   url: z.string().max(2048).regex(/^https?:\/\/\S+$/i),
   title: z.string().trim().min(1).max(300),
   markdown: z.string().max(DAILY_READING_MARKDOWN_MAX).refine((value) => value.trim().length > 0),
   siteName: z.string().trim().max(120).optional(),
-  byline: z.string().trim().max(200).optional(),
+  tags: savedContentTagsSchema.optional(),
+  metadata: savedContentMetadataSchema.optional(),
 }).strict();
 
 export const dailyReadingResultSchema = z.object({
@@ -557,6 +577,9 @@ export const sleepNightResultSchema = z.object({
 /** `POST /api/tasks/transcription-requests`: o link de um video do YouTube a transcrever. */
 export const transcriptionRequestInputSchema = z.object({
   url: z.string().max(2048).regex(/^https?:\/\/\S+$/i),
+  title: z.string().trim().min(1).max(300).optional(),
+  tags: savedContentTagsSchema.optional(),
+  metadata: savedContentMetadataSchema.optional(),
 }).strict();
 
 export const transcriptionRequestResultSchema = z.object({
