@@ -13,7 +13,7 @@ import {
   freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema, createPersonAgentInputSchema, machineFolderAnswerSchema, machineGenerationJobSchema, machineGenerationOutputSchema, machineGenerationReceiptSchema, machineFoldersInputSchema, machineFoldersSchema, openMachineFolderInputSchema, openedMachineFolderSchema, machineModelRequestSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, ollamaSearchSchema, ollamaTagsSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
-  availableSkillsSchema, installSkillInputSchema, skillInstallationSchema,
+  availableSkillsSchema, installedSkillSchema, installSkillInputSchema, readableFilesSchema, skillInstallationSchema, skillTextInputSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -152,6 +152,9 @@ export const documentedSchemas = {
   AvailableSkills: availableSkillsSchema,
   InstallSkillInput: installSkillInputSchema,
   SkillInstallation: skillInstallationSchema,
+  SkillTextInput: skillTextInputSchema,
+  InstalledSkill: installedSkillSchema,
+  ReadableFiles: readableFilesSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -919,12 +922,53 @@ export const documentedOperations: Record<string, OperationDoc> = {
     },
   },
 
+  "POST /api/ai/skills/created": {
+    tag: "Agentes da pessoa",
+    summary: "Cria uma skill",
+    description: "Guarda uma skill que a pessoa escreveu. O nome vira minúsculas sem acento, com hífen no lugar do espaço, e as três partes viram o `SKILL.md`. `source` e `url` voltam vazios: ela não tem repositório. Nenhum agente a usa até a pessoa ligá-la nele (`skills` do agente). Só sessão.",
+    body: "SkillTextInput",
+    success: { status: 201, description: "A skill criada.", schema: "InstalledSkill" },
+    errors: {
+      400: "Corpo inválido, dado sensível (`code: sensitive_data`) ou texto recusado (`code: skill_name_required`, `skill_name_invalid`, `skill_name_too_long`, `skill_description_required`, `skill_description_too_long`, `skill_instructions_required` ou `skill_instructions_too_long`).",
+      409: "Já há uma skill com esse nome (`code: skill_name_taken`) ou a pessoa chegou ao limite (`skill_limit_reached`).",
+    },
+  },
+
+  "PUT /api/ai/skills/{skillId}": {
+    tag: "Agentes da pessoa",
+    summary: "Edita uma skill criada",
+    description: "Troca o nome, a descrição e as instruções de uma skill que a pessoa escreveu. O id fica, então os agentes que a usam passam a ler o texto novo. Só sessão.",
+    body: "SkillTextInput",
+    success: { status: 200, description: "A skill como ficou.", schema: "InstalledSkill" },
+    errors: {
+      400: "Corpo inválido, dado sensível (`code: sensitive_data`) ou texto recusado, com os mesmos `code` de criar.",
+      404: "A skill não existe para esta pessoa.",
+      409: "A skill veio do GitHub (`code: skill_not_editable`) ou já há outra com esse nome (`skill_name_taken`).",
+    },
+  },
+
   "DELETE /api/ai/skills/{skillId}": {
     tag: "Agentes da pessoa",
-    summary: "Remove uma skill instalada",
+    summary: "Remove uma skill instalada ou criada",
     description: "Apaga a skill e os textos dela; os agentes que a usavam deixam de tê-la. Só sessão.",
     success: { status: 204, description: "Removida." },
     errors: { 404: "A skill não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/skills/{skillId}/files": {
+    tag: "Agentes da pessoa",
+    summary: "Lê os arquivos de uma skill",
+    description: "O `SKILL.md` e todos os arquivos de apoio, com o texto de cada um. `skillId` é o id de uma skill instalada ou criada, ou o do recurso de uma que vem com o app (`skill.tdd`). Só sessão.",
+    success: { status: 200, description: "Os arquivos, com o `SKILL.md` primeiro.", schema: "ReadableFiles" },
+    errors: { 404: "A skill não existe para esta pessoa." },
+  },
+
+  "GET /api/ai/roles/{role}/files": {
+    tag: "Agentes da pessoa",
+    summary: "Lê as instruções de um acesso",
+    description: "O `AGENTS.md` que o app dá a todo agente com o acesso `role` (`organizador`, `researcher` ou `coder`). O nome e o \"Como trabalhar\" do agente entram depois dele. Só sessão.",
+    success: { status: 200, description: "Os arquivos, com o `AGENTS.md` primeiro.", schema: "ReadableFiles" },
+    errors: { 404: "O acesso não existe." },
   },
 
   "PUT /api/ai/vault/{name}": {

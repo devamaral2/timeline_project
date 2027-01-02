@@ -2,7 +2,7 @@ import { RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { createPersonAgent, installPersonSkill, readPersonAgents } from "@repo/domain";
+import { createPersonAgent, createPersonSkill, installPersonSkill, readPersonAgents, updatePersonSkill, writtenSkill } from "@repo/domain";
 import { SqlitePersonAgentStore, SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { type ChoiceCompletion, toRunUpdate } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
@@ -142,6 +142,20 @@ test("so as skills instaladas pela pessoa e ligadas no agente chegam a ele, com 
   expect(text).not.toContain("desligada");
   expect(text).not.toContain("alheia");
   expect(last).toContain("O texto de receitas.");
+});
+
+test("a skill que a pessoa escreveu chega ao agente como a instalada, com o texto da ultima edicao", async () => {
+  const store = new SqlitePersonSkillStore(host.app.database);
+  const written = (instructions: string) => writtenSkill({ name: "Notas da Versão", description: 'Use quando eu pedir: "o que mudou"', instructions });
+  const { id } = await createPersonSkill(store, USER, written("Uma linha por mudança."));
+  await updatePersonSkill(store, USER, id, written("Só o que quebra."));
+
+  const { text, last } = await askAgent("agente_4", "organizador", [id], "notas-da-versao");
+
+  expect(text).toContain("notas-da-versao");
+  expect(text).toContain("o que mudou");
+  expect(last).toContain("Só o que quebra.");
+  expect(last).not.toContain("Uma linha por mudança.");
 });
 
 test("a skill de outra pessoa nao se le nem pelo nome", async () => {

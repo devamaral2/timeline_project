@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -247,33 +246,7 @@ private fun ModeButton(
 private fun RenderedFile(text: String) {
     val file = remember(text) { splitFrontmatter(text) }
     Column(Modifier.semantics { contentDescription = "Texto do arquivo" }, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (file.summary.isNotEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, hairlineColor(), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                    .semantics { contentDescription = "Sumário do arquivo" },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                file.summary.forEach { line ->
-                    Text(
-                        buildAnnotatedString {
-                            if (line.key != null) {
-                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append("${line.key}:") }
-                                line.value?.let { append(" $it") }
-                            } else {
-                                append(line.line)
-                            }
-                        },
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                    )
-                }
-            }
-        }
+        if (file.summary.isNotEmpty()) FileSummary(file.summary)
         if (file.body.isNotBlank()) MarkdownView(file.body)
     }
 }

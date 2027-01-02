@@ -24,6 +24,8 @@ export interface McpHttpTarget {
   token?: string;
   /** O `fetch` do transporte: o do token do auth (`fetchWithRunCredential`), ou o que os testes trocam. */
   fetch?: typeof fetch;
+  /** Cabecalhos a mais em toda chamada. */
+  headers?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -34,7 +36,7 @@ export async function withMcpClient<T>(target: McpHttpTarget, key: string | unde
   const client = new Client({ name: "braid-worker", version: "0.1.0" });
   const transport = new StreamableHTTPClientTransport(new URL(target.url), {
     ...(target.fetch ? { fetch: target.fetch } : {}),
-    requestInit: { headers: { ...(target.token ? { authorization: `Bearer ${target.token}` } : {}), ...(key ? { "idempotency-key": key } : {}) } },
+    requestInit: { headers: { ...target.headers, ...(target.token ? { authorization: `Bearer ${target.token}` } : {}), ...(key ? { "idempotency-key": key } : {}) } },
   });
   try {
     await client.connect(transport, connectTimeoutMs === undefined ? undefined : { timeout: connectTimeoutMs });

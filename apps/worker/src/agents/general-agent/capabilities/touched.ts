@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 /**
- * O que uma chamada de ferramenta do app tocou: uma tarefa ou um artefato, criado ou editado. E a forma do `entity.touched` do
+ * O que uma chamada de ferramenta do app tocou: uma tarefa ou um artefato, criado, editado ou apagado. E a forma do `entity.touched` do
  * protocolo (`loopUpdateSchema`); o worker o grava no log da execucao, como o `domain-capability` faz dentro do worker.
  */
 export interface TouchedEntity {
   kind: "task" | "artifact";
   id: string;
-  operation: "create" | "update";
+  operation: "create" | "update" | "delete";
   name?: string;
   artifactType?: string;
   /** A outra ponta de cada ligacao feita pela chamada (o alimento da refeicao, a nota da tarefa). */
@@ -51,7 +51,7 @@ function stringsOf(value: unknown): string[] {
 }
 
 /**
- * Lê do resultado de uma ferramenta do app (e dos argumentos dela) as tarefas e os artefatos que ela criou ou editou. Uma
+ * Lê do resultado de uma ferramenta do app (e dos argumentos dela) as tarefas e os artefatos que ela criou, editou ou apagou. Uma
  * ferramenta de leitura, a que toca outra coisa (projeto, serie) ou um resultado fora do formato nao tocam nada: este
  * registro e so rastro, nunca motivo para a chamada falhar.
  */
@@ -76,6 +76,12 @@ export function touchedBy(tool: string, args: unknown, resultText: string): Touc
     case "update_artifact": {
       const id = text.safeParse(params.artifactId);
       return id.success ? [entity("artifact", id.data, "update")] : [];
+    }
+    case "delete_task":
+    case "delete_artifact": {
+      // O item que ja nao existia (`deleted: false`) nao foi tocado por esta chamada.
+      const id = text.safeParse(result.id);
+      return id.success && result.deleted === true ? [entity(tool === "delete_task" ? "task" : "artifact", id.data, "delete")] : [];
     }
     case "apply_changes": {
       const entries = Array.isArray(result.touched) ? result.touched : [];

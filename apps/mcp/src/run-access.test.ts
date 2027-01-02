@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { RUN_DELETE_ALLOWED, RUN_DELETE_HEADER } from "@repo/contracts/access-key";
 import { ApiClient } from "./api-client";
 import { type McpConfig, readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
@@ -173,6 +174,61 @@ describe("the MCP serving an agent run (ADR 0061)", () => {
 
       await post(runToken(), call("create_task", { name: "x", idempotencyKey: "do-modelo" }), { "idempotency-key": "run-9:c1" });
       expect(((fetchApi.mock.calls[0] as [string, RequestInit])[1].headers as Record<string, string>)["idempotency-key"]).toBe("run-9:c1");
+    });
+  });
+
+  describe("deleting, only for a run whose agent may delete (ADR 0109)", () => {
+    const DELETIONS = ["delete_artifact", "delete_recurrence", "delete_task"];
+    const allowed = { [RUN_DELETE_HEADER]: RUN_DELETE_ALLOWED };
+    const toolsOf = async (token: string, headers: Record<string, string> = {}) => {
+      const client = await connect(token, headers);
+      const { tools } = await client.listTools();
+      await client.close();
+      return tools;
+    };
+    const deletionsIn = (tools: readonly { name: string }[]) => tools.map((tool) => tool.name).filter((name) => name.startsWith("delete")).sort();
+
+    test("the tools exist only with the header of the worker, and never for an access key", async () => {
+      expect(deletionsIn(await toolsOf(runToken()))).toEqual([]);
+      expect(deletionsIn(await toolsOf(runToken(), { [RUN_DELETE_HEADER]: "true" }))).toEqual([]);
+      expect(deletionsIn(await toolsOf(`bak_${"a".repeat(43)}`, allowed))).toEqual([]);
+
+      const tools = await toolsOf(runToken(), allowed);
+      expect(deletionsIn(tools)).toEqual(DELETIONS);
+      for (const tool of tools.filter(({ name }) => DELETIONS.includes(name))) expect(tool.annotations, tool.name).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    });
+
+    test("without the header the call is refused before reaching the API", async () => {
+      const response = await post(runToken(), call("delete_task", { id: "t-1" }), { "idempotency-key": "run-9:c1" });
+      expect(await response.text()).toMatch(/not found/i);
+      expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    test("deletes one item by its id, with the key of the call", async () => {
+      fetchApi.mockImplementation(async () => new Response(null, { status: 204 }));
+      const results = [];
+      for (const [index, name] of DELETIONS.entries()) {
+        results.push(await (await post(runToken(), call(name, { id: "a/b" }), { ...allowed, "idempotency-key": `run-9:c${index}` })).text());
+      }
+
+      const seen = fetchApi.mock.calls.map(([url, init]) => [init?.method, String(url).replace(authUrl, ""), init?.body, (init?.headers as Record<string, string> | undefined)?.["idempotency-key"]]);
+      expect(seen).toEqual([
+        ["DELETE", "/api/artifacts/a%2Fb", undefined, "run-9:c0"],
+        ["DELETE", "/api/recurrences/a%2Fb", undefined, "run-9:c1"],
+        ["DELETE", "/api/tasks/a%2Fb", undefined, "run-9:c2"],
+      ]);
+      for (const result of results) expect(result).toContain('\\"deleted\\":true');
+    });
+
+    test("an item already gone is an answer, not a failure; a refusal is a failure", async () => {
+      fetchApi.mockResolvedValueOnce(reply({ error: "Task not found" }, 404));
+      const gone = await (await post(runToken(), call("delete_task", { id: "t-1" }), { ...allowed, "idempotency-key": "run-9:c1" })).text();
+      expect(gone).toContain('\\"deleted\\":false');
+      expect(gone).not.toContain('"isError":true');
+
+      fetchApi.mockResolvedValueOnce(reply({ error: "Forbidden" }, 403));
+      const refused = await (await post(runToken(), call("delete_task", { id: "t-1" }), { ...allowed, "idempotency-key": "run-9:c2" })).text();
+      expect(refused).toContain('"isError":true');
     });
   });
 

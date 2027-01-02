@@ -13,15 +13,13 @@ enum class PersonAgentKind(
     Helper("helper"),
 }
 
-/** O que um agente pode usar, na ordem da ficha (`ACCESS_OPTIONS` do web). */
+/** O nível de acesso de um agente, do menor ao maior. A pessoa não o escolhe: ele sai das permissões dela ([AgentPermission]). */
 enum class AgentAccess(
     val code: String,
-    val label: String,
-    val hint: String,
 ) {
-    AppOnly("organizador", "Só o app", "Suas tarefas e artefatos"),
-    AppAndWeb("researcher", "App e internet", "Também pesquisa e lê páginas"),
-    AppWebAndCode("coder", "App, internet e código", "Também mexe em arquivos e roda comandos"),
+    AppOnly("organizador"),
+    AppAndWeb("researcher"),
+    AppWebAndCode("coder"),
 }
 
 /** Um agente da pessoa (spec #509). */
@@ -71,7 +69,7 @@ data class PersonAgents(
     val removed: List<AgentTemplate>,
     /** Os exemplos cujo nome ela ainda não usa. */
     val examples: List<AgentTemplate>,
-    /** As skills que a pessoa instalou, por nome. */
+    /** As skills que a pessoa instalou ou escreveu, por nome. */
     val skills: List<InstalledSkill>,
 )
 
@@ -113,7 +111,22 @@ interface PersonAgentsRepository {
         path: String,
     ): SkillInstallation
 
+    /** Guarda a skill que a pessoa escreveu (ADR 0110). */
+    suspend fun createSkill(text: SkillText): InstalledSkill
+
+    /** Troca o texto inteiro de uma skill criada; o id é o mesmo. */
+    suspend fun updateSkill(
+        id: String,
+        text: SkillText,
+    ): InstalledSkill
+
     suspend fun removeSkill(id: String)
+
+    /** Os arquivos de uma skill, o `SKILL.md` primeiro; [id] é o da instalada ou o do recurso do app. */
+    suspend fun skillFiles(id: String): List<ReadableFile>
+
+    /** Os arquivos com que todo agente deste acesso começa. */
+    suspend fun accessFiles(access: AgentAccess): List<ReadableFile>
 
     /** O modelo do Roteador; `null` volta ao do app. */
     suspend fun setRouterModel(model: ModelSelection?)

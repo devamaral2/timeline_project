@@ -628,6 +628,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
   );
 
   registerReadAndEditTools(server, api);
+  if (api.run?.mayDelete) registerDeleteTools(server, api);
 }
 
 interface Project {
@@ -686,7 +687,7 @@ function withoutScreen(value: unknown): unknown {
   return { ...Object.fromEntries(entries), ...(view !== undefined && rest.type === "custom" ? { view } : {}) };
 }
 
-/** Ler uma entidade devolve a `revision` que a edicao exige; sem exclusao em nenhuma ferramenta. */
+/** Ler uma entidade devolve a `revision` que a edicao exige. */
 function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
   const getters = [
     ["get_task", "task", "tasks"],
@@ -768,6 +769,38 @@ function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
         }),
       ),
   );
+}
+
+const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+
+/** Apagar, so para a execucao de um agente em que a pessoa ligou Apagar (ADR 0109): a chave de acesso nunca as ve. */
+function registerDeleteTools(server: McpServer, api: ApiClient): void {
+  const deletions = [
+    ["delete_task", "task", "tasks", "Its subtasks and its artifacts stay."],
+    ["delete_artifact", "artifact", "artifacts", "The tasks it appears in stay."],
+    ["delete_recurrence", "recurrence", "recurrences", "Its occurrences from today on go with it; the past ones stay."],
+  ] as const;
+  for (const [name, what, collection, effect] of deletions) {
+    server.registerTool(
+      name,
+      {
+        description: `Delete one ${what}. ${effect} It cannot be undone. Only when the owner asked to delete this one; read it first to be sure, and ask when more than one fits. To cancel or finish a task, use update_task instead.`,
+        inputSchema: { id: id(what) },
+        annotations: DELETE,
+      },
+      ({ id: entityId }) =>
+        guarded(async () => {
+          try {
+            await api.delete(`/api/${collection}/${encodeURIComponent(entityId)}`);
+            return { id: entityId, deleted: true };
+          } catch (error) {
+            // A chamada repetida de uma execucao retomada acha o item ja apagado: nao e falha, e o modelo sabe que ele nao existe.
+            if (!(error instanceof ApiError) || error.status !== 404) throw error;
+            return { id: entityId, deleted: false, message: `This ${what} does not exist or was already deleted.` };
+          }
+        }),
+    );
+  }
 }
 
 /** Todos os campos opcionais: numa edicao, so o que veio muda. */

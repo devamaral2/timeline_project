@@ -95,6 +95,19 @@ export interface PersonAgentDto {
   model: ModelSelection | null;
 }
 
+/** Quem o agente da pessoa é neste pedido. Vem depois das regras do papel: soma a elas, nunca as substitui. */
+export function personAgentInstructions({ name, how }: Pick<PersonAgentDto, "name" | "how">): string {
+  const identity = `## Agente: ${name}\n\nNeste pedido você é o agente "${name}", que a pessoa criou na lista de agentes dela.`;
+  if (!how) return identity;
+  return `${identity}\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n${how}`;
+}
+
+/** O `AGENTS.md` do agente como a ficha o mostra: a base do acesso e, no fim, o nome e o "Como trabalhar" do rascunho. */
+export function agentFileText(base: string, draft: Pick<PersonAgentDto, "name" | "how">): string {
+  if (!personAgentNameKey(draft.name)) return base.trim();
+  return `${base.trim()}\n\n${personAgentInstructions({ name: personAgentName(draft.name), how: draft.how.trim() })}`;
+}
+
 /** Os campos com que a ficha se preenche: um exemplo ou um pronto removido. */
 export interface PersonAgentTemplateDto {
   name: string;

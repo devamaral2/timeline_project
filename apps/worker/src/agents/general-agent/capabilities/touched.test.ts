@@ -29,6 +29,13 @@ describe("touchedBy: o que uma chamada de ferramenta do app tocou, lido do resul
     ]);
   });
 
+  it("delete_task e delete_artifact tocam o que apagaram; o que ja nao existia e a serie nao tocam nada", () => {
+    expect(touchedBy("delete_task", { id: "t-1" }, json({ id: "t-1", deleted: true }))).toEqual([{ kind: "task", id: "t-1", operation: "delete", linkedTo: [] }]);
+    expect(touchedBy("delete_artifact", { id: "a-1" }, json({ id: "a-1", deleted: true }))).toEqual([{ kind: "artifact", id: "a-1", operation: "delete", linkedTo: [] }]);
+    expect(touchedBy("delete_task", { id: "t-1" }, json({ id: "t-1", deleted: false, message: "gone" }))).toEqual([]);
+    expect(touchedBy("delete_recurrence", { id: "r-1" }, json({ id: "r-1", deleted: true }))).toEqual([]);
+  });
+
   it("apply_changes toca tudo o que o `touched` do resultado lista, com o nome e as ligacoes", () => {
     const touched = [
       { kind: "task", id: "t-1", name: "Almoco", operation: "create", linkedTo: [{ kind: "artifact", id: "a-1" }] },

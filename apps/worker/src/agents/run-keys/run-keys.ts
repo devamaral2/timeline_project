@@ -30,6 +30,9 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
   "ai-memory": "ai-memory",
 };
 
+/** O nome que a pessoa conhece de um servico do vault; o de um provedor do catalogo e o id dele. */
+export const serviceName = (service: RunKeyName): string => SERVICE_NAMES[service] ?? service;
+
 /**
  * O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. Com
  * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio. A chave do Composio se salva em Conexões; as demais, em Provedores.
@@ -41,7 +44,7 @@ export class VaultKeyRefusedError extends RunFailedError {
   ) {
     super(
       modelProvider === undefined
-        ? `O serviço ${SERVICE_NAMES[service] ?? service} recusou a sua chave. Salve outra em Configurações → ${service === "composio" ? "Conexões" : "Provedores"}.`
+        ? `O serviço ${serviceName(service)} recusou a sua chave. Salve outra em Configurações → ${service === "composio" ? "Conexões" : "Provedores"}.`
         : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em Configurações → Provedores.`,
       false,
     );
@@ -72,7 +75,7 @@ export class VaultKeyVersionUnavailableError extends RunFailedError {
     readonly service: RunKeyName,
     readonly keyVersion: number,
     /** O nome que a pessoa conhece: o do servico ou o do provedor do modelo. */
-    label: string = SERVICE_NAMES[service] ?? service,
+    label: string = serviceName(service),
   ) {
     super(
       `Não consegui abrir a sua chave do ${label}: ela foi salva com a versão ${keyVersion} do par do Vault, que este servidor não tem. Avise quem administra o app.`,

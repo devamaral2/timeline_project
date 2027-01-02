@@ -3,6 +3,7 @@ import {
   accessKeyAllows,
   MCP_BODY_LIMIT_BYTES,
   MCP_PATH,
+  runTokenAllows,
 } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH } from "@repo/contracts/computer-screen";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
@@ -112,9 +113,14 @@ async function verifiedRun(deps: ApiProxyDependencies, token: string) {
  * O que uma credencial que age por uma pessoa (chave de acesso ou token por execucao) alcanca: a lista fechada de rotas, no
  * caminho que a API vai receber (`gatewayUrlOf`), e depois o papel da pessoa. O `userId` do corpo nao e lido.
  */
-async function authorizeOwnRoute(deps: ApiProxyDependencies, userId: string, request: FastifyRequest): Promise<void> {
+async function authorizeOwnRoute(
+  deps: ApiProxyDependencies,
+  userId: string,
+  request: FastifyRequest,
+  allows: (method: string, pathname: string) => boolean,
+): Promise<void> {
   const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-  if (!accessKeyAllows(request.method, pathname)) throw new AccessDeniedError("this credential does not open this route");
+  if (!allows(request.method, pathname)) throw new AccessDeniedError("this credential does not open this route");
   for (const policy of policiesFor(request.method, pathname)) {
     await deps.authorization.executeAccessKey({ userId, ...policy });
   }
@@ -191,16 +197,16 @@ function forward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: F
 
 /** A chave de acesso, em qualquer porta que leva a API: o alcance dela e o papel da dona. */
 async function accessKeyForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  await authorizeOwnRoute(deps, identity.userId, request);
+  await authorizeOwnRoute(deps, identity.userId, request, accessKeyAllows);
   await forward(deps, identity, request, reply);
 }
 
 /**
- * O token por execucao tem o mesmo alcance da chave de acesso, e toda escrita leva a chave de idempotencia da execucao dele:
+ * O token por execucao tem o alcance da chave de acesso e ainda apaga (ADR 0109), e toda escrita leva a chave de idempotencia da execucao dele:
  * a de outra, ou nenhuma, e recusada.
  */
 async function runTokenForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  await authorizeOwnRoute(deps, identity.userId, request);
+  await authorizeOwnRoute(deps, identity.userId, request, runTokenAllows);
   if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${identity.runId}:`)) {
     throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
   }

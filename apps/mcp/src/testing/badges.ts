@@ -1,5 +1,6 @@
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { ACCESS_KEY_PREFIX } from "@repo/contracts/access-key";
+import { AUTH_RUN_TOKEN_TYPE } from "@repo/runtime/auth-run-token";
 import { AUTH_BADGE_TYPE, type AuthPublicKeys, BADGE_HEADER, BADGE_TTL_SECONDS, type BadgeAudience } from "@repo/runtime/auth-badge";
 
 /**
@@ -41,6 +42,14 @@ function runClaims(bearer: string): { sub: string; run: string } | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Um token por execucao com destino ao MCP, assinado com a chave de `testAuthKeys`. */
+export function runTokenForTest(): string {
+  const iat = Math.floor(Date.now() / 1000);
+  const claims = { sub: "u-1", run: "run-1", role: "organizador", prj: null, aud: "app-mcp", iat, exp: iat + 600, jti: "j-1" };
+  const input = `${part({ alg: "EdDSA", typ: AUTH_RUN_TOKEN_TYPE, kid: KID })}.${part(claims)}`;
+  return `${input}.${sign(null, Buffer.from(input), testSigning.privateKey).toString("base64url")}`;
 }
 
 /** O cracha de um `POST /mcp` com este Bearer, no cabecalho que o auth usa. */

@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { ACCESS_KEY_PREFIX, MCP_BODY_LIMIT_BYTES, MCP_PATH } from "@repo/contracts/access-key";
+import { ACCESS_KEY_PREFIX, MCP_BODY_LIMIT_BYTES, MCP_PATH, RUN_DELETE_ALLOWED, RUN_DELETE_HEADER } from "@repo/contracts/access-key";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ApiClient, type RunCaller } from "./api-client";
@@ -120,7 +120,8 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
         if (calls > 0 && !valid) return reply(res, 400, { error: "idempotency_key_required" });
         // Uma chave por requisicao: duas chamadas num lote dividiriam a mesma, e a segunda devolveria o resultado da primeira (P12).
         if (calls > 1) return reply(res, 400, { error: "one_tool_call_per_request" });
-        run = { ...caller.run, ...(valid ? { idempotencyKey: key } : {}) };
+        const mayDelete = header(req, RUN_DELETE_HEADER) === RUN_DELETE_ALLOWED;
+        run = { ...caller.run, ...(valid ? { idempotencyKey: key } : {}), ...(mayDelete ? { mayDelete } : {}) };
       }
       const server = new McpServer({ name: "braid", version: "0.1.0" }, { instructions: CONTENT_RULE });
       registerTools(server, api.forCaller(req.headers, run, caller.relayed));

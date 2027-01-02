@@ -20,8 +20,8 @@ export interface AccessKeyRoute {
 }
 
 /**
- * O alcance da chave de acesso e do token por execucao (ADR 0061): exatamente as rotas da API que as ferramentas do MCP do app chamam. A lista e fechada: rota
- * nova nasce fechada para a chave. O auth a confere antes de repassar e a API confere de novo na rota declarada.
+ * O alcance da chave de acesso e do token por execucao (ADR 0061), que tambem abre `RUN_DELETE_ROUTES`: exatamente as rotas da
+ * API que as ferramentas do MCP do app chamam. A lista e fechada: rota nova nasce fechada para a chave. O auth a confere antes de repassar e a API confere de novo na rota declarada.
  * `apps/mcp` tem um teste que falha quando uma ferramenta chama rota fora daqui (ou quando sobra rota que nenhuma chama).
  */
 export const ACCESS_KEY_ROUTES: readonly AccessKeyRoute[] = [
@@ -51,15 +51,34 @@ export const ACCESS_KEY_ROUTES: readonly AccessKeyRoute[] = [
   { method: "PUT", path: "/api/requests/:requestId/skip-review" },
 ];
 
+/** O que so o token por execucao abre, alem da lista acima: apagar (ADR 0109). A chave de acesso nunca apaga. */
+export const RUN_DELETE_ROUTES: readonly { method: "DELETE"; path: string }[] = [
+  { method: "DELETE", path: "/api/tasks/:taskId" },
+  { method: "DELETE", path: "/api/artifacts/:artifactId" },
+  { method: "DELETE", path: "/api/recurrences/:recurrenceId" },
+];
+
+/**
+ * O pedido do worker ao MCP do app para mostrar as ferramentas de apagar: so quando a pessoa ligou Apagar no agente (ADR 0109). O
+ * auth o repassa so com o token por execucao; o valor e sempre `RUN_DELETE_ALLOWED`.
+ */
+export const RUN_DELETE_HEADER = "x-braid-run-delete";
+export const RUN_DELETE_ALLOWED = "allowed";
+
 /** Um `:parametro` da lista casa um segmento; o resto e literal. */
-const patterns = ACCESS_KEY_ROUTES.map((route) => ({
-  method: route.method,
-  pattern: new RegExp(`^${route.path.replace(/:\w+/g, "[^/]+")}/?$`),
-}));
+const patternsOf = (routes: readonly { method: string; path: string }[]) =>
+  routes.map((route) => ({ method: route.method, pattern: new RegExp(`^${route.path.replace(/:\w+/g, "[^/]+")}/?$`) }));
+const accessKeyPatterns = patternsOf(ACCESS_KEY_ROUTES);
+const runDeletePatterns = patternsOf(RUN_DELETE_ROUTES);
 
 /** O caminho (ja normalizado, sem query) que o metodo pede esta no alcance da chave de acesso? */
 export function accessKeyAllows(method: string, pathname: string): boolean {
-  return patterns.some((entry) => entry.method === method && entry.pattern.test(pathname));
+  return accessKeyPatterns.some((entry) => entry.method === method && entry.pattern.test(pathname));
+}
+
+/** O alcance do token por execucao: o da chave de acesso e apagar. */
+export function runTokenAllows(method: string, pathname: string): boolean {
+  return accessKeyAllows(method, pathname) || runDeletePatterns.some((entry) => entry.method === method && entry.pattern.test(pathname));
 }
 
 /** O caminho do MCP do app, o mesmo no auth (o endereco publico) e no `apps/mcp`. */

@@ -58,7 +58,7 @@ function authenticateDevice(permission: typeof TRANSCRIPTION_WORK_PERMISSION | t
   return { ...actor, permissions: [permission] };
 }
 
-/** A chave de acesso e o token por execucao: agem pela pessoa sem sessao, so nas rotas de `ACCESS_KEY_ROUTES`. */
+/** A chave de acesso e o token por execucao: agem pela pessoa sem sessao, so nas rotas de `ACCESS_KEY_ROUTES` (e o segundo, nas de `RUN_DELETE_ROUTES`). */
 const actsForPerson = (actor: AuthenticatedUser): boolean => actor.credential === "access-key" || actor.credential === "run-token";
 
 /**

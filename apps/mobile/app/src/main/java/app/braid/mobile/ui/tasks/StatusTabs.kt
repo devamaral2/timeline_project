@@ -82,7 +82,7 @@ import kotlin.math.roundToInt
 
 /**
  * Um segmento do cabeçalho: o [name] (o título quando aberto; o leitor de tela o diz com a contagem), o glifo, a contagem e o [tone],
- * a cor da barra do status.
+ * a cor da barra do status. [detail] é a conta por extenso ("12 de 25"), à direita do título e no lugar do número para o leitor de tela.
  */
 internal class StatusTab<K>(
     val key: K,
@@ -91,6 +91,7 @@ internal class StatusTab<K>(
     val iconStroke: Float,
     val count: Int,
     val tone: Color,
+    val detail: String? = null,
 )
 
 /**
@@ -321,20 +322,33 @@ private fun <K> StatusStrip(
         // Os títulos ficam um sobre o outro; cada um lê a posição só ao desenhar, então andar o dedo não recompõe o cabeçalho.
         Box(Modifier.fillMaxWidth().height(TitleHeight).clearAndSetSemantics { }) {
             tabs.forEachIndexed { index, tab ->
-                Text(
-                    tab.name,
-                    modifier =
-                        Modifier.graphicsLayer {
-                            val open = activeness(state.position, index)
-                            alpha = titleAlpha(open)
-                            translationY = titleOffsetDp(open).dp.toPx()
-                        },
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 18.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                )
+                Row(
+                    Modifier.fillMaxWidth().graphicsLayer {
+                        val open = activeness(state.position, index)
+                        alpha = titleAlpha(open)
+                        translationY = titleOffsetDp(open).dp.toPx()
+                    },
+                ) {
+                    Text(
+                        tab.name,
+                        Modifier.weight(1f).alignByBaseline(),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 18.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                    if (tab.detail != null) {
+                        Text(
+                            tab.detail,
+                            Modifier.alignByBaseline(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(BarsTopMargin))
@@ -476,7 +490,7 @@ private fun <K> StatusSegment(
         modifier
             .height(SegmentHeight)
             .selectable(selected = state.target == index, role = Role.Tab, onClick = { state.goTo(index) })
-            .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.count}" }
+            .clearAndSetSemantics { contentDescription = "${tab.name}, ${tab.detail ?: tab.count}" }
             .padding(top = SegmentTopPadding),
         verticalArrangement = Arrangement.spacedBy(SegmentGap),
         // O glifo e a contagem ficam no centro da coluna, não no começo dela; a barra ocupa a coluna inteira.

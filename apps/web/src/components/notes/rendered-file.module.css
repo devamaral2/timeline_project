@@ -1,0 +1,5 @@
+/* Só tokens base, como em markdown.module.css: a ficha do agente abre no <body>, fora do shell, onde --muted é uma cor de fundo. */
+.file { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.summary { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--secondary); color: var(--muted-foreground); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.summary p { margin: 0; white-space: pre-wrap; }
+.summary span { color: var(--foreground); font-weight: 600; }

@@ -4,10 +4,12 @@ import app.braid.mobile.core.network.ApiClientFactory
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.providers.RouterChoiceDto
+import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentInput
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentsException
 import app.braid.mobile.domain.agents.PersonAgentsRepository
+import app.braid.mobile.domain.agents.SkillText
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.isServerTextRefusal
@@ -91,11 +93,22 @@ class DefaultPersonAgentsRepository
             path: String,
         ) = failing { api.installSkill(InstallSkillDto(source, commit, path)).toDomain() }
 
+        override suspend fun createSkill(text: SkillText) = failing { api.createSkill(text.toDto()).toDomain() }
+
+        override suspend fun updateSkill(
+            id: String,
+            text: SkillText,
+        ) = failing { api.updateSkill(id, text.toDto()).toDomain() }
+
         override suspend fun removeSkill(id: String) =
             failing {
                 val response = api.removeSkill(id)
                 if (!response.isSuccessful) throw HttpException(response)
             }
+
+        override suspend fun skillFiles(id: String) = failing { api.skillFiles(id).toDomain() }
+
+        override suspend fun accessFiles(access: AgentAccess) = failing { api.roleFiles(access.code).toDomain() }
 
         override suspend fun setRouterModel(model: ModelSelection?) {
             failing {

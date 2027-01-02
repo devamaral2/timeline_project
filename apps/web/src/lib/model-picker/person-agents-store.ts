@@ -1,9 +1,9 @@
 "use client";
 
-import type { CreatePersonAgentInput, InstalledSkillDto, InstallSkillInput, ModelSelection, PersonAgentDto, PersonAgentsDto, SkillInstallationDto, UpdatePersonAgentInput } from "@repo/contracts";
+import type { CreatePersonAgentInput, InstalledSkillDto, InstallSkillInput, ModelSelection, PersonAgentDto, PersonAgentsDto, SkillInstallationDto, SkillTextInput, UpdatePersonAgentInput } from "@repo/contracts";
 import { useSyncExternalStore } from "react";
 import { createPersonAgent, listPersonAgents, removePersonAgent, updatePersonAgent } from "@/lib/api/person-agents";
-import { installPersonSkill, removePersonSkill } from "@/lib/api/person-skills";
+import { createPersonSkill, installPersonSkill, removePersonSkill, updatePersonSkill } from "@/lib/api/person-skills";
 import { clearRouterModel, setRouterModel } from "@/lib/api/providers";
 import { EMPTY_MEMORY, type PickerMemory } from "./rules";
 
@@ -150,18 +150,28 @@ export async function deleteAgent(id: string): Promise<void> {
   changed(id, (agents) => agents.filter((entry) => entry.id !== id));
 }
 
-/** As instaladas mudam na hora; uma leitura que começou antes já vem velha. */
+/** As skills da pessoa mudam na hora; uma leitura que começou antes já vem velha. */
 function changedSkills(skills: (current: readonly InstalledSkillDto[]) => InstalledSkillDto[]): void {
   changes += 1;
   if (state.data) publish({ data: { ...state.data, skills: skills(state.data.skills) } });
 }
 
+/** A skill nova ou mudada, na ordem do nome, como o servidor lista. */
+function storeSkill(skill: InstalledSkillDto): InstalledSkillDto {
+  changedSkills((current) => [...current.filter((entry) => entry.id !== skill.id), skill].sort((left, right) => (left.name < right.name ? -1 : 1)));
+  return skill;
+}
+
 /** Instala, ou troca pela versão nova a que já estava (o id é o mesmo). */
 export async function installSkill(input: InstallSkillInput): Promise<SkillInstallationDto> {
   const installation = await installPersonSkill(input);
-  const { skill } = installation;
-  changedSkills((current) => [...current.filter((entry) => entry.id !== skill.id), skill].sort((left, right) => (left.name < right.name ? -1 : 1)));
+  storeSkill(installation.skill);
   return installation;
+}
+
+/** Guarda a skill que a pessoa escreveu; com `id`, troca o texto dela. */
+export async function writeSkill(id: string | null, input: SkillTextInput): Promise<InstalledSkillDto> {
+  return storeSkill(id === null ? await createPersonSkill(input) : await updatePersonSkill(id, input));
 }
 
 export async function deleteSkill(id: string): Promise<void> {

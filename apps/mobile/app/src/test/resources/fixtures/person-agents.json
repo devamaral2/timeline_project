@@ -139,6 +139,15 @@
   ],
   "skills": [
     {
+      "id": "sk-diario",
+      "source": "",
+      "name": "diario",
+      "description": "Escreve o \"diário\" do dia",
+      "url": "",
+      "onlyWhenAsked": false,
+      "needsComputer": false
+    },
+    {
       "id": "sk-planilhas",
       "source": "dono/skills",
       "name": "planilhas",

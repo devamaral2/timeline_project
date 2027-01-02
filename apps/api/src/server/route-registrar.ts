@@ -1,5 +1,5 @@
 import type { OutgoingHttpHeaders } from "node:http";
-import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
+import { ACCESS_KEY_ROUTES, RUN_DELETE_ROUTES } from "@repo/contracts/access-key";
 import { carriesToolContent, type DataOrigin } from "@repo/contracts/data-origin";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
@@ -68,7 +68,10 @@ export const MAX_STREAMS_PER_USER = 10;
 
 /** As rotas declaradas que a chave de acesso abre (ADR 0060), por `METODO /caminho`: rota nova nasce fora. */
 const ACCESS_KEY_OPERATIONS = new Set(ACCESS_KEY_ROUTES.map((route) => `${route.method} ${route.path}`));
-const opensToAccessKey = (route: ApiRouteOperation): boolean => ACCESS_KEY_OPERATIONS.has(`${route.method} ${route.path}`);
+/** As que so o token por execucao abre: apagar (ADR 0109). */
+const RUN_OPERATIONS = new Set([...ACCESS_KEY_OPERATIONS, ...RUN_DELETE_ROUTES.map((route) => `${route.method} ${route.path}`)]);
+const opensTo = (credential: AuthBadgeClaims["credential"], route: ApiRouteOperation): boolean =>
+  (credential === "run-token" ? RUN_OPERATIONS : ACCESS_KEY_OPERATIONS).has(`${route.method} ${route.path}`);
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
@@ -257,7 +260,7 @@ async function handleRoute(
   // So um GET marcado atende o visitante, mesmo que uma rota de escrita venha marcada por engano.
   const actor = authenticateRequest(route.authentication, request.badge as AuthBadgeClaims, {
     sharedRead: route.method === "GET" && route.sharedRead === true,
-    accessKey: opensToAccessKey(route),
+    accessKey: opensTo((request.badge as AuthBadgeClaims).credential, route),
     sessionOnly: route.sessionOnly,
   });
   await notifyAdmin(actor, options);

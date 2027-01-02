@@ -81,7 +81,9 @@ import {
 } from "../features/machines/machines.route";
 import { listOllamaTagsOperation, searchOllamaModelsOperation } from "../features/ollama-models/ollama-models.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
-import { installSkillOperation, listAvailableSkillsOperation, removeSkillOperation } from "../features/person-skills/person-skills.route";
+import {
+  createSkillOperation, installSkillOperation, listAvailableSkillsOperation, readRoleFilesOperation, readSkillFilesOperation, removeSkillOperation, updateSkillOperation,
+} from "../features/person-skills/person-skills.route";
 import { clearRouterModelOperation, getRouterModelOperation, setRouterModelOperation } from "../features/router-model/router-model.route";
 import { listProvidersOperation } from "../features/providers/providers.route";
 import { createCustomProviderOperation, removeCustomProviderOperation, updateCustomProviderOperation } from "../features/custom-providers/custom-providers.route";
@@ -178,7 +180,11 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   removePersonAgentOperation,
   listAvailableSkillsOperation,
   installSkillOperation,
+  createSkillOperation,
+  updateSkillOperation,
   removeSkillOperation,
+  readSkillFilesOperation,
+  readRoleFilesOperation,
   listArtifactsOperation,
   createArtifactOperation,
   getArtifactOperation,

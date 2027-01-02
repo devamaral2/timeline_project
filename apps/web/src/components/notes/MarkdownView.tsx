@@ -15,6 +15,11 @@ const remarkPlugins = [remarkGfm];
 /** As imagens de um artefato aparecem todas juntas, quando a pessoa pede. */
 const ImagesContext = createContext<{ shown: boolean; show: () => void }>({ shown: false, show: () => {} });
 
+/** O que um link sem endereço próprio (`tests.md`, `#parte`) abre; `undefined` quando ele não leva a lugar nenhum daqui. */
+export type OpenLink = (href: string) => (() => void) | undefined;
+
+const LinksContext = createContext<OpenLink | undefined>(undefined);
+
 function isRemote(href: string | undefined): boolean {
   return /^https?:\/\//i.test(href ?? "");
 }
@@ -25,6 +30,17 @@ function ExternalLink({ href, children }: { href?: string; children?: ReactNode 
       {children}
     </a>
   );
+}
+
+/**
+ * Num arquivo que cita outros da mesma pasta (`openLink`), um caminho relativo não é uma página do app: segui-lo tiraria a
+ * pessoa da tela. Ele abre o arquivo citado ou fica como texto. Sem `openLink`, todo link é um link.
+ */
+function MarkdownLink({ href, children }: { href?: string; children?: ReactNode }) {
+  const openLink = useContext(LinksContext);
+  if (!openLink || /^[a-z][a-z\d+.-]*:/i.test(href ?? "")) return <ExternalLink href={href}>{children}</ExternalLink>;
+  const open = openLink(href ?? "");
+  return open ? <button type="button" className={styles.fileLink} onClick={open}>{children}</button> : <span>{children}</span>;
 }
 
 /**
@@ -106,7 +122,7 @@ export function YouTubePlayer({ href, label, video, byline }: { href: string; la
  */
 const components: Components = {
   h1: ({ children }) => <h2 data-level="1">{children}</h2>,
-  a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink>,
+  a: ({ href, children }) => <MarkdownLink href={href}>{children}</MarkdownLink>,
   p: ({ node, children }) => {
     const link = soleYouTubeLink(node);
     if (link) return <YouTubePlayer {...link} />;
@@ -125,7 +141,7 @@ const components: Components = {
   input: ({ checked }) => <input type="checkbox" checked={Boolean(checked)} readOnly disabled aria-label={checked ? "Feito" : "A fazer"} />,
 };
 
-export function MarkdownView({ source, className }: { source: string; className?: string }) {
+export function MarkdownView({ source, className, openLink }: { source: string; className?: string; openLink?: OpenLink }) {
   const [shown, setShown] = useState(false);
   const images = useMemo(() => ({ shown, show: () => setShown(true) }), [shown]);
   const root = useRef<HTMLDivElement>(null);
@@ -147,9 +163,11 @@ export function MarkdownView({ source, className }: { source: string; className?
   return (
     <div ref={root} className={cn(styles.markdown, className)}>
       <ImagesContext.Provider value={images}>
-        <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
-          {source}
-        </ReactMarkdown>
+        <LinksContext.Provider value={openLink}>
+          <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
+            {source}
+          </ReactMarkdown>
+        </LinksContext.Provider>
       </ImagesContext.Provider>
     </div>
   );

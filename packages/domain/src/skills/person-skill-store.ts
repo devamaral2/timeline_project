@@ -1,7 +1,7 @@
 /** Os textos de uma skill, pelo caminho dentro da pasta dela. Sempre ha um `SKILL.md`. */
 export type SkillFiles = Readonly<Record<string, string>>;
 
-/** Uma skill que a pessoa instalou (ADR 0097), sem os textos. */
+/** Uma skill que a pessoa instalou (ADR 0097) ou escreveu (ADR 0110), sem os textos. A escrita por ela nao tem `source`, `path`, `commit` nem `tree`: vem vazios. */
 export interface PersonSkill {
   id: string;
   name: string;
@@ -23,7 +23,7 @@ export interface PersonSkillWithFiles extends PersonSkill {
   files: SkillFiles;
 }
 
-/** As skills instaladas de cada pessoa no `app.db`. */
+/** As skills de cada pessoa no `app.db`, instaladas e criadas. */
 export interface PersonSkillStore {
   /** Na ordem do nome. */
   list(userId: string): Promise<PersonSkill[]>;

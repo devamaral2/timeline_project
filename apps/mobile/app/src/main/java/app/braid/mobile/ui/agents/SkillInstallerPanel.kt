@@ -1,12 +1,8 @@
 package app.braid.mobile.ui.agents
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,16 +10,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,23 +23,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,9 +42,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
-import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agents.AgentTexts
@@ -75,10 +57,6 @@ import app.braid.mobile.domain.agents.skillWarnings
 import app.braid.mobile.ui.documents.openOutside
 import app.braid.mobile.ui.taskdetail.DetailIcons
 
-private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-private val Slide = 24.dp
-private const val BUSY_ALPHA = 0.6f
-
 /** Quantas linhas da descrição que veio no arquivo da skill aparecem. */
 internal const val SKILL_HINT_LINES = 3
 
@@ -91,22 +69,8 @@ internal fun SkillInstallerPanel(
     wide: Boolean,
     reduced: Boolean,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val entrance = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(Motion.DURATION_SCREEN_MS, easing = EaseOut)) }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = entrance.value
-                translationX = Slide.toPx() * (1f - entrance.value)
-            }.background(scheme.surface)
-            .pointerInput(Unit) { detectTapGestures { } }
-            .semantics { paneTitle = AgentTexts.INSTALL_TITLE }
-            .then(if (wide) Modifier else Modifier.navigationBarsPadding()),
-    ) {
-        Header(viewModel::closeInstaller)
-        if (installer.notice.isNotEmpty()) Notice(installer.notice)
+    SheetPanel(AgentTexts.INSTALL_TITLE, viewModel::closeInstaller, wide, reduced) {
+        if (installer.notice.isNotEmpty()) Notice(installer.notice, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
         Column(
             Modifier
                 .weight(1f)
@@ -122,33 +86,16 @@ internal fun SkillInstallerPanel(
     }
 }
 
+/** O que acabou de acontecer com uma skill. */
 @Composable
-private fun Header(onClose: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RoundButton(AgentTexts.INSTALL_CLOSE, onClose) { SvgIcon(BraidIcons.chevronLeft, size = 22.dp, color = scheme.onBackground) }
-        Text(
-            AgentTexts.INSTALL_TITLE,
-            Modifier.semantics { heading() },
-            color = scheme.onBackground,
-            fontFamily = BraidDisplayFont,
-            fontSize = 20.sp,
-            lineHeight = 28.sp,
-        )
-    }
-}
-
-@Composable
-private fun Notice(text: String) {
+internal fun Notice(
+    text: String,
+    modifier: Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     Text(
         text,
-        Modifier
-            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+        modifier
             .fillMaxWidth()
             .background(scheme.surfaceVariant, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -279,22 +226,42 @@ private fun Installed(
             }
         }
         if (removing) {
-            Text(
+            RemoveSkillQuestion(
                 AgentTexts.removeSkillTitle(skill.name),
-                Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = scheme.onSurfaceVariant,
-                style = SmallText,
+                busy = installer.busy != null,
+                removing = installer.busy == skill.id,
+                onCancel = { viewModel.askRemoveSkill(null) },
+                onRemove = { viewModel.removeSkill(skill) },
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                ActionButton(AgentTexts.CANCEL, busy = false) { viewModel.askRemoveSkill(null) }
-                ActionButton(
-                    if (installer.busy == skill.id) AgentTexts.REMOVING else AgentTexts.CONFIRM_REMOVE,
-                    busy = installer.busy != null,
-                    color = scheme.error,
-                ) { viewModel.removeSkill(skill) }
-            }
         }
         FieldError(installer.problem?.takeIf { it.at == skill.id }?.text)
+    }
+}
+
+/** A pergunta antes de remover uma skill, no lugar onde ela foi pedida. */
+@Composable
+internal fun RemoveSkillQuestion(
+    text: String,
+    busy: Boolean,
+    removing: Boolean,
+    onCancel: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        color = scheme.onSurfaceVariant,
+        style = SmallText,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        ActionButton(AgentTexts.CANCEL, busy = false, onClick = onCancel)
+        ActionButton(
+            if (removing) AgentTexts.REMOVING else AgentTexts.CONFIRM_REMOVE,
+            busy = busy,
+            color = scheme.error,
+            onClick = onRemove,
+        )
     }
 }
 
@@ -357,47 +324,5 @@ private fun SkillDescription(
             )
             SvgIcon(BraidIcons.arrowUpRight, size = 16.dp, color = scheme.onBackground)
         }
-    }
-}
-
-@Composable
-private fun RoundButton(
-    label: String,
-    onClick: () -> Unit,
-    icon: @Composable () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { icon() }
-}
-
-/** Sem `enabled = false`: o botão não muda de estado para quem tem o foco nele enquanto a rede responde. */
-@Composable
-private fun ActionButton(
-    label: String,
-    busy: Boolean,
-    color: Color = MaterialTheme.colorScheme.onBackground,
-    description: String? = null,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        Modifier
-            .height(44.dp)
-            .alpha(if (busy) BUSY_ALPHA else 1f)
-            .clip(shape)
-            .border(1.dp, if (color == scheme.error) color else scheme.outlineVariant, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (description != null) contentDescription = description }
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = color, style = SmallText, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

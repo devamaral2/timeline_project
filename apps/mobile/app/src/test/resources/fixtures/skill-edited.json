@@ -1,0 +1,9 @@
+{
+  "id": "sk-diario",
+  "source": "",
+  "name": "resumo",
+  "description": "Escreve o \"diário\" do dia",
+  "url": "",
+  "onlyWhenAsked": false,
+  "needsComputer": false
+}

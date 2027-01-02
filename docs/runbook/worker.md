@@ -187,7 +187,8 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   or skill of a role needs a feature (`test/general-agent/roles.test.ts`). The program list is a usage limit, not a security barrier.
 - **Skills** (ADR 0097): the ones in `apps/worker/skills/` come with the app and are features like the others. The ones the person installs
   from GitHub live in `person_skills` (`app.db`) and each agent lists the ids it uses (`person_agents.skills`); the worker reads them when
-  it builds the run. A skill gives no tool: one that brings programs only mounts with the computer, and `agent-desktop` only with the
+  it builds the run. The ones the person writes (ADR 0110) are rows of the same table with an empty `source`, and the worker treats them
+  the same way; an edit reaches the next run of every agent that uses the skill. A skill gives no tool: one that brings programs only mounts with the computer, and `agent-desktop` only with the
   whole screen. A removed skill just stops mounting.
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
   (`apps/worker/roles/`), the skills (`apps/worker/skills/`) and `apps/worker/config/mcp.json`. The image copies the three folders

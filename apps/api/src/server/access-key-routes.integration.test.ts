@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
-import { ACCESS_KEY_ROUTES, accessKeyAllows } from "@repo/contracts/access-key";
+import { ACCESS_KEY_ROUTES, accessKeyAllows, RUN_DELETE_ROUTES } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
@@ -72,6 +72,13 @@ describe("o alcance da chave de acesso", () => {
       expect(response.status === 403, `status ${response.status}`).toBe(!listed.has(`${method} ${path}`));
     },
   );
+
+  it.each(DECLARED_API_OPERATIONS.filter(({ method }) => method === "DELETE").map(({ path }) => path))("o token por execucao so apaga o que a lista dele diz: %s", async (path) => {
+    const response = await call("DELETE", concrete(path), as("pessoa-1", { credential: "run-token", runId: "run-1" }));
+    await response.body?.cancel();
+
+    expect(response.status === 403, `status ${response.status}`).toBe(!RUN_DELETE_ROUTES.some((route) => route.path === path));
+  });
 
   it("um tipo de credencial que a API nao conhece nunca vira sessao", async () => {
     expect((await call("GET", "/api/tasks", as("pessoa-1", { credential: "outra" as never }))).status).toBe(403);

@@ -5,7 +5,7 @@
  * geral, e neste caso quem a atende: um agente da pessoa ou a Conversa. Na duvida entre agentes, o rotulo manda perguntar, e
  * uma segunda chamada ao mesmo modelo escreve a pergunta e as opcoes.
  */
-import { type AgentFeatureId, featuresOf, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
+import { type AgentFeatureId, defaultFeaturesOf, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, MAX_RECEIVING_AGENTS } from "@repo/contracts";
 import type { RoutedAgent } from "@repo/contracts/agent-runs";
 
 /** O rotulo que a aplicacao reconhece como dado sensivel no pedido: a execucao falha com `sensitive_data`. */
@@ -45,10 +45,11 @@ export const agentLabel = (index: number): string => `agente_${index + 1}`;
  * agente em que a pessoa desligou recursos (ADR 0096), so do que sobrou, sempre em palavras fixas.
  */
 function usesOf({ role, features: chosen }: Pick<RoutingAgent, "role" | "features">): string {
-  const features: readonly string[] = chosen ?? featuresOf(role);
+  const features: readonly string[] = chosen ?? defaultFeaturesOf(role);
   const has = (...ids: AgentFeatureId[]) => ids.some((id) => features.includes(id));
   const uses = [
     ...(has("app.read", "app.tasks", "app.artifacts", "app.recurrences", "app.projects", "app.types", "app.schedule") ? ["o app"] : []),
+    ...(has("app.delete") ? ["apagar registros do app"] : []),
     ...(has("web.read", "mcp.exa", "mcp.context7", "mcp.firecrawl") ? ["a internet"] : []),
     ...(has("mcp.github") ? ["o GitHub"] : []),
     ...(has("mcp.ai-memory") ? ["a memória"] : []),
@@ -100,7 +101,7 @@ Primeiro, e acima de tudo: o pedido contém o valor real de um dado sensível? S
 
 Se não contém, escolha o rótulo do pedido. Os três primeiros (consulta, registro e config) valem mesmo quando o assunto é o de um agente:
 - consulta: só quer ver, listar, contar ou resumir o que já está registrado no app (tarefas, agenda, anotações, projetos). Toda pergunta sobre o que já está registrado é consulta, mesmo quando fala de pagar, terminar ou cancelar. Ex.: "o que tenho amanhã?", "eu já paguei o aluguel?", "quais tarefas não terminei?", "que horas é a reunião?".
-- registro: só quer criar ou mudar registros do app: relatos, compromissos, lembretes, tarefas, anotações, rotinas, registros num tipo (ou modelo) de artefato que a pessoa já criou (ex.: "guarda a conta de água de maio: 92,10 reais, 14 m³"), concluir, cancelar, mudar horário, nome ou projeto. É uma afirmação ou uma ordem, não uma pergunta. Ex.: "amanhã tenho dentista às 9h", "já paguei o aluguel", "passa a reunião para sexta". Criar, mudar ou apagar um TIPO (ou modelo) de artefato nunca é registro, mesmo com os dados junto: é de um agente ou da conversa.
+- registro: só quer criar ou mudar registros do app: relatos, compromissos, lembretes, tarefas, anotações, rotinas, registros num tipo (ou modelo) de artefato que a pessoa já criou (ex.: "guarda a conta de água de maio: 92,10 reais, 14 m³"), concluir, cancelar, mudar horário, nome ou projeto. É uma afirmação ou uma ordem, não uma pergunta. Ex.: "amanhã tenho dentista às 9h", "já paguei o aluguel", "passa a reunião para sexta". Criar, mudar ou apagar um TIPO (ou modelo) de artefato nunca é registro, mesmo com os dados junto: é de um agente ou da conversa. Apagar ou excluir um registro também nunca é registro: é de um agente cujo pode_usar tem apagar registros do app ou, sem nenhum, da conversa.
 - config: quer saber ou trocar o modelo de IA, o provedor ou o esforço dela, ou configurar o app.
 - agente_1, agente_2...: um agente da lista faz a tarefa. Escolha nesta ordem:
   1. O que a tarefa precisa usar. Pesquisar, ler ou resumir páginas públicas precisa da internet. Agir num site (abrir um site, preencher um formulário, clicar, entrar numa conta, tirar um print) precisa do navegador. Usar programas, janelas, mouse e teclado, o que também se chama computer use, precisa da tela do computador. Rodar comandos ou mexer em código precisa de código; ler ou mudar arquivos, de arquivos; ver ou mudar repositórios, issues e pull requests, do GitHub. Conversar, explicar, escrever um texto e cuidar do que está no app não precisa de nada disso.

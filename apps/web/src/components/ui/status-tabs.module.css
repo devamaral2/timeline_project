@@ -10,11 +10,15 @@
 .titles { display: grid; height: 28px; user-select: none; -webkit-user-select: none; }
 .title { grid-area: 1 / 1; font: 500 18px/26px var(--font-sans); color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: calc((var(--a, 0) - 0.5) * 2); transform: translateY(calc((1 - var(--a, 0)) * 10px)); pointer-events: none; }
 .title[data-open="true"] { --a: 1; }
+.detail { float: right; color: var(--muted-foreground); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* A faixa: com as colunas cabendo ela e a propria linha (a largura da tela); com mais do que cabem (so na medida `content`) a linha
    interna cresce e a faixa anda de lado, so pelo codigo (o toque na faixa e do trilho): a coluna aberta fica a vista. */
 .strip { margin-top: 6px; overflow-x: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .stripRow { display: flex; gap: 4px; }
+/* Numa folha, quem rola e o corpo dela: o nome e a faixa ficam no alto, com o fundo da folha por baixo. */
+.pager[data-pinned] :is(.titles, .strip) { position: sticky; z-index: 1; top: 0; background: var(--card); }
+.pager[data-pinned] .strip { top: 28px; margin-top: 0; padding-top: 6px; }
 /* A medida `content` (Artefatos): cada coluna parte da largura do glifo e da contagem mais 14 px de cada lado e cresce por igual com a
    sobra, e os segmentos preenchem a faixa toda (4 px entre eles); sem sobra a faixa rola de lado (o dedo, ou o codigo ate a aberta). */
 .strip[data-sizing="content"] .stripRow { width: max-content; min-width: 100%; }

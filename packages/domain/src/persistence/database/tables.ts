@@ -245,7 +245,7 @@ export const personAgents = defineTable("person_agents", {
   updatedAt: c.timestamp,
 });
 
-/** As skills que a pessoa instalou do GitHub (ADR 0097), com os textos em `files`. */
+/** As skills que a pessoa instalou do GitHub (ADR 0097) ou escreveu (ADR 0110), com os textos em `files`. */
 export const personSkills = defineTable("person_skills", {
   id: c.text,
   userId: c.text,

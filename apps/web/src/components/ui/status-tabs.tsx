@@ -26,6 +26,8 @@ export interface StatusTab<K extends string> {
   name: string;
   icon: ReactNode;
   count: number;
+  /** A conta por extenso ("12 de 25"), a direita do nome e no lugar do numero para o leitor de tela. */
+  detail?: string;
   color: StatusTabColor;
   /** O matiz oklch da cor `kind` (a de um tipo de artefato, a mesma da capsula dele); ignorado nas outras cores. */
   hue?: number | null;
@@ -76,7 +78,7 @@ export function pagePosition(from: number, dx: number, width: number, count: num
  * Um arrasto que comeca no meio de uma linha e dela (o `SwipeRow`) e nao anda o trilho. Tocar numa coluna vai ate ela; as setas, Home e End trocam de aba. Com movimento reduzido o trilho pula, sem
  * animar. Em repouso so o painel aberto existe; os outros so sao desenhados enquanto o trilho anda.
  */
-export function StatusPager<K extends string>({ label, idPrefix, tabs, value, onChange, landing, sizing = "equal", renderPanel }: {
+export function StatusPager<K extends string>({ label, idPrefix, tabs, value, onChange, landing, sizing = "equal", pinned = false, renderPanel }: {
   label: string;
   idPrefix: string;
   tabs: readonly StatusTab<K>[];
@@ -87,6 +89,8 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
   /** O conteudo do painel de um status. */
   /** `content`: cada coluna tem a largura do que leva, com espaco igual entre elas, e a faixa anda de lado quando passa da tela. */
   sizing?: StatusTabSizing;
+  /** Dentro de uma folha: o nome e a faixa ficam presos no alto dela enquanto o painel rola. */
+  pinned?: boolean;
   renderPanel: (key: K) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -362,6 +366,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
     <div
       ref={root}
       className={styles.pager}
+      data-pinned={pinned || undefined}
       style={{ "--cols": tabs.length, "--bleed": `${PAGE_BLEED_PX}px` } as CSSProperties}
       onPointerDownCapture={(press) => onPointerDown(press, false)}
       onPointerMove={(touch) => {
@@ -378,6 +383,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
         {tabs.map((tab, index) => (
           <span key={tab.key} className={styles.title} data-tab={index} data-open={tab.key === value}>
             {tab.name}
+            {tab.detail ? <span className={styles.detail}>{tab.detail}</span> : null}
           </span>
         ))}
       </div>
@@ -393,7 +399,7 @@ export function StatusPager<K extends string>({ label, idPrefix, tabs, value, on
                 id={statusTabId(idPrefix, tab.key)}
                 aria-selected={open}
                 aria-controls={statusPanelId(idPrefix, tab.key)}
-                aria-label={`${tab.name}, ${tab.count}`}
+                aria-label={`${tab.name}, ${tab.detail ?? tab.count}`}
                 tabIndex={open ? 0 : -1}
                 className={styles.tab}
                 data-tab={index}

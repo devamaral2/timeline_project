@@ -67,7 +67,7 @@ O laço do agente do worker que atende o destino `agent` do **Roteamento**, em n
 _Avoid_: Hermes, fallback, agente padrão
 
 **Agente da pessoa**:
-Um agente que a pessoa tem na lista dela, com ícone, nome, "Quando usar", "Como trabalhar", o que pode usar e um modelo (spec #509). Há três tipos: o que **recebe pedidos**, o **Verificador** (dá nome, ícone e modelo à **Conferência de conteúdo**, cujas instruções são do app) e o **Subagente** (quem os outros agentes chamam), os dois trabalhando por trás. Cada pessoa começa com cinco prontos (Programador, Pesquisador, Revisor, Verificador e Subagente), que nascem na primeira leitura; o pronto removido não volta sozinho, e o criado por ela é apagado de vez. O que pode usar reusa o **Papel** (só o app = `organizador`; app e internet = `researcher`; app, internet e código = `coder`), e dentro dele a pessoa liga e desliga os **Recursos do agente**; sem modelo próprio ele segue o da conversa. O "Como trabalhar" do agente que responde entra depois das regras do **Papel**, sem as substituir. O nome tem até 30 caracteres e é único por pessoa sem contar maiúsculas, acentos e espaços nas pontas; "Conversa" e "Roteador" são do app. Mora no `app.db` (`person_agents`) e é lido e escrito pelas funções de `packages/domain`, as mesmas na API e no worker.
+Um agente que a pessoa tem na lista dela, com ícone, nome, "Quando usar", "Como trabalhar", o que pode usar e um modelo (spec #509). Há três tipos: o que **recebe pedidos**, o **Verificador** (dá nome, ícone e modelo à **Conferência de conteúdo**, cujas instruções são do app) e o **Subagente** (quem os outros agentes chamam), os dois trabalhando por trás. Cada pessoa começa com cinco prontos (Programador, Pesquisador, Revisor, Verificador e Subagente), que nascem na primeira leitura; o pronto removido não volta sozinho, e o criado por ela é apagado de vez. O que pode usar são as **Permissões do agente**, das quais sai o **Papel**, e dentro delas os **Recursos do agente**; sem modelo próprio ele segue o da conversa. O "Como trabalhar" do agente que responde entra depois das regras do **Papel**, sem as substituir. O nome tem até 30 caracteres e é único por pessoa sem contar maiúsculas, acentos e espaços nas pontas; "Conversa" e "Roteador" são do app. Mora no `app.db` (`person_agents`) e é lido e escrito pelas funções de `packages/domain`, as mesmas na API e no worker.
 _Avoid_: agente (sozinho, na documentação), Agente geral (o laço que atende o pedido), Arquivo do agente (markdown do ADR 0005), Tarefa agendada (a tabela `agents`), perfil, persona, assistente
 
 **Capability**:
@@ -103,24 +103,36 @@ O `Bearer` de uma execução: pessoa, execução, papel, projeto e um destino s�
 _Avoid_: chave da API, sessão
 
 **Recursos do agente** (`features`):
-O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e os comandos do servidor (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois; ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096).
+O que a pessoa deixa cada **Agente da pessoa** que recebe pedidos usar, dentro do que o **Papel** dele oferece: ações do app, internet, MCPs, **Skills do papel**, **Computador** e os comandos do servidor (`/email`, `/compact`), mais as **Skills instaladas** que ele usa (`skills`) e os programas que o terminal pode rodar (`programs`). Só restringem, nunca ampliam o **Papel**. Sem ajuste (`null`), vale tudo, inclusive o que o app ganhar depois, menos apagar (ADR 0109); ajustado, só o que está na lista. Quem corta é o worker, ao montar a execução; o retrato na `routing.decision` guarda os da época. Não valem no Claude (local) nem na conversa com o Gmail (ADR 0096). Na ficha ficam em seções por tipo (ADR 0108): **ferramenta** é uma ação pronta que já vem com o app (mexer nas tarefas, ler páginas, usar o computador); **MCP**, um servidor de fora que empresta as dele; **skill**, um texto que ensina um jeito de trabalhar e não dá ferramenta nenhuma; **comando**, o que a pessoa digita no chat.
 _Avoid_: permissão, feature flag
 
 **Comando do chat**:
-O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
+O que se escreve depois da barra "/" no campo do chat. O **do app** a própria tela executa (`/model`, `/app_theme`, `/projects`) e não vira mensagem. O **da pessoa** vai como mensagem: `/compact`, `/email`, e um por **Skill do papel**, **Skill instalada**, **Skill criada** e servidor MCP que algum **Agente da pessoa** dela tem ligado. Este traz os agentes que o têm, com o ícone na tela, e só um deles atende; com mais de um, o **Roteador** escolhe entre eles (ADR 0106).
 _Avoid_: atalho (que são os da tela inicial), ferramenta, slash command
+
+**Permissões do agente**:
+Os cinco interruptores de "O que pode usar" (ADR 0109): criar e editar itens do app, apagar itens do app, consultar itens do app, consultar a internet e arquivos do container. Não se guardam: cada uma está ligada quando algum dos **Recursos do agente** que precisam dela está, e ligar ou desligar uma muda todos eles. O **Papel** sai delas (com arquivos, `coder`; só com internet, `researcher`; sem as duas, `organizador`) e a pessoa não o vê. Apagar nunca vem ligada.
+_Avoid_: nível de acesso (na tela), papel (na tela)
+
+**Instruções do agente**:
+O texto que o **Agente da pessoa** sempre segue, que a ficha mostra como `AGENTS.md`, só para ler: a base do **Papel** (`apps/worker/roles/<papel>/AGENTS.md`, que muda por PR) e, no fim, o nome e o "Como trabalhar" que a pessoa escreveu (ADR 0108). Não é o prompt inteiro: o resto é montado a cada execução.
+_Avoid_: Arquivo do agente (markdown do ADR 0005), prompt, `AGENTS.md` do repositório (que é conteúdo de fora)
 
 **Papel** (`role`):
 O conjunto fechado de **Capabilities**, MCPs, **Skills do papel**, instruções e limites que uma execução do **Agente geral** recebe. São três: `organizador` (tarefas, artefatos, rotinas), `researcher` (o do organizador, mais a internet) e `coder` (o do researcher, mais arquivos, shell e navegador, só no container). Na conversa ele é o que o **Agente da pessoa** escolhido pode usar; na dúvida, `researcher`, o da **Conversa** (ADR 0075). Vai no token da execução e no box.
 _Avoid_: perfil (que é o do projeto), persona, modo (que é o modo modelo)
 
 **Skill do papel**:
-Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa. Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
+Uma skill que vem com o app: um `SKILL.md` versionado no **worker** (`apps/worker/skills/`) que um **Papel** lista no prompt pelo nome e pela descrição; o modelo lê o corpo com `read_skill` quando precisa, e a pessoa lê os arquivos dela na ficha do agente (ADR 0108). Não é um **Arquivo do agente**: este o dono edita pelo app, aquela muda por PR.
 _Avoid_: skill solta, arquivo do agente
 
 **Skill instalada** (`person_skills`):
 Uma skill que a pessoa trouxe de um repositório público do GitHub pela ficha do agente, com o texto e os arquivos de apoio guardados na versão que ela viu. É da pessoa, e cada **Agente da pessoa** diz quais usa; instalar não a liga nos outros, e ela não dá ferramenta nenhuma (ADR 0097).
 _Avoid_: plugin, extensão, skill do papel
+
+**Skill criada** (`person_skills`, com a origem vazia):
+Uma skill que a pessoa escreveu na ficha do agente: nome, descrição e instruções, que o app junta num `SKILL.md`. É da pessoa e cada agente diz se a usa, como a **Skill instalada**; ao contrário dela, dá para editar, e a mudança vale na hora em todos os agentes que a usam (ADR 0110).
+_Avoid_: skill própria, skill personalizada, prompt
 
 **Compactação**:
 Trocar o começo de uma transcrição por um resumo, mantendo o fim intacto, para caber na janela do modelo. Automática, quando o contexto passa de 80% da janela (padrão, ajustável por **Papel**), ou manual, por `/compact` no chat. O resumo é gravado no log da execução (ou no `meta.summary` da conversa) e a retomada parte dele (ADR 0052).

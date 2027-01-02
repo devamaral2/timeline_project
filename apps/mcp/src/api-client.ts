@@ -20,6 +20,8 @@ export interface RunCaller {
   /** O projeto da execucao: o padrao do que ela cria sem dizer um. */
   projectId?: string;
   idempotencyKey?: string;
+  /** A pessoa ligou Apagar no agente desta execucao (ADR 0109): sem isso, as ferramentas de apagar nem existem. */
+  mayDelete?: boolean;
 }
 
 /**
@@ -67,6 +69,10 @@ export class ApiClient {
     return this.request<T>("PUT", path, { body });
   }
 
+  async delete(path: string): Promise<void> {
+    await this.request<undefined>("DELETE", path, {});
+  }
+
   async get<T>(path: string, query: Record<string, string | number | undefined> = {}): Promise<T> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -81,7 +87,7 @@ export class ApiClient {
   }
 
   private async request<T>(
-    method: "GET" | "POST" | "PUT" | "PATCH",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     options: { body?: unknown; idempotencyKey?: string },
   ): Promise<T> {

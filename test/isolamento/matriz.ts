@@ -96,7 +96,8 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ id: ids.artefato }] } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ copyOf: ids.alimento }] } })),
   ),
-  "DELETE /api/tasks/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }))),
+  // Apagar uma tarefa, um artefato ou uma serie abre ao token da execucao e nunca a chave de acesso (ADR 0109): o da Ana e 404 para o Bruno.
+  "DELETE /api/tasks/:taskId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }))),
   "POST /api/tasks/daily-reading": linha(um("401 200 403 403 403 401 401 401", em("/api/tasks/daily-reading", { url: "https://example.com/a", title: "do bruno", markdown: "texto" }))),
   "POST /api/tasks/daily-reading/whatsapp-summary": linha(um("401 200 403 200 200 401 401 401", em("/api/tasks/daily-reading/whatsapp-summary", { title: "do bruno", markdown: "texto" }))),
   "POST /api/tasks/sleep-night": linha(um("401 200 403 200 200 401 401 401", em("/api/tasks/sleep-night", { date: "2026-07-02", trackedSleepTime: 400, score: 80 }))),
@@ -126,7 +127,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/artifacts/${meus.artefato}`, corpo: { expectedRevision: 1, projectId: ids.projeto } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/artifacts/${meus.artefato}`, corpo: { expectedRevision: 1, taskIds: [ids.tarefa] } })),
   ),
-  "DELETE /api/artifacts/:artifactId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}` }))),
+  "DELETE /api/artifacts/:artifactId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}` }))),
   "PUT /api/artifacts/:artifactId/bookmark": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/artifacts/${ids.artefato}/bookmark`, corpo: { bookmarked: true } }))),
 
   "GET /api/recurrences": linha(um("401 200 403 200 200 401 401 401", em("/api/recurrences"))),
@@ -148,7 +149,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ copyOf: ids.alimento }] } } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ name: "n", data: { body: "x" }, projectId: ids.projeto }] } } })),
   ),
-  "DELETE /api/recurrences/:recurrenceId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}` }))),
+  "DELETE /api/recurrences/:recurrenceId": linha(um("401 404 403 403 404 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}` }))),
 
   "GET /api/projects": linha(um("401 200 403 200 200 401 401 401", em("/api/projects"))),
   "GET /api/projects/mark-catalog": linha(um("401 200 200 403 403 401 401 401", em("/api/projects/mark-catalog"))),
@@ -293,6 +294,14 @@ export const API: Matriz = {
   // As skills que a pessoa instala (ADR 0097): so a sessao dela. O endereco recusado responde antes de qualquer pedido ao GitHub.
   "GET /api/ai/skills/available": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills/available?source=invalido"))),
   "POST /api/ai/skills": linha(um("401 400 403 403 403 401 401 401", em("/api/ai/skills", { source: "invalido", commit: "a".repeat(40), path: "" }))),
+  // A que a pessoa escreve (ADR 0110): editar a da Ana e 404 para o Bruno.
+  "POST /api/ai/skills/created": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/skills/created", { name: "do-bruno", description: "do bruno", instructions: "do bruno" }))),
+  "PUT /api/ai/skills/:skillId": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skillCriada}`, corpo: { name: "skill-editada-pela-ana", description: "outra", instructions: "outras" } })),
+  ),
+  // Antes do DELETE, que apaga a skill da Ana quando ela mesma pede. O do acesso e texto do app, igual para todos.
+  "GET /api/ai/skills/:skillId/files": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}/files` }))),
+  "GET /api/ai/roles/:role/files": { semDono: "as instrucoes de um acesso sao do app e iguais para todos", casos: [um("401 200 403 403 403 401 401 401", em("/api/ai/roles/coder/files"))] },
   "DELETE /api/ai/skills/:skillId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/skills/${ids.skill}` }))),
   // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),

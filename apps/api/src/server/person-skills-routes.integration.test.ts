@@ -1,5 +1,5 @@
-import { SKILL_ERROR_MESSAGES, type AvailableSkillsDto, type PersonAgentsDto, type SkillInstallationDto } from "@repo/contracts";
-import { availableSkillsSchema, personAgentsSchema, skillInstallationSchema } from "@repo/contracts/schemas";
+import { AGENT_FEATURES, appSkillOf, SKILL_ERROR_MESSAGES, type AvailableSkillsDto, type InstalledSkillDto, type PersonAgentsDto, type ReadableFilesDto, type SkillInstallationDto } from "@repo/contracts";
+import { availableSkillsSchema, installedSkillSchema, personAgentsSchema, readableFilesSchema, skillInstallationSchema } from "@repo/contracts/schemas";
 import { SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -162,5 +162,104 @@ describe("usar e remover", () => {
     expect(listed.skills).toEqual([]);
     expect(listed.agents.flatMap((entry) => entry.skills)).toEqual([]);
     expect((await install("skills/pdf")).json.skill.id).not.toBe(pdf.id);
+  });
+});
+
+describe("criar e editar", () => {
+  const text = (changes = {}) => ({ name: "Notas da Versão", description: "Escreve as notas: use quando eu pedir.", instructions: "1. Leia os commits.", ...changes });
+  const create = async (changes = {}, userId = "ana") => (await call("POST", "/api/ai/skills/created", text(changes), userId)) as { status: number; json: InstalledSkillDto };
+  const edit = (id: string, changes = {}, userId = "ana") => call("PUT", `/api/ai/skills/${id}`, text(changes), userId);
+  const mainFile = async (id: string) => ((await call("GET", `/api/ai/skills/${id}/files`)).json as ReadableFilesDto).files;
+
+  it("a criada entra na lista sem repositorio, com o SKILL.md montado, e nenhum agente a usa ainda", async () => {
+    const { status, json } = await create();
+
+    expect(status).toBe(201);
+    expect(installedSkillSchema.parse(json)).toEqual(json);
+    expect(json).toEqual({ id: json.id, name: "notas-da-versao", description: "Escreve as notas: use quando eu pedir.", source: "", url: "", onlyWhenAsked: false, needsComputer: false });
+    expect(await mainFile(json.id)).toEqual([
+      { path: "SKILL.md", content: '---\nname: "notas-da-versao"\ndescription: "Escreve as notas: use quando eu pedir."\n---\n\n1. Leia os commits.\n' },
+    ]);
+    const listed = await agents();
+    expect(listed.skills).toEqual([json]);
+    expect(listed.agents.flatMap((agent) => agent.skills)).toEqual([]);
+  });
+
+  it("editar muda o texto e o nome nos agentes que a usam, porque o id fica", async () => {
+    const { id } = (await create()).json;
+    const agent = (await agents()).agents.find((entry) => entry.kind === "receiver");
+    await call("PATCH", `/api/ai/agents/${agent?.id}`, { skills: [id] });
+
+    expect(await edit(id, { name: "resumo", instructions: "Novo texto." })).toMatchObject({ status: 200, json: { id, name: "resumo", source: "" } });
+    expect((await mainFile(id))[0]?.content).toContain("Novo texto.");
+    expect((await agents()).agents.find((entry) => entry.id === agent?.id)?.skills).toEqual([id]);
+  });
+
+  it("so a dona edita, e so a que ela escreveu", async () => {
+    const { id } = (await create()).json;
+    const pdf = (await install("skills/pdf")).json.skill;
+
+    expect((await edit(id, {}, "bia")).status).toBe(404);
+    expect(await edit(pdf.id)).toMatchObject({ status: 409, json: { code: "skill_not_editable" } });
+    expect((await mainFile(pdf.id))[0]?.content).toBe(skill("pdf"));
+  });
+
+  it("recusa o texto invalido, o nome ja usado e o dado sensivel, sem gravar nada", async () => {
+    await install("skills/pdf");
+    const refused = [
+      [{ name: " " }, 400, "skill_name_required"], [{ name: "nota!" }, 400, "skill_name_invalid"], [{ description: "" }, 400, "skill_description_required"],
+      [{ instructions: "\n" }, 400, "skill_instructions_required"], [{ description: "d".repeat(1025) }, 400, "skill_description_too_long"],
+      [{ name: "tdd" }, 409, "skill_name_taken"], [{ name: "PDF" }, 409, "skill_name_taken"],
+      [{ instructions: `Use a chave sk-ant-api03-${"a1B2".repeat(24)}` }, 400, "sensitive_data"],
+    ] as const;
+    for (const [changes, status, code] of refused) expect(await create(changes), code).toMatchObject({ status, json: { code } });
+    expect((await call("POST", "/api/ai/skills/created", { ...text(), source: "dono/skills" })).status).toBe(400);
+    expect((await agents()).skills.map((entry) => entry.name)).toEqual(["pdf"]);
+  });
+
+  it("o repositorio que traz uma skill com o nome de uma criada nao toma o lugar dela", async () => {
+    const { id } = (await create({ name: "pdf" })).json;
+    expect(await install("skills/pdf")).toMatchObject({ status: 409, json: { code: "skill_name_taken" } });
+    expect((await mainFile(id))[0]?.content).toContain("Leia os commits.");
+  });
+});
+
+describe("ler os arquivos", () => {
+  const files = async (path: string, userId = "ana") => (await call("GET", path, undefined, userId)) as { status: number; json: ReadableFilesDto };
+  const skillFiles = (id: string, userId?: string) => files(`/api/ai/skills/${encodeURIComponent(id)}/files`, userId);
+
+  it("da instalada vem tudo, com o SKILL.md primeiro, e so para a dona", async () => {
+    const { id } = (await install("skills/graficos")).json.skill;
+
+    const { status, json } = await skillFiles(id);
+    expect(status).toBe(200);
+    expect(readableFilesSchema.parse(json)).toEqual(json);
+    expect(json.files).toEqual([{ path: "SKILL.md", content: skill("graficos") }, { path: "scripts/run.py", content: "print(1)" }]);
+    expect((await skillFiles(id, "bia")).status).toBe(404);
+  });
+
+  it("de toda skill do app vem o SKILL.md e os arquivos de apoio", async () => {
+    const ids = AGENT_FEATURES.map((feature) => feature.id).filter((id) => appSkillOf(id));
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const { status, json } = await skillFiles(id);
+      expect(status, id).toBe(200);
+      expect(json.files[0]?.path, id).toBe("SKILL.md");
+      expect(json.files[0]?.content, id).toContain(`name: ${appSkillOf(id)}`);
+    }
+    expect((await skillFiles("skill.diagnosing-bugs")).json.files.map((file) => file.path)).toEqual(["SKILL.md", "scripts/hitl-loop.template.sh"]);
+  });
+
+  it("de cada acesso vem o AGENTS.md", async () => {
+    for (const role of ["organizador", "researcher", "coder"]) {
+      const { status, json } = await files(`/api/ai/roles/${role}/files`);
+      expect(status).toBe(200);
+      expect(json.files).toEqual([{ path: "AGENTS.md", content: expect.stringContaining(`# Papel: ${role}`) }]);
+    }
+  });
+
+  it("nada fora da lista chega ao disco", async () => {
+    for (const id of ["tdd", "skill.inexistente", "app.read", "../roles/coder", "skill.../../config", "licenses", "toString"]) expect((await skillFiles(id)).status, id).toBe(404);
+    for (const role of ["admin", "../skills/tdd", "..", "toString"]) expect((await files(`/api/ai/roles/${encodeURIComponent(role)}/files`)).status, role).toBe(404);
   });
 });

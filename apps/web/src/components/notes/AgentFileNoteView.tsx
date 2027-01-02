@@ -7,7 +7,7 @@ import { type AgentFileEntry, readAgentFileText } from "@/lib/api/agent-files";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { AgentFileBackups } from "./AgentFileBackups";
 import { AgentFileEditBar } from "./AgentFileEditBar";
-import { MarkdownView } from "./MarkdownView";
+import { RenderedFile } from "./RenderedFile";
 import styles from "./notes.module.css";
 
 /*
@@ -18,8 +18,6 @@ import styles from "./notes.module.css";
  *   4. Ações do arquivo entram depois do corpo, em `AgentFileNoteView`, sem mexer nas partes acima:
  *      backups (ticket 38, `AgentFileBackups.tsx`) e pedido de edição (ticket 39).
  */
-
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 type ReadState =
   | { status: "loading" }
@@ -51,37 +49,6 @@ function useAgentFileRead(path: string, hash: string, revision: number): ReadSta
     };
   }, [path, hash, revision]);
   return state;
-}
-
-/** O cabeçalho `---` (YAML) das skills e agentes: o sumário do arquivo, separado do corpo em markdown. */
-function splitFrontmatter(text: string): { summary: string[]; body: string } {
-  const match = FRONTMATTER.exec(text);
-  if (!match) return { summary: [], body: text };
-  return { summary: match[1].split(/\r?\n/).filter((line) => line.trim() !== ""), body: text.slice(match[0].length) };
-}
-
-/** O sumário com a fonte do resto do texto, quebrando a linha ao chegar na borda do cartão (sem rolagem lateral). */
-function FileSummary({ lines }: { lines: string[] }) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela.
-    <div className={styles.fileSummary} role="group" aria-label="Sumário do arquivo">
-      {lines.map((line, index) => {
-        const split = /^([\w.-]+):(?:\s+(.*))?$/.exec(line);
-        // biome-ignore lint/suspicious/noArrayIndexKey: as linhas do cabeçalho são fixas e podem repetir.
-        return split ? <p key={index}><span>{split[1]}:</span> {split[2]}</p> : <p key={index}>{line}</p>;
-      })}
-    </div>
-  );
-}
-
-function FileRendered({ text }: { text: string }) {
-  const { summary, body } = splitFrontmatter(text);
-  return (
-    <section className={styles.fileRendered} aria-label="Texto do arquivo">
-      {summary.length > 0 ? <FileSummary lines={summary} /> : null}
-      <MarkdownView source={body} />
-    </section>
-  );
 }
 
 /** Caminho, versão, aviso de arquivo ausente e descrição. Tudo vem do artefato: não depende da leitura. */
@@ -116,7 +83,7 @@ function AgentFileBody({ read }: { read: ReadState }) {
           // biome-ignore lint/a11y/useSemanticElements: o <pre> guarda as quebras do texto bruto; o region só lhe dá nome.
           <pre className={styles.fileText} role="region" aria-label="Texto do arquivo">{read.text}</pre>
         )
-        : <FileRendered text={read.text} />}
+        : <section className={styles.fileRendered} aria-label="Texto do arquivo"><RenderedFile text={read.text} /></section>}
     </>
   );
 }

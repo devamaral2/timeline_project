@@ -1,13 +1,18 @@
-import type { AvailableSkillsDto, CreatePersonAgentInput, InstallSkillInput, PersonAgentDto, PersonAgentsDto, RouterModelDto } from "@repo/contracts";
 import {
-  availableSkillsSchema, createPersonAgentInputSchema, installSkillInputSchema, personAgentSchema, personAgentsSchema, routerModelSchema, routerModelSelectionSchema,
-  skillInstallationSchema, updatePersonAgentInputSchema,
+  type AvailableSkillsDto, type CreatePersonAgentInput, type InstalledSkillDto, type InstallSkillInput, type PersonAgentDto, type PersonAgentsDto, type RouterModelDto,
+  SKILL_MAIN_FILE, skillFileText, type SkillTextInput,
+} from "@repo/contracts";
+import {
+  availableSkillsSchema, createPersonAgentInputSchema, installedSkillSchema, installSkillInputSchema, personAgentSchema, personAgentsSchema, readableFilesSchema, routerModelSchema, routerModelSelectionSchema,
+  skillInstallationSchema, skillTextInputSchema, updatePersonAgentInputSchema,
 } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
 
 /** Área dos agentes da pessoa (`/api/ai/agents`) e do modelo do Roteador (`/api/ai/router-model`). */
 
 const STATE = "personAgents";
+/** O `SKILL.md` das skills criadas. */
+const WRITTEN = "personSkillFiles";
 
 /** Os prontos como a API os entrega na primeira leitura, sem modelo próprio. */
 export function personAgentsFixture(overrides: Partial<PersonAgentsDto> = {}): PersonAgentsDto {
@@ -42,6 +47,12 @@ export function availableSkillFixture(name: string, overrides: Partial<Available
 }
 
 const COMMIT = "c".repeat(40);
+/** Uma skill com cabeçalho, um arquivo citado, links que não levam a nenhum arquivo dela e um script. */
+const TDD_FILES = [
+  { path: "SKILL.md", content: '---\nname: tdd\ndescription: "Escreva o teste \\"antes\\"."\n---\n# TDD\n\nLeia os [bons testes](tests.md), o [outro](../outro.md) e o [guia](https://exemplo.dev/guia).\n' },
+  { path: "tests.md", content: "# Bons testes\n\n- Um **motivo** para falhar\n" },
+  { path: "scripts/run.sh", content: "# roda\necho oi" },
+];
 
 /** O que o servidor guarda agora, para o teste conferir. */
 export function storedPersonAgents(store: FakeStore, seed: PersonAgentsDto): PersonAgentsDto {
@@ -72,6 +83,15 @@ function create(store: FakeStore, state: PersonAgentsDto, input: CreatePersonAge
   state.agents.splice(kind === "receiver" && behind >= 0 ? behind : state.agents.length, 0, agent);
   state.removed = state.removed.filter((entry) => entry !== removed);
   return agent;
+}
+
+/** Guarda a skill escrita, nova ou no lugar da que tinha o id; `undefined` quando outra já tem o nome. */
+function writeSkill(store: FakeStore, state: PersonAgentsDto, id: string, input: SkillTextInput): InstalledSkillDto | undefined {
+  if (state.skills.some((entry) => entry.id !== id && entry.name === input.name)) return undefined;
+  const skill = { id, name: input.name, description: input.description, source: "", url: "", onlyWhenAsked: false, needsComputer: false };
+  state.skills = [...state.skills.filter((entry) => entry.id !== id), skill];
+  store.table<{ id: string; content: string }>(WRITTEN).set(id, { id, content: skillFileText(input) });
+  return skill;
 }
 
 export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture(), sources: SkillSourcesSeed = {}): FakeArea {
@@ -139,6 +159,22 @@ export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture(), 
         },
       },
       {
+        method: "POST", path: "/api/ai/skills/created", input: skillTextInputSchema, output: installedSkillSchema,
+        handle: (request, store) => {
+          const skill = writeSkill(store, read(store), store.nextId("sk"), request.body as SkillTextInput);
+          return skill ? { status: 201, body: skill } : { status: 409, code: "skill_name_taken" };
+        },
+      },
+      {
+        method: "PUT", path: "/api/ai/skills/:skillId", input: skillTextInputSchema, output: installedSkillSchema,
+        handle: (request, store) => {
+          const id = request.params.skillId ?? "";
+          if (!store.table(WRITTEN).has(id)) return { status: 404 };
+          const skill = writeSkill(store, read(store), id, request.body as SkillTextInput);
+          return skill ? { status: 200, body: skill } : { status: 409, code: "skill_name_taken" };
+        },
+      },
+      {
         method: "DELETE", path: "/api/ai/skills/:skillId",
         handle: (request, store) => {
           const state = read(store);
@@ -147,6 +183,15 @@ export function personAgentsArea(seed: PersonAgentsDto = personAgentsFixture(), 
           return { status: 204 };
         },
       },
+      {
+        method: "GET", path: "/api/ai/skills/:skillId/files", output: readableFilesSchema,
+        handle: ({ params }, store) => {
+          if (params.skillId === "skill.tdd") return { status: 200, body: { files: TDD_FILES } };
+          const written = store.table<{ id: string; content: string }>(WRITTEN).get(params.skillId ?? "");
+          return written ? { status: 200, body: { files: [{ path: SKILL_MAIN_FILE, content: written.content }] } } : { status: 404 };
+        },
+      },
+      { method: "GET", path: "/api/ai/roles/:role/files", output: readableFilesSchema, handle: ({ params }) => ({ status: 200, body: { files: [{ path: "AGENTS.md", content: `# Papel: ${params.role}\n` }] } }) },
       { method: "PUT", path: "/api/ai/router-model", input: routerModelSelectionSchema, output: routerModelSchema, handle: (request, store) => router(store, request.body as RouterModelDto["model"]) },
       { method: "DELETE", path: "/api/ai/router-model", output: routerModelSchema, handle: (_request, store) => router(store, null) },
     ],

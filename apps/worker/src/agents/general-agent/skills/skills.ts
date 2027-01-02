@@ -9,7 +9,8 @@
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { MAX_SKILL_DESCRIPTION, parseSkillFile, skillNameProblems } from "@repo/domain";
+import { MAX_SKILL_DESCRIPTION } from "@repo/contracts";
+import { parseSkillFile, skillNameProblems } from "@repo/domain";
 import { readSkillFile, SKILL_FILE, type SkillFolder } from "./read-skill";
 
 /** Onde moram as skills: ao lado de `src` e de `dist` do worker, como `roles/` e `config/`, para o `tsx` e o worker compilado acharem o mesmo. */

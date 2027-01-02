@@ -103,9 +103,9 @@ const apiGet = async (userId: string, path: string) => {
 };
 
 /** Uma chamada de ferramenta como o servico a faz (a capability `app` dele): a chave `<runId>:<toolCallId>` vai no cabecalho. */
-async function callTool(name: string, args: Record<string, unknown>, options: { userId?: string; runId?: string; callId: string; projectId?: string }) {
+async function callTool(name: string, args: Record<string, unknown>, options: { userId?: string; runId?: string; callId: string; projectId?: string; mayDelete?: boolean }) {
   const runId = options.runId ?? "run-1";
-  const capability = await createAppCapability({ url: mcpUrl, token: await token(options.userId, runId, options.projectId), runId });
+  const capability = await createAppCapability({ url: mcpUrl, token: await token(options.userId, runId, options.projectId), runId, mayDelete: options.mayDelete });
   const found = capability.tools?.find((candidate) => candidate.name === name);
   if (!found) throw new Error(`the MCP does not offer ${name}`);
   try {
@@ -141,6 +141,29 @@ describe("o vocabulario fechado que o MCP repete (ele nao importa o dominio)", (
     expect(mcpVocabulary.PRIORITIES).toEqual(PRIORITIES);
     expect(mcpVocabulary.WEEKDAY_CODES).toEqual(WEEKDAYS);
     expect(mcpVocabulary.WORKOUT_CODES).toEqual(WORKOUT_CODES);
+  });
+});
+
+describe("apagar pelo agente (ADR 0109)", () => {
+  it("apaga a tarefa, o artefato e a serie da pessoa; repetir diz que ja nao existe; a de outra pessoa fica", async () => {
+    const made = {
+      delete_task: { id: "taskId", tool: "create_task", args: { name: "Apagavel", status: "todo" } },
+      delete_artifact: { id: "artifactId", tool: "create_artifact", args: { name: "Apagavel", body: "Texto." } },
+      delete_recurrence: { id: "recurrenceId", tool: "create_recurrence", args: { name: "Apagavel", status: "todo", frequency: "daily", timeOfDay: "08:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-09" } },
+    };
+    for (const [name, { id: field, tool, args }] of Object.entries(made)) {
+      const created = await callTool(tool, args, { callId: `cria-${name}` });
+      const id = created.json?.[field] ?? created.json?.id;
+      expect(typeof id, `${tool}: ${created.text}`).toBe("string");
+
+      await expect(callTool(name, { id }, { callId: `sem-${name}` })).rejects.toThrow(/does not offer/);
+      const stranger = await callTool(name, { id }, { userId: "outra", callId: `outra-${name}`, mayDelete: true });
+      expect(stranger.json, name).toMatchObject({ deleted: false });
+      const removed = await callTool(name, { id }, { callId: `apaga-${name}`, mayDelete: true });
+      expect(removed.json, removed.text).toEqual({ id, deleted: true });
+      const again = await callTool(name, { id }, { callId: `apaga-${name}`, mayDelete: true });
+      expect(again.json, again.text).toMatchObject({ deleted: false });
+    }
   });
 });
 

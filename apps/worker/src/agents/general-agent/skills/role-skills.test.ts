@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT_FEATURES, type AgentFeatureCover, APP_SKILL_NEEDS, featuresOf } from "@repo/contracts";
+import { AGENT_FEATURES, agentFeatureCondition, type AgentFeatureCover, APP_SKILL_NEEDS, featuresOf } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { createRoleCatalog, loadRoleCatalog, ROLE_NAMES, type RoleDefinition } from "../roles/catalog";
 import { assertRoleSkills } from "./role-skills";
@@ -73,6 +73,12 @@ describe("as skills que o worker entrega", () => {
   it("as skills sao as que a pessoa pode ligar e desligar, no mesmo nivel (ADR 0097)", () => {
     const byRole = Object.fromEntries(ROLE_NAMES.map((name) => [name, AGENT_FEATURES.filter((spec) => spec.group === "skills" && featuresOf(name).includes(spec.id)).map((spec) => (spec.covers as AgentFeatureCover).skill)]));
     for (const name of ROLE_NAMES) expect([...(byRole[name] ?? [])].sort(), name).toEqual([...roles.get(name).skills].sort());
+  });
+
+  it("a ficha mostra o nome e a descricao de cada uma como ela os declara, e diz quando ela so vale a pedido", () => {
+    const shown = AGENT_FEATURES.filter((spec) => spec.group === "skills").map(({ id, label, hint }) => [label, hint, agentFeatureCondition(id)]);
+    const declared = skills.list().map(({ name, description, onlyWhenAsked, requiresTool }) => [name, description, onlyWhenAsked ? "asked" : requiresTool ? "desktop" : undefined]);
+    expect([...shown].sort()).toEqual([...declared].sort());
   });
 
   it("o que so vale a pedido e o que depende da tela vem do cabecalho de cada uma", () => {

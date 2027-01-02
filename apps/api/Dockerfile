@@ -101,7 +101,7 @@ COPY --link --from=builder /app/packages/agent-files/dist ./packages/agent-files
 COPY --link --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --link --from=builder /app/apps/worker/dist ./apps/worker/dist
 # O que o agente com papel do worker le do disco ao lado do `dist` (as instrucoes dos papeis, a config dos MCPs e as skills,
-# ADR 0050): sem estas tres pastas o worker nao sobe.
+# ADR 0050): sem estas tres pastas o worker nao sobe. A API le as dos papeis e das skills para a ficha do agente (ADR 0108).
 COPY --link --from=pruner /app/apps/worker/roles ./apps/worker/roles
 COPY --link --from=pruner /app/apps/worker/config ./apps/worker/config
 COPY --link --from=pruner /app/apps/worker/skills ./apps/worker/skills

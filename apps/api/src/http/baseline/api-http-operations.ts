@@ -90,7 +90,11 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "DELETE", path: "/api/ai/agents/{agentId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/skills/available", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/skills", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/ai/skills/created", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
+  { method: "PUT", path: "/api/ai/skills/{skillId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/ai/skills/{skillId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/skills/{skillId}/files", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/roles/{role}/files", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
 
   { method: "GET", path: "/api/artifacts", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/artifacts", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },

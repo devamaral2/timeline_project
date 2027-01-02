@@ -27,7 +27,7 @@ const val MAX_AGENT_HOW = 2000
 val RESERVED_AGENT_NAMES = listOf("Conversa", "Roteador")
 
 /** O `\s` do JavaScript, que o regex da JVM e o do Android não cobrem igual. */
-private val SPACES = Regex("[\\t\\n\\u000B\\f\\r\\p{Z}\\uFEFF]+")
+internal val SPACES = Regex("[\\t\\n\\u000B\\f\\r\\p{Z}\\uFEFF]+")
 private val CONTROLS = Regex("\\p{Cc}")
 private val INVISIBLE = Regex("[\\p{M}\\p{Cf}]")
 
@@ -38,13 +38,11 @@ internal fun String.trimmed(): String = trim(::isSpace)
 
 private fun String.codePointLength(): Int = codePointCount(0, length)
 
+/** Uma linha só: sem quebras, espaços repetidos nem nas pontas. */
+internal fun oneLine(text: String): String = text.replace(SPACES, " ").replace(CONTROLS, "").trimmed()
+
 /** O nome como fica guardado: sem espaços nas pontas nem repetidos, e cada letra acentuada num ponto de código só. */
-fun personAgentName(raw: String): String =
-    Normalizer
-        .normalize(raw, Normalizer.Form.NFC)
-        .replace(SPACES, " ")
-        .replace(CONTROLS, "")
-        .trimmed()
+fun personAgentName(raw: String): String = oneLine(Normalizer.normalize(raw, Normalizer.Form.NFC))
 
 /** Dois nomes com a mesma chave são o mesmo: caixa, acento, espaços das pontas e caracteres invisíveis não contam. */
 fun personAgentNameKey(name: String): String =

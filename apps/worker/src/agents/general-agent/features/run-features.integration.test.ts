@@ -1,5 +1,6 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { type AgentFeatureId, agentFeatureLabel, featuresOf, type UpdatePersonAgentInput } from "@repo/contracts";
+import { type AgentFeatureId, agentFeatureLabel, defaultFeaturesOf, type UpdatePersonAgentInput, withPermission } from "@repo/contracts";
+import { RUN_DELETE_ALLOWED, RUN_DELETE_HEADER } from "@repo/contracts/access-key";
 import { installPersonSkill, type PersonSkillWithFiles, readPersonAgents, removePersonSkill, updatePersonAgent } from "@repo/domain";
 import { SqlitePersonAgentStore, SqlitePersonSkillStore } from "@repo/domain/persistence";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -46,7 +47,7 @@ const ROUTED: Record<Name, Record<string, number>> = { Programador: { code: 1 },
 const LEVEL = { Programador: "coder", Pesquisador: "researcher", Revisor: "organizador" } as const;
 
 /** Todos os recursos do agente, menos estes. */
-const without = (name: Name, ...off: AgentFeatureId[]) => featuresOf(LEVEL[name]).filter((id) => !off.includes(id));
+const without = (name: Name, ...off: AgentFeatureId[]) => defaultFeaturesOf(LEVEL[name]).filter((id) => !off.includes(id));
 
 async function limit(name: Name, changes: UpdatePersonAgentInput) {
   const store = new SqlitePersonAgentStore(host.app.database);
@@ -121,7 +122,7 @@ describe("sem ajuste", () => {
   it("o agente com tudo ligado recebe as mesmas ferramentas e o mesmo prompt de quem nunca abriu a ficha", async () => {
     const environment = await fakeApp();
     const before = await ask("Pesquisador", environment);
-    await limit("Pesquisador", { features: featuresOf("researcher") });
+    await limit("Pesquisador", { features: defaultFeaturesOf("researcher") });
 
     const after = await ask("Pesquisador", environment);
 
@@ -169,6 +170,60 @@ describe("o app", () => {
     expect(open.tools).toContain("ferramenta_nova");
     expect(limited.tools).toContain("create_task");
     expect(limited.tools).not.toContain("ferramenta_nova");
+  });
+});
+
+describe("apagar", () => {
+  const DELETIONS = ["delete_task", "delete_artifact", "delete_recurrence"];
+  /** O MCP do app como o de verdade: so mostra as ferramentas de apagar a quem pede com o cabecalho. */
+  async function deletingApp(always = false) {
+    const app = await startFakeHttpMcp((headers) =>
+      [...APP_TOOLS, ...(always || headers[RUN_DELETE_HEADER] === RUN_DELETE_ALLOWED ? DELETIONS : [])].map((name) => ({ name, call: () => text("ok") })));
+    fakes.push(app);
+    return { authMcpUrl: app.url, runTokenIssuer: issuer };
+  }
+
+  it("so chega ao agente em que a pessoa o ligou, e nunca pelo script", async () => {
+    const environment = await deletingApp();
+    await limit("Revisor", { features: [...without("Revisor"), "app.delete"] });
+    await limit("Pesquisador", { features: [...without("Pesquisador"), "app.delete"] });
+
+    const { tools, text: prompt } = await ask("Revisor", environment);
+    const scripted = await ask("Pesquisador", environment, [{ name: "codemode", args: { code: 'return await tools.delete_task({ id: "t-1" })' } }]);
+
+    expect(tools).toEqual(expect.arrayContaining(DELETIONS));
+    expect(prompt).not.toContain("Nothing can be deleted.");
+    expect(prompt).not.toContain("O que a pessoa desligou");
+    expect(scripted.tools).toEqual(expect.arrayContaining(DELETIONS));
+    expect(scripted.results[0]?.text).not.toBe("ok");
+  });
+
+  it("nao chega a quem nunca abriu a ficha, a quem ajustou outra coisa nem a quem o MCP mostrasse por engano", async () => {
+    const open = await ask("Programador", await deletingApp());
+    await limit("Pesquisador", { features: without("Pesquisador", "app.projects") });
+    const limited = await ask("Pesquisador", await deletingApp(true));
+
+    for (const { tools, text: prompt } of [open, limited]) {
+      expect(tools).toContain("create_task");
+      for (const name of DELETIONS) expect(tools, name).not.toContain(name);
+      expect(prompt).toContain("Nothing can be deleted.");
+      // Nao e algo que a pessoa desligou: o aviso nao fala dele.
+      expect(prompt).not.toContain(agentFeatureLabel("app.delete"));
+    }
+  });
+});
+
+describe("arquivos sem internet", () => {
+  it("o agente fica com o computador e sem nada que leia paginas", async () => {
+    const { mcp } = await fakeServers(["exa", "github"]);
+    const { environment } = await fakeBox();
+    const { access, features } = withPermission({ access: "coder", features: null }, "internet", false);
+    await limit("Programador", { access, features });
+
+    const { tools } = await ask("Programador", { ...environment, mcp });
+
+    expect(tools).toEqual(expect.arrayContaining(["read", "write", "bash", "desktop_click"]));
+    expect(tools.filter((name) => /^(web_|browser_|mcp__|run_sub_agent)/.test(name))).toEqual([]);
   });
 });
 

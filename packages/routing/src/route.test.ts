@@ -1,4 +1,4 @@
-import { AGENT_FEATURES, type AgentFeatureId, featuresOf } from "@repo/contracts";
+import { AGENT_FEATURES, type AgentFeatureId, defaultFeaturesOf } from "@repo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason, SchemaCompletion, SchemaRequest } from "./choice";
@@ -89,7 +89,8 @@ describe("decideRoute", () => {
       const { user } = await sent({ message: "a", agents: [{ ...PROGRAMADOR, features }] });
       return (JSON.parse(user.split("\n")[1] as string) as { pode_usar: string }).pode_usar;
     };
-    expect(await usesOf(featuresOf("coder"))).toBe("o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador");
+    expect(await usesOf(defaultFeaturesOf("coder"))).toBe("o app, a internet, o GitHub, a memória, código, arquivos, o navegador e a tela do computador");
+    expect(await usesOf(["app.read", "app.delete"])).toBe("o app e apagar registros do app");
     expect(await usesOf(["mcp.github"])).toBe("só o GitHub");
     // O navegador sozinho nao e a tela; a tela inteira tem o navegador aberto nela.
     expect(await usesOf(["computer.browser"])).toBe("só o navegador");

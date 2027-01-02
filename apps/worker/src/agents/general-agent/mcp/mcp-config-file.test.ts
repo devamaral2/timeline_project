@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { AGENT_FEATURES } from "@repo/contracts";
 import { isVaultKeyName } from "@repo/contracts/vault";
 import { describe, expect, it } from "vitest";
 import { readMcpConfigFile, resolveServer } from "./config";
@@ -7,7 +8,7 @@ import { loadPiMcp } from "./pi-mcp";
 
 const FILE = resolve(__dirname, "../../../../config/mcp.json");
 const specsOfFile = async () => readMcpConfigFile(FILE, (await loadPiMcp()).validateMcpServerConfig);
-const raw = () => JSON.parse(readFileSync(FILE, "utf8")) as { mcpServers: Record<string, { url?: string; command?: unknown; headers?: Record<string, string>; env?: unknown }> };
+const raw = () => JSON.parse(readFileSync(FILE, "utf8")) as { mcpServers: Record<string, { url?: string; description?: string; command?: unknown; headers?: Record<string, string>; env?: unknown }> };
 
 /** O servidor do app: o endereco e o token sao da execucao (capability `app`), nunca deste arquivo. */
 const APP = "braid";
@@ -47,6 +48,11 @@ describe("config/mcp.json", () => {
 
   it("a chave de cada um tem o nome do servidor: e por ele que os comandos do chat sabem se esta ligado (ADR 0106)", async () => {
     for (const { name, vaultKey } of (await specsOfFile()).values()) expect(vaultKey, name).toBe(isVaultKeyName(name) ? name : undefined);
+  });
+
+  it("a ficha do agente mostra o nome e a descricao de cada um como estao aqui", () => {
+    const shown = AGENT_FEATURES.filter((spec) => spec.group === "mcp").map(({ label, hint }) => [label, hint]);
+    expect(shown).toEqual(Object.entries(raw().mcpServers).map(([name, { description }]) => [name, description]));
   });
 
   it("nenhum servidor e um processo do worker: todos sao remotos por HTTP (#486)", () => {
