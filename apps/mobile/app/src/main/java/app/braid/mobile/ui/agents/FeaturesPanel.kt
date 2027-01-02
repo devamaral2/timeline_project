@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.BraidSansFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
@@ -339,7 +340,7 @@ private fun SearchDock(
         interactionSource = interaction,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        textStyle = TextStyle(color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp),
+        textStyle = TextStyle(color = scheme.onBackground, fontFamily = BraidSansFont, fontSize = 16.sp, lineHeight = 24.sp),
         cursorBrush = SolidColor(tokens.brandAccent),
         modifier =
             Modifier
