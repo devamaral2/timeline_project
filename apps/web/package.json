@@ -29,7 +29,7 @@
   "devDependencies": {
     "@repo/normalization": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
