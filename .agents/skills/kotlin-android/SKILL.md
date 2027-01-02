@@ -61,11 +61,12 @@ ui → domain ← data
 
 ## Sessão e rede
 
-- O app fala direto com o **Auth** (`POST /auth/login`, `/auth/token/refresh`,
-  `/auth/logout`, `GET /auth/me`) e com a **API** com `Authorization: Bearer`,
-  nos mesmos caminhos que o web usa pelo proxy. URLs vêm de
-  `BuildConfig.AUTH_BASE_URL` e `API_BASE_URL` (padrão `localhost:3002` e
-  `localhost:3001`; `pnpm dev:mobile` faz `adb reverse`).
+- O app só fala com o **Auth**: `POST /auth/login`, `/auth/token/refresh`,
+  `/auth/logout`, `GET /auth/me` e, com `Authorization: Bearer`, os `/api/*`
+  que o Auth repassa à **API** com o crachá (ADR 0070); direto na porta da API
+  é 401. URLs vêm de `BuildConfig.AUTH_BASE_URL` e `API_BASE_URL`, no debug as
+  duas em `localhost:3002` (`pnpm dev:mobile` faz o `adb reverse` para a porta
+  do Auth da worktree).
 - Os tokens ficam no DataStore, cifrados com Tink sobre o Keystore
   (`DataStoreSessionStorage`, `SessionCipher`). O armazenamento está atrás de
   `SessionStorage` para os testes.
