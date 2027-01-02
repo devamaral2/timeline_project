@@ -1,5 +1,6 @@
 import type {
-  CreateTaskInput, DailyReadingInput, DailyReadingResult, ProjectDto, TagSuggestionDto, TranscriptionRequestInput, TranscriptionRequestResult,
+  ArtifactDto, CreateTaskInput, DailyReadingInput, DailyReadingResult, ProjectDto, SavedContentMetadata, TagSuggestionDto, TranscriptionRequestInput,
+  TranscriptionRequestResult,
 } from "@repo/contracts";
 
 /**
@@ -57,23 +58,28 @@ async function withSession(fetchImpl: Fetch, baseUrl: string, call: () => Promis
   return second;
 }
 
-/** Um `POST` de JSON para a API, com a sessão renovada num 401; devolve a resposta lida ou `ApiError`. */
-async function postJson<Result>(
+/** Manda JSON para a API, com a sessão renovada num 401; devolve a resposta ou lança `ApiError`. */
+async function sendJson(
   fetchImpl: Fetch,
+  method: "POST" | "PATCH",
   baseUrl: string,
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): Promise<Result> {
+): Promise<Response> {
   const response = await withSession(fetchImpl, baseUrl, () =>
     request(fetchImpl, `${baseUrl}${path}`, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json", accept: "application/json", ...headers },
       body: JSON.stringify(body),
     }),
   );
   if (!response.ok) throw new ApiError(response.status);
-  return (await response.json()) as Result;
+  return response;
+}
+
+async function postJson<Result>(fetchImpl: Fetch, baseUrl: string, path: string, body: unknown, headers?: Record<string, string>): Promise<Result> {
+  return (await sendJson(fetchImpl, "POST", baseUrl, path, body, headers)).json() as Promise<Result>;
 }
 
 /** `POST /api/tasks/daily-reading`: guarda a página na Leitura diária do dia. */
@@ -103,6 +109,36 @@ async function getJson<Result>(fetchImpl: Fetch, baseUrl: string, path: string):
   const response = await withSession(fetchImpl, baseUrl, () => request(fetchImpl, `${baseUrl}${path}`));
   if (!response.ok) throw new ApiError(response.status);
   return (await response.json()) as Result;
+}
+
+/** O que a aba muda num artefato já guardado. */
+export interface SavedChanges {
+  /** Ausente, o artefato fica com o nome que tem. */
+  name?: string;
+  tags: string[];
+  metadata: SavedContentMetadata;
+}
+
+/**
+ * `PATCH /api/artifacts/:id`: troca o nome, as tags e os metadados de um artefato guardado, sem mexer no texto: o do vídeo é a
+ * transcrição, que só o pedido refaz. `false` quando o artefato não existe mais.
+ */
+export async function editSaved(baseUrl: string, artifactId: string, changes: SavedChanges, fetchImpl: Fetch = fetch): Promise<boolean> {
+  const path = `/api/artifacts/${encodeURIComponent(artifactId)}`;
+  let artifact: ArtifactDto;
+  try {
+    artifact = await getJson<ArtifactDto>(fetchImpl, baseUrl, path);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return false;
+    throw error;
+  }
+  const { metadata, ...rest } = changes;
+  // A pessoa pode ter mudado o tipo no app; só estes dois têm metadados.
+  const withMetadata = artifact.type === "web_page" || artifact.type === "youtube_transcript"
+    ? { type: artifact.type, data: { body: artifact.data.body, metadata } }
+    : {};
+  await sendJson(fetchImpl, "PATCH", baseUrl, path, { ...rest, ...withMetadata, expectedRevision: artifact.revision });
+  return true;
 }
 
 /** `GET /api/tags`: as tags da pessoa que começam com o texto. */

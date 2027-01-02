@@ -70,11 +70,12 @@ canal, a data e a descrição, lidos da página do próprio vídeo, e **Guardar 
 com "Transcrição na fila" até o texto chegar. O aviso diz que o vídeo entrou na fila de transcrição e leva
 à Leitura diária; o ícone mostra `✓`. Pedir de novo o mesmo vídeo no mesmo dia, enquanto o pedido espera,
 devolve o pedido que já existe (o aviso diz "Este vídeo já está na fila"), com as tags e os metadados novos no
-documento. A transcrição, quando chega, não troca o título, as tags nem os metadados que você deu.
+artefato. **Atualizar**, na mesma aba, só troca o título, as tags e os metadados: a transcrição fica como está. A transcrição, quando chega, não troca o título, as tags nem os metadados que você deu.
 
 Em outras páginas do YouTube (início, canal, busca, playlist) vale a regra das demais páginas.
 
-Guardar a mesma página de novo no mesmo dia atualiza o documento dela em vez de criar outro; as tags se somam. Toda página
+Guardar a mesma página de novo no mesmo dia atualiza o artefato dela em vez de criar outro. As tags se somam; com
+**Atualizar**, na mesma aba, elas ficam como estão na tela, e a que você tirou sai. Toda página
 guardada numa leitura que já existe a devolve para a fazer, mesmo que ela já estivesse concluída.
 
 ## Imagens e vídeos
@@ -95,7 +96,7 @@ Se o site tirar a imagem do ar, ela some do documento: o texto fica, a imagem n�
 - `src/popup/`: a aba. Injeta o leitor na guia, mostra o que foi lido e manda o rascunho ao service worker.
 - `src/draft.ts` e `src/drafts.ts`: o que está escrito na aba, o corpo de cada pedido e o rascunho guardado.
 - `src/background.ts`: o service worker. Guarda o que a aba mandou, mesmo que ela feche, e dá o aviso.
-- `src/save.ts`: a página vai para `POST /api/tasks/daily-reading` e o vídeo, para
+- `src/save.ts`: o que a aba já guardou é editado por `PATCH /api/artifacts/:id`. Fora isso, a página vai para `POST /api/tasks/daily-reading` e o vídeo, para
   `POST /api/tasks/transcription-requests`; depois, se pedida, a tarefa nasce em `POST /api/tasks`.
 - `src/capture/`: lê a página. `video.ts` lê a do vídeo e `metadata.ts` monta o autor, o dia e o resumo. `page.ts` escolhe o que guardar (o Readability, do modo de leitura do
   Firefox, acha o texto principal numa cópia do documento); `markdown.ts` converte para markdown com o

@@ -64,7 +64,7 @@ async function save({ tabId, draft }: SaveRequest): Promise<SaveReply> {
     const message = savedToast(draft, saved, (taskId) => home && `${home}/tarefas/${encodeURIComponent(taskId)}`);
     await setBadge(tabId, saved.taskError ? "error" : "ok", message.title);
     if (!saved.taskError) {
-      await writeDraft(tabId, afterSaving(draft));
+      await writeDraft(tabId, afterSaving(draft, saved.artifactId));
       return { message };
     }
     const pending: Draft = { ...draft, savedArtifactId: saved.artifactId };

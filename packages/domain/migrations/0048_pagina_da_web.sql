@@ -62,5 +62,7 @@ WHERE type = 'text'
   AND EXISTS (
     SELECT 1 FROM task_artifact_relation
     JOIN tasks ON tasks.id = task_artifact_relation.task_id
-    WHERE task_artifact_relation.artifact_id = artifacts.id AND tasks.user_id = artifacts.user_id AND tasks.name = 'Leitura diária'
+    WHERE task_artifact_relation.artifact_id = artifacts.id AND tasks.user_id = artifacts.user_id
+      -- O nome sem acento e sem caixa, como a porta da leitura o reconhece; `lower` so muda as letras sem acento.
+      AND replace(replace(replace(lower(trim(tasks.name)), 'Á', 'a'), 'á', 'a'), '  ', ' ') = 'leitura diaria'
   );

@@ -21,7 +21,8 @@ dentro da linha da fonte. Web e Android já reservavam o ícone e a cor de uma p
    `summary`. O título é o nome do artefato, as tags são as dele, e o endereço continua só na linha da fonte, que identifica a página.
 3. **Quem reescreve só o texto não perde os metadados**: `Artifact.revise` os mantém quando o dado novo não os traz; `{}` os apaga.
 4. **Guardar de novo soma as tags** e troca os metadados que vieram. Num vídeo que já está na fila, o que a pessoa escreveu entra no
-   documento, e a entrega da transcrição só troca o nome provisório.
+   artefato, e a entrega da transcrição só troca o nome provisório. Já "Atualizar", na aba que guardou, edita o artefato por
+   `PATCH /api/artifacts/:id`: as tags e os metadados ficam como estão na tela, e um vídeo não é transcrito de novo.
 5. **O servidor monta a tela dos metadados** em `view`, como nos registros; web, Android e desktop a desenham acima do texto.
 6. **O resumo não é feito por IA**: vem da descrição da página, e a pessoa o edita. Guardar não gasta modelo.
 7. **A tarefa própria é uma segunda chamada**, a `POST /api/tasks` que já existe, com o artefato em `artifactIds`. O conteúdo fica na Leitura

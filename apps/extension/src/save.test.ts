@@ -19,11 +19,14 @@ const link = (taskId: string) => `${BASE}/u1/tarefas/${taskId}`;
 
 /** Um `fetch` que responde na ordem dada e anota o caminho, a chave e o corpo. */
 function api(...responses: Array<[status: number, body: unknown]>) {
-  const calls: Array<{ path: string; key: string | null; body: unknown }> = [];
+  const calls: Array<{ method: string; path: string; key: string | null; body: unknown }> = [];
   const fetchImpl = (async (url: string | URL | Request, init: RequestInit = {}) => {
-    calls.push({ path: new URL(String(url)).pathname, key: new Headers(init.headers).get("idempotency-key"), body: JSON.parse(String(init.body)) });
+    calls.push({
+      method: init.method ?? "GET", path: new URL(String(url)).pathname, key: new Headers(init.headers).get("idempotency-key"),
+      body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
+    });
     const [status, body] = responses.shift() ?? [599, null];
-    return new Response(JSON.stringify(body), { status });
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
   }) as typeof fetch;
   return { fetchImpl, calls };
 }
@@ -94,9 +97,38 @@ test("se só a tarefa falha, o artefato fica e a nova tentativa cria só a taref
 
 test("depois de guardar, o que foi editado fica para a próxima vez, sem repetir a tarefa", () => {
   const edited = draft(article, { title: "Meu título", tags: ["a"], summary: "Meu resumo", task, savedArtifactId: "a1" });
-  const next = afterSaving(edited, "k2");
-  expect(next).toMatchObject({ id: "k2", title: "Meu título", tags: ["a"], summary: "Meu resumo", task: null, saved: true });
+  const next = afterSaving(edited, "a1", "k2");
+  expect(next).toMatchObject({ id: "k2", title: "Meu título", tags: ["a"], summary: "Meu resumo", task: null, saved: { artifactId: "a1", title: "Meu título" } });
   expect(next).not.toHaveProperty("savedArtifactId");
+});
+
+test("atualizar um vídeo guardado troca as tags e os metadados no lugar, sem pedir outra transcrição", async () => {
+  const before = draft(video, { tags: ["rádio", "juros"], summary: "O episódio." });
+  const again = { ...afterSaving(before, "a1"), tags: ["juros"], author: "", summary: "" };
+  const artifact = { type: "youtube_transcript", revision: 4, data: { body: "Texto pronto.", metadata: { summary: "O episódio." } } };
+  const { fetchImpl, calls } = api([200, artifact], [204, null]);
+  const saved = await saveDraft(BASE, again, fetchImpl);
+  expect(calls.map(({ method, path }) => [method, path])).toEqual([["GET", "/api/artifacts/a1"], ["PATCH", "/api/artifacts/a1"]]);
+  // O nome não mudou na aba: o que a pessoa deu no app fica.
+  expect(calls[1]?.body).toEqual({ tags: ["juros"], type: "youtube_transcript", data: { body: "Texto pronto.", metadata: {} }, expectedRevision: 4 });
+  expect(savedToast(again, saved, link)).toEqual({ tone: "success", title: "Vídeo atualizado", detail: "A transcrição não mudou." });
+});
+
+test("atualizar uma página tira a tag que saiu da aba antes de guardar o texto de novo", async () => {
+  const again = { ...afterSaving(draft(article, { tags: ["a", "b"] }), "a1"), title: "Outro título", tags: ["a"] };
+  const { fetchImpl, calls } = api([200, { type: "web_page", revision: 1, data: { body: "x" } }], [204, null], [200, reading]);
+  await saveDraft(BASE, again, fetchImpl);
+  expect(calls.map(({ method, path }) => [method, path])).toEqual([
+    ["GET", "/api/artifacts/a1"], ["PATCH", "/api/artifacts/a1"], ["POST", "/api/tasks/daily-reading"],
+  ]);
+  expect(calls[1]?.body).toMatchObject({ name: "Outro título", tags: ["a"] });
+});
+
+test("se o artefato guardado foi apagado, atualizar guarda de novo", async () => {
+  const { fetchImpl, calls } = api([404, {}], [201, { requestId: "r2", taskId: "t1", artifactId: "a2", created: true }]);
+  const saved = await saveDraft(BASE, afterSaving(draft(video), "a1"), fetchImpl);
+  expect(saved.artifactId).toBe("a2");
+  expect(calls[1]?.path).toBe("/api/tasks/transcription-requests");
 });
 
 test("se guardar falha, a tarefa nem é pedida", async () => {

@@ -119,10 +119,15 @@ function edit(tabId: number, baseUrl: string, initial: Draft): void {
     void renderSuggestions();
   }
 
+  function clearTyped(): void {
+    tagInput.value = "";
+    update({ typedTag: "" });
+  }
+
   function addTyped(): void {
     if (!tagInput.value.trim()) return;
     const next = withTags(draft.tags, tagInput.value);
-    tagInput.value = "";
+    clearTyped();
     setTags(next);
   }
 
@@ -140,7 +145,7 @@ function edit(tabId: number, baseUrl: string, initial: Draft): void {
         button.type = "button";
         button.textContent = name;
         button.addEventListener("click", () => {
-          tagInput.value = "";
+          clearTyped();
           setTags(withTags(draft.tags, name));
           tagInput.focus();
         });
@@ -212,6 +217,11 @@ function edit(tabId: number, baseUrl: string, initial: Draft): void {
       renderSaveButton();
       lockSaved();
     });
+    // O service worker caiu antes de responder: o rascunho continua aqui.
+    port.onDisconnect.addListener(() => {
+      saveButton.disabled = false;
+      say({ tone: "error", title: "Não deu para confirmar se foi guardado", detail: "Tente de novo." });
+    });
     port.postMessage({ tabId, draft } satisfies SaveRequest);
   }
 
@@ -219,6 +229,7 @@ function edit(tabId: number, baseUrl: string, initial: Draft): void {
   author.value = draft.author;
   published.value = draft.publishedOn;
   summary.value = draft.summary;
+  tagInput.value = draft.typedTag ?? "";
   byId("kind").textContent = draft.content.kind === "video" ? "Vídeo" : draft.content.kind === "link" ? "Link" : "Página";
   byId("host").textContent = new URL(draft.content.url).hostname.replace(/^www\./, "");
   if (draft.content.kind === "video") title.placeholder = "O título do vídeo";
@@ -249,6 +260,7 @@ function edit(tabId: number, baseUrl: string, initial: Draft): void {
     if (key.key === "Enter" && (key.ctrlKey || key.metaKey)) form.requestSubmit();
   });
   tagInput.addEventListener("input", () => {
+    update({ typedTag: tagInput.value });
     if (tagInput.value.includes(",")) addTyped();
     else void renderSuggestions();
   });

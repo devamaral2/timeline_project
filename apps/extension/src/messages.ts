@@ -24,6 +24,7 @@ export function savedToast(draft: Draft, saved: Saved, linkOf: (taskId: string) 
     const detail = [...lines, ...extras].filter(Boolean).join(" ");
     return detail ? { detail } : {};
   };
+  if (saved.edited) return { tone: "success", title: "Vídeo atualizado", ...detailOf("A transcrição não mudou."), ...link };
   if (!saved.reading) return { tone: "success", title: "Tarefa criada", detail: "Já com o que você guardou anexado.", ...link };
   if (draft.content.kind === "video") {
     return saved.reading.artifactCreated

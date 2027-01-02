@@ -1,4 +1,5 @@
 import type { CreateTaskInput, DailyReadingInput, SavedContentMetadata, TranscriptionRequestInput } from "@repo/contracts";
+import type { SavedChanges } from "./api";
 import type { Captured } from "./capture";
 import { metadataOf, oneLine } from "./capture/metadata";
 
@@ -27,12 +28,17 @@ export interface Draft {
   publishedOn: string;
   summary: string;
   tags: string[];
+  /** A tag que ainda está sendo digitada. */
+  typedTag?: string;
   /** Nulo: sem tarefa própria. */
   task: DraftTask | null;
   /** O artefato já foi guardado e só a tarefa falhou: a próxima tentativa cria só ela. */
   savedArtifactId?: string;
-  /** Já foi guardado como está: reabrir a aba lê a página de novo, mas mantém o que a pessoa escreveu. */
-  saved?: true;
+  /**
+   * O artefato já guardado por esta aba e o título com que ele ficou: reabri-la lê a página de novo, mas mantém o que a pessoa
+   * escreveu, e guardar de novo edita esse artefato.
+   */
+  saved?: { artifactId: string; title: string };
 }
 
 export function draftOf(content: Captured, tabUrl: string, id: string = crypto.randomUUID()): Draft {
@@ -41,9 +47,9 @@ export function draftOf(content: Captured, tabUrl: string, id: string = crypto.r
 }
 
 /** O que fica depois de guardar tudo: os mesmos campos, prontos para guardar de novo, sem a tarefa que já nasceu. */
-export function afterSaving(draft: Draft, id: string = crypto.randomUUID()): Draft {
+export function afterSaving(draft: Draft, artifactId: string, id: string = crypto.randomUUID()): Draft {
   const { savedArtifactId: _done, ...rest } = draft;
-  return { ...rest, id, task: null, saved: true };
+  return { ...rest, id, task: null, saved: { artifactId, title: draft.title } };
 }
 
 /** As tags depois de acrescentar o que foi digitado: separa por vírgula, tira o `#` e as repetidas, em minúsculas como o app guarda. */
@@ -79,6 +85,12 @@ export function readingInputOf(draft: Draft): DailyReadingInput {
 export function transcriptionInputOf(draft: Draft): TranscriptionRequestInput {
   const title = oneLine(draft.title, TITLE_MAX);
   return { url: draft.content.url, ...(title ? { title } : {}), tags: draft.tags, ...metadataInputOf(draft) };
+}
+
+/** O que muda no artefato que esta aba já guardou: as tags e os metadados ficam como estão nela, e o nome só vai se ela o mudou. */
+export function savedChangesOf(draft: Draft): SavedChanges {
+  const name = draft.title === draft.saved?.title ? undefined : oneLine(draft.title, TITLE_MAX);
+  return { ...(name ? { name } : {}), tags: draft.tags, metadata: metadataOf(draft) ?? {} };
 }
 
 /** O corpo de `POST /api/tasks`: a tarefa a fazer com o artefato que acabou de ser guardado. */
