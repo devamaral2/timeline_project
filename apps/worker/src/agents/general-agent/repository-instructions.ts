@@ -40,9 +40,17 @@ async function screened({ text, files }: RepositoryInstructions, screen: Reposit
   return `As instruções do repositório (AGENTS.md / CLAUDE.md) não foram incluídas: não puderam ser conferidas contra prompt injection. ${withheld}`;
 }
 
-/** Os arquivos que um prompt ja tem: o titulo de cada um, ou a linha dele na lista dos que o agente le sozinho (`repository-instructions.ts` do box). */
-const filesIn = (systemPrompt: string): string[] =>
-  [...systemPrompt.matchAll(/^(?:## |- (?=.*\/))((?:.*\/)?(?:AGENTS|CLAUDE)\.md)$/gm)].map((match) => match[1] as string);
+/**
+ * Os arquivos da montagem que o modelo tem. Na retomada ele segue com o prompt gravado, e nao com o desta montagem: conta o arquivo
+ * cujo texto esta la por inteiro. So o nome nao prova nada, porque o `AGENTS.md` de um repositorio pode trazer o titulo do de outro.
+ */
+function delivered(initial: RepositoryInstructions, instruction: string, systemPrompt: string): string[] {
+  if (systemPrompt.includes(instruction)) return [...initial.files, ...initial.listed];
+  return initial.files.filter((_file, index) => {
+    const section = initial.sections[index];
+    return section !== undefined && systemPrompt.includes(section);
+  });
+}
 
 export async function createRepositoryPrompt({ box, screen }: RepositoryPromptOptions): Promise<RepositoryPrompt> {
   const initial = box.repository;
@@ -57,15 +65,13 @@ export async function createRepositoryPrompt({ box, screen }: RepositoryPromptOp
     async update(systemPrompt, signal) {
       const commands = box.commandsRun();
       if (commands === seen) return undefined;
-      // Na retomada o modelo segue com o prompt gravado, e nao com o desta montagem: o que ele tem se le do prompt dele.
-      if (initial && instruction !== undefined && systemPrompt.includes(instruction)) for (const file of [...initial.files, ...initial.listed]) handled.add(file);
-      const known = new Set([...handled, ...filesIn(systemPrompt)]);
-      const found = await box.readRepository([...known], signal);
+      if (seen < 0 && initial && instruction !== undefined) for (const file of delivered(initial, instruction, systemPrompt)) handled.add(file);
+      const found = await box.readRepository([...handled], signal);
       // O box fora do ar: olha de novo na proxima rodada.
       if (found === "unavailable") return undefined;
       seen = commands;
       if (found === "none") return undefined;
-      const fresh = [...found.files, ...found.listed].filter((file) => !known.has(file));
+      const fresh = [...found.files, ...found.listed].filter((file) => !handled.has(file));
       if (fresh.length === 0) return undefined;
       for (const file of fresh) handled.add(file);
       return screened(found, screen);

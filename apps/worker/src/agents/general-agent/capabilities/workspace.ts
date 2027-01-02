@@ -61,6 +61,8 @@ export interface RepositoryInstructions {
   /** Os arquivos que o texto traz, e os que ele so nomeia, para o agente ler. */
   files: string[];
   listed: string[];
+  /** O pedaco de `text` de cada um de `files`, na mesma ordem. */
+  sections: string[];
 }
 
 /** De onde vem o `AGENTS.md` (ou `CLAUDE.md`) dos repositorios do workspace do projeto (`../repository-instructions`). */
@@ -251,7 +253,7 @@ async function control(options: OpenBoxOptions, path: string, lastToken: () => s
   }
 }
 
-const namesOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : []);
+const stringsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 
 /** As instrucoes dos repositorios do workspace; com o box fora do ar, sem a rota ou lento, a execucao segue sem elas. */
 async function readRepository(options: OpenBoxOptions, known: readonly string[], signal?: AbortSignal): Promise<RepositoryInstructions | "none" | "unavailable"> {
@@ -262,8 +264,8 @@ async function readRepository(options: OpenBoxOptions, known: readonly string[],
     const response = await fetch(url, { headers: { authorization: `Bearer ${await options.token()}` }, signal: signal ? AbortSignal.any([signal, limit]) : limit });
     if (response.status === 204) return "none";
     if (response.status !== 200) return "unavailable";
-    const { text, files, listed } = (await response.json()) as { text?: unknown; files?: unknown; listed?: unknown };
-    return typeof text === "string" && text.trim() !== "" ? { text, files: namesOf(files), listed: namesOf(listed) } : "none";
+    const { text, files, listed, sections } = (await response.json()) as { text?: unknown; files?: unknown; listed?: unknown; sections?: unknown };
+    return typeof text === "string" && text.trim() !== "" ? { text, files: stringsOf(files), listed: stringsOf(listed), sections: stringsOf(sections) } : "none";
   } catch {
     signal?.throwIfAborted();
     return "unavailable";

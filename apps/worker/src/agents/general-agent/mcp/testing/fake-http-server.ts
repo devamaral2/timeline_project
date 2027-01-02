@@ -49,7 +49,7 @@ export async function startFakeHttpMcp(
       const known = url.searchParams.getAll("known");
       const body = typeof instructions === "function" ? instructions(known) : known.includes("AGENTS.md") ? undefined : { text: instructions, files: ["AGENTS.md"] };
       if (!body) return void response.writeHead(204).end();
-      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ listed: [], truncated: false, ...body }));
+      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ sections: [], listed: [], truncated: false, ...body }));
     }
     // A rota do box que diz se uma chamada da execucao espera a pessoa devolver a tela.
     if (options.screenWaiting && request.method === "GET" && request.url === "/v1/runs/self/screen") {

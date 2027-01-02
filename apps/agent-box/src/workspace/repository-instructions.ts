@@ -17,8 +17,9 @@ export const REPOSITORY_INSTRUCTIONS_MAX_BYTES = 32 * 1024;
 export const MAX_INLINE_REPOSITORIES = 3;
 /** `repo` and `owner/repo`. */
 const SEARCH_DEPTH = 2;
-/** How many folders of one level are looked at, and how many repositories count: a folder full of them cannot fill the prompt. */
-const MAX_FOLDERS = 200;
+/** How many folders one search looks at, in all: the worker asks again after every command, so a full workspace has to stay cheap. */
+export const MAX_FOLDERS = 500;
+/** How many repositories count: a folder full of them cannot fill the prompt. */
 const MAX_REPOSITORIES = 20;
 
 const CANDIDATES = ["AGENTS.md", "CLAUDE.md"];
@@ -28,6 +29,8 @@ export interface RepositoryInstructions {
   text: string;
   /** The files the text has, whole or cut, relative to the workspace root. */
   files: string[];
+  /** The part of the text of each one of `files`, in the same order: how the worker knows that the model already has it. */
+  sections: string[];
   /** The files the text only names: the agent reads them when it works there. */
   listed: string[];
   /** The ceiling cut the text. */
@@ -63,23 +66,38 @@ async function fileOf(paths: WorkspacePaths, dir: string): Promise<Found | undef
 /** The folder of a clone. A `.git` that is a file is a worktree or a submodule of a repository that already counts. */
 const isRepository = async (dir: string): Promise<boolean> => (await lstat(join(dir, ".git")).catch(() => undefined))?.isDirectory() ?? false;
 
-/** The repositories under `dir`, in the order of their paths. It follows no link, and does not look inside a repository. */
-async function clonesUnder(dir: string, depth: number): Promise<string[]> {
+/** The folders of `dir` that can be a repository or hold one, in the order of their names. Links are not folders here. */
+async function foldersOf(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  const names = entries
+  return entries
     // A control character in the name would let a folder write a line of its own in the prompt.
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && entry.name !== "node_modules" && !/\p{Cc}/u.test(entry.name))
     .map((entry) => entry.name)
     .sort()
-    .slice(0, MAX_FOLDERS);
+    .map((name) => join(dir, name));
+}
+
+/**
+ * The repositories under `root`, in the order of their paths. One level at a time, so that a folder full of others cannot hide a
+ * repository beside it, and it does not look inside a repository.
+ */
+async function clonesUnder(root: string): Promise<string[]> {
   const found: string[] = [];
-  for (const name of names) {
-    const folder = join(dir, name);
-    if (await isRepository(folder)) found.push(folder);
-    else if (depth > 1) found.push(...(await clonesUnder(folder, depth - 1)));
-    if (found.length >= MAX_REPOSITORIES) break;
+  let budget = MAX_FOLDERS;
+  let level = [root];
+  for (let depth = 0; depth < SEARCH_DEPTH; depth += 1) {
+    const next: string[] = [];
+    for (const parent of level) {
+      if (budget === 0) break;
+      for (const folder of (await foldersOf(parent)).slice(0, budget)) {
+        budget -= 1;
+        if (!(await isRepository(folder))) next.push(folder);
+        else if (found.push(folder) === MAX_REPOSITORIES) return found.sort();
+      }
+    }
+    level = next;
   }
-  return found.slice(0, MAX_REPOSITORIES);
+  return found.sort();
 }
 
 const HEAD =
@@ -99,7 +117,7 @@ export async function loadRepositoryInstructions(paths: WorkspacePaths, options:
   }
   const cloned: Found[] = [];
   if (options.clones && !(await isRepository(paths.cwd))) {
-    for (const dir of await clonesUnder(paths.cwd, SEARCH_DEPTH)) {
+    for (const dir of await clonesUnder(paths.cwd)) {
       const file = await fileOf(paths, dir);
       if (file) cloned.push(file);
     }
@@ -111,7 +129,7 @@ export async function loadRepositoryInstructions(paths: WorkspacePaths, options:
   if (whole.length === 0 && listed.length === 0) return undefined;
 
   const files: string[] = [];
-  const parts: string[] = [HEAD];
+  const sections: string[] = [];
   let used = Buffer.byteLength(HEAD);
   let truncated = false;
   for (const file of whole) {
@@ -123,7 +141,7 @@ export async function loadRepositoryInstructions(paths: WorkspacePaths, options:
     const section = `## ${name}\n\n${file.content.trim()}`;
     const bytes = Buffer.byteLength(section) + 2;
     if (used + bytes <= maxBytes) {
-      parts.push(section);
+      sections.push(section);
       files.push(name);
       used += bytes;
       continue;
@@ -131,13 +149,14 @@ export async function loadRepositoryInstructions(paths: WorkspacePaths, options:
     truncated = true;
     const room = maxBytes - used - Buffer.byteLength(`## ${name}\n\n`) - 2;
     if (room > 0) {
-      parts.push(`## ${name}\n\n${Buffer.from(file.content.trim()).subarray(0, room).toString("utf-8").replace(/\uFFFD$/, "")}`);
+      sections.push(`## ${name}\n\n${Buffer.from(file.content.trim()).subarray(0, room).toString("utf-8").replace(/\uFFFD$/, "")}`);
       files.push(name);
     } else listed.push(name);
   }
+  const parts = [HEAD, ...sections];
   if (truncated) parts.push(`[The repository instructions were cut at ${maxBytes / 1024} KB. Read the files with read to see the rest.]`);
   if (listed.length > 0) {
     parts.push(`## Instructions not included here\n\nBefore you work in one of these folders, read its file with read:\n${listed.map((name) => `- ${name}`).join("\n")}`);
   }
-  return { text: parts.join("\n\n"), files, listed, truncated };
+  return { text: parts.join("\n\n"), files, sections, listed, truncated };
 }

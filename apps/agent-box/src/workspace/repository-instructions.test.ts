@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createWorkspacePaths } from "./paths";
-import { loadRepositoryInstructions, REPOSITORY_INSTRUCTIONS_MAX_BYTES } from "./repository-instructions";
+import { loadRepositoryInstructions, MAX_FOLDERS, REPOSITORY_INSTRUCTIONS_MAX_BYTES } from "./repository-instructions";
 
 let base: string;
 let root: string;
@@ -106,6 +106,15 @@ describe("o repositorio clonado numa subpasta", () => {
     expect(result?.files).toEqual(["AGENTS.md", "dono/outro/CLAUDE.md", "meu-repo/AGENTS.md"]);
     expect(result?.listed).toEqual([]);
     expect(result?.text).toContain("## meu-repo/AGENTS.md\n\nDO CLONE");
+    expect(result?.sections).toEqual(["## AGENTS.md\n\nDA PASTA", "## dono/outro/CLAUDE.md\n\nDO OUTRO", "## meu-repo/AGENTS.md\n\nDO CLONE"]);
+  });
+
+  it("a busca olha um numero fixo de pastas: uma cheia nao esconde o repositorio ao lado, e o que passa do teto fica de fora", async () => {
+    await Promise.all(Array.from({ length: MAX_FOLDERS }, (_, index) => mkdir(join(root, "cheia", String(index).padStart(4, "0")), { recursive: true })));
+    await clone("cheia/zzz", "DEPOIS DO TETO");
+    await clone("vizinho", "DO VIZINHO");
+
+    expect((await clones())?.files).toEqual(["vizinho/AGENTS.md"]);
   });
 
   it("sem `clones` (o computador do dono), so vale o da raiz", async () => {
