@@ -821,8 +821,8 @@ pnpm --filter @repo/mobile run test
 ```
 
 Se a API/auth estiverem locais, confirme um dispositivo ou emulador no `adb
-devices`; `scripts/mobile/dev.sh` configura `adb reverse` para as portas
-`API_PORT` e `AUTH_PORT`. Para um teste específico:
+devices`; `scripts/mobile/dev.sh` configura `adb reverse` para a porta do Auth
+(`AUTH_PORT`), que repassa `/api/*` à API. Para um teste específico:
 
 ```bash
 ./gradlew testDebugUnitTest --tests '*ContractFixturesTest*'

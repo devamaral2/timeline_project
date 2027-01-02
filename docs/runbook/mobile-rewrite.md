@@ -288,12 +288,13 @@ buildTypes {
 }
 ```
 
-> **Atenção (2026-12-03):** no release, `API_BASE_URL` deve ser o host do gateway
-> Auth, não o da API: a API só aceita os headers do gateway e rejeita o bearer do
-> app. Veja "Qual URL usar" em `docs/mobile-release.md`. O trecho acima é o
-> esboço original da fase 1.
+> **Atenção:** `API_BASE_URL` deve ser o endereço do gateway Auth, não o da API,
+> no release e no debug: a API só aceita o crachá que o Auth assina e rejeita o
+> bearer do app (ADR 0070). No debug não existe mais `braid.apiUrl`: as duas URLs
+> saem de `braid.authUrl`. Veja "Qual URL usar" em `docs/mobile-release.md`. O
+> trecho acima é o esboço original da fase 1.
 
-As portas reais vêm do `.env` da worktree (`API_PORT`, `AUTH_PORT`). O
+A porta real vem do `.env.local` da worktree (`AUTH_PORT`). O
 `local.properties` permite sobrescrever. No emulador, use `10.0.2.2` no lugar de
 `localhost`. No debug, libere HTTP em claro **só para localhost/10.0.2.2** via
 `network_security_config.xml`, nunca no release.
@@ -322,7 +323,7 @@ vazia com o tema escuro.
 
 Na raiz:
 
-- `package.json`: `"dev:mobile": "bash scripts/mobile/dev.sh"`. O script faz `adb reverse` nas portas do `.env` (`API_PORT`, `AUTH_PORT`) e roda `pnpm --filter @repo/mobile run android`.
+- `package.json`: `"dev:mobile": "bash scripts/mobile/dev.sh"`. O script faz `adb reverse` para a porta do Auth (`AUTH_PORT` do `.env.local`) e roda `pnpm --filter @repo/mobile run android`.
 - `turbo.json`: `outputs` de `build` inclui `app/build/outputs/**` para o mobile.
 - **Não quebrar o CI atual:** o job `validate` do `ci.yml` roda `pnpm lint`/`turbo run build` numa máquina sem Android SDK. Adicione `--filter=!@repo/mobile` nesses passos. O mobile ganha job próprio na Fase 9.
 

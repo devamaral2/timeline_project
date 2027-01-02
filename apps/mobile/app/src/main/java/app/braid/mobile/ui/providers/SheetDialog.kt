@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +34,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -44,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.SheetWindow
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private const val VEIL_ALPHA = 0.5f
@@ -64,11 +62,9 @@ internal fun SheetDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        // O véu é o da folha: sem o escurecimento da janela do diálogo por cima.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
         val scheme = MaterialTheme.colorScheme
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
+        SheetWindow(behindStatus = scheme.scrim, behindButtons = if (wide) scheme.scrim else scheme.surface)
         val entrance = remember { Animatable(if (reduced) 1f else 0f) }
         LaunchedEffect(Unit) { entrance.animateTo(1f, tween(Motion.DURATION_SCREEN_MS, easing = EaseOut)) }
         val shape = if (wide) RoundedCornerShape(Corner) else RoundedCornerShape(topStart = Corner, topEnd = Corner)
