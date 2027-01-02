@@ -46,8 +46,8 @@
     "smoke": "node scripts/smoke-dist.cjs"
   },
   "dependencies": {
-    "@earendil-works/pi-agent-core": "1.11.0",
-    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-agent-core": "1.12.0",
+    "@earendil-works/pi-ai": "1.12.0",
     "@repo/runtime": "workspace:*",
     "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",

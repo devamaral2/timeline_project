@@ -10,8 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@earendil-works/pi-codemode": "1.11.0",
-    "@earendil-works/pi-mcp": "1.11.0",
+    "@earendil-works/pi-codemode": "1.12.0",
+    "@earendil-works/pi-mcp": "1.12.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
