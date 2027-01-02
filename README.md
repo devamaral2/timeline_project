@@ -122,8 +122,6 @@ O app Android é nativo, em Kotlin e Jetpack Compose, e repete a experiência mo
 
 Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele valida o bearer do usuário e as permissões e só então repassa `/api/*` para a API com os headers do gateway. O auth só intermedeia a autenticação, e quem responde é a API. No APK de release, o endereço da API (`MOBILE_API_BASE_URL`) é `https://api.braidapp.site`, que chega ao auth. No build debug, `API_BASE_URL` e `AUTH_BASE_URL` são a porta local do auth (`localhost:3002`, ou `braid.authUrl` no `local.properties`), e o app nunca fala direto com a porta da API.
 
-Esse caminho depende do PR #357, que aponta o host `api.` para o auth e muda o build debug, então faça o merge dele antes deste. Até lá, `api.braidapp.site` chega direto à API, e o `release.sh` recusa esse endereço.
-
 ### Rodar em modo debug
 
 Com um emulador ou aparelho visível em `adb devices` e a API e o auth no ar:

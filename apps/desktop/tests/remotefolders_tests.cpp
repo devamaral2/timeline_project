@@ -1,5 +1,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QScopeGuard>
+#include <QSemaphore>
+#include <QThreadPool>
 #include <QtTest>
 
 #include "remotefolders.h"
@@ -231,9 +234,22 @@ private slots:
         order.kind = "link_folder";
         order.path = "projetos/braid";
         order.projectId = kCasa.id;
+        // The disk is read only after the session is gone: the one thread of the pool waits for that.
+        QThreadPool *pool = QThreadPool::globalInstance();
+        QSemaphore gone;
+        const auto restore = qScopeGuard([pool, &gone, threads = pool->maxThreadCount()] {
+            gone.release();
+            pool->waitForDone();
+            pool->setMaxThreadCount(threads);
+        });
+        pool->setMaxThreadCount(1);
+        pool->start([&gone] { gone.acquire(); });
         rig.folders->handle(order);
-        rig.h.session.logout(); // before the disk was read
-        QTest::qWait(200);
+        rig.h.session.logout();
+        QTRY_COMPARE(rig.h.session.state(), QStringLiteral("signedOut"));
+        gone.release();
+        QVERIFY(pool->waitForDone(5000));
+        QCoreApplication::processEvents(); // what the disk said reaches the window's thread
         QCOMPARE(rig.h.api.callCount("answerMachineFolder"), 0);
         QVERIFY(rig.h.folderLinks.linkedFolders().isEmpty());
     }

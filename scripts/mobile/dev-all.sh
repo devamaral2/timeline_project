@@ -2,7 +2,7 @@
 # Sobe tudo o que o app Android precisa contra o backend local, sem o web:
 #   1. API e Auth (só os que ainda não estão no ar), com os segredos do 1Password;
 #   2. o emulador, se nenhum aparelho estiver conectado no adb;
-#   3. o `pnpm dev:mobile` (adb reverse das portas, instala e abre o app).
+#   3. o `pnpm dev:mobile` (adb reverse da porta do Auth, instala e abre o app).
 # Ctrl+C encerra o que este script subiu; o que já estava no ar continua.
 #
 # Uso: pnpm dev:mobile:all   (BRAID_AVD=<nome> escolhe o emulador)
