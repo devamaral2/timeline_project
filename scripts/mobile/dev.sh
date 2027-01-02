@@ -23,15 +23,21 @@ read_env() {
   printf '%s\n' "$fallback"
 }
 
-API_PORT="$(read_env API_PORT 3001)"
+# O app de debug so fala com o Auth, que confere o bearer e repassa /api/* a API com o cracha (ADR 0070). A porta da API nao
+# vai para o aparelho: ela responde 401 a quem chega sem o cracha.
 AUTH_PORT="$(read_env AUTH_PORT 3002)"
+# A porta que o APK de debug procura no aparelho: o padrao de braid.authUrl em apps/mobile/app/build.gradle.kts.
+APP_AUTH_PORT=3002
 
 command -v adb >/dev/null 2>&1 || {
   echo "adb não foi encontrado no PATH; instale o Android SDK Platform-Tools." >&2
   exit 1
 }
 
-adb reverse "tcp:${API_PORT}" "tcp:${API_PORT}"
-adb reverse "tcp:${AUTH_PORT}" "tcp:${AUTH_PORT}"
+adb reverse "tcp:${APP_AUTH_PORT}" "tcp:${AUTH_PORT}"
+# Quem aponta braid.authUrl para a porta real do Auth tambem chega a ele.
+if [ "$AUTH_PORT" != "$APP_AUTH_PORT" ]; then
+  adb reverse "tcp:${AUTH_PORT}" "tcp:${AUTH_PORT}"
+fi
 
 pnpm --filter @repo/mobile run android

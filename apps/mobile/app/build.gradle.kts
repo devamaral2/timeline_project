@@ -80,8 +80,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"${localProp("braid.apiUrl", "http://localhost:3001")}\"")
-            buildConfigField("String", "AUTH_BASE_URL", "\"${localProp("braid.authUrl", "http://localhost:3002")}\"")
+            // O app só fala com o Auth, que confere o bearer e repassa `/api/*` à API com o crachá (ADR 0070): a API recusa
+            // com 401 quem chega direto na porta dela, por isso não há um endereço próprio para ela aqui.
+            val debugAuthUrl = localProp("braid.authUrl", "http://localhost:3002")
+            buildConfigField("String", "API_BASE_URL", buildConfigString(debugAuthUrl))
+            buildConfigField("String", "AUTH_BASE_URL", buildConfigString(debugAuthUrl))
             buildConfigField("String", "MCP_PUBLIC_URL", buildConfigString(localProp("braid.mcpUrl", "")))
         }
         release {
