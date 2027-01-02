@@ -813,7 +813,7 @@ describe("o teto de processos no computador do dono", { timeout: BOX_TEST_TIMEOU
 });
 
 describe("GET /v1/workspace/instructions", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
-  const get = (url: string, options: { token?: string } = {}) => fetch(`${url}/v1/workspace/instructions`, { headers: { authorization: `Bearer ${options.token ?? token()}` } });
+  const get = (url: string, options: { token?: string; query?: string } = {}) => fetch(`${url}/v1/workspace/instructions${options.query ?? ""}`, { headers: { authorization: `Bearer ${options.token ?? token()}` } });
 
   it("sem AGENTS.md no workspace (ou sem pasta ainda) e 204", async () => {
     const { url } = await start();
@@ -837,6 +837,30 @@ describe("GET /v1/workspace/instructions", { timeout: BOX_TEST_TIMEOUT_MS }, () 
     expect(body.text).toContain("Use pnpm.");
     expect(body.text).not.toContain("Do outro");
     expect(body.truncated).toBe(false);
+  });
+
+  it("depois de um clone numa subpasta devolve o dele, e com `known` so o que falta", async () => {
+    const { url } = await start();
+    const clone = (name: string) => call(url, "bash", { command: `mkdir -p '${name}/.git' && echo 'regra de ${name}' > '${name}/AGENTS.md'` });
+    await clone("um & dois");
+
+    const first = (await (await get(url)).json()) as { text: string; files: string[] };
+    const known = `?known=${encodeURIComponent("um & dois/AGENTS.md")}`;
+
+    expect(first.files).toEqual(["um & dois/AGENTS.md"]);
+    expect(first.text).toContain("regra de um & dois");
+    expect((await get(url, { query: known })).status).toBe(204);
+
+    await clone("tres");
+
+    expect(((await (await get(url, { query: known })).json()) as { files: string[] }).files).toEqual(["tres/AGENTS.md"]);
+  });
+
+  it("no computador do dono nao procura nas subpastas: la estao os outros projetos dele", async () => {
+    const { url } = await start({ layout: { kind: "local", folder: root }, stateRoot: join(root, ".estado") });
+    await call(url, "bash", { command: "mkdir -p outro/.git && echo 'regra do outro' > outro/AGENTS.md" });
+
+    expect((await get(url)).status).toBe(204);
   });
 });
 

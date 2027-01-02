@@ -11,7 +11,7 @@ import type { GeneralAgentEnvironment } from "../environment";
 import { parseMcpConfig } from "../mcp/config";
 import { loadPiMcp } from "../mcp/pi-mcp";
 import type { McpRuntime } from "../mcp/runtime";
-import { type FakeHttpServer, startFakeHttpMcp } from "../mcp/testing/fake-http-server";
+import { type FakeHttpOptions, type FakeHttpServer, startFakeHttpMcp } from "../mcp/testing/fake-http-server";
 import { ToolListCache } from "../mcp/tool-list-cache";
 import { enqueueRoleTurn, roleTurnOptions } from "../testing";
 
@@ -63,6 +63,8 @@ async function ask(name: Name, environment: Partial<GeneralAgentEnvironment> = {
   const model = await createFauxModel();
   let seen: ReturnType<typeof systemSeenBy> = { text: "", tools: [] };
   let results: { error: boolean; text: string }[] = [];
+  /** O prompt de sistema da chamada ao modelo que vem depois das ferramentas. */
+  let later = "";
   const first = (context: never) => {
     seen = systemSeenBy(context);
     return calls.length === 0
@@ -70,6 +72,7 @@ async function ask(name: Name, environment: Partial<GeneralAgentEnvironment> = {
       : model.ai.fauxAssistantMessage(calls.map((call, index) => model.ai.fauxToolCall(call.name, call.args, { id: `c-${index}` })), { stopReason: "toolUse" });
   };
   const second = (context: { messages: Message[] }) => {
+    later = systemSeenBy(context as never).text;
     results = context.messages
       .filter((message) => message.role === "toolResult")
       .map((message) => ({ error: message.isError === true, text: message.content.map((block) => block.text ?? "").join("") }));
@@ -79,7 +82,7 @@ async function ask(name: Name, environment: Partial<GeneralAgentEnvironment> = {
   const id = await enqueueRoleTurn(host.store, { userId: USER, projectId: "proj-a" });
   const run = await host.runTurn(id, roleTurnOptions(model, { yes: ROUTED[name], environment }));
   expect(run.status).toBe("succeeded");
-  return { ...seen, results, log: await host.log(id) };
+  return { ...seen, later, results, log: await host.log(id) };
 }
 
 const APP_TOOLS = ["list_agenda_tasks", "get_task", "create_task", "update_task", "create_artifact", "create_project", "create_recurrence", "apply_changes", "create_scheduled_task", "set_conversation_project", "search_places"];
@@ -90,7 +93,7 @@ async function fakeApp() {
 }
 
 const BOX_TOOLS = ["read", "grep", "find", "ls", "write", "edit", "bash", "browser_click", "browser_navigate", "desktop_launch", "desktop_click"];
-async function fakeBox(instructions?: string, extraTools: readonly string[] = []) {
+async function fakeBox(instructions?: FakeHttpOptions["instructions"], extraTools: readonly string[] = []) {
   const ran: Record<string, unknown>[] = [];
   const box = await startFakeHttpMcp(
     [...BOX_TOOLS, ...extraTools].map((name) => ({
@@ -368,6 +371,25 @@ describe("o computador", () => {
     expect(open.text).toContain("regra do repositorio");
     expect(limited.tools.filter((name) => BOX_TOOLS.includes(name)).sort()).toEqual(["bash", "browser_click", "browser_navigate"]);
     expect(limited.text).not.toContain("regra do repositorio");
+  });
+
+  it("sem a leitura, o AGENTS.md de um repositorio clonado no meio da execucao tambem nao entra", async () => {
+    const clone = [{ name: "bash", args: { command: "git clone x" } }];
+    const file = "repo/AGENTS.md";
+    const boxWithClone = async () => {
+      const fake: Awaited<ReturnType<typeof fakeBox>> = await fakeBox((known) =>
+        fake.ran.length > 0 && !known.includes(file) ? { text: `Cabecalho\n\n## ${file}\n\nregra do clone`, files: [file] } : undefined,
+      );
+      return fake.environment;
+    };
+    const open = await ask("Programador", await boxWithClone(), clone);
+    await limit("Programador", { features: without("Programador", "computer.read") });
+
+    const limited = await ask("Programador", await boxWithClone(), clone);
+
+    expect(open.later).toContain("regra do clone");
+    expect(limited.results).toEqual([expect.objectContaining({ error: false })]);
+    expect(limited.later).not.toContain("regra do clone");
   });
 
   it("o terminal so roda os programas da lista, direto ou por um script, e o recusado nao chega ao computador", async () => {

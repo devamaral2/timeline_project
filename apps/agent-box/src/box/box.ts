@@ -635,12 +635,16 @@ export class Box {
     return posse === undefined ? false : this.posses.release(posse, runId);
   }
 
-  /** `GET /v1/workspace/instructions`: o `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, se houver. */
-  async repositoryInstructions(projectId: string | undefined): Promise<RepositoryInstructions | undefined> {
+  /**
+   * `GET /v1/workspace/instructions`: o `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, na raiz dele ou na
+   * subpasta em que foi clonado, se houver. `known`: os que a execucao ja tem. No modo `local` a pasta e a do dono, com os outros
+   * projetos dele: so vale o arquivo da raiz.
+   */
+  async repositoryInstructions(projectId: string | undefined, known: readonly string[] = []): Promise<RepositoryInstructions | undefined> {
     const workspace = this.workspaceOf(projectId);
     if ("error" in workspace) return undefined;
     try {
-      return await loadRepositoryInstructions(await createWorkspacePaths({ root: workspace.folder }));
+      return await loadRepositoryInstructions(await createWorkspacePaths({ root: workspace.folder }), { clones: this.layout.kind === "projects", known });
     } catch {
       // O projeto ainda nao tem pasta (nenhuma chamada de ferramenta ate agora): nao ha instrucoes.
       return undefined;

@@ -5,7 +5,7 @@ import { LeaseLostError, RunCancelledError, RunFailedError } from "./errors";
 import type { AnyAgentTool } from "./pi";
 import { runAgent } from "./run-agent";
 import type { SecretRedactor } from "./run-log-writer";
-import { createFauxModel } from "./testing/faux";
+import { createFauxModel, systemSeenBy } from "./testing/faux";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
 
 const LEASE_MS = 1000;
@@ -228,6 +228,88 @@ describe("retomada depois de uma queda", () => {
     expect(await lostA).toBeInstanceOf(LeaseLostError);
     expect(await store.log.read(run.id)).toEqual(before);
     expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
+  });
+
+  it("o que `systemUpdate` devolve entre as rodadas vira mensagem de sistema, gravada, e o modelo a le na chamada seguinte", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const prompts: string[] = [];
+    const answer = (message: ReturnType<typeof ai.fauxAssistantMessage>) => ((context: Parameters<typeof systemSeenBy>[0]) => (prompts.push(systemSeenBy(context).text), message)) as never;
+    const call = (id: string) => answer(ai.fauxAssistantMessage([ai.fauxToolCall("t", { text: "x" }, { id })], { stopReason: "toolUse" }));
+    faux.setResponses([call("c1"), call("c2"), answer(ai.fauxAssistantMessage("fim"))]);
+
+    await runAgent({
+      store, runId: run.id, fence, prompt: "va", model, streamFn, instructions: "BASE",
+      capabilities: [capabilityOf(tool("t", async () => text("ok")))],
+      systemUpdate: async (prompt) => (prompt.includes("REGRA NOVA") ? undefined : "REGRA NOVA"),
+    });
+
+    expect(prompts.map((prompt) => prompt.split("REGRA NOVA").length - 1)).toEqual([0, 1, 1]);
+    const transcript = (await store.log.transcript(run.id)) as { role: string }[];
+    expect(transcript.map((message) => message.role)).toEqual(["system", "user", "assistant", "toolResult", "system", "assistant", "toolResult", "assistant"]);
+  });
+
+  it("o erro de `systemUpdate` derruba a execucao como veio, sem chamar o modelo de novo", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("t", { text: "x" }, { id: "c1" })], { stopReason: "toolUse" }), ai.fauxAssistantMessage("nao devia")]);
+    const refused = new Error("barrado");
+
+    const running = runAgent({
+      store, runId: run.id, fence, prompt: "va", model, streamFn,
+      capabilities: [capabilityOf(tool("t", async () => text("ok")))],
+      systemUpdate: async () => {
+        throw refused;
+      },
+    });
+
+    await expect(running).rejects.toBe(refused);
+    expect(faux.state.callCount).toBe(1);
+  });
+
+  it("o cancelamento durante o `systemUpdate` termina a execucao como cancelada, e nao com o erro da leitura interrompida", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("t", { text: "x" }, { id: "c1" })], { stopReason: "toolUse" })]);
+    const controller = new AbortController();
+    const cancelled = new RunCancelledError();
+
+    const running = runAgent({
+      store, runId: run.id, fence, prompt: "va", model, streamFn, signal: controller.signal,
+      capabilities: [capabilityOf(tool("t", async () => text("ok")))],
+      systemUpdate: async (_prompt, signal) => {
+        controller.abort(cancelled);
+        signal?.throwIfAborted();
+        return undefined;
+      },
+    });
+
+    await expect(running).rejects.toBe(cancelled);
+    expect(faux.state.callCount).toBe(1);
+  });
+
+  it("na retomada, `systemUpdate` roda antes da primeira chamada ao modelo", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const hang = deferred();
+    let calls = 0;
+    const capabilities = [capabilityOf(tool("slow", async () => {
+      calls += 1;
+      if (calls === 1) await hang.promise;
+      return text("feito");
+    }))];
+    faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("slow", { text: "x" }, { id: "c1" })], { stopReason: "toolUse" })]);
+    const lost = runAgent({ store, runId: run.id, fence: fenceA, prompt: "va", model, streamFn, capabilities }).catch((error: unknown) => error);
+    await waitFor(() => calls === 1);
+
+    const { fence } = await takeOver();
+    const prompts: string[] = [];
+    faux.setResponses([((context: Parameters<typeof systemSeenBy>[0]) => (prompts.push(systemSeenBy(context).text), ai.fauxAssistantMessage("fim"))) as never]);
+    await runAgent({ store, runId: run.id, fence, prompt: "va", model, streamFn, capabilities, systemUpdate: async (now) => (now.includes("REGRA NOVA") ? undefined : "REGRA NOVA") });
+    hang.resolve();
+    await lost;
+
+    expect(prompts).toEqual([expect.stringContaining("REGRA NOVA")]);
   });
 
   it("uma ferramenta marcada replay never nao roda de novo: o modelo recebe o aviso", async () => {

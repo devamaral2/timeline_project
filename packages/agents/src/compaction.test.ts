@@ -212,6 +212,12 @@ describe("o contexto que o modelo ve", () => {
     expect(view.slice(3)).toEqual(messages.slice(3));
   });
 
+  it("a mensagem de sistema que chegou no meio da execucao (as instrucoes de um clone) tambem fica", () => {
+    const later = system("REGRA DO CLONE");
+    const view = projectContext([system(), user("pedido"), say("a"), later, say("b"), say("c")], { summary: "RESUMO", firstKeptIndex: 5 });
+    expect(view.filter((message) => message.role === "system")).toEqual([system(), later]);
+  });
+
   it("do pedido fica so o que a pessoa escreveu: o bloco de contexto antes dele vai ao resumo", () => {
     const transcript = [system(), request(frameContent("conversa anterior, agente", "resposta velha"), "pedido de agora"), say("a"), say("b")];
     const view = projectContext(transcript, { summary: "RESUMO", firstKeptIndex: 3 });

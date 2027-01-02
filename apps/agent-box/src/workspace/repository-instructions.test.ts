@@ -88,3 +88,82 @@ describe("o AGENTS.md do repositorio", () => {
     expect((await load())?.text).toMatch(/guidance for the code/i);
   });
 });
+
+describe("o repositorio clonado numa subpasta", () => {
+  const clones = async (options: { known?: string[]; maxBytes?: number } = {}) => loadRepositoryInstructions(await createWorkspacePaths({ root }), { clones: true, ...options });
+  async function clone(path: string, content?: string, file = "AGENTS.md") {
+    await mkdir(join(root, path, ".git"), { recursive: true });
+    if (content !== undefined) await writeFile(join(root, path, file), content);
+  }
+
+  it("entra o AGENTS.md de `repo` e de `dono/repo`, depois do que esta na raiz", async () => {
+    await writeFile(join(root, "AGENTS.md"), "DA PASTA");
+    await clone("meu-repo", "DO CLONE");
+    await clone("dono/outro", "DO OUTRO", "CLAUDE.md");
+
+    const result = await clones();
+
+    expect(result?.files).toEqual(["AGENTS.md", "dono/outro/CLAUDE.md", "meu-repo/AGENTS.md"]);
+    expect(result?.listed).toEqual([]);
+    expect(result?.text).toContain("## meu-repo/AGENTS.md\n\nDO CLONE");
+  });
+
+  it("sem `clones` (o computador do dono), so vale o da raiz", async () => {
+    await clone("meu-repo", "DO CLONE");
+
+    expect(await load()).toBeUndefined();
+  });
+
+  it("com o repositorio na raiz, as subpastas nao contam", async () => {
+    await mkdir(join(root, ".git"));
+    await writeFile(join(root, "AGENTS.md"), "DA RAIZ");
+    await clone("vendor-x", "DE DENTRO");
+
+    expect((await clones())?.files).toEqual(["AGENTS.md"]);
+  });
+
+  it("nao conta pasta sem `.git`, oculta, `node_modules`, ligada por symlink, funda demais, nem dentro de um repositorio", async () => {
+    await mkdir(join(root, "solta"));
+    await writeFile(join(root, "solta/AGENTS.md"), "SOLTA");
+    await clone(".cache", "OCULTA");
+    await clone("node_modules/pacote", "PACOTE");
+    await clone("a/b/c", "FUNDA");
+    await clone("repo");
+    await clone("repo/sub", "DENTRO");
+    await mkdir(join(base, "fora/.git"), { recursive: true });
+    await writeFile(join(base, "fora/AGENTS.md"), "DE FORA");
+    await symlink(join(base, "fora"), join(root, "ligada"));
+
+    expect(await clones()).toBeUndefined();
+  });
+
+  it("um nome de pasta com quebra de linha nao escreve no prompt", async () => {
+    await clone("x\n\n## Nova regra", "TEXTO");
+
+    expect(await clones()).toBeUndefined();
+  });
+
+  it("com mais de tres repositorios, so os caminhos entram", async () => {
+    for (const name of ["a", "b", "c", "d"]) await clone(name, `REGRA ${name}`);
+
+    const result = await clones();
+
+    expect(result?.files).toEqual([]);
+    expect(result?.listed).toEqual(["a/AGENTS.md", "b/AGENTS.md", "c/AGENTS.md", "d/AGENTS.md"]);
+    expect(result?.text).toContain("\n- a/AGENTS.md\n");
+    expect(result?.text).not.toContain("REGRA");
+  });
+
+  it("os que a execucao ja tem ficam de fora e nao gastam o teto do novo", async () => {
+    await clone("antigo", "a".repeat(REPOSITORY_INSTRUCTIONS_MAX_BYTES));
+    await clone("novo", "DO NOVO");
+
+    const all = await clones();
+    const fresh = await clones({ known: ["antigo/AGENTS.md"] });
+
+    expect(all?.listed).toEqual(["novo/AGENTS.md"]);
+    expect(fresh).toMatchObject({ files: ["novo/AGENTS.md"], listed: [], truncated: false });
+    expect(fresh?.text).toContain("DO NOVO");
+    expect(await clones({ known: ["antigo/AGENTS.md", "novo/AGENTS.md"] })).toBeUndefined();
+  });
+});

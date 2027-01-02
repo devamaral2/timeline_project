@@ -85,7 +85,7 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   auth ou o web escapa dos limites por endereço [0083]. As políticas de rede [0086] reduzem quem fala com quem, mas não
   autenticam o cabeçalho.
 - **O isolamento do box é por processo e por permissão do sistema, não uma prisão perfeita.** Um comando no terminal do
-  box pode tentar `setsid`/`env -i` para escapar da limpeza de processos; o `AGENTS.md` do repositório do coder entra no
+  box pode tentar `setsid`/`env -i` para escapar da limpeza de processos; o `AGENTS.md` de cada repositório do coder, também o de um que ele clona, entra no
   prompt como instrução do repositório (passa pela conferência de conteúdo, mas continua sendo um arquivo que o dono do
   repositório controla). O Chromium do box em contêiner roda sem sandbox onde o seccomp do pod não permite ligá-lo.
   O app do computador recusa `http://` remoto, mas no `localhost` sem protocolo assume `https://` (escreva `http://` para

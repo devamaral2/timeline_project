@@ -19,6 +19,7 @@ import type { GeneralAgentEnvironment } from "./environment";
 import { type RunFeatures, runFeatures } from "./features/run-features";
 import { createMcpCapability, MCP_CAPABILITY, type McpKeys, type McpUpdate } from "./mcp/capability";
 import { serversOf } from "./mcp/runtime";
+import { createRepositoryPrompt } from "./repository-instructions";
 import { type AppliedRole, applyRole, type DowngradeReason, resolveRoleCompaction } from "./roles/catalog";
 import { createSkillsCapability, SKILLS_CAPABILITY } from "./skills/capability";
 import { fitSmallWindow, TOOL_DETAILS_CAPABILITY } from "./small-window";
@@ -80,7 +81,7 @@ export interface MountRoleOptions {
 }
 
 /** O que o papel entrega ao `runAgent`: o prompt, as capabilities na ordem fixa, os limites e a compactacao do papel. */
-export type RoleSetup = Pick<AgentRunSetup, "model" | "streamFn" | "instructions" | "capabilities" | "active" | "maxTurns" | "compaction">;
+export type RoleSetup = Pick<AgentRunSetup, "model" | "streamFn" | "instructions" | "capabilities" | "active" | "maxTurns" | "compaction" | "systemUpdate">;
 
 export interface MountedRole {
   readonly role: AppliedRole;
@@ -113,25 +114,6 @@ const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
  * por isso se parece com ordens. Qualquer outra tool do box, inclusive uma nova, passa pela conferencia.
  */
 const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
-
-/** O nome do `AGENTS.md` no registro da conferencia. */
-const REPOSITORY_ADDRESS = "AGENTS.md";
-
-/**
- * O `AGENTS.md` do repositorio e conteudo de fora: passa pela mesma conferencia antes de entrar no prompt de sistema. O paragrafo
- * que o box escreve antes dos arquivos fica de fora dela (e texto do produto que fala com o agente). Sem resposta, o agente segue
- * sem os arquivos e le o aviso.
- */
-async function screenedRepository(repository: AgentCapability, screen: MountRoleOptions["screenContent"]): Promise<AgentCapability> {
-  const text = repository.instruction ?? "";
-  const files = text.indexOf("\n\n## ");
-  const withheld = await screen(files < 0 ? text : text.slice(files + 2), { source: "terminal", tool: repository.name, address: REPOSITORY_ADDRESS });
-  if (!withheld) return repository;
-  return {
-    name: repository.name,
-    instruction: `As instruções do repositório (AGENTS.md / CLAUDE.md) não foram incluídas: não puderam ser conferidas contra prompt injection. ${withheld}`,
-  };
-}
 
 /** Onde o `$keep` do codemode grava no box: uma pasta por chamada do codemode, relativa a raiz do workspace do projeto. */
 const KEEP_FOLDER = ".codemode";
@@ -200,7 +182,7 @@ export async function closeRoleBox(box: RoleBox | undefined, error: unknown, sig
  * token por execucao que o worker assina; sem o endereco ou sem o segredo o papel segue sem as tools do app e o log diz por que.
  *
  * O `coder` ganha as maos no box do usuario da execucao (ADR 0050, ADR 0057): a capability `workspace` e o `AGENTS.md` do repositorio,
- * que fecha o prompt depois das skills. O endereco do box e o que o auth responde ao ligar o computador da pessoa, ou o do box local
+ * que fecha o prompt depois das skills (o de um repositorio clonado no meio entra na rodada seguinte). O endereco do box e o que o auth responde ao ligar o computador da pessoa, ou o do box local
  * (`acquireRoleBox`, ADR 0064). O token do coder e o que o
  * auth assina para a execucao, de destino `computer`, renovado enquanto ela vive (ADR 0061); sem o auth, o anterior, assinado com o
  * segredo daquele box. O box de outro usuario nao aceita nenhum dos dois. Sem box para o usuario ou sem projeto, ou com o box
@@ -438,8 +420,10 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     );
     const skills = usable.length > 0 ? createSkillsCapability({ skills: usable }) : undefined;
 
-    // O `AGENTS.md` do repositorio do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo).
-    const repository = workspace && box?.repository && features.allowsTool("read") ? await screenedRepository(box.repository, options.screenContent) : undefined;
+    // O `AGENTS.md` dos repositorios do workspace e a ultima coisa do prompt, depois das skills (so com o `workspace` ativo). O do
+    // repositorio que o agente clonar entra depois, pelo `systemUpdate` do laco.
+    const instructions = workspace && box && features.allowsTool("read") ? await createRepositoryPrompt({ box, screen: options.screenContent }) : undefined;
+    const repository = instructions?.capability;
 
     const all = [
       ...catalog,
@@ -465,6 +449,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
         ...(repository ? [repository.name] : []),
         ...(capabilities.some((capability) => capability.name === TOOL_DETAILS_CAPABILITY) ? [TOOL_DETAILS_CAPABILITY] : []),
       ],
+      ...(instructions ? { systemUpdate: instructions.update } : {}),
       maxTurns: role.definition.maxTurns,
       compaction: resolveRoleCompaction(role.definition, env.compaction),
     };

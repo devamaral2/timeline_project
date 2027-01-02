@@ -123,8 +123,22 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
   /** A ultima resposta foi um estouro de contexto e esta a espera da compactacao. */
   let overflowed: AssistantMessage | undefined;
 
+  const { systemUpdate } = options;
   const assembled = await assembleAgent({
     ...options,
+    systemUpdate: systemUpdate
+      ? async (systemPrompt, turnSignal) => {
+          if (halted) return undefined;
+          try {
+            return await systemUpdate(systemPrompt, turnSignal ?? controller.signal);
+          } catch (error) {
+            // O erro derruba o laco e sobe como veio. Com a execucao ja abortada (o cancelamento, a conferencia que barrou o texto),
+            // ele e so a leitura interrompida: quem sobe e a razao do abort.
+            if (!halted) fail(error);
+            return undefined;
+          }
+        }
+      : undefined,
     messages: resumed ? withoutStaleThinking(stored) : undefined,
     maxTurns,
     transformContext: async (messages, turnSignal) => {
@@ -278,6 +292,12 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
           return { messages: [...agent.state.messages], turnLimitReached: false, alreadyComplete: true };
         }
         if (assistant && calls.length > 0) await replayUnanswered(assistant, calls);
+        // A queda pode ter vindo antes de o modelo receber o que mudou na ultima rodada.
+        const update = halted ? undefined : await assembled.systemMessage(agent.state.messages, controller.signal);
+        if (update && !halted) {
+          agent.state.messages = [...agent.state.messages, update];
+          await sync();
+        }
         if (!halted) await agent.continue();
       }
     } catch (error) {

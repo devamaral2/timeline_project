@@ -1,7 +1,7 @@
 import { APP_OWN_TOOLS } from "./app-own-tools";
 import type { AgentCapability } from "./capability";
 import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
-import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
+import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Message, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {
   model: Model<Api>;
@@ -32,6 +32,12 @@ export interface AssembleAgentOptions {
    * do que ela devolve sao emoldurados depois, pelo montador.
    */
   transformContext?: AgentOptions["transformContext"];
+  /**
+   * Chamada entre uma rodada e a seguinte, com o prompt do sistema que o modelo ve agora: o que ele passa a ter dali em diante
+   * (as instrucoes de um repositorio clonado no meio da execucao), ou nada. Vira uma mensagem de sistema na transcricao, gravada
+   * como as outras: a compactacao a guarda e a retomada a encontra. Nao pode lancar.
+   */
+  systemUpdate?: (systemPrompt: string, signal?: AbortSignal) => Promise<string | undefined>;
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   sessionId?: string;
   toolExecution?: "sequential" | "parallel";
@@ -41,6 +47,8 @@ export interface AssembledAgent {
   readonly agent: Agent;
   /** As capabilities ativas, na ordem em que foram pedidas. */
   readonly active: readonly AgentCapability[];
+  /** O que `systemUpdate` tem a acrescentar agora: o laco a chama na retomada, antes da primeira chamada ao modelo. */
+  systemMessage(messages: readonly AgentMessage[], signal?: AbortSignal): Promise<AgentMessage | undefined>;
   /** O laco parou porque atingiu `maxTurns` com o modelo ainda pedindo ferramentas. */
   turnLimitReached(): boolean;
   /** Chama o `dispose` das ativas, da ultima para a primeira, e devolve os erros que lancaram: nenhum impede os outros. */
@@ -97,7 +105,7 @@ export interface MarksOutsideAfter {
  * Nao conhece nenhuma capability em particular nem o dominio do produto.
  */
 export async function assembleAgent(options: AssembleAgentOptions): Promise<AssembledAgent> {
-  const { core } = await loadPi();
+  const { core, ai } = await loadPi();
   const active = selectActive(options.capabilities ?? [], options.active);
   const { onOutsideRead } = options;
   // Na propria ferramenta, e nao em `beforeToolCall`: a retomada a roda com o dela.
@@ -139,6 +147,12 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
   let limitReached = false;
   const { maxTurns } = options;
 
+  const { systemUpdate } = options;
+  const systemMessage: AssembledAgent["systemMessage"] = async (messages, signal) => {
+    const content = await systemUpdate?.(ai.getCurrentSystemPrompt(messages as Message[]), signal);
+    return content ? { role: "system", content, timestamp: Date.now() } : undefined;
+  };
+
   const agent = new core.Agent({
     streamFn: options.streamFn,
     initialState: {
@@ -152,6 +166,14 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     toolExecution: options.toolExecution,
     beforeToolCall: options.beforeToolCall,
     transformContext: async (messages, signal) => frameToolResults(transformContext ? await transformContext(messages, signal) : messages, instructionTools),
+    ...(systemUpdate
+      ? {
+          prepareNextTurnWithContext: async ({ context }, signal) => {
+            const message = await systemMessage(context.messages, signal);
+            return message ? { messages: [message] } : undefined;
+          },
+        }
+      : {}),
     // Sem atribuicao: o pi nao se anuncia como o cliente nos cabecalhos que os provedores recebem.
     identity: { attribution: null },
     finishTurn:
@@ -168,6 +190,7 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
   return {
     agent,
     active,
+    systemMessage,
     turnLimitReached: () => limitReached,
     async dispose() {
       const errors: unknown[] = [];
