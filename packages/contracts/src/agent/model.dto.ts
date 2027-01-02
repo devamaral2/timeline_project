@@ -90,6 +90,11 @@ export interface ModelSelection {
   /** O Modo rapido e o Ultracode, so onde a conexao os tem (hoje o Claude local); ausentes, desligados. */
   fast?: boolean;
   ultracode?: boolean;
+  /**
+   * So um provedor que nao coleta dados atende o pedido, onde a conexao deixa exigir isso (hoje o OpenRouter). Ausente, o app nao
+   * exige nada, e vale o que a pessoa configurou na conta dela no provedor.
+   */
+  noDataCollection?: boolean;
 }
 
 /** Uma conexao da pessoa para um modelo: por qual provedor, com que id nele e o que ali se pode escolher. */
@@ -103,6 +108,8 @@ export interface ModelConnectionDto {
   efforts: ModelEffort[];
   fast: boolean;
   ultracode: boolean;
+  /** Da para exigir, em cada pedido, so quem nao coleta dados (`ModelSelection.noDataCollection`). */
+  noDataCollection?: true;
   /** Este é o modelo padrão do provedor, o que um comando de provedor (`/claude`, `/openai`, `/openrouter`) escolhe. */
   providerDefault?: true;
 }
@@ -148,6 +155,7 @@ export function effectiveSelection(selection: ModelSelection, companies: readonl
     effort: effectiveEffort(selection.effort, connection.efforts),
     ...(selection.fast && connection.fast ? { fast: true } : {}),
     ...(selection.ultracode && connection.ultracode ? { ultracode: true } : {}),
+    ...(selection.noDataCollection && connection.noDataCollection ? { noDataCollection: true } : {}),
   };
 }
 

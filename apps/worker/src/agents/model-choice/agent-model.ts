@@ -3,6 +3,7 @@
  * falha diz o nome dele. Nunca ha outro modelo no lugar, nem a chave do app.
  */
 import { type ModelDecision, modelDecisionError, RunFailedError } from "@repo/agents";
+import type { RunKeys } from "../run-keys/run-keys";
 
 const CODE_PREFIX = /^model_[a-z_]+: /;
 
@@ -13,6 +14,18 @@ export function namingAgent(error: unknown, name: string): unknown {
   if (code) error.message = `${code}Agente ${name}: ${error.message.slice(code.length)}`;
   return error;
 }
+
+/**
+ * As chaves da execucao para o modelo proprio de um agente: o erro de modelo que derruba a execucao no meio da chamada (nenhum
+ * provedor sem coleta de dados) diz o nome dele.
+ */
+export const keysNaming = (keys: RunKeys, name: string): RunKeys => ({
+  ...keys,
+  lost: (error) => {
+    namingAgent(error, name);
+    return keys.lost(error);
+  },
+});
 
 /** Por que o agente nao pode responder com o modelo dele; `undefined` quando pode. */
 export function agentModelFailure(name: string, decision: ModelDecision): RunFailedError | undefined {

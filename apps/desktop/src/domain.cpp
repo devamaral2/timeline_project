@@ -63,7 +63,7 @@ static QVariantList fieldsVariant(const QList<TraceField> &fields) {
 
 ModelChoice ModelChoice::fromJson(const QJsonObject &object) {
     return {str(object, "provider"), str(object, "model"), str(object, "effort"), object.value("fast").toBool(),
-            object.value("ultracode").toBool()};
+            object.value("ultracode").toBool(), object.value("noDataCollection").toBool()};
 }
 
 QJsonObject ModelChoice::toJson() const {
@@ -74,11 +74,14 @@ QJsonObject ModelChoice::toJson() const {
         object.insert("fast", true);
     if (ultracode)
         object.insert("ultracode", true);
+    if (noDataCollection)
+        object.insert("noDataCollection", true);
     return object;
 }
 
 QVariantMap ModelChoice::toVariant() const {
-    return {{"provider", provider}, {"model", model}, {"effort", effort}, {"fast", fast}, {"ultracode", ultracode}};
+    return {{"provider", provider}, {"model", model}, {"effort", effort}, {"fast", fast}, {"ultracode", ultracode},
+            {"noDataCollection", noDataCollection}};
 }
 
 FreeUsage FreeUsage::fromJson(const QJsonObject &object) {
@@ -94,6 +97,7 @@ static ModelConnection connectionFromJson(const QJsonObject &object) {
         connection.efforts << effort.toString();
     connection.fast = object.value("fast").toBool();
     connection.ultracode = object.value("ultracode").toBool();
+    connection.noDataCollection = object.value("noDataCollection").toBool();
     connection.providerDefault = object.value("providerDefault").toBool();
     return connection;
 }

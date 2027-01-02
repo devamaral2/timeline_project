@@ -233,8 +233,19 @@ class ModelSelector
             finished += 1
         }
 
-        /** Troca o provedor: o modelo é o que ele tinha na última vez, ou o padrão dele. */
-        fun chooseProvider(provider: ModelProvider) = change { options, stored -> stored.withProvider(options, provider) }
+        /**
+         * Troca o provedor, já em todas as telas: o modelo é o que ele tinha na última vez, ou o padrão dele, com as chaves da
+         * conexão, como no seletor. Sem as opções lidas não há o que trocar.
+         */
+        fun chooseProvider(provider: ModelProvider) {
+            val current = mutableState.value
+            val options = current.options ?: return
+            val stored = current.stored ?: return
+            val next = stored.withProvider(options, provider)
+            if (next == stored) return
+            val connection = options.connectionsOf(provider).firstOrNull { it.model == next.current.model } ?: return
+            choose(chooseConnection(stored.current, connection, options.companies, current.memory))
+        }
 
         /** O que o seletor escolheu para a conversa: a escolha pedida e o que mais a pessoa pediu. */
         fun choose(picked: Picked) {
@@ -293,17 +304,5 @@ class ModelSelector
         fun forget() {
             mutableState.update { ModelSelectorState(favorites = it.favorites) }
             failure = null
-        }
-
-        /** A troca vale já em todas as telas. Sem as opções lidas não há o que trocar. */
-        private fun change(choose: (ModelOptions, StoredModelSelection) -> StoredModelSelection) {
-            mutableState.update { current ->
-                val options = current.options ?: return
-                val stored = current.stored ?: return
-                val chosen = choose(options, stored)
-                if (chosen == stored) return@update current
-                // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
-                current.copy(stored = chosen, origin = SelectionOrigin.Pick)
-            }
         }
     }

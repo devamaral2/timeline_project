@@ -142,6 +142,8 @@ data class DefaultChoiceDto(
     val provider: String,
     val model: String,
     val effort: String,
+    /** Ausente no fio quando desligado. */
+    val noDataCollection: Boolean? = null,
 )
 
 @Serializable
@@ -200,8 +202,12 @@ internal fun CustomApiInput.toDto(baseUrl: String? = null) =
 /** Um esforço desconhecido vira "Médio", o padrão da tela; um status desconhecido, o estado sem escolha. */
 internal fun DefaultModelDto.toDomain() =
     DefaultModel(
-        choice = default?.let { DefaultChoice(it.provider, it.model, ModelEffort.fromCodeOrNull(it.effort) ?: ModelEffort.Medium) },
+        choice =
+            default?.let {
+                val effort = ModelEffort.fromCodeOrNull(it.effort) ?: ModelEffort.Medium
+                DefaultChoice(it.provider, it.model, effort, it.noDataCollection == true)
+            },
         status = DefaultModelStatus.entries.firstOrNull { it.code == status } ?: DefaultModelStatus.Unset,
     )
 
-internal fun DefaultChoice.toDto() = DefaultChoiceDto(provider, model, effort.code)
+internal fun DefaultChoice.toDto() = DefaultChoiceDto(provider, model, effort.code, noDataCollection.takeIf { it })

@@ -63,6 +63,7 @@ struct Memory {
     QMap<QString, bool> thinkOff;  // by model
     QMap<QString, bool> ultracode; // by provider
     QMap<QString, bool> fast;      // by "provider|model"
+    QMap<QString, bool> noDataCollection; // by provider
 };
 
 struct Picked {
@@ -80,7 +81,7 @@ std::optional<Picked> chooseEntry(const ModelChoice &asked, const CompanyModel &
 Picked chooseConnection(const ModelChoice &asked, const ModelConnection &connection, const Companies &companies, const Memory &memory);
 Picked chooseLevel(const ModelChoice &asked, const QString &effort, const Memory &memory);
 Picked chooseThinking(const ModelChoice &asked, const QString &modelId, bool on, const Memory &memory);
-// `id`: "fast" or "ultracode".
+// `id`: "fast", "ultracode" or "noDataCollection".
 Picked chooseSwitch(const ModelChoice &asked, const QString &id, bool on, const Memory &memory);
 // The model the server keeps of an agent or the router, with what the person asked in this session.
 Picked storedView(const ModelChoice &stored, const Companies &companies, const Memory &memory);
@@ -104,7 +105,7 @@ EffortControl effortControl(const QString &kind, const ModelChoice &asked, const
                             const Followed &conversation);
 
 struct Switch {
-    QString id; // "ultracode" or "fast"
+    QString id; // "ultracode", "fast" or "noDataCollection"
     QString label;
     QString hint;
     bool on = false;

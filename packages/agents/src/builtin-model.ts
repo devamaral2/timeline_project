@@ -7,6 +7,8 @@ type ProvidersModule = typeof import("@earendil-works/pi-ai/providers/all", { wi
 export interface ModelSelection {
   provider: string;
   model: string;
+  /** So um provedor que nao coleta dados pode atender (`ModelChoice.noDataCollection`). */
+  noDataCollection?: boolean;
 }
 
 export interface ResolvedModel {

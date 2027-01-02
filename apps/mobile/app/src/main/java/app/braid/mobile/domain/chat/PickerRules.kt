@@ -140,6 +140,8 @@ data class PickerMemory(
     val ultracode: Map<ModelProvider, Boolean> = emptyMap(),
     /** Modo rápido por conexão e modelo ([connectionKey]). */
     val fast: Map<String, Boolean> = emptyMap(),
+    /** "Não coletar meus dados" por conexão: vale para todo modelo dela. */
+    val noDataCollection: Map<ModelProvider, Boolean> = emptyMap(),
 )
 
 /** Um modelo que só liga ou desliga o pensamento ("Nenhum" e um nível): o nível que "ligado" manda. */
@@ -171,10 +173,21 @@ private fun remember(
     memory: PickerMemory,
 ): PickerMemory {
     if (asked == null) return memory
-    val connection = companies.connectionOf(asked) ?: return memory
+    val connection = companies.connectionOf(asked)
+    if (connection == null) {
+        // Um modelo que saiu da lista leva a exigência para o que entra no lugar dele: ela nunca some sem a pessoa a desligar.
+        if (!asked.noDataCollection) return memory
+        return memory.copy(noDataCollection = memory.noDataCollection + (asked.provider to true))
+    }
     return memory.copy(
         fast = if (connection.fast) memory.fast + (asked.key to asked.fast) else memory.fast,
         ultracode = if (connection.ultracode) memory.ultracode + (asked.provider to asked.ultracode) else memory.ultracode,
+        noDataCollection =
+            if (connection.noDataCollection) {
+                memory.noDataCollection + (asked.provider to asked.noDataCollection)
+            } else {
+                memory.noDataCollection
+            },
     )
 }
 
@@ -189,6 +202,7 @@ private fun through(
         effort = effort,
         fast = connection.fast && memory.fast[connectionKey(connection.provider, connection.model)] == true,
         ultracode = connection.ultracode && memory.ultracode[connection.provider] == true,
+        noDataCollection = connection.noDataCollection && memory.noDataCollection[connection.provider] == true,
     )
 
 /**
@@ -232,7 +246,7 @@ fun chooseThinking(
     memory: PickerMemory,
 ): Picked = Picked(asked, memory.copy(thinkOff = memory.thinkOff + (modelId to !on)))
 
-enum class PickerSwitchId { Ultracode, Fast }
+enum class PickerSwitchId { Ultracode, Fast, NoDataCollection }
 
 fun chooseSwitch(
     asked: ModelSelection,
@@ -244,6 +258,8 @@ fun chooseSwitch(
         PickerSwitchId.Fast -> Picked(asked.copy(fast = on), memory.copy(fast = memory.fast + (asked.key to on)))
         PickerSwitchId.Ultracode ->
             Picked(asked.copy(ultracode = on), memory.copy(ultracode = memory.ultracode + (asked.provider to on)))
+        PickerSwitchId.NoDataCollection ->
+            Picked(asked.copy(noDataCollection = on), memory.copy(noDataCollection = memory.noDataCollection + (asked.provider to on)))
     }
 
 data class StoredView(
@@ -341,7 +357,7 @@ data class PickerSwitch(
     val on: Boolean,
 )
 
-/** Ultracode e Modo rápido, só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
+/** Ultracode, Modo rápido e "Não coletar meus dados", só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
 fun pickerSwitches(
     kind: PickerTargetKind,
     asked: ModelSelection?,
@@ -353,6 +369,12 @@ fun pickerSwitches(
         PickerSwitch(PickerSwitchId.Ultracode, PickerTexts.ULTRACODE, PickerTexts.ULTRACODE_HINT, asked.ultracode)
             .takeIf { connection.ultracode },
         PickerSwitch(PickerSwitchId.Fast, PickerTexts.FAST, PickerTexts.FAST_HINT, asked.fast).takeIf { connection.fast },
+        PickerSwitch(
+            PickerSwitchId.NoDataCollection,
+            PickerTexts.NO_DATA_COLLECTION,
+            PickerTexts.NO_DATA_COLLECTION_HINT,
+            asked.noDataCollection,
+        ).takeIf { connection.noDataCollection },
     )
 }
 

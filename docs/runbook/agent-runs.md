@@ -170,6 +170,11 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
   because there was no room (`stopReason: "length"`: the prompt filled its context window, or the reply cap ran out) fails the run
   once with `model_no_room`; the instructions and tools of the `researcher` role alone took 33,000 tokens on 2026-12-28. A reply asks for at most
   `MAX_REPLY_TOKENS`: OpenRouter checks the balance against what was asked, not against what is used.
+- A choice through OpenRouter may carry `noDataCollection: true` ("Não coletar meus dados"; the connection says so in the options, and
+  any other provider refuses it with 400): `resolveProviderModel` adds `provider.data_collection: "deny"` to every call, on
+  both OpenRouter APIs. Off, nothing is sent and the person's OpenRouter account settings apply. When no provider of the model
+  qualifies (404 that names the data policy), the run fails once with `model_retired` and a text that says so; it never
+  repeats the call without the requirement.
 - The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and

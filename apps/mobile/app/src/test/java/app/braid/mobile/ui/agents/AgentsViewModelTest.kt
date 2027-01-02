@@ -278,6 +278,27 @@ class AgentsViewModelTest {
         }
 
     @Test
+    fun `the default model keeps the refusal of data collection, when saved and when the picker opens again`() =
+        runTest {
+            val choice = """{"provider":"openrouter","model":"google/gemini-4-neon","effort":"low","noDataCollection":true}"""
+            val saved = """{"default":$choice,"status":"ready"}"""
+            val answer = status(200).setHeader("Content-Type", "application/json").setBody(saved)
+            server.backend.route("PUT", DEFAULT_MODEL_PATH, answer)
+            server.backend.route("GET", DEFAULT_MODEL_PATH, answer)
+            val model = loaded()
+
+            model.openDefaultPicker()
+            val picking = model.until { it.defaultPick != null }.defaultPick!!
+            assertEquals(true, picking.asked?.noDataCollection)
+            model.defaultPickChanged(picking.asked!!.copy(effort = ModelEffort.None), picking.memory)
+            model.closeDefaultPicker()
+            model.until { server.bodies("PUT", DEFAULT_MODEL_PATH).isNotEmpty() && !it.savingModel }
+
+            val body = server.bodies("PUT", DEFAULT_MODEL_PATH).single()
+            assertEquals(true, body.contains("\"noDataCollection\":true"))
+        }
+
+    @Test
     fun `a model that cannot be saved says so and keeps the previous one`() =
         runTest {
             server.backend.route("PUT", DEFAULT_MODEL_PATH, status(500))

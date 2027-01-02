@@ -5,7 +5,7 @@ import {
   isChosen, modelBlocks, openingBlock, pickerSubtitle, pickerSwitches, pickerTitle, searchModels, sentSelection, storedView,
 } from "./rules";
 
-const connection = (provider: string, model: string, efforts: ModelEffort[], extra: { fast?: boolean; ultracode?: boolean } = {}) => ({
+const connection = (provider: string, model: string, efforts: ModelEffort[], extra: { fast?: boolean; ultracode?: boolean; noDataCollection?: true } = {}) => ({
   provider, name: provider === "claude_code" ? "Claude (local)" : provider, model, efforts, fast: false, ultracode: false, ...extra,
 });
 
@@ -14,7 +14,7 @@ const STEPS: ModelEffort[] = ["low", "medium", "high", "xhigh", "max"];
 const COMPANIES: ModelCompanyDto[] = [
   {
     id: "openai", name: "OpenAI",
-    models: [{ id: "openai/gpt-6", name: "GPT-6 Sol", connections: [connection("openrouter", "openai/gpt-6", ["low", "medium", "high"])] }],
+    models: [{ id: "openai/gpt-6", name: "GPT-6 Sol", connections: [connection("openrouter", "openai/gpt-6", ["low", "medium", "high"], { noDataCollection: true })] }],
   },
   {
     id: "anthropic", name: "Anthropic",
@@ -24,7 +24,7 @@ const COMPANIES: ModelCompanyDto[] = [
         connections: [
           connection("claude_code", "opus", STEPS, { fast: true, ultracode: true }),
           connection("anthropic", "claude-opus", STEPS),
-          connection("openrouter", "anthropic/claude-opus", ["none", ...STEPS]),
+          connection("openrouter", "anthropic/claude-opus", ["none", ...STEPS], { noDataCollection: true }),
         ],
       },
       { id: "anthropic/claude-toggle", name: "Claude Toggle", connections: [connection("anthropic", "claude-toggle", ["none", "high"])] },
@@ -104,6 +104,26 @@ test("o Ultracode segue a conexão e o Modo rápido segue o modelo", () => {
   expect(chooseSwitch(back.asked, "fast", false, back.memory).asked).not.toHaveProperty("fast");
 });
 
+test("\"Não coletar meus dados\" segue o OpenRouter em todo modelo dele, e não vai por outra conexão", () => {
+  const on = chooseSwitch(at("openrouter", "openai/gpt-6"), "noDataCollection", true, EMPTY_MEMORY);
+  const private_ = chooseEntry(on.asked, model("Claude Opus 5.5"), COMPANIES, on.memory)!;
+  expect(private_.asked).toEqual({ ...at("openrouter", "anthropic/claude-opus"), noDataCollection: true });
+
+  const away = chooseConnection(private_.asked, model("Claude Opus 5.5").connections[1]!, COMPANIES, private_.memory);
+  expect(away.asked).toEqual(at("anthropic", "claude-opus"));
+  const back = chooseConnection(away.asked, model("Claude Opus 5.5").connections[2]!, COMPANIES, away.memory);
+  expect(sentSelection(back.asked, COMPANIES, back.memory)).toEqual({ ...at("openrouter", "anthropic/claude-opus"), noDataCollection: true });
+
+  const off = chooseSwitch(back.asked, "noDataCollection", false, back.memory);
+  expect(chooseEntry(off.asked, model("GPT-6 Sol"), COMPANIES, off.memory)?.asked).toEqual(at("openrouter", "openai/gpt-6"));
+});
+
+test("o modelo que saiu da lista leva \"Não coletar meus dados\" para o que entra no lugar dele", () => {
+  const retired = { ...at("openrouter", "sumiu/modelo"), noDataCollection: true };
+  const view = storedView(retired, COMPANIES, EMPTY_MEMORY);
+  expect(chooseEntry(view.asked, model("GPT-6 Sol"), COMPANIES, view.memory)?.asked).toEqual({ ...at("openrouter", "openai/gpt-6"), noDataCollection: true });
+});
+
 test("o que o servidor guardou mantém o nível pedido enquanto resulta nele", () => {
   const asked = chooseLevel(at("openrouter", "openai/gpt-6"), "max", EMPTY_MEMORY).memory;
   expect(storedView(at("openrouter", "openai/gpt-6", "high"), COMPANIES, asked).asked?.effort).toBe("max");
@@ -128,7 +148,9 @@ test("as chaves só aparecem onde funcionam", () => {
   const ids = (kind: "agent" | "checker" | "conversation", asked: ModelSelection | null) => pickerSwitches(kind, asked, COMPANIES).map((item) => item.id);
   expect(ids("conversation", at("claude_code", "opus"))).toEqual(["ultracode", "fast"]);
   expect(ids("conversation", at("anthropic", "claude-opus"))).toEqual([]);
+  expect(ids("conversation", at("openrouter", "anthropic/claude-opus"))).toEqual(["noDataCollection"]);
   expect(ids("checker", at("claude_code", "opus"))).toEqual([]);
+  expect(ids("checker", at("openrouter", "anthropic/claude-opus"))).toEqual([]);
   expect(ids("agent", null)).toEqual([]);
 });
 

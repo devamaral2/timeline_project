@@ -77,5 +77,9 @@ dado pessoal e não é um DLP completo.
   de origem `tool` voltam emoldurados.
 - O Braid não treina modelo com o conteúdo das conversas, e com a chave do app pede ao OpenRouter `data_collection: deny`/`zdr`. O
   que o provedor escolhido pela pessoa faz com o que recebe depende do contrato da conta dela com ele.
+- Com a chave dela no OpenRouter, a pessoa pode ligar "Não coletar meus dados" no modelo da conversa, no padrão e no de cada
+  agente: cada chamada leva `data_collection: deny`, e sem um provedor que atenda o pedido falha, sem sair sem a exigência. Não
+  é retenção zero (`zdr`): um provedor que não coleta ainda pode guardar o pedido por um tempo. Desligado, o app não manda nada
+  e vale a configuração de privacidade da conta dela no OpenRouter.
 - Nenhum segredo do cofre ou de `/opt/braid/private` é escrito em `app.db`, `agents.db`, log de execução ou pacote de
   backup.

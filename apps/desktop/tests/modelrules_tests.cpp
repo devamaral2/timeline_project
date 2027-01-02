@@ -33,7 +33,7 @@ class ModelRulesTests : public QObject {
     static Memory memoryOf(const QJsonValue &value) {
         const QJsonObject object = value.toObject();
         return {object.value("effort").toString(), object.value("provider").toString(), flags(object.value("thinkOff")),
-                flags(object.value("ultracode")), flags(object.value("fast"))};
+                flags(object.value("ultracode")), flags(object.value("fast")), flags(object.value("noDataCollection"))};
     }
     static QJsonObject json(const QMap<QString, bool> &map) {
         QJsonObject object;
@@ -42,7 +42,8 @@ class ModelRulesTests : public QObject {
         return object;
     }
     static QJsonObject json(const Memory &memory) {
-        QJsonObject object{{"thinkOff", json(memory.thinkOff)}, {"ultracode", json(memory.ultracode)}, {"fast", json(memory.fast)}};
+        QJsonObject object{{"thinkOff", json(memory.thinkOff)}, {"ultracode", json(memory.ultracode)}, {"fast", json(memory.fast)},
+                           {"noDataCollection", json(memory.noDataCollection)}};
         if (!memory.effort.isEmpty())
             object.insert("effort", memory.effort);
         if (!memory.provider.isEmpty())

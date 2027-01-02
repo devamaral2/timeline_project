@@ -25,7 +25,7 @@ import { createCustomArtifactCapability } from "../custom-artifact-capability/cu
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
-import { agentModelFailure, namingAgent } from "../model-choice/agent-model";
+import { agentModelFailure, keysNaming, namingAgent } from "../model-choice/agent-model";
 import { checkerModel } from "../model-choice/checker";
 import { createHelper } from "../model-choice/helper";
 import type { PersonModels } from "../model-choice/person-models";
@@ -115,7 +115,7 @@ function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel & { 
         return { ...(await free.resolve(options)), effort: wanted.effort };
       }
       try {
-        const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
+        const resolved = await models.resolve(wanted, followed ? keysNaming(keys, followed.name) : keys);
         return { ...resolved, effort: wanted.effort };
       } catch (error) {
         // A chave apagada ou o modelo aposentado entre a decisao e a chamada.

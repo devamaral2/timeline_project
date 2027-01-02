@@ -42,6 +42,8 @@ data class DefaultChoice(
     val provider: String,
     val model: String,
     val effort: ModelEffort,
+    /** Só um provedor que não coleta os dados da pessoa atende ([ModelSelection.noDataCollection]). */
+    val noDataCollection: Boolean = false,
 )
 
 enum class DefaultModelStatus(

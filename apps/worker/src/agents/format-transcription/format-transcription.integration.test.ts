@@ -217,7 +217,7 @@ describe("formatar a transcrição entregue", () => {
       status: "succeeded",
       result: { outcome: "completed", artifactId: request.artifactId, readingTaskId: request.readingId, commentsSummaryFailed: false },
     });
-    expect(model.selections).toEqual([PERSON_DEFAULT]);
+    expect(model.selections).toEqual([{ ...PERSON_DEFAULT, effort: "medium" }]);
   });
 
   it("registra o que tocou: o documento e a leitura, com o nome, e um progresso", async () => {

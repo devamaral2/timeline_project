@@ -8,6 +8,8 @@ export interface ModelPreferenceChoice {
   /** O Modo rapido e o Ultracode; ausentes, desligados. */
   fast?: boolean;
   ultracode?: boolean;
+  /** So um provedor que nao coleta dados atende; ausente, o app nao exige nada. */
+  noDataCollection?: boolean;
 }
 
 export interface ModelPreferenceRecord extends ModelPreferenceChoice {

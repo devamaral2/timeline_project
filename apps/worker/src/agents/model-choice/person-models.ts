@@ -90,6 +90,10 @@ export function createPersonKeyCheck(appDatabase: SqliteDatabase, check: typeof 
 const retired = (model: string, provider: string): RunFailedError =>
   new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${model} (${provider}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);
 
+/** Com a exigencia ligada e nenhum provedor que a atenda: repetir nao muda, e o modelo nunca e chamado sem ela. */
+const noPrivateProvider = (model: string): RunFailedError =>
+  new RunFailedError(`${MODEL_RETIRED_CODE}: O OpenRouter não tem agora, para o modelo ${model}, um provedor que não colete dados. Escolha outro modelo, desligue “Não coletar meus dados” ou confira a privacidade da sua conta no OpenRouter.`, false);
+
 export interface PersonModelsOptions {
   /** So dos testes: o modelo roteirizado, que recebe a chave como o pi a receberia. */
   resolveProvider?: (selection: ModelSelection, options: ResolveProviderModelOptions) => Promise<ResolvedModel>;
@@ -121,7 +125,14 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
       }
       try {
         const custom = await sources.customProvider(keys.userId, selection.provider);
-        return await resolveProvider(selection, { apiKey, custom, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
+        const modelName = provider?.models.find((item) => item.id === selection.model)?.name ?? selection.model;
+        return await resolveProvider(selection, {
+          apiKey,
+          custom,
+          onKeyRefused: () => keys.refused(selection.provider),
+          onNoCredit: () => keys.noCredit(selection.provider),
+          onDataPolicy: () => keys.lost(noPrivateProvider(modelName)),
+        });
       } catch (error) {
         if (error instanceof ModelUnavailableError) throw retired(selection.model, name);
         throw error;

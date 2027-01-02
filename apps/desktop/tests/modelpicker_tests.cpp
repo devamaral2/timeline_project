@@ -214,6 +214,30 @@ private slots:
         QCOMPARE(r.api.callCount("sendRequest"), 0);
     }
 
+    void aProviderCommandBringsBackTheRefusalToCollectData() {
+        ModelOptions with = options();
+        ModelConnection connection;
+        connection.provider = "openrouter";
+        connection.name = "OpenRouter";
+        connection.model = "openai/gpt-x";
+        connection.efforts = {"low", "medium"};
+        connection.noDataCollection = true;
+        with.companies[1].models[0].connections << connection;
+        Rig r(false);
+        r.api.setModelOptions(with);
+        r.signIn();
+        r.picker->show();
+        r.picker->pickConnection("openrouter");
+        r.picker->setSwitch("noDataCollection", true);
+        r.picker->close();
+        r.say("/claude");
+        r.say("/openrouter oi");
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        const QVariantMap sent = r.last("sendRequest").value("model").toMap();
+        QCOMPARE(sent.value("provider").toString(), QString("openrouter"));
+        QCOMPARE(sent.value("noDataCollection").toBool(), true);
+    }
+
     void theModelRouteBeingOffIsLearnedFromTheSend() {
         Rig r;
         r.signIn();

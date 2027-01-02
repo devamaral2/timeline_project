@@ -69,6 +69,8 @@ const STRUCTURED: Record<string, () => unknown> = {
   }),
 };
 
+const PRIVATE_CHOICE = { provider: "openrouter", model: "z-ai/glm-5.3", effort: "medium", noDataCollection: true } as const;
+
 let app: SqliteTestContext;
 let temp: TempAgentsDatabase;
 let store: AgentsStore;
@@ -308,6 +310,18 @@ describe.each(PATHS)("$name", (path) => {
     if (started.signed) expect(await started.signed(run)).toEqual({ provider: "groq", model: chosenModel });
   });
 
+  test("com 'Não coletar meus dados' no padrao, toda chamada leva a exigencia ao OpenRouter", async () => {
+    await new SqliteModelPreferenceStore(app.database).set(USER, PRIVATE_CHOICE);
+    await saveVaultKey("openrouter", KEY);
+    await startContext();
+
+    const run = await finished((await path.start()).run);
+
+    expect(run.error).toBeFalsy();
+    expect(sent.length).toBeGreaterThan(0);
+    for (const request of sent) expect(JSON.parse(request.body)).toMatchObject({ model: PRIVATE_CHOICE.model, provider: { data_collection: "deny" } });
+  });
+
   test("sem a chave, falha com o erro proprio, sem chamar modelo e sem nova tentativa", async () => {
     await startContext();
     const started = await path.start();
@@ -343,4 +357,16 @@ test("a escolha que o pedido de edicao traz vale mais que o padrao", async () =>
   expect((await finished(byId(run.id))).status).toBe("succeeded");
   expect(new Set(sent.map((request) => request.model))).toEqual(new Set([other]));
   expect((await artifacts().findById(artifact.id))?.name).toBe("Nome novo");
+});
+
+test("a exigencia de nao coletar dados que o pedido de edicao traz vai na chamada", async () => {
+  await saveVaultKey("openrouter", KEY);
+  await startContext();
+  const artifact = await note();
+  editedId = artifact.id;
+  const run = await enqueue("entity-edit", { text: "troque o nome", entityType: "artifact", entityId: artifact.id, model: PRIVATE_CHOICE });
+
+  expect((await finished(byId(run.id))).status).toBe("succeeded");
+  expect(sent.length).toBeGreaterThan(0);
+  for (const request of sent) expect(JSON.parse(request.body)).toMatchObject({ provider: { data_collection: "deny" } });
 });

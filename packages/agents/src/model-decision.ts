@@ -4,7 +4,7 @@
  * o worker usam a mesma copia, e o resultado diz tambem de quem e a credencial.
  */
 import { providerLabel } from "./custom-provider";
-import { DEFAULT_EFFORT, effectiveEffort, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
+import { canRefuseDataCollection, DEFAULT_EFFORT, effectiveEffort, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
 
 /** O Claude Code da assinatura (ADR 0037) nao passa pelo pi nem tem chave no vault: nas chamadas do pi, nao e uma escolha. */
 const CLAUDE_CODE_PROVIDER = "claude_code";
@@ -162,6 +162,9 @@ export function defaultModelProblem(
   // O Modo rapido e o Ultracode sao do Claude local, que nao e um padrao.
   if (choice.fast) return { code: "invalid_input", message: `O modelo ${choice.model} não tem o Modo rápido.` };
   if (choice.ultracode) return { code: "invalid_input", message: `O modelo ${choice.model} não tem o Ultracode.` };
+  if (choice.noDataCollection && !canRefuseDataCollection(choice.provider)) {
+    return { code: "invalid_input", message: "Só o OpenRouter deixa exigir que os dados não sejam coletados." };
+  }
   return undefined;
 }
 
@@ -251,6 +254,7 @@ export async function readModelState(sources: ModelStateSources, userId: string)
       effort: current.effort,
       ...(current.fast ? { fast: true } : {}),
       ...(current.ultracode ? { ultracode: true } : {}),
+      ...(current.noDataCollection ? { noDataCollection: true } : {}),
     },
   };
 }

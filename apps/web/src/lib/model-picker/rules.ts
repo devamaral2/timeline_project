@@ -92,9 +92,11 @@ export interface PickerMemory {
   ultracode: Readonly<Record<string, boolean>>;
   /** Modo rápido por conexão e modelo (`connectionKey`). */
   fast: Readonly<Record<string, boolean>>;
+  /** "Não coletar meus dados" por conexão: vale para todo modelo dela. */
+  noDataCollection: Readonly<Record<string, boolean>>;
 }
 
-export const EMPTY_MEMORY: PickerMemory = { thinkOff: {}, ultracode: {}, fast: {} };
+export const EMPTY_MEMORY: PickerMemory = { thinkOff: {}, ultracode: {}, fast: {}, noDataCollection: {} };
 
 /** Um modelo que só liga ou desliga o pensamento ("Nenhum" e um nível): o nível que "ligado" manda. */
 export function thinkLevel(efforts: readonly ModelEffort[]): ModelEffort | undefined {
@@ -118,11 +120,14 @@ export interface Picked {
 /** Guarda as chaves da escolha atual, para elas voltarem quando a pessoa voltar a este modelo ou conexão. */
 function remember(asked: ModelSelection | null, companies: readonly ModelCompanyDto[], memory: PickerMemory): PickerMemory {
   const connection = asked && findChoice(companies, asked)?.connection;
-  if (!asked || !connection) return memory;
+  if (!asked) return memory;
+  // Um modelo que saiu da lista leva a exigência para o que entra no lugar dele: ela nunca some sem a pessoa a desligar.
+  if (!connection) return asked.noDataCollection ? { ...memory, noDataCollection: { ...memory.noDataCollection, [asked.provider]: true } } : memory;
   return {
     ...memory,
     ...(connection.fast ? { fast: { ...memory.fast, [connectionKey(asked)]: Boolean(asked.fast) } } : {}),
     ...(connection.ultracode ? { ultracode: { ...memory.ultracode, [asked.provider]: Boolean(asked.ultracode) } } : {}),
+    ...(connection.noDataCollection ? { noDataCollection: { ...memory.noDataCollection, [asked.provider]: Boolean(asked.noDataCollection) } } : {}),
   };
 }
 
@@ -134,6 +139,7 @@ function through(connection: ModelConnectionDto, effort: ModelEffort, memory: Pi
     effort,
     ...(connection.fast && memory.fast[connectionKey(connection)] ? { fast: true } : {}),
     ...(connection.ultracode && memory.ultracode[provider] ? { ultracode: true } : {}),
+    ...(connection.noDataCollection && memory.noDataCollection[provider] ? { noDataCollection: true } : {}),
   };
 }
 
@@ -164,13 +170,13 @@ export function chooseThinking(asked: ModelSelection, modelId: string, on: boole
   return { asked, memory: { ...memory, thinkOff: { ...memory.thinkOff, [modelId]: !on } } };
 }
 
-export type PickerSwitchId = "ultracode" | "fast";
+export type PickerSwitchId = "ultracode" | "fast" | "noDataCollection";
 
 export function chooseSwitch(asked: ModelSelection, id: PickerSwitchId, on: boolean, memory: PickerMemory): Picked {
   const { [id]: _previous, ...rest } = asked;
   const next = id === "fast"
     ? { ...memory, fast: { ...memory.fast, [connectionKey(asked)]: on } }
-    : { ...memory, ultracode: { ...memory.ultracode, [asked.provider]: on } };
+    : { ...memory, [id]: { ...memory[id], [asked.provider]: on } };
   return { asked: on ? { ...rest, [id]: true } : rest, memory: next };
 }
 
@@ -239,13 +245,16 @@ export interface PickerSwitch {
   on: boolean;
 }
 
-/** Ultracode e Modo rápido, só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
+/** Ultracode, Modo rápido e "Não coletar meus dados", só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
 export function pickerSwitches(kind: PickerTargetKind, asked: ModelSelection | null, companies: readonly ModelCompanyDto[]): PickerSwitch[] {
   const connection = asked && !isRestricted(kind) ? findChoice(companies, asked)?.connection : undefined;
   if (!asked || !connection) return [];
   return [
     ...(connection.ultracode ? [{ id: "ultracode" as const, label: TEXTS.ultracode, hint: TEXTS.ultracodeHint, on: Boolean(asked.ultracode) }] : []),
     ...(connection.fast ? [{ id: "fast" as const, label: TEXTS.fast, hint: TEXTS.fastHint, on: Boolean(asked.fast) }] : []),
+    ...(connection.noDataCollection
+      ? [{ id: "noDataCollection" as const, label: TEXTS.noDataCollection, hint: TEXTS.noDataCollectionHint, on: Boolean(asked.noDataCollection) }]
+      : []),
   ];
 }
 

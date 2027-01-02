@@ -609,7 +609,7 @@ describe("o modelo escolhido pelo usuario", () => {
 
     await handler(fixedPerson({ provider: "teste", model: "faux", resolveModel }))(context(accepted));
 
-    expect(asked).toEqual([{ provider: "openai", model: "gpt-x" }]);
+    expect(asked).toEqual([{ provider: "openai", model: "gpt-x", effort: "high" }]);
     expect((await tasks.findById(task.id))?.priority).toBe("low");
   });
 

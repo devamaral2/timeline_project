@@ -25,8 +25,8 @@ import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.currentModel
 import app.braid.mobile.domain.providers.modelName
+import app.braid.mobile.domain.providers.selection
 import app.braid.mobile.domain.request.FreeUsage
-import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.ui.picker.EmbeddedPick
 import app.braid.mobile.ui.picker.embeddedPick
@@ -182,7 +182,7 @@ class AgentsViewModel
                     ?.options
                     ?.companies
                     .orEmpty()
-            val value = current.chosen?.choice?.let { ModelSelection(ModelProvider(it.provider), it.model, it.effort) }
+            val value = current.chosen?.choice?.selection()
             mutableState.update { it.copy(defaultPick = embeddedPick(value, companies, defaultMemory), notice = "") }
         }
 
@@ -210,7 +210,8 @@ class AgentsViewModel
             mutableState.update { it.copy(savingModel = true, modelFailed = false, notice = "") }
             viewModelScope.launch {
                 try {
-                    val saved = providers.setDefaultModel(DefaultChoice(model.provider.code, model.model, model.effort))
+                    val choice = DefaultChoice(model.provider.code, model.model, model.effort, model.noDataCollection)
+                    val saved = providers.setDefaultModel(choice)
                     round++
                     mutableState.update {
                         val companies =

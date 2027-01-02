@@ -345,7 +345,11 @@ sealed interface CurrentModel {
     ) : CurrentModel
 }
 
-private fun DefaultChoice.selection(): ModelSelection? = ModelProvider.fromCodeOrNull(provider)?.let { ModelSelection(it, model, effort) }
+/** O padrão como a escolha que o seletor abre. */
+fun DefaultChoice.selection(): ModelSelection? {
+    val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
+    return ModelSelection(provider, model, effort, noDataCollection = noDataCollection)
+}
 
 /** O nome que o seletor dá ao modelo; fora dele (sem chave, aposentado), o que o provedor publica. */
 fun modelName(

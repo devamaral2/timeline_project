@@ -26,7 +26,7 @@ const connection = (
   name: string,
   model: string,
   efforts: Effort[],
-  extra: { fast?: boolean; ultracode?: boolean } = {},
+  extra: { fast?: boolean; ultracode?: boolean; noDataCollection?: true } = {},
 ) => ({ provider, name, model, efforts, fast: false, ultracode: false, ...extra });
 
 const claude = (model: string, efforts: Effort[], extra?: { fast?: boolean; ultracode?: boolean }) =>
@@ -34,7 +34,7 @@ const claude = (model: string, efforts: Effort[], extra?: { fast?: boolean; ultr
 const anthropic = (model: string, efforts: Effort[], extra?: { fast?: boolean }) =>
   connection("anthropic", "Anthropic", model, efforts, extra);
 const openai = (model: string, efforts: Effort[]) => connection("openai", "OpenAI", model, efforts);
-const router = (model: string, efforts: Effort[]) => connection("openrouter", "OpenRouter", model, efforts);
+const router = (model: string, efforts: Effort[]) => connection("openrouter", "OpenRouter", model, efforts, { noDataCollection: true });
 
 const COMPANIES = [
   {
@@ -112,7 +112,7 @@ const MANY = [
   },
 ];
 
-const select = (provider: string, model: string, effort: Effort, extra: { fast?: boolean; ultracode?: boolean } = {}): ModelSelection => ({
+const select = (provider: string, model: string, effort: Effort, extra: Pick<ModelSelection, "fast" | "ultracode" | "noDataCollection"> = {}): ModelSelection => ({
   provider,
   model,
   effort,
@@ -130,7 +130,7 @@ const memory = (part: Partial<PickerMemory> = {}): PickerMemory => ({ ...EMPTY_M
 const MEMORIES: PickerMemory[] = [
   memory(),
   memory({ effort: "max", provider: "claude_code" }),
-  memory({ effort: "minimal", provider: "openrouter", ultracode: { claude_code: true }, fast: { "claude_code|opus": true, "anthropic|claude-opus-5-6": true } }),
+  memory({ effort: "minimal", provider: "openrouter", ultracode: { claude_code: true }, fast: { "claude_code|opus": true, "anthropic|claude-opus-5-6": true }, noDataCollection: { openrouter: true } }),
   memory({ thinkOff: { "anthropic/claude-haiku-5.5": true, "google/gemini-4-neon": false } }),
   memory({ effort: "high", thinkOff: { "anthropic/claude-haiku-5.5": false, "google/gemini-4-neon": true } }),
 ];
@@ -148,6 +148,10 @@ const ASKED: (ModelSelection | null)[] = [
   select("openai", "gpt-image", "high"),
   select("openrouter", "google/gemini-4-neon", "none"),
   select("openrouter", "sumiu/modelo", "max", { fast: true }),
+  select("openrouter", "openai/gpt-6.2-sol", "low", { noDataCollection: true }),
+  // A exigência num modelo que saiu da lista, e numa conexão que não a tem.
+  select("openrouter", "sumiu/outro", "low", { noDataCollection: true }),
+  select("anthropic", "claude-sonnet-5-6", "low", { noDataCollection: true }),
   select(COMPUTER, "bonsai-2-9b", "medium"),
   // Um computador que desligou.
   select("machine-00000000-0000-4000-8000-000000000009", "bonsai-2-9b", "none"),
@@ -157,8 +161,8 @@ const KINDS: PickerTargetKind[] = ["conversation", "default", "router", "checker
 
 /** O que vai para o JSON de uma escolha: sem as chaves desligadas, que o Kotlin guarda como `false`. */
 function selectionOf(selection: ModelSelection): ModelSelection {
-  const { fast, ultracode, ...rest } = selection;
-  return { ...rest, ...(fast ? { fast } : {}), ...(ultracode ? { ultracode } : {}) };
+  const { fast, ultracode, noDataCollection, ...rest } = selection;
+  return { ...rest, ...(fast ? { fast } : {}), ...(ultracode ? { ultracode } : {}), ...(noDataCollection ? { noDataCollection } : {}) };
 }
 
 const pickedOf = (picked: Picked | undefined) => (picked ? { asked: selectionOf(picked.asked), memory: picked.memory } : null);
@@ -315,8 +319,8 @@ export function modelPickerFixtures(): Record<string, unknown> {
         asked: asks[4], memory: MEMORIES[3], model: "anthropic/claude-haiku-5.5", on,
         result: pickedOf(chooseThinking(asks[4] as ModelSelection, "anthropic/claude-haiku-5.5", on, MEMORIES[3] as PickerMemory)),
       })),
-      chooseSwitch: asks.slice(0, 4).flatMap((asked) =>
-        (["fast", "ultracode"] as const).flatMap((id) =>
+      chooseSwitch: [...asks.slice(0, 4), asks[11] as ModelSelection].flatMap((asked) =>
+        (["fast", "ultracode", "noDataCollection"] as const).flatMap((id) =>
           [true, false].map((on) => ({ asked, memory: MEMORIES[2], id, on, result: pickedOf(chooseSwitch(asked, id, on, MEMORIES[2] as PickerMemory)) })))),
       storedView: ASKED.flatMap((stored) =>
         MEMORIES.map((kept) => {
