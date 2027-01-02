@@ -1,6 +1,11 @@
 package app.braid.mobile.ui.tasks
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -26,6 +31,29 @@ class StatusPagerMathTest {
         assertEquals(PageDragZone.Page, pageDragZone(x = 380f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
         assertEquals(PageDragZone.Page, pageDragZone(x = 366.1f, y = 400f, width = width, stripHeight = strip, edge = PAGE_EDGE_DP))
     }
+
+    @Test
+    fun `a row without a gesture takes the press, not the drag that starts on it`() {
+        // O clique de uma linha toma o toque que desce; a linha com gesto e a rolagem tomam o movimento.
+        assertFalse(change(x = 100f, wasPressed = false, consumed = true).takenByChild())
+        assertFalse(change(x = 140f, wasPressed = true, consumed = false).takenByChild())
+        assertTrue(change(x = 140f, wasPressed = true, consumed = true).takenByChild())
+    }
+
+    private fun change(
+        x: Float,
+        wasPressed: Boolean,
+        consumed: Boolean,
+    ) = PointerInputChange(
+        id = PointerId(1),
+        uptimeMillis = 16,
+        position = Offset(x, 400f),
+        pressed = true,
+        previousUptimeMillis = 0,
+        previousPosition = Offset(100f, 400f),
+        previousPressed = wasPressed,
+        isInitiallyConsumed = consumed,
+    )
 
     @Test
     fun `a drag that starts in the rest of the panel waits for whoever is under the finger`() {
