@@ -51,7 +51,7 @@ and starts only with `BOX_CONTROLLER_AUTH_JWKS_URL`.
 | `POST /v1/runs/self/cancel` | kills everything the run in the token has running (commands, what they left in the background, browser) and releases its workspace |
 | `POST /v1/runs/self/release` | the run ended: the same end of its processes, and the workspace is released |
 | `GET /v1/runs/self/screen` | `{ "waiting": boolean }`: a screen tool of the run is waiting for the person to give the screen back |
-| `GET /v1/workspace/instructions` | `{ text, files, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repository in the project workspace, or `204` |
+| `GET /v1/workspace/instructions` | `{ text, files, sections, listed, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repositories in the project workspace, or `204`. `?known=<path>`, repeated, leaves out the files the run already has. See "The instructions of the repositories" |
 
 `initialize.instructions` carries the text the model should read about the tools (`WORKSPACE_INSTRUCTION`).
 
@@ -565,6 +565,20 @@ role `coder`) and each call reads the current token; when the auth refuses the p
 the instructions of the `initialize`, `GET /v1/workspace/instructions`) and gets the `workspace` capability: the tools of the box,
 each call with the token of the run (role `coder`, the `projectId` of the run) and `idempotency-key: <runId>:<toolCallId>` (inside a
 codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository goes at the end of the prompt, after the skills.
+
+### The instructions of the repositories
+
+The box looks at the root of the project workspace and, when that folder is not a repository itself, at the repositories cloned
+under it (`repo` and `owner/repo`: a folder with a `.git` folder; hidden folders, `node_modules` and links do not count; one search
+looks at 500 folders at most, the nearest first). Up to
+three cloned repositories go in full, 32 KB in all; with more, and for what does not fit, the prompt has only the paths and the agent
+reads the file it needs. In local mode only the root counts: the other folders are the other projects of the owner.
+
+After every `bash` (also inside a codemode script) the worker asks again with the files the model already has, and what is new becomes
+a system message before the next model call (`systemUpdate` of `runAgent`). It is stored in the transcript, so compaction keeps it and a
+resumed run has it; a run that stopped between the clone and that message gets it on resume. It passes the content check like the first
+one: on an attack the run stops. On resume, a file counts as delivered only when its whole text is in the stored prompt: its name alone
+proves nothing, because the `AGENTS.md` of one repository can carry the heading of another. A file already delivered is not sent again when it changes. Without the `read` feature nothing goes in.
 
 | Situation | What happens |
 | --- | --- |

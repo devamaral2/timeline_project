@@ -153,6 +153,62 @@ describe("o coder com o box", () => {
     expect(other).toEqual({ isError: false, text: expect.stringContaining("livre") });
   });
 
+  /** O que um `git clone <url>` deixa, sem rede: a pasta com o `.git` e o `AGENTS.md`. */
+  const CLONE = "mkdir -p meu-repo && git -C meu-repo init -q && echo 'Use tabs no clone.' > meu-repo/AGENTS.md";
+  const times = (text: string) => text.split("Use tabs no clone.").length - 1;
+
+  it("o AGENTS.md de um repositorio ja clonado numa subpasta entra no prompt", async () => {
+    await mkdir(join(box.root, PROJECT, "meu-repo/.git"), { recursive: true });
+    await writeFile(join(box.root, PROJECT, "meu-repo/AGENTS.md"), "Use tabs no clone.");
+    const model = await createFauxModel();
+    const prompts: string[] = [];
+    model.faux.setResponses([((context: Context) => (prompts.push(systemSeenBy(context).text), model.ai.fauxAssistantMessage("pronto"))) as never]);
+    const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+
+    await harness.settle(runId, harness.options(model, { ...coder, environment: environment() }));
+
+    expect(prompts).toEqual([expect.stringContaining("## meu-repo/AGENTS.md\n\nUse tabs no clone.")]);
+  });
+
+  it("o do repositorio clonado no meio da execucao entra na chamada seguinte ao modelo, uma vez so", async () => {
+    const model = await createFauxModel();
+    const prompts: string[] = [];
+    const answer = (message: unknown) => ((context: Context) => (prompts.push(systemSeenBy(context).text), message)) as never;
+    model.faux.setResponses([
+      answer(toolTurn(model, ["bash", { command: CLONE }, "c1"])),
+      answer(toolTurn(model, ["bash", { command: "ls meu-repo" }, "c2"])),
+      answer(model.ai.fauxAssistantMessage("pronto")),
+    ]);
+    const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+
+    const finished = await harness.settle(runId, harness.options(model, { ...coder, environment: environment() }));
+
+    expect(finished.status).toBe("succeeded");
+    expect(prompts.map(times)).toEqual([0, 1, 1]);
+  });
+
+  it("o worker desliga depois do clone e antes da chamada seguinte: a retomada entrega o AGENTS.md ao modelo", async () => {
+    const model = await createFauxModel();
+    const pid = join(scratch, "pid");
+    pidFiles.push(pid);
+    const prompts: string[] = [];
+    model.faux.setResponses([
+      toolTurn(model, ["bash", { command: `${CLONE}; echo $$ > ${pid}; sleep 2` }, "c1"]),
+      ((context: Context) => (prompts.push(systemSeenBy(context).text), model.ai.fauxAssistantMessage("pronto"))) as never,
+    ]);
+    const options = harness.options(model, { ...coder, environment: environment() });
+    const runId = await harness.enqueue({ userId: USER, projectId: PROJECT });
+    const workerA = harness.worker(options);
+    await workerA.tick();
+    await waitFor(() => existsSync(pid));
+    await workerA.shutdown();
+
+    const finished = await harness.settle(runId, options);
+
+    expect(finished.status).toBe("succeeded");
+    expect(prompts.map(times)).toEqual([1]);
+  });
+
   it("a execucao de outro usuario nunca usa o box do dono (ADR 0057): o box recusa o token, o coder roda como researcher e nada e tocado", async () => {
     const model = await createFauxModel();
     let seen: ReturnType<typeof systemSeenBy> | undefined;

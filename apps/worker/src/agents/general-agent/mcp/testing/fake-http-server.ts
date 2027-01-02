@@ -25,7 +25,8 @@ export interface FakeHttpServer {
 
 export interface FakeHttpOptions {
   port?: number;
-  instructions?: string;
+  /** O texto da rota `/v1/workspace/instructions`; a funcao recebe os arquivos que a execucao ja tem (`known`). */
+  instructions?: string | ((known: string[]) => { text: string; files: string[] } | undefined);
   screenWaiting?: () => boolean;
   /** O servidor que confere a credencial: o status (401, 403...) com que recusa este pedido, ou nada para o aceitar. */
   deny?(headers: IncomingMessage["headers"], method: string): number | undefined;
@@ -42,8 +43,13 @@ export async function startFakeHttpMcp(
   const server: Server = createServer((request, response) => {
     headers.push(request.headers);
     // A rota do box com o `AGENTS.md` do repositorio, quando o falso faz de box.
-    if (options.instructions !== undefined && request.method === "GET" && request.url === "/v1/workspace/instructions") {
-      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ text: options.instructions }));
+    const url = new URL(request.url ?? "", "http://box");
+    if (options.instructions !== undefined && request.method === "GET" && url.pathname === "/v1/workspace/instructions") {
+      const { instructions } = options;
+      const known = url.searchParams.getAll("known");
+      const body = typeof instructions === "function" ? instructions(known) : known.includes("AGENTS.md") ? undefined : { text: instructions, files: ["AGENTS.md"] };
+      if (!body) return void response.writeHead(204).end();
+      return void response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ sections: [], listed: [], truncated: false, ...body }));
     }
     // A rota do box que diz se uma chamada da execucao espera a pessoa devolver a tela.
     if (options.screenWaiting && request.method === "GET" && request.url === "/v1/runs/self/screen") {

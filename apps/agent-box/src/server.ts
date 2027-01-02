@@ -150,7 +150,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
       if (path === MCP_PATH) return await handleMcp(box, req, res, claims);
       if (path === "/v1/workspace/instructions") {
         if (req.method !== "GET") return reply(res, 405, { error: "method_not_allowed" });
-        const instructions = await box.repositoryInstructions(claims.projectId);
+        const instructions = await box.repositoryInstructions(claims.projectId, new URL(req.url ?? "", "http://box").searchParams.getAll("known"));
         return instructions ? reply(res, 200, instructions) : reply(res, 204);
       }
       if (path === "/v1/runs/self/screen") {

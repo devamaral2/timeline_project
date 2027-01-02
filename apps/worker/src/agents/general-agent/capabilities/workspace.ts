@@ -7,7 +7,7 @@ import { WORKSPACE_CAPABILITY } from "./catalog";
 import { callMcpTool, failIfError, idempotencyKeyOf, isFetchOverrun, isNetworkError, type McpHttpTarget, type McpToolResult, withMcpClient } from "./mcp-http";
 import { createScreenWait, type ScreenWait } from "./screen-wait";
 
-/** A capability do prompt que carrega o `AGENTS.md` do repositorio do workspace: sem tools, depois das skills. */
+/** A capability do prompt que carrega o `AGENTS.md` dos repositorios do workspace: sem tools, depois das skills. */
 export const REPOSITORY_INSTRUCTIONS_CAPABILITY = "repository-instructions";
 
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -54,12 +54,31 @@ export interface OpenBoxOptions extends BoxTuning {
   onScreenWait?: (waiting: boolean) => Promise<void>;
 }
 
-/** O que a execucao tem do box: as tools, o `AGENTS.md` do repositorio e os dois pedidos de controle. */
-export interface BoxSession {
+/** O que o box diz das instrucoes dos repositorios do workspace (`GET /v1/workspace/instructions`). */
+export interface RepositoryInstructions {
+  /** O texto para o prompt: cada arquivo sob um titulo `## <caminho>`. */
+  text: string;
+  /** Os arquivos que o texto traz, e os que ele so nomeia, para o agente ler. */
+  files: string[];
+  listed: string[];
+  /** O pedaco de `text` de cada um de `files`, na mesma ordem. */
+  sections: string[];
+}
+
+/** De onde vem o `AGENTS.md` (ou `CLAUDE.md`) dos repositorios do workspace do projeto (`../repository-instructions`). */
+export interface RepositoryReader {
+  /** O que havia ao abrir o box. */
+  readonly repository?: RepositoryInstructions;
+  /** Quantos comandos de terminal a execucao ja rodou: um deles pode ter clonado um repositorio. */
+  commandsRun(): number;
+  /** O que ha agora, sem os arquivos de `known`. Nunca lanca, a nao ser pelo cancelamento. */
+  readRepository(known: readonly string[], signal?: AbortSignal): Promise<RepositoryInstructions | "none" | "unavailable">;
+}
+
+/** O que a execucao tem do box: as tools, as instrucoes dos repositorios e os dois pedidos de controle. */
+export interface BoxSession extends RepositoryReader {
   /** A capability `workspace`: as tools do box como o `tools/list` as da, com a instrucao do `initialize`. */
   readonly workspace: AgentCapability;
-  /** O `AGENTS.md` (ou `CLAUDE.md`) do repositorio no workspace do projeto, quando ha. */
-  readonly repository?: AgentCapability;
   /** Se uma chamada da tela espera a pessoa: quem tem prazo proprio (o codemode) o para enquanto isso. */
   readonly screenWait: ScreenWait;
   /** `POST /v1/runs/self/cancel`: o dono cancelou, o box mata o comando no ar e larga a posse. Nunca lanca. */
@@ -234,18 +253,22 @@ async function control(options: OpenBoxOptions, path: string, lastToken: () => s
   }
 }
 
-/** O `AGENTS.md` do repositorio; sem ele, sem a rota ou com o box lento, a execucao segue sem as instrucoes. */
-async function repositoryInstructions(options: OpenBoxOptions): Promise<AgentCapability | undefined> {
+const stringsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+
+/** As instrucoes dos repositorios do workspace; com o box fora do ar, sem a rota ou lento, a execucao segue sem elas. */
+async function readRepository(options: OpenBoxOptions, known: readonly string[], signal?: AbortSignal): Promise<RepositoryInstructions | "none" | "unavailable"> {
+  const limit = AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
   try {
-    const response = await fetch(boxUrl(options.url, "v1/workspace/instructions"), {
-      headers: { authorization: `Bearer ${await options.token()}` },
-      signal: AbortSignal.timeout(options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS),
-    });
-    if (response.status !== 200) return undefined;
-    const { text } = (await response.json()) as { text?: unknown };
-    return typeof text === "string" && text.trim() !== "" ? { name: REPOSITORY_INSTRUCTIONS_CAPABILITY, instruction: text } : undefined;
+    const url = boxUrl(options.url, "v1/workspace/instructions");
+    for (const file of known) url.searchParams.append("known", file);
+    const response = await fetch(url, { headers: { authorization: `Bearer ${await options.token()}` }, signal: signal ? AbortSignal.any([signal, limit]) : limit });
+    if (response.status === 204) return "none";
+    if (response.status !== 200) return "unavailable";
+    const { text, files, listed, sections } = (await response.json()) as { text?: unknown; files?: unknown; listed?: unknown; sections?: unknown };
+    return typeof text === "string" && text.trim() !== "" ? { text, files: stringsOf(files), listed: stringsOf(listed), sections: stringsOf(sections) } : "none";
   } catch {
-    return undefined;
+    signal?.throwIfAborted();
+    return "unavailable";
   }
 }
 
@@ -270,6 +293,7 @@ export async function openBox(opening: OpenBoxOptions): Promise<BoxSession> {
   );
 
   const screenWait = createScreenWait({ ask: () => boxSaysScreenWaiting(options), onChange: options.onScreenWait, pollMs: options.screenPollMs });
+  let commands = 0;
   const tools: AnyAgentTool[] = listed.map((tool) => ({
     name: tool.name,
     label: tool.name,
@@ -277,14 +301,22 @@ export async function openBox(opening: OpenBoxOptions): Promise<BoxSession> {
     parameters: tool.inputSchema as AnyAgentTool["parameters"],
     execute: async (toolCallId, params, signal) => {
       const call = () => callBox(options, tool.name, params, idempotencyKeyOf(options.runId, toolCallId), signal, screenWait);
-      const { content } = await (usesComputerScreen(tool.name) ? screenWait.during(call, signal) : call());
-      return { content, details: null };
+      try {
+        const { content } = await (usesComputerScreen(tool.name) ? screenWait.during(call, signal) : call());
+        return { content, details: null };
+      } finally {
+        // Tambem o comando que falhou: o clone pode ter dado certo antes do erro.
+        if (tool.name === "bash") commands += 1;
+      }
     },
   }));
 
+  const repository = await readRepository(options, []);
   return {
     workspace: { name: WORKSPACE_CAPABILITY, tools, ...(instructions ? { instruction: instructions } : {}) },
-    repository: await repositoryInstructions(options),
+    ...(typeof repository === "object" ? { repository } : {}),
+    commandsRun: () => commands,
+    readRepository: (known, signal) => readRepository(options, known, signal),
     screenWait,
     cancel: () => control(options, "v1/runs/self/cancel", () => issued),
     release: () => control(options, "v1/runs/self/release", () => issued),
