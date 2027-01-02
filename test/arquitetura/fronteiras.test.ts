@@ -8,8 +8,9 @@ const repositorio = resolve(__dirname, "../..");
 
 describe("fronteiras do monorepo", () => {
   it("nenhum pacote ou app atravessa uma fronteira", () => {
+    // Le o monorepo inteiro: sozinho leva segundos, e com a maquina cheia passa do prazo padrao.
     expect(violacoes(repositorio)).toEqual([]);
-  });
+  }, 120_000);
 
   it("so o worker importa a entrada de abrir do vault, em qualquer app ou pacote que venha a existir", () => {
     const areas = ["apps", "packages"].flatMap((raizDe) => readdirSync(join(repositorio, raizDe)).map((nome) => `${raizDe}/${nome}`));
@@ -627,9 +628,12 @@ describe("regras de fronteira", () => {
     escrever("packages/domain/src/d.cjs", `const agents = require("${alvo}");`);
     escrever("packages/domain/src/e.ts", `export type A = import("${alvo}").A;`);
     escrever("packages/domain/src/f.test.ts", `import { x } from "${alvo}";`);
+    escrever("packages/domain/src/g.cjs", `const agents = module.require("${alvo}");`);
+    escrever("packages/domain/src/h.ts", `export {};\ndeclare module "${alvo}" { interface A {} }`);
+    escrever("packages/domain/src/i.ts", `import agents = require("${alvo}");`);
 
     expect(atravessadas()).toEqual(
-      ["a.ts", "b.ts", "c.ts", "d.cjs", "e.ts", "f.test.ts"].map((file) => `packages/domain/src/${file} -> ${alvo}`),
+      ["a.ts", "b.ts", "c.ts", "d.cjs", "e.ts", "f.test.ts", "g.cjs", "h.ts", "i.ts"].map((file) => `packages/domain/src/${file} -> ${alvo}`),
     );
   });
 

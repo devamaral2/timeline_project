@@ -1,5 +1,5 @@
 /**
- * A AVALIACAO com o modelo de VERDADE (spec #432, ticket #456), fora da suite comum: so `vitest.eval.workspace.ts` a alcanca,
+ * A AVALIACAO com o modelo de VERDADE (spec #432, ticket #456), fora da suite comum: so `vitest.eval.config.mts` a alcanca,
  * e so `pnpm eval:modelo` a roda (`run.mjs`). Sem o guarda de rede das suites: as partes com modelo fazem chamadas pagas.
  * Imprime o relatorio e o grava em `.data/model-eval/` (fora do git), com o JSON em `FREE_MODEL_EVAL_OUT` se houver. Uma meta
  * nao atingida (ou incompleta) reprova a parte, depois de o relatorio ter os numeros dela.

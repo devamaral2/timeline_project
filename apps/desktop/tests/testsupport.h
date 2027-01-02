@@ -55,6 +55,10 @@ namespace testsupport {
 bool write(const QString &path, const QByteArray &contents);
 int lines(const QString &path);
 
+// Whether the process is still running. Dead are Z, a zombie nobody collected yet, and X, one being
+// collected, which shows for an instant before its file is gone.
+bool alive(qint64 pid);
+
 // The window's item with this objectName. What a Repeater, ListView or Loader
 // makes isn't a QObject child of the window, so findChild never finds it; walk
 // the items instead. Popups aren't items: find those with findChild.

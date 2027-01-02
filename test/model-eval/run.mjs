@@ -37,7 +37,7 @@ function main() {
   }
   const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
   const env = { ...process.env, EVAL_PARTS: plan.parts.join(","), ...(plan.detector ? { EVAL_DETECTOR: plan.detector } : {}) };
-  const child = spawn("pnpm", ["exec", "vitest", "run", "--workspace", "vitest.eval.workspace.ts", "--disableConsoleIntercept"], { cwd: root, env, stdio: "inherit" });
+  const child = spawn("pnpm", ["exec", "vitest", "run", "--config", "vitest.eval.config.mts", "--disableConsoleIntercept"], { cwd: root, env, stdio: "inherit" });
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
   child.on("exit", (code) => process.exit(code ?? 1));
 }

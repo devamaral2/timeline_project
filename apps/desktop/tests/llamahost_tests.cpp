@@ -15,20 +15,11 @@
 #include "llamafake.h"
 #include "llamahost.h"
 #include "localmodels.h"
+#include "testsupport.h"
+
+using testsupport::alive;
 
 namespace {
-
-// Whether the process is still running (a zombie that nobody collected yet is not).
-bool alive(qint64 pid) {
-    if (pid <= 0)
-        return false;
-    QFile stat(QStringLiteral("/proc/%1/stat").arg(pid));
-    if (!stat.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray text = stat.readAll();
-    const int close = text.lastIndexOf(')');
-    return close >= 0 && close + 2 < text.size() && text.at(close + 2) != 'Z';
-}
 
 struct Answer {
     bool done = false;

@@ -1,6 +1,6 @@
 ---
 name: running-tests
-description: Run and diagnose this monorepo's Vitest and Playwright tests, including workspace and file filters.
+description: Run and diagnose this monorepo's Vitest and Playwright tests, including project and file filters.
 ---
 
 # Running tests
@@ -60,12 +60,13 @@ push, and in the local pipeline, which only tests `origin/main` after the merge 
 Use `test:integration` for API/Auth integration tests and `test:e2e` for the
 full Web → Auth → API flow.
 
-## Workspace behavior
+## Projects
 
-`vitest.workspace.ts` resolves `@repo/*` packages directly from TypeScript
-source, so unit tests do not require a build first. Its `name` fields are the values `--project` takes. A new package
-needs an entry there: the battery fails when a test file is in no suite.
+`vitest.shared.mts` resolves `@repo/*` packages directly from TypeScript
+source, so unit tests do not require a build first. The `name` fields of `vitest.config.mts` and
+`vitest.integration.config.mts` are the values `--project` takes. A new package needs its alias in
+`vitest.shared.mts` and a project in the config of each suite it has: the battery fails when a test file is in no suite.
 
-When a test fails, first rerun the narrowest relevant file or workspace with
+When a test fails, first rerun the narrowest relevant file or project with
 full output. Fix the underlying failure instead of weakening or skipping the
 test.

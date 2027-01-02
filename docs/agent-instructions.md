@@ -884,7 +884,7 @@ commands above when more context is needed.
 
 ## Workspace behavior
 
-`vitest.workspace.ts` resolves `@repo/*` packages directly from TypeScript
+`vitest.shared.mts` resolves `@repo/*` packages directly from TypeScript
 source, so unit tests do not require a build first. Unit-test workspaces are:
 `web`, `mobile`, `api`, `auth`, `contracts`, `timeline`, and `theme`.
 

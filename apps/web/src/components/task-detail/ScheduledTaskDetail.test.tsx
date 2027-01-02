@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, ScheduledRunDto, ScheduledTaskDto } from "@repo/contracts";
-import { pickTime } from "@/components/edit/edit-test-helpers";
+import { pickTime, setDeviceZone } from "@/components/edit/edit-test-helpers";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -67,7 +67,7 @@ beforeEach(() => {
   router.push.mockReset();
   router.replace.mockReset();
   router.back.mockReset();
-  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
+  setDeviceZone("America/Sao_Paulo");
   net.authedFetch.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.

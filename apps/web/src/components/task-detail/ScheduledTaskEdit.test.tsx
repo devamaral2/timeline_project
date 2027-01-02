@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, ScheduledTaskDto } from "@repo/contracts";
-import { getField, pickDate, setField } from "@/components/edit/edit-test-helpers";
+import { getField, pickDate, setDeviceZone, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 
@@ -48,7 +48,7 @@ beforeEach(() => {
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
   router.replace.mockReset();
-  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
+  setDeviceZone("America/Sao_Paulo");
   api = createFakeApi({ areas: [scheduledTasksArea], seed: { scheduled: [finished] } });
   net.authedFetch.mockImplementation(api.authedFetch);
 });
@@ -83,7 +83,7 @@ describe("a edição da tarefa agendada", () => {
   });
 
   it("um horário novo, no fuso do aparelho, faz a encerrada voltar a aguardar", async () => {
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Manaus" } as Intl.ResolvedDateTimeFormatOptions);
+    setDeviceZone("America/Manaus");
     await open();
 
     pickDate("Data", "2026-12-09");

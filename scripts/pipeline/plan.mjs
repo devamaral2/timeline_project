@@ -69,7 +69,7 @@ export function gateGroups(plan, { workers, scriptsDir }) {
       {
         name: "unit",
         command: "pnpm",
-        args: ["run", "--silent", "test:unit:log", `--maxWorkers=${workers}`, "--minWorkers=1"],
+        args: ["run", "--silent", "test:unit:log", `--maxWorkers=${workers}`],
       },
       { name: "build", command: "bash", args: [`${scriptsDir}/../gate/slot.sh`, "pnpm", "exec", "turbo", "run", "build", "--filter=!@repo/mobile"] },
     ],

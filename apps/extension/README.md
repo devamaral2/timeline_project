@@ -106,7 +106,7 @@ A extensão não guarda senha nem token e não lê histórico nem outras abas.
 ## Testes
 
 ```bash
-pnpm exec vitest run --workspace vitest.workspace.ts --project extension
+pnpm exec vitest run --project extension
 ```
 
 Os testes cobrem a leitura da página, o cliente da API e a escolha entre pedir a transcrição e guardar a página. O service worker usa as APIs `chrome.*` e

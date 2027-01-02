@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { longDate } from "@repo/timeline";
 import { MONTH_NAMES, monthOf } from "./calendar";
@@ -76,3 +77,10 @@ export function setField(label: string, value: string) {
   }
 }
 
+// O de verdade: o relogio falso troca o `Intl` por um que copia deste, e simular o fuso no trocado nao tem efeito.
+const NativeDateTimeFormat = Intl.DateTimeFormat;
+
+/** O fuso do aparelho, ate o `vi.restoreAllMocks()`. */
+export function setDeviceZone(timeZone: string) {
+  vi.spyOn(NativeDateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+}

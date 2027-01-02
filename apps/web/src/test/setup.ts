@@ -39,6 +39,7 @@ class TestIntersectionObserver implements IntersectionObserver {
 
   readonly root = null;
   readonly rootMargin = "";
+  readonly scrollMargin = "";
   readonly thresholds: readonly number[] = [];
   readonly targets = new Set<Element>();
 

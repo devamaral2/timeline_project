@@ -1,6 +1,6 @@
 // Roda os testes que o vitest, o Playwright e o Gradle nao enxergam: os dos scripts (`*.test.mjs`, no node:test) e os de
 // shell (`*.test.sh`). Procura no git em vez de manter uma lista, para um teste novo nunca ficar de fora. O `*.test.mjs`
-// escrito com o vitest e da suite do vitest: gate.test.mjs confere que ele esta num workspace.
+// escrito com o vitest e da suite do vitest: gate.test.mjs confere que ele esta numa config.
 //
 // Uso: node scripts/gate/script-tests.mjs [--list]   (ou: pnpm scripts:test)
 

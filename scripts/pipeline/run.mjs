@@ -366,7 +366,6 @@ async function main(args) {
   const env = {
     ...stepEnv,
     CI: "true",
-    VITE_CJS_IGNORE_WARNING: "true",
     // O gradle dos testes do mobile: sem daemon sobrando depois, e o SDK onde o android-release o procura.
     GRADLE_OPTS: "-Dorg.gradle.daemon=false",
     ANDROID_HOME: process.env.ANDROID_HOME || join(homedir(), "Android/Sdk"),

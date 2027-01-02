@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { ScreenControlState } from "./control";
 import { type ControlViewer, ScreenControl } from "./control";
 
@@ -12,8 +12,8 @@ function viewer() {
 
 const tokenOf = (state: ScreenControlState | undefined): string => (state?.state === "controlling" ? state.token : "");
 
-let onGrant: ReturnType<typeof vi.fn>;
-let onHandback: ReturnType<typeof vi.fn>;
+let onGrant: Mock<() => Promise<void>>;
+let onHandback: Mock<() => Promise<void>>;
 let control: ScreenControl;
 
 beforeEach(() => {
