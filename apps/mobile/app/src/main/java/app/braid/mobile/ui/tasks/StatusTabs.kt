@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -185,6 +187,12 @@ internal fun rememberStatusPagerState(
 }
 
 /**
+ * Se alguém sob o dedo já tomou este movimento (a linha com gesto, uma rolagem). O toque que desce não conta: um botão ou uma linha
+ * sem gesto o toma só para saber do clique, e o arrasto que começa ali ainda é de quem andar de lado.
+ */
+internal fun PointerInputChange.takenByChild(): Boolean = isConsumed && !changedToDownIgnoreConsumed()
+
+/**
  * De onde um arrasto horizontal troca de status. Começando no cabeçalho ou a menos de [PAGE_EDGE_DP] de uma borda ([pageDragZone] é
  * [PageDragZone.Page]) ele troca de status na passada Initial, antes das linhas: a linha (o gesto com paradas) olha o arrasto na
  * passada Main e perderia as bordas. Começando no resto do painel ([PageDragZone.Content]) o seletor espera na passada Main, depois
@@ -236,7 +244,7 @@ private fun Modifier.statusPageDrag(
                 dragX += delta.x
                 dragY += delta.y
                 if (!dragging) {
-                    when (pageDragStep(dragX, dragY, slop, consumed = !dragging && change.isConsumed)) {
+                    when (pageDragStep(dragX, dragY, slop, consumed = change.takenByChild())) {
                         PageDragStep.Yield -> break
                         PageDragStep.Take -> {
                             dragging = true

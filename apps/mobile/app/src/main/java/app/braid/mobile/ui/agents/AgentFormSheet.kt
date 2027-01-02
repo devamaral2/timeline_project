@@ -46,7 +46,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +65,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -89,12 +87,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.BraidSansFont
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.SheetWindow
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.core.designsystem.braidTokens
@@ -181,8 +180,6 @@ private fun FormDialog(
         onDismissRequest = viewModel::back,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
         val reduced = rememberPickerReducedMotion()
         val entrance = remember { Animatable(if (reduced) 1f else 0f) }
         val veil = remember { Animatable(if (reduced) 1f else 0f) }
@@ -190,6 +187,7 @@ private fun FormDialog(
         LaunchedEffect(Unit) { veil.animateTo(1f, tween(Motion.SCRIM_OPEN_MS, easing = LinearEasing)) }
         val scheme = MaterialTheme.colorScheme
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
+        SheetWindow(behindStatus = scheme.scrim, behindButtons = if (wide) scheme.scrim else scheme.surface)
         val topGap = maxOf(48.dp, with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() })
         val focus = LocalFocusManager.current
         // Por cima do painel dos recursos abrem a instalação, o texto e os arquivos de uma skill.
@@ -454,7 +452,7 @@ internal fun SubmitBar(
     }
 }
 
-internal val SmallText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+internal val SmallText = TextStyle(fontFamily = BraidSansFont, fontSize = 14.sp, lineHeight = 20.sp)
 
 @Composable
 internal fun Padded(content: @Composable ColumnScope.() -> Unit) {
@@ -623,7 +621,7 @@ internal fun FormField(
             focused -> braidBrand()
             else -> scheme.outlineVariant
         }
-    val text = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = if (mono) BraidMonoFont else null)
+    val text = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = if (mono) BraidMonoFont else BraidSansFont)
     BasicTextField(
         value = value,
         onValueChange = onChange,

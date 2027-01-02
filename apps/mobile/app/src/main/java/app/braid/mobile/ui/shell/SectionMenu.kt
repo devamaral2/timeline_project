@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.BraidSansFont
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
@@ -574,7 +575,14 @@ private fun SearchField(
                             onFocusChange(it.isFocused)
                         }.semantics { contentDescription = search.label },
                 singleLine = true,
-                textStyle = TextStyle(color = scheme.onBackground, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                textStyle =
+                    TextStyle(
+                        color = scheme.onBackground,
+                        fontFamily = BraidSansFont,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
                 cursorBrush = SolidColor(braidBrand()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSubmit() }),

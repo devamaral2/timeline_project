@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.BraidSansFont
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.PolishedParagraph
 import app.braid.mobile.domain.chat.choiceLabel
@@ -104,7 +105,7 @@ private fun Blocks(
     }
 }
 
-private val BodyStyle = TextStyle(fontSize = 15.sp, lineHeight = 24.sp)
+private val BodyStyle = TextStyle(fontFamily = BraidSansFont, fontSize = 15.sp, lineHeight = 24.sp)
 
 @Composable
 private fun Paragraph(

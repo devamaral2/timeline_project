@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +58,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -77,11 +75,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.SheetWindow
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
@@ -171,9 +169,6 @@ internal fun ModelPickerSheet(
     ) {
         val focus = LocalFocusManager.current
         LaunchedEffect(focus) { clearFocus = { focus.clearFocus() } }
-        // O véu é o da folha, na cor do fundo: sem o escurecimento da janela do diálogo por cima.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
         val reduced = rememberPickerReducedMotion()
         val entrance = remember { Animatable(if (reduced) 1f else 0f) }
         val veil = remember { Animatable(if (reduced) 1f else 0f) }
@@ -181,6 +176,7 @@ internal fun ModelPickerSheet(
         LaunchedEffect(Unit) { veil.animateTo(1f, tween(Motion.SCRIM_OPEN_MS, easing = LinearEasing)) }
         val scheme = MaterialTheme.colorScheme
         val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
+        SheetWindow(behindStatus = scheme.background, behindButtons = if (wide) scheme.background else scheme.surface)
         val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
         val companies =

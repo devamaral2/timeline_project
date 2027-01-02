@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.BraidSansFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.core.network.thirdPartyImageLoader
@@ -179,15 +180,22 @@ internal fun MarkdownBlockView(block: MarkdownBlock) {
     }
 }
 
-private val BODY = TextStyle(fontSize = 16.sp, lineHeight = 26.sp)
+/** Um texto passa o estilo inteiro ao `Text`, que aí não herda a fonte do tema: sem dizê-la ele sai na do sistema. */
+private fun sans(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight = FontWeight.Normal,
+) = TextStyle(fontFamily = BraidSansFont, fontWeight = weight, fontSize = size.sp, lineHeight = lineHeight.sp)
+
+private val BODY = sans(16, 26)
 
 @Composable
 private fun HeadingBlock(block: MarkdownBlock.Heading) {
     val style =
         when (block.level) {
-            1 -> TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em)
-            2 -> TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
-            else -> TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+            1 -> sans(24, 30, FontWeight.SemiBold).copy(letterSpacing = (-0.02).em)
+            2 -> sans(18, 26, FontWeight.SemiBold)
+            else -> sans(15, 22, FontWeight.SemiBold)
         }
     InlineText(block.content, style, Modifier.padding(top = 4.dp))
 }
@@ -396,7 +404,7 @@ private fun TableRow(
             ) {
                 InlineText(
                     cell,
-                    TextStyle(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal),
+                    sans(13, 20, if (header) FontWeight.SemiBold else FontWeight.Normal),
                 )
             }
         }
@@ -440,7 +448,7 @@ internal fun VideoBlock(
                 }
                 byline?.let { append(" · $it") }
             }
-        Text(caption, color = muted, style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp))
+        Text(caption, color = muted, style = sans(13, 18))
     }
 }
 
@@ -492,7 +500,7 @@ private fun Picture(run: InlineRun.Picture) {
         loading = {
             Box(Modifier.fillMaxWidth().height(LOADING_HEIGHT).background(MaterialTheme.colorScheme.onBackground.copy(alpha = WASH_ALPHA)))
         },
-        error = { Text(alt.ifEmpty { IMAGE_ALT_PLACEHOLDER }, color = muted, style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)) },
+        error = { Text(alt.ifEmpty { IMAGE_ALT_PLACEHOLDER }, color = muted, style = sans(13, 18)) },
     )
 }
 
@@ -529,8 +537,8 @@ private fun ImagePlaceholder(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+            style = sans(13, 18),
         )
-        Text(SHOW_IMAGES, color = muted, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp))
+        Text(SHOW_IMAGES, color = muted, style = sans(12, 16))
     }
 }
