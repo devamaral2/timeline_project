@@ -75,6 +75,13 @@ describe("o agrupamento por empresa", () => {
     ]);
   });
 
+  test("a exigencia de nao coletar dados fica so na conexao que a aceita", () => {
+    const router = connections("openrouter", "OpenRouter", model("anthropic/acme-one-4.5", "Anthropic: Claude One 4.5", { noDataCollection: true }));
+    const all = modelCompanies([ANTHROPIC, router], published(ANTHROPIC, router)).flatMap((company) => company.models.flatMap((entry) => entry.connections));
+    expect(all.filter((connection) => connection.noDataCollection).map((connection) => connection.provider)).toEqual(["openrouter"]);
+    expect(all.filter((connection) => "noDataCollection" in connection)).toHaveLength(1);
+  });
+
   test("dois modelos do mesmo provedor com o mesmo id sem prefixo ficam os dois", () => {
     const fireworks = connections("fireworks", "Fireworks", model("accounts/x/models/acme-six", "Six"), model("accounts/x/routers/acme-six", "Six router"));
     const [company] = modelCompanies([fireworks], published(fireworks));

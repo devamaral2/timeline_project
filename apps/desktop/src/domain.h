@@ -76,11 +76,13 @@ struct ModelChoice {
     QString effort;
     bool fast = false;      // "Modo rápido", only where the connection has it
     bool ultracode = false; // several agents per task, only where the connection has it
+    bool noDataCollection = false; // only a provider that does not collect the person's data, only where the connection has it
 
     bool isValid() const { return !provider.isEmpty() && !model.isEmpty(); }
     bool sameModel(const ModelChoice &other) const { return provider == other.provider && model == other.model; }
     bool operator==(const ModelChoice &other) const {
-        return sameModel(other) && effort == other.effort && fast == other.fast && ultracode == other.ultracode;
+        return sameModel(other) && effort == other.effort && fast == other.fast && ultracode == other.ultracode &&
+               noDataCollection == other.noDataCollection;
     }
     bool operator!=(const ModelChoice &other) const { return !(*this == other); }
     static ModelChoice fromJson(const QJsonObject &object);
@@ -96,6 +98,7 @@ struct ModelConnection {
     QStringList efforts{}; // empty: nothing to choose
     bool fast = false;
     bool ultracode = false;
+    bool noDataCollection = false; // the person can refuse the collection of their data
     bool providerDefault = false; // what `/claude`, `/openai` and `/openrouter` choose
 };
 

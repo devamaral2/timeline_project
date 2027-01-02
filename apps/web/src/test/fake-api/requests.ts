@@ -145,6 +145,7 @@ export function companiesOf(providers: readonly FakeProvider[], efforts: readonl
       name: model.name,
       connections: [{
         provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false,
+        ...(provider.id === "openrouter" ? { noDataCollection: true as const } : {}),
         ...(model.id === provider.defaultModel ? { providerDefault: true as const } : {}),
       }],
     })),

@@ -71,8 +71,11 @@ class ModelPickerFixturesTest {
             thinkOff = flags(json.getValue("thinkOff")),
             ultracode = flags(json.getValue("ultracode")).mapKeys { provider(it.key) },
             fast = flags(json.getValue("fast")),
+            noDataCollection = flags(json.getValue("noDataCollection")).mapKeys { provider(it.key) },
         )
     }
+
+    private fun switchId(code: String) = PickerSwitchId.entries.first { it.name.equals(code, ignoreCase = true) }
 
     private fun JsonObject.memoryAt(key: String = "memory") = memory(getValue(key))
 
@@ -125,6 +128,8 @@ class ModelPickerFixturesTest {
                 "thinkHint" to PickerTexts.THINK_HINT,
                 "ultracode" to PickerTexts.ULTRACODE,
                 "ultracodeHint" to PickerTexts.ULTRACODE_HINT,
+                "noDataCollection" to PickerTexts.NO_DATA_COLLECTION,
+                "noDataCollectionHint" to PickerTexts.NO_DATA_COLLECTION_HINT,
                 "fast" to PickerTexts.FAST,
                 "fastHint" to PickerTexts.FAST_HINT,
             )
@@ -231,7 +236,7 @@ class ModelPickerFixturesTest {
             assertEquals(case.toString(), picked(case.getValue("result")), result)
         }
         for (case in cases("chooseSwitch")) {
-            val id = if (case.text("id") == "fast") PickerSwitchId.Fast else PickerSwitchId.Ultracode
+            val id = switchId(case.text("id"))
             val on = case.getValue("on").jsonPrimitive.boolean
             val result = chooseSwitch(selection(case.getValue("asked")), id, on, case.memoryAt())
             assertEquals(case.toString(), picked(case.getValue("result")), result)
@@ -264,11 +269,11 @@ class ModelPickerFixturesTest {
             val expected =
                 case.getValue("result").jsonArray.map { item ->
                     val json = item.jsonObject
-                    listOf(json.text("id"), json.text("label"), json.text("hint"), json.text("on"))
+                    listOf(switchId(json.text("id")).name, json.text("label"), json.text("hint"), json.text("on"))
                 }
             val actual =
                 pickerSwitches(kind(case.text("kind")), case.selectionAt("asked"), companies)
-                    .map { listOf(it.id.name.lowercase(), it.label, it.hint, it.on.toString()) }
+                    .map { listOf(it.id.name, it.label, it.hint, it.on.toString()) }
             assertEquals(case.toString(), expected, actual)
         }
         for (case in cases("subtitle")) {

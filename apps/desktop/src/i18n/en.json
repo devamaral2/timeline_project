@@ -367,6 +367,8 @@
   "Chooses who does each request": "Chooses who does each request",
   "Session name (optional)": "Session name (optional)",
   "Several agents per task": "Several agents per task",
+  "Don't collect my data": "Don't collect my data",
+  "Fewer providers can answer": "Fewer providers can answer",
   "The first message names the chat when empty": "The first message names the chat when empty",
   "Start in a new git worktree": "Start in a new git worktree",
   "Claude Code makes the worktree and runs the repository's own setup hooks, so it can take a few minutes before the session answers.": "Claude Code makes the worktree and runs the repository's own setup hooks, so it can take a few minutes before the session answers.",

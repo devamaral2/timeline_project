@@ -34,6 +34,7 @@ const keyring = loadVaultKeyring(pair.privateKey);
 const CATALOG = [
   { id: "openai", name: "OpenAI", models: [{ id: "da-conversa", efforts: ["low", "medium", "high"] }, { id: "do-agente", efforts: ["low", "medium", "high"] }, { id: "do-ajudante", efforts: ["low", "medium", "high"] }] },
   { id: "anthropic", name: "Anthropic", models: [{ id: "sem-chave", efforts: [] }] },
+  { id: "openrouter", name: "OpenRouter", models: [{ id: "da-conversa", efforts: [] }, { id: "do-agente", efforts: [] }, { id: "do-ajudante", efforts: [] }] },
 ];
 const LOCAL = { provider: "claude_code", model: "opus", effort: "xhigh", fast: true, ultracode: true } as const;
 const CONVERSATION = { provider: "openai", model: "da-conversa", effort: "low" } as const;
@@ -41,7 +42,7 @@ const OWN = { provider: "openai", model: "do-agente", effort: "high" } as const;
 
 let host: TurnHost;
 /** Cada modelo resolvido, na ordem: quem (provedor e modelo) e com que chave. */
-let resolved: { provider: string; model: string; apiKey: string }[];
+let resolved: { provider: string; model: string; apiKey: string; noDataCollection?: boolean }[];
 /** Quantas vezes o modelo gratis, com a chave do app, foi pedido. */
 let appModel: number;
 beforeAll(async () => {
@@ -76,7 +77,7 @@ async function saveKey(name = "openai"): Promise<void> {
 }
 
 /** O agente que a pessoa criou, o quarto da lista (`agente_4`). */
-async function nutrition(model: { provider: string; model: string; effort: "low" | "medium" | "high" | "xhigh"; fast?: boolean; ultracode?: boolean } | null, how = "") {
+async function nutrition(model: { provider: string; model: string; effort: "low" | "medium" | "high" | "xhigh"; fast?: boolean; ultracode?: boolean; noDataCollection?: boolean } | null, how = "") {
   await readPersonAgents(people(), USER);
   return createPersonAgent(people(), USER, {
     name: "Nutrição", icon: "apple", when: "Refeições e receitas", how, access: "organizador", ...(model ? { model } : {}),
@@ -90,9 +91,12 @@ async function setup() {
   const helper = await createFauxModel();
   /** O que o provedor avisa quando recusa a chave numa chamada. */
   const refusals: (() => void)[] = [];
-  const resolveProvider = async (selection: { provider: string; model: string }, { apiKey, onKeyRefused }: { apiKey: string; onKeyRefused: () => void }) => {
+  /** E quando nenhum provedor atende "Não coletar meus dados". */
+  const dataPolicies: (() => void)[] = [];
+  const resolveProvider = async (selection: { provider: string; model: string; noDataCollection?: boolean }, { apiKey, onKeyRefused, onDataPolicy }: { apiKey: string; onKeyRefused: () => void; onDataPolicy: () => void }) => {
     refusals.push(onKeyRefused);
-    resolved.push({ provider: selection.provider, model: selection.model, apiKey });
+    dataPolicies.push(onDataPolicy);
+    resolved.push({ provider: selection.provider, model: selection.model, apiKey, ...(selection.noDataCollection ? { noDataCollection: true } : {}) });
     const chosen = selection.model === "do-ajudante" ? helper : faux;
     // Com raciocinio, o nivel escolhido chega a chamada.
     return { model: { ...chosen.model, reasoning: true }, streamFn: chosen.streamFn };
@@ -110,7 +114,7 @@ async function setup() {
     freeUsage: { apiKey: APP_KEY, resolveModel },
     ...extra,
   });
-  return { faux, helper, options, refusals };
+  return { faux, helper, options, refusals, dataPolicies };
 }
 
 const free = (limit = 100) => ({ credential: "free", provider: "openrouter", model: FREE_MODEL, limit }) as const;
@@ -361,6 +365,24 @@ test("o Subagente usa o modelo, o nivel e o 'Como trabalhar' que a pessoa escolh
   expect(await answeredBy(id)).toEqual(CONVERSATION);
 });
 
+test("a exigencia de nao coletar dados do agente e a do Subagente chegam a quem chama o provedor", async () => {
+  await saveKey("openrouter");
+  const own = { provider: "openrouter", model: "do-agente", effort: "low", noDataCollection: true } as const;
+  await nutrition(own);
+  const agent = await setup();
+  await host.runTurn(await enqueue({ model: CONVERSATION }), agent.options());
+  expect(resolved).toEqual([expect.objectContaining({ model: "do-agente", noDataCollection: true })]);
+
+  await subagent({ model: { ...own, model: "do-ajudante" } });
+  const { faux, helper, options } = await setup();
+  const seen = delegating(faux, helper);
+  resolved = [];
+  await host.runTurn(await enqueue({ model: { ...own, model: "da-conversa" } }), options(toAgent));
+
+  expect(seen).toHaveLength(1);
+  expect(resolved).toEqual(["da-conversa", "do-ajudante"].map((model) => expect.objectContaining({ model, noDataCollection: true })));
+});
+
 test("o Subagente removido, ou sem modelo proprio, segue quem o chamou", async () => {
   await saveKey();
   await subagent({ how: "Cite as fontes." });
@@ -449,6 +471,31 @@ test("a chave do Subagente recusada no meio da delegacao diz o nome dele", async
 
   expect(run.status).toBe("failed");
   expect(run.error).toBe("model_key_refused: Agente Subagente: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Provedores.");
+});
+
+test("sem provedor que nao colete dados no meio da chamada, o erro diz de quem e o modelo: do agente ou do Subagente", async () => {
+  await saveKey("openrouter");
+  const own = { provider: "openrouter", model: "do-agente", effort: "low", noDataCollection: true } as const;
+  await nutrition(own);
+  const agent = await setup();
+  const failing = (mock: typeof agent.faux, policies: (() => void)[]) => () => {
+    policies.at(-1)?.();
+    return mock.ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "404" });
+  };
+  agent.faux.faux.setResponses([failing(agent.faux, agent.dataPolicies)] as never);
+  const answering = await host.runTurn(await enqueue({ model: CONVERSATION }), agent.options());
+  expect(answering.error).toMatch(/^model_retired: Agente Nutrição: O OpenRouter não tem agora, para o modelo do-agente,/);
+
+  await subagent({ model: { ...own, model: "do-ajudante" } });
+  const { faux, helper, options, dataPolicies } = await setup();
+  faux.faux.setResponses([
+    faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("run_sub_agent", { task: "pesquise" }, { id: "call-sub" })], { stopReason: "toolUse" }),
+    faux.ai.fauxAssistantMessage("Pronto."),
+  ] as never);
+  helper.faux.setResponses([failing(helper, dataPolicies)] as never);
+  const delegated = await host.runTurn(await enqueue({ model: { ...own, model: "da-conversa" } }), options(toAgent));
+  expect(delegated.status).toBe("failed");
+  expect(delegated.error).toMatch(/^model_retired: Agente Subagente: O OpenRouter não tem agora, para o modelo do-ajudante,/);
 });
 
 test("a conversa sem titulo, num pedido gratis, nao gasta a chave do app depois do Roteador: o titulo tambem sai no modelo do agente", async () => {

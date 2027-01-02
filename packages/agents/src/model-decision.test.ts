@@ -191,6 +191,19 @@ describe("o padrao inicial, o que se grava e o estado para a tela", () => {
     expect(defaultModelProblem({ provider: "claude_code", model: "default", effort: "low" }, input)).toBeDefined();
   });
 
+  it("so o OpenRouter aceita a exigencia de nao coletar dados, e a leitura a devolve", async () => {
+    const catalog = [...CATALOG, { id: "openrouter", name: "OpenRouter", models: [{ id: "z-ai/glm", efforts: [] }] }] as typeof CATALOG;
+    const input = { connected: ["groq", "openrouter"], catalog };
+    const choice: ModelChoice = { provider: "openrouter", model: "z-ai/glm", effort: "medium", noDataCollection: true };
+    expect(defaultModelProblem(choice, input)).toBeUndefined();
+    expect(defaultModelProblem({ ...personDefault, noDataCollection: true }, input)).toMatchObject({ code: "invalid_input" });
+
+    const preferences = { get: async () => choice, setIfAbsent: async () => choice };
+    const state = await readModelState({ catalog: async () => catalog, keys: async () => [key("openrouter", 1)], preferences }, "ana");
+    expect(state.default).toEqual(choice);
+    expect(decideModel(state)).toMatchObject({ ok: true, choice });
+  });
+
   it("o estado para a tela", () => {
     const input = { connected: ["anthropic"], refused: ["groq"], catalog: CATALOG };
     expect(defaultModelStatus({ default: undefined, ...input })).toBe("unset");

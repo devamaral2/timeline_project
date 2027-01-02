@@ -14,7 +14,7 @@ interface OptionsBody {
 
 interface AgentsBody {
   router: { model: { provider: string; model: string } | null };
-  agents: { origin: string | null; model: { provider: string; model: string } | null }[];
+  agents: { origin: string | null; model: { provider: string; model: string; noDataCollection?: boolean } | null }[];
 }
 
 /** Os modelos que o provedor da pessoa atende, cada um com o nome da conexão (a aba dele no seletor). */
@@ -105,7 +105,8 @@ test("o menu do seletor grava o modelo de um agente e o do roteador no servidor"
   const model = modelsOf(options).find((item) => item.id !== options.default.model);
   if (!model) throw new Error("opções do provedor sem modelos");
   const agents = async () => (await (await page.request.get(webUrl("/api/ai/agents"))).json()) as AgentsBody;
-  const programmer = async () => (await agents()).agents.find((agent) => agent.origin === "programmer")?.model?.model;
+  const programmerChoice = async () => (await agents()).agents.find((agent) => agent.origin === "programmer")?.model;
+  const programmer = async () => (await programmerChoice())?.model;
 
   await page.goto(webUrl(`/${owner.id}`));
   await page.getByRole("button", { name: "Buscar e criar" }).click();
@@ -125,6 +126,10 @@ test("o menu do seletor grava o modelo de um agente e o do roteador no servidor"
   await openTab();
   await row.click();
   await expect.poll(programmer).toBe(model.id);
+  const refusal = sheet.getByRole("switch", { name: /^Não coletar meus dados/ });
+  await refusal.click();
+  await expect(refusal).toBeChecked();
+  await expect.poll(async () => (await programmerChoice())?.noDataCollection).toBe(true);
 
   await switchTo("Roteador");
   await openTab();

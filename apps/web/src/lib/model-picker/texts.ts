@@ -50,4 +50,6 @@ export const PICKER_TEXTS = {
   ultracodeHint: "Vários agentes por tarefa",
   fast: "Modo rápido",
   fastHint: "Gasta créditos à parte",
+  noDataCollection: "Não coletar meus dados",
+  noDataCollectionHint: "Menos provedores atendem",
 } as const;

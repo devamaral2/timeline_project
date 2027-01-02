@@ -88,6 +88,7 @@ class ChatFixturesTest {
             requireNotNull(ModelEffort.fromCodeOrNull(json.getValue("effort").jsonPrimitive.content)),
             json["fast"]?.jsonPrimitive?.boolean == true,
             json["ultracode"]?.jsonPrimitive?.boolean == true,
+            json["noDataCollection"]?.jsonPrimitive?.boolean == true,
         )
     }
 

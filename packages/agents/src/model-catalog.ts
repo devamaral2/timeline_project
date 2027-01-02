@@ -25,7 +25,12 @@ export interface ModelChoice {
   effort: ModelEffort;
   fast?: boolean;
   ultracode?: boolean;
+  /** So um provedor que nao coleta dados atende a chamada (`canRefuseDataCollection`). */
+  noDataCollection?: boolean;
 }
+
+/** O provedor deixa exigir, em cada chamada, so quem nao coleta dados: so o OpenRouter, que escolhe entre varios. */
+export const canRefuseDataCollection = (provider: string): boolean => provider === "openrouter";
 
 export interface ModelOption {
   id: string;

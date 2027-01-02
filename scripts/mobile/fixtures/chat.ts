@@ -338,6 +338,7 @@ const EFFECTIVE_COMPANIES: ModelCompanyDto[] = [{
     connections: [
       { provider: "claude_code", name: "Claude (local)", model: "opus", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
       { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "high"], fast: false, ultracode: false },
+      { provider: "openrouter", name: "OpenRouter", model: "anthropic/claude-opus-5.5", efforts: ["low", "high"], fast: false, ultracode: false, noDataCollection: true },
     ],
   }],
 }];
@@ -346,6 +347,8 @@ const EFFECTIVE_SELECTIONS = [
   { provider: "claude_code", model: "opus", effort: "none" },
   { provider: "anthropic", model: "claude-opus-5-5", effort: "max", fast: true, ultracode: true },
   { provider: "openrouter", model: "sumiu", effort: "max", fast: true },
+  { provider: "openrouter", model: "anthropic/claude-opus-5.5", effort: "low", noDataCollection: true },
+  { provider: "anthropic", model: "claude-opus-5-5", effort: "low", noDataCollection: true },
 ] as const;
 
 

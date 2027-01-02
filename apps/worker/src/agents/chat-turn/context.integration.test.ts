@@ -281,7 +281,7 @@ describe("model", () => {
     const resolved = await ctx.model.resolve();
     expect(resolved.effort).toBe("low");
     expect(resolved.model).toBe(model);
-    expect(seen).toEqual([{ provider: "openai", model: "gpt-x" }]);
+    expect(seen).toEqual([{ provider: "openai", model: "gpt-x", effort: "low" }]);
 
     const failure = await ctx.model.resolve({ provider: "openai", model: "nao-existe", effort: "high" }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(RunFailedError);

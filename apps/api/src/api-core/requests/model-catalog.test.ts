@@ -240,6 +240,15 @@ describe("o nivel e as chaves fora do Claude local (spec #509)", () => {
     expect(await chatSelectionProblem({ ...choice, ultracode: true }, undefined, env({}), lists)).toMatchObject({ code: "invalid_input" });
   });
 
+  test("so o OpenRouter com a chave da pessoa deixa exigir que os dados nao sejam coletados", async () => {
+    const ask = (provider: string, model: string) =>
+      chatSelectionProblem({ provider, model, effort: "low", noDataCollection: true }, published, env({}), lists, free);
+    expect(await ask("openrouter", "~deepseek/deepseek-flash-latest")).toBeUndefined();
+    expect(await ask("openai", "gpt-6.2-sol")).toMatchObject({ code: "invalid_input" });
+    // O uso gratis ja sai sempre com ela: nao ha o que escolher.
+    expect(await ask("free", OFFER.model)).toMatchObject({ code: "invalid_input" });
+  });
+
   test("a escolha inicial leva o nivel que o modelo aceita", async () => {
     const person: PersonProviders = { providers: connected("groq"), published: [{ id: "groq", name: "Groq", models: [{ id: "openai/gpt-oss-120b", name: "GPT OSS 120B", efforts: ["low", "high"] }] }] };
     expect((await modelOptions(person, "ana", env({}), lists))?.default.effort).toBe("low");

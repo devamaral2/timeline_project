@@ -72,7 +72,7 @@ export async function withPersonModel<T>(
   const choice = await decidePersonModel(options.models, job.run.userId, conversation);
   const keys = options.openKeys(job.run);
   return usingRunKeys(keys, async () => {
-    const model = await options.models.resolve({ provider: choice.provider, model: choice.model }, keys);
+    const model = await options.models.resolve(choice, keys);
     return work({ model, choice, keys, signal: AbortSignal.any([job.signal, keys.signal]) });
   });
 }

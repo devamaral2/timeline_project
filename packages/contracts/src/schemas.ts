@@ -372,6 +372,7 @@ export const modelSelectionSchema = z.object({
   effort: modelEffortSchema,
   fast: z.boolean().optional(),
   ultracode: z.boolean().optional(),
+  noDataCollection: z.boolean().optional(),
 }).strict();
 
 /**
@@ -933,6 +934,7 @@ const modelCompanySchema = z.object({
       efforts: z.array(modelEffortSchema),
       fast: z.boolean(),
       ultracode: z.boolean(),
+      noDataCollection: z.literal(true).optional(),
       providerDefault: z.literal(true).optional(),
     }).strict()),
   }).strict()),

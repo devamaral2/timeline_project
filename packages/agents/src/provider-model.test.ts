@@ -145,6 +145,52 @@ describe("resolveProviderModel", () => {
     expect(body.max_tokens ?? body.max_completion_tokens).toBe(MAX_REPLY_TOKENS);
   });
 
+  describe("sem coleta de dados, no OpenRouter", () => {
+    const NO_PROVIDER = '{"error":{"message":"No endpoints found matching your data policy (Paid model training).","code":404}}';
+    const ask = async (selection: Parameters<typeof resolveProviderModel>[0], options: Partial<Parameters<typeof resolveProviderModel>[1]>) => {
+      const resolved = await resolveProviderModel(selection, { apiKey: KEY, ...options });
+      const context = { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never;
+      await (await resolved.streamFn(resolved.model, context, { maxRetries: 0 })).result();
+    };
+
+    // Os modelos da Anthropic saem por `/messages`, e os outros por `/chat/completions`.
+    test.each([
+      ["z-ai/glm-5.3", "/chat/completions"],
+      ["anthropic/claude-sonnet-5.5", "/messages"],
+    ])("%s leva a exigencia quando a pessoa pediu, e nada quando nao", async (model, path) => {
+      const service = fakeService(402);
+      await ask({ provider: "openrouter", model, noDataCollection: true }, { fetch: service.fetch });
+      await ask({ provider: "openrouter", model }, { fetch: service.fetch });
+
+      const [asked, plain] = service.sent.map((request) => JSON.parse(request.body) as Record<string, unknown>);
+      expect(service.sent[0]?.url).toContain(path);
+      expect(asked).toMatchObject({ model, provider: { data_collection: "deny" } });
+      expect(asked?.messages).toEqual(plain?.messages);
+      expect(plain).not.toHaveProperty("provider");
+    }, 30_000);
+
+    test("a falta de um provedor que atenda e avisada; outro 404, ou sem a exigencia, nao", async () => {
+      let refused = 0;
+      const answer = (body: string) => ({
+        fetch: async () => new Response(body, { status: 404, headers: { "content-type": "application/json" } }),
+        onDataPolicy: () => { refused += 1; },
+      });
+      const choice = { provider: "openrouter", model: "z-ai/glm-5.3" };
+
+      await ask({ ...choice, noDataCollection: true }, answer('{"error":{"message":"No endpoints found that support tool use","code":404}}'));
+      await ask(choice, answer(NO_PROVIDER));
+      expect(refused).toBe(0);
+      await ask({ ...choice, noDataCollection: true }, answer(NO_PROVIDER));
+      expect(refused).toBe(1);
+    }, 30_000);
+
+    test("num provedor que nao deixa exigir, falha sem chamar a rede", async () => {
+      const service = fakeService(200);
+      await expect(ask({ provider: "groq", model: "openai/gpt-oss-120b", noDataCollection: true }, { fetch: service.fetch })).rejects.toThrow(/data collection/);
+      expect(service.sent).toEqual([]);
+    });
+  });
+
   test("o provedor ou o modelo fora do catalogo e recusado sem chamar a rede", async () => {
     const sent = fakeService(200);
     await expect(resolveProviderModel({ provider: "azure", model: "x" }, { apiKey: KEY, fetch: sent.fetch })).rejects.toThrow(/not one the agent runtime offers/);

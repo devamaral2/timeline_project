@@ -43,6 +43,20 @@ describe("a migration dos sete niveis de esforco", () => {
     database.close();
   });
 
+  test("o padrao guarda a exigencia de nao coletar dados, na primeira gravacao e na troca", async () => {
+    const database = openAppDatabase(path);
+    const store = new SqliteModelPreferenceStore(database);
+    const choice = { provider: "openrouter", model: "um-modelo", effort: "low", noDataCollection: true } as const;
+
+    await store.setIfAbsent("user-1", choice);
+    expect(await store.get("user-1")).toEqual({ ...choice, updatedAt: expect.any(Date) });
+    await store.set("user-1", { ...choice, noDataCollection: false });
+    expect(await store.get("user-1")).not.toHaveProperty("noDataCollection");
+    expect(await store.set("user-1", choice)).toMatchObject(choice);
+    expect(await store.get("user-1")).toMatchObject(choice);
+    database.close();
+  });
+
   test("o padrao guarda o Modo rapido e o Ultracode", async () => {
     const database = openAppDatabase(path);
     const store = new SqliteModelPreferenceStore(database);

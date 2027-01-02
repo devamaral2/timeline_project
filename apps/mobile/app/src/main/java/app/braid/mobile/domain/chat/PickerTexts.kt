@@ -46,6 +46,8 @@ object PickerTexts {
     const val ULTRACODE_HINT = "Vários agentes por tarefa"
     const val FAST = "Modo rápido"
     const val FAST_HINT = "Gasta créditos à parte"
+    const val NO_DATA_COLLECTION = "Não coletar meus dados"
+    const val NO_DATA_COLLECTION_HINT = "Menos provedores atendem"
 
     fun switchAgent(name: String) = "Trocar o agente, agora: $name"
 

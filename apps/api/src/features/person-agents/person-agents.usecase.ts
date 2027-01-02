@@ -25,7 +25,8 @@ const CONFLICTS: Partial<Record<PersonAgentErrorCode, true>> = { agent_name_take
 
 const sameChoice = (left: ModelSelection, right: ModelSelection | null) =>
   left.provider === right?.provider && left.model === right.model && left.effort === right.effort &&
-  Boolean(left.fast) === Boolean(right.fast) && Boolean(left.ultracode) === Boolean(right.ultracode);
+  Boolean(left.fast) === Boolean(right.fast) && Boolean(left.ultracode) === Boolean(right.ultracode) &&
+  Boolean(left.noDataCollection) === Boolean(right.noDataCollection);
 
 /**
  * Os agentes da pessoa (spec #509). As regras de nome, texto, limite e remocao sao do dominio; aqui ficam a forma da

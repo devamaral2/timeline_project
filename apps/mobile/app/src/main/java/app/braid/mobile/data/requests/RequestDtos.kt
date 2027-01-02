@@ -322,6 +322,8 @@ data class ModelSelectionDto(
     /** O Modo rápido e o Ultracode; ausentes no fio quando desligados. */
     val fast: Boolean? = null,
     val ultracode: Boolean? = null,
+    /** "Não coletar meus dados"; ausente no fio quando desligado. */
+    val noDataCollection: Boolean? = null,
 )
 
 /** `modelOptionsSchema` (`GET /api/requests/model/options`). */
@@ -359,6 +361,7 @@ data class ModelConnectionDto(
     val fast: Boolean = false,
     val ultracode: Boolean = false,
     /** Só no fio quando é o caso. */
+    val noDataCollection: Boolean = false,
     val providerDefault: Boolean = false,
 )
 
@@ -472,13 +475,14 @@ fun RequestDto.toDomain(): AgentRequest =
         draft = draft,
     )
 
-fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
+fun ModelSelection.toDto() =
+    ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it }, noDataCollection.takeIf { it })
 
 /** Um esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido; o provedor é texto livre. */
 fun ModelSelectionDto.toDomain(): ModelSelection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
     val effort = ModelEffort.fromCodeOrNull(effort) ?: return null
-    return ModelSelection(provider, model, effort, fast == true, ultracode == true)
+    return ModelSelection(provider, model, effort, fast == true, ultracode == true, noDataCollection == true)
 }
 
 /**
@@ -495,7 +499,16 @@ fun ModelCompanyDto.toDomain() =
 
 private fun ModelConnectionDto.toDomain(): ModelConnection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
-    return ModelConnection(provider, name, model, efforts.mapNotNull(ModelEffort::fromCodeOrNull), fast, ultracode, providerDefault)
+    return ModelConnection(
+        provider = provider,
+        name = name,
+        model = model,
+        efforts = efforts.mapNotNull(ModelEffort::fromCodeOrNull),
+        fast = fast,
+        ultracode = ultracode,
+        noDataCollection = noDataCollection,
+        providerDefault = providerDefault,
+    )
 }
 
 /** O uso grátis lido do corpo; `limited` sem os números, ou um status desconhecido, valem como sem uso grátis. */

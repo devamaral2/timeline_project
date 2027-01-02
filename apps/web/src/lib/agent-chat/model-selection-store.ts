@@ -162,10 +162,11 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
   publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } }, memory: EMPTY_MEMORY });
 }
 
-function isCurrent({ provider, model, effort, fast, ultracode }: ModelSelection): boolean {
+function isCurrent({ provider, model, effort, fast, ultracode, noDataCollection }: ModelSelection): boolean {
   const current = currentModelSelection();
   return current?.provider === provider && current.model === model && current.effort === effort
-    && !current.fast === !fast && !current.ultracode === !ultracode;
+    && !current.fast === !fast && !current.ultracode === !ultracode
+    && !current.noDataCollection === !noDataCollection;
 }
 
 /** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */

@@ -248,12 +248,15 @@ private data class SavedModel(
     val effort: String,
     val fast: Boolean,
     val ultracode: Boolean,
+    val noDataCollection: Boolean = false,
 )
+
+private fun ModelSelection.toSaved() = SavedModel(provider.code, model, effort.code, fast, ultracode, noDataCollection)
 
 private fun SavedModel.toSelection(): ModelSelection? {
     val knownProvider = ModelProvider.fromCodeOrNull(provider) ?: return null
     val knownEffort = ModelEffort.fromCodeOrNull(effort) ?: return null
-    return ModelSelection(knownProvider, model, knownEffort, fast, ultracode)
+    return ModelSelection(knownProvider, model, knownEffort, fast, ultracode, noDataCollection)
 }
 
 private const val SAVED_KEY = "agent-form"
@@ -824,7 +827,7 @@ class AgentFormViewModel
                     skills = draft.skills,
                     programs = draft.programs,
                     typedProgram = draft.typedProgram,
-                    model = draft.model?.let { SavedModel(it.provider.code, it.model, it.effort.code, it.fast, it.ultracode) },
+                    model = draft.model?.toSaved(),
                     modelChanged = draft.modelChanged,
                     newSkill = form.newSkill.toSaved(),
                 )

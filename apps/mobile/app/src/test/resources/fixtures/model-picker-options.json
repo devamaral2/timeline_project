@@ -43,7 +43,8 @@
                 "high"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "noDataCollection": true
             }
           ]
         },
@@ -108,7 +109,8 @@
                 "medium"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "noDataCollection": true
             }
           ]
         }
@@ -147,7 +149,8 @@
                 "medium"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "noDataCollection": true
             }
           ]
         },
@@ -232,7 +235,8 @@
                 "low"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "noDataCollection": true
             },
             {
               "provider": "free",
@@ -263,7 +267,8 @@
               "model": "baidu/ernie-5.5",
               "efforts": [],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "noDataCollection": true
             }
           ]
         }

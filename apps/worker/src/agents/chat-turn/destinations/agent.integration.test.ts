@@ -473,7 +473,7 @@ test("a escolha de modelo do turno e a que roda o agente", async () => {
     }),
   });
 
-  expect(picked).toEqual([{ provider: "openai", model: "gpt-x" }]);
+  expect(picked).toEqual([{ provider: "openai", model: "gpt-x", effort: "low" }]);
 });
 
 test("com o claude_code escolhido o agente geral usa o padrao da pessoa: o claude_code nao passa pelo pi", async () => {
@@ -496,7 +496,7 @@ test("com o claude_code escolhido o agente geral usa o padrao da pessoa: o claud
   });
 
   expect(run.status).toBe("succeeded");
-  expect(picked).toEqual([{ provider: "faux", model: "faux" }]);
+  expect(picked).toEqual([{ provider: "faux", model: "faux", effort: "medium" }]);
 });
 
 test("sem modelo padrao nem escolha no turno a execucao falha sem nova tentativa, com o erro proprio", async () => {

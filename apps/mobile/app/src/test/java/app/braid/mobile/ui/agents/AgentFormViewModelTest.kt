@@ -833,9 +833,11 @@ class AgentFormViewModelTest {
             first.typeProgram("docker")
             first.openPicker()
             first.until { it.form?.picking != null }
-            first.pickChanged(sonnet, first.form.picking!!.memory)
+            val private = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Low, noDataCollection = true)
+            first.pickChanged(private, first.form.picking!!.memory)
             first.closePicker()
             val typed = first.form.draft
+            assertEquals(private, typed.model)
             // O processo morreu: nada do que estava na memória sobra, só o que o sistema guardou.
             server.store.forget()
             val gate = RequestGate().apply { close() }

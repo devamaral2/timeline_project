@@ -3,7 +3,7 @@ import {
   type ModelSelection,
 } from "@repo/contracts";
 import {
-  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
+  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, canRefuseDataCollection, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
   type ModelStateSources, providerLabel, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
@@ -50,6 +50,7 @@ interface ModelChoices {
   efforts?: readonly ModelEffort[] | undefined;
   fast?: boolean | undefined;
   ultracode?: boolean | undefined;
+  noDataCollection?: boolean | undefined;
   company?: { id: string; name: string } | undefined;
 }
 
@@ -140,7 +141,11 @@ export async function modelOptions(
     provider: id,
     name,
     defaultModel,
-    models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id), company: publishedModel(person.published, id, model.id)?.company })),
+    models: models.map((model) => connectionModel(model, {
+      efforts: publishedEfforts(person.published, id, model.id),
+      noDataCollection: canRefuseDataCollection(id),
+      company: publishedModel(person.published, id, model.id)?.company,
+    })),
   }));
   if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
     const models = await lists.models("claude_code");
@@ -176,8 +181,8 @@ export async function modelOptions(
   };
 }
 
-const connectionModel = ({ id, name }: ModelOptionDto, { efforts = [], fast = false, ultracode = false, company }: ModelChoices): ConnectionModel => ({
-  id, name, efforts, fast, ultracode, ...(company ? { company } : {}),
+const connectionModel = ({ id, name }: ModelOptionDto, { efforts = [], fast = false, ultracode = false, noDataCollection = false, company }: ModelChoices): ConnectionModel => ({
+  id, name, efforts, fast, ultracode, noDataCollection, ...(company ? { company } : {}),
 });
 
 /** Um modelo do Claude local na conexao: o id completo junta o apelido ao mesmo modelo das outras conexoes. */
@@ -188,11 +193,12 @@ function claudeCodeConnectionModel({ resolved, ...model }: ListedModel): Connect
 }
 
 /** Por que o nivel ou uma das chaves nao vale neste modelo; `undefined` quando vale. Um modelo sem niveis aceita qualquer um. */
-function choiceProblem({ model, effort, fast, ultracode }: ModelSelection, accepted: ModelChoices): SelectionProblem | undefined {
+function choiceProblem({ model, effort, fast, ultracode, noDataCollection }: ModelSelection, accepted: ModelChoices): SelectionProblem | undefined {
   const problem = (message: string) => ({ code: "invalid_input", message });
   if (accepted.efforts?.length && !accepted.efforts.includes(effort)) return problem(`O modelo ${model} não tem este nível de esforço.`);
   if (fast && !accepted.fast) return problem(`O modelo ${model} não tem o Modo rápido nesta conexão.`);
   if (ultracode && !accepted.ultracode) return problem(`O modelo ${model} não tem o Ultracode nesta conexão.`);
+  if (noDataCollection && !accepted.noDataCollection) return problem("Esta conexão não deixa exigir que os dados não sejam coletados.");
   return undefined;
 }
 
@@ -249,8 +255,8 @@ export async function chatSelectionProblem(
   }
   const provider = published?.find((item) => item.id === selection.provider);
   const found = provider?.models.find((model) => model.id === selection.model);
-  // Sem o catalogo publicado nao ha niveis para conferir, mas as chaves seguem sendo so do Claude local.
-  if (!published || found) return choiceProblem(selection, { efforts: found?.efforts ?? [] });
+  // Sem o catalogo publicado nao ha niveis para conferir, mas as chaves seguem sendo so de quem as tem.
+  if (!published || found) return choiceProblem(selection, { efforts: found?.efforts ?? [], noDataCollection: canRefuseDataCollection(selection.provider) });
   return {
     code: MODEL_RETIRED_CODE,
     message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${providerLabel(selection.provider)} não está disponível.`,

@@ -355,7 +355,7 @@ describe("as opcoes de modelo por empresa (spec #509)", () => {
         name: "GPT-6.2 Sol",
         connections: [
           { provider: "openai", name: "OpenAI", model: "gpt-6.2-sol", efforts: ["low", "high", "xhigh"], fast: false, ultracode: false, providerDefault: true },
-          { provider: "openrouter", name: "OpenRouter", model: "openai/gpt-6.2-sol", efforts: ["none", "low", "max"], fast: false, ultracode: false, providerDefault: true },
+          { provider: "openrouter", name: "OpenRouter", model: "openai/gpt-6.2-sol", efforts: ["none", "low", "max"], fast: false, ultracode: false, noDataCollection: true, providerDefault: true },
         ],
       }],
     }]);
@@ -365,6 +365,25 @@ describe("as opcoes de modelo por empresa (spec #509)", () => {
     await connect("openrouter");
 
     expect((await options()).companies[0]?.models[0]?.connections.map((connection) => connection.provider)).toEqual(["openrouter"]);
+  });
+
+  it("a exigencia de nao coletar dados vale no OpenRouter, na mensagem e no padrao, e em mais nenhum", async () => {
+    await connect("openai", "openrouter");
+    const asked = { provider: "openrouter", model: "openai/gpt-6.2-sol", effort: "low", noDataCollection: true };
+
+    const first = await start(asked);
+    expect(first.status).toBe(202);
+    // A mensagem seguinte, sem escolha no corpo, segue a da conversa: a exigencia vai junto.
+    const next = { userId: "ana", text: "e agora?", clientMessageId: randomUUID(), sessionId: first.json.id };
+    expect((await call("POST", "/api/requests", { body: next })).status).toBe(202);
+    expect((await worker.runs.list("ana")).map((run) => (run.payload as { model?: unknown }).model)).toEqual([asked, asked]);
+    expect((await call("PUT", "/api/ai/default-model", { body: asked })).json).toEqual({ default: asked, status: "ready" });
+    expect((await call("GET", "/api/ai/default-model")).json).toEqual({ default: asked, status: "ready" });
+    expect((await options()).default).toEqual(asked);
+
+    const refused = { ...asked, provider: "openai", model: "gpt-6.2-sol" };
+    expect(await start(refused)).toMatchObject({ status: 400, json: { code: "invalid_input" } });
+    expect(await call("PUT", "/api/ai/default-model", { body: refused })).toMatchObject({ status: 400, json: { code: "invalid_input" } });
   });
 
   it("um nivel ou uma chave que o modelo nao aceita sao recusados, na mensagem e no padrao", async () => {

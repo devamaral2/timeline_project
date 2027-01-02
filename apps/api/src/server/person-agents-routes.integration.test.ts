@@ -374,6 +374,21 @@ describe("o Modo rapido e o Ultracode do agente, na maquina do dono", () => {
     vi.unstubAllGlobals();
   });
 
+  it("a exigencia de nao coletar dados liga e desliga sozinha no agente, e so pelo OpenRouter", async () => {
+    await connect("groq");
+    await connect("openrouter");
+    const { id } = await byName("Programador");
+    const private_ = { ...OPENROUTER, noDataCollection: true };
+    await edit(id, { model: OPENROUTER });
+
+    expect((await edit(id, { model: private_ })).json.model).toEqual(private_);
+    expect((await byName("Programador")).model).toEqual(private_);
+    const refused = await edit(id, { model: { ...GROQ, noDataCollection: true } });
+    expect([refused.status, refused.json.code]).toEqual([400, "invalid_input"]);
+    expect((await edit(id, { model: OPENROUTER })).json.model).toEqual(OPENROUTER);
+    expect((await byName("Programador")).model).toEqual(OPENROUTER);
+  });
+
   it("sao guardados com o modelo, mudar so uma chave e conferido, e o modelo sem elas as recusa", async () => {
     const { id } = await byName("Programador");
 

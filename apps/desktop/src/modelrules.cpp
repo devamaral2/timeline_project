@@ -47,6 +47,8 @@ Memory remember(const ModelChoice &asked, const Companies &companies, Memory mem
         memory.fast.insert(connectionKey(asked), asked.fast);
     if (found.connection->ultracode)
         memory.ultracode.insert(asked.provider, asked.ultracode);
+    if (found.connection->noDataCollection)
+        memory.noDataCollection.insert(asked.provider, asked.noDataCollection);
     return memory;
 }
 
@@ -54,6 +56,7 @@ ModelChoice through(const ModelConnection &connection, const QString &effort, co
     ModelChoice choice{connection.provider, connection.model, effort};
     choice.fast = connection.fast && memory.fast.value(connectionKey(choice));
     choice.ultracode = connection.ultracode && memory.ultracode.value(connection.provider);
+    choice.noDataCollection = connection.noDataCollection && memory.noDataCollection.value(connection.provider);
     return choice;
 }
 
@@ -62,7 +65,8 @@ ModelChoice effectiveSelection(const ModelChoice &choice, const Companies &compa
     if (!found)
         return choice;
     return {choice.provider, choice.model, effectiveEffort(choice.effort, found.connection->efforts),
-            choice.fast && found.connection->fast, choice.ultracode && found.connection->ultracode};
+            choice.fast && found.connection->fast, choice.ultracode && found.connection->ultracode,
+            choice.noDataCollection && found.connection->noDataCollection};
 }
 
 // The favourites in effect: the free model, then the kept ones, in the order they were kept.
@@ -262,6 +266,9 @@ Picked chooseSwitch(const ModelChoice &asked, const QString &id, bool on, const 
     if (id == "fast") {
         picked.asked.fast = on;
         picked.memory.fast.insert(connectionKey(asked), on);
+    } else if (id == "noDataCollection") {
+        picked.asked.noDataCollection = on;
+        picked.memory.noDataCollection.insert(asked.provider, on);
     } else {
         picked.asked.ultracode = on;
         picked.memory.ultracode.insert(asked.provider, on);
@@ -331,6 +338,8 @@ QList<Switch> pickerSwitches(const QString &kind, const ModelChoice &asked, cons
         switches << Switch{"ultracode", tr("Ultracode"), tr("Several agents per task"), asked.ultracode};
     if (found.connection->fast)
         switches << Switch{"fast", tr("Fast mode"), tr("Spends credits apart"), asked.fast};
+    if (found.connection->noDataCollection)
+        switches << Switch{"noDataCollection", tr("Don't collect my data"), tr("Fewer providers can answer"), asked.noDataCollection};
     return switches;
 }
 

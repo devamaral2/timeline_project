@@ -74,6 +74,8 @@ data class ModelSelection(
     /** O Modo rápido e o Ultracode, só onde a conexão os tem (hoje o Claude local). */
     val fast: Boolean = false,
     val ultracode: Boolean = false,
+    /** Só um provedor que não coleta os dados da pessoa atende o pedido; só onde a conexão deixa exigir isso (hoje o OpenRouter). */
+    val noDataCollection: Boolean = false,
 )
 
 /** Uma conexão da pessoa para um modelo: por qual provedor, com que id nele e o que ali se pode escolher. */
@@ -85,6 +87,8 @@ data class ModelConnection(
     val efforts: List<ModelEffort>,
     val fast: Boolean,
     val ultracode: Boolean,
+    /** Dá para exigir que os dados não sejam coletados. */
+    val noDataCollection: Boolean = false,
     /** Este é o modelo padrão do provedor, o que um comando de provedor (`/claude`, `/openai`, `/openrouter`) escolhe. */
     val providerDefault: Boolean = false,
 )
@@ -123,6 +127,7 @@ fun effectiveSelection(
         effort = effectiveEffort(selection.effort, connection.efforts),
         fast = selection.fast && connection.fast,
         ultracode = selection.ultracode && connection.ultracode,
+        noDataCollection = selection.noDataCollection && connection.noDataCollection,
     )
 }
 

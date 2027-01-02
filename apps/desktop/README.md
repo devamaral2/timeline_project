@@ -329,7 +329,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - Which model answers (`modelpicker`, `modelrules`, `ModelSheet.qml`, as `chat.picker`): the web's sheet, opened by the chip of the
   composer or by `/model`. A tab for the favourites (kept in the local settings) and one for each connected provider (a computer of
   the person with models is one of them, named after it); each model once, with its connections when there is more than one; the effort, "Think before answering",
-  the fast mode and Ultracode as the connection takes them; the search, in the tab in front. The button at the top changes whose model it is: the
+  the fast mode, Ultracode and "Don't collect my data" (OpenRouter only) as the connection takes them; the search, in the tab in front. The button at the top changes whose model it is: the
   conversation's (each tab has its own), the router's or an agent's, saved at once. A new agent and a new provider are made on the web.
   `modelrules` is the web's `lib/model-picker`, and `modelrules_tests` and `chatrules_tests` run the cases the web's own code
   answered (`apps/mobile/app/src/test/resources/fixtures`, read through `CANDEIA_WEB_FIXTURES`): a rule changed there fails here. The logos

@@ -31,7 +31,7 @@ type Chat = { current: ReturnType<typeof useAgentChat> };
 
 async function chooseComputer() {
   await act(async () => { await loadModelOptions(); });
-  act(() => { chooseInConversation({ asked: ON_COMPUTER, memory: { thinkOff: {}, ultracode: {}, fast: {} } }); });
+  act(() => { chooseInConversation({ asked: ON_COMPUTER, memory: { thinkOff: {}, ultracode: {}, fast: {}, noDataCollection: {} } }); });
 }
 
 async function ask(chat: Chat, text: string): Promise<string> {

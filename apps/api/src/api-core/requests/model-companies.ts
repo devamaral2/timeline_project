@@ -13,6 +13,8 @@ export interface ConnectionModel {
   efforts: readonly ModelEffort[];
   fast: boolean;
   ultracode: boolean;
+  /** Da para exigir so quem nao coleta dados. */
+  noDataCollection?: boolean;
   /** O id completo do modelo, quando `id` e um apelido (Claude local). */
   canonical?: string | undefined;
   /** Quem fez o modelo, quando quem o lista ja o diz (os do computador da pessoa). */
@@ -117,6 +119,7 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
         efforts: [...model.efforts],
         fast: model.fast,
         ultracode: model.ultracode,
+        ...(model.noDataCollection ? { noDataCollection: true as const } : {}),
         ...(model.id === provider.defaultModel ? { providerDefault: true as const } : {}),
         ownName: model.name,
       });
